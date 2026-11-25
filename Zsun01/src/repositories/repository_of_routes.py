@@ -64,6 +64,18 @@ class RepositoryOfRoutes:
                 SlopeBucketItem(bucket_description="plus 16% bucket", bucket_length_km=0.0, bucket_slope_pc=16.0),
             ],
         ),
+        "montmartre": RouteItem(
+            route_name="Montmartre",
+            zwift_world_name="Paris",
+            route_description="KOM",
+            route_length_km=1.2,
+            route_elevation_m=0,
+            route_lead_in_km=0.0,
+            route_slope_buckets=[
+                SlopeBucketItem(bucket_description="segment 3", bucket_length_km=0.3, bucket_slope_pc=6.0),
+                SlopeBucketItem(bucket_description="segment 4", bucket_length_km=0.5, bucket_slope_pc=7.0),
+            ],
+        ),
         "yorkshire_sprint": RouteItem(
             route_name="Yorkshire Sprint",
             zwift_world_name="Yorkshire",

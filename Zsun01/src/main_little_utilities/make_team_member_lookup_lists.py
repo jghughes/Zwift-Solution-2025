@@ -27,8 +27,8 @@ from storage_config import (
 from team_member_item import TeamMemberItem
 
 rider_compute_dirpath = Path(DIRPATH_RIDER_COMPUTE_DTO)
-generated_drs_events_results_dirpath = Path(r"C:\Users\johng\holding_pen\StuffForZsun\DIRT\13\generated")
-generated_zrl_events_results_dirpath = Path(r"C:\Users\johng\holding_pen\StuffForZsun\WTRL\season-round-20\generated")
+generated_drs_events_results_dirpath = Path(r"C:\Users\johng\holding_pen\StuffForZsun\DIRT\14\generated")
+generated_zrl_events_results_dirpath = Path(r"C:\Users\johng\holding_pen\StuffForZsun\WTRL\season-round-21\generated")
 
 rider_compute_filename = FILENAME_RIDER_COMPUTE_DTO_JSON_LIST
 
