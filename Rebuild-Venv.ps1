@@ -118,8 +118,29 @@ Write-Host "Virtual env  : $venvDirPath"
 if (Test-Path -LiteralPath $venvDirPath) {
     if (-not $PSCmdlet.ShouldProcess($venvDirPath, 'Delete the existing .venv and recreate it')) { return }
 
+    # Processes running from the .venv (stray python, pyright, mypy daemon) lock its files.
+    $venvPrefix = $venvDirPath.TrimEnd('\') + '\'
+    $lockingProcesses = @(Get-Process -ErrorAction SilentlyContinue |
+            Where-Object { $_.Path -and $_.Path.StartsWith($venvPrefix, [System.StringComparison]::OrdinalIgnoreCase) })
+    foreach ($process in $lockingProcesses) {
+        Write-Host "Stopping $($process.ProcessName) (PID $($process.Id)), which is running from the .venv ..."
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+    }
+
     Write-Host 'Deleting the existing .venv ...'
-    Remove-Item -LiteralPath $venvDirPath -Recurse -Force
+    $deleteAttempts = 5
+    for ($attempt = 1; $attempt -le $deleteAttempts; $attempt++) {
+        try {
+            Remove-Item -LiteralPath $venvDirPath -Recurse -Force
+            break
+        }
+        catch {
+            if ($attempt -eq $deleteAttempts) {
+                throw "Could not delete '$venvDirPath': $($_.Exception.Message) Close Visual Studio, terminals and any Python processes using the .venv, then run this script again."
+            }
+            Start-Sleep -Seconds 2
+        }
+    }
 }
 elseif ($WhatIfPreference) {
     # Creating a fresh .venv is not destructive, so it never prompts; it only honours -WhatIf.
@@ -143,7 +164,9 @@ if ($LASTEXITCODE -ne 0) { throw 'pip upgrade failed.' }
 $maxAttempts = 3
 for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
     Write-Host "Installing $RequirementsFile (attempt $attempt of $maxAttempts) ..."
-    & $venvPython -m pip install --disable-pip-version-check --no-input -r $requirementsPath
+    # Retries bypass the pip cache in case a cached wheel is corrupt.
+    $cacheArgs = if ($attempt -gt 1) { @('--no-cache-dir') } else { @() }
+    & $venvPython -m pip install --disable-pip-version-check --no-input @cacheArgs -r $requirementsPath
     if ($LASTEXITCODE -eq 0) { break }
     if ($attempt -eq $maxAttempts) { throw "pip install failed after $maxAttempts attempts." }
     Write-Warning 'pip install failed; retrying ...'
