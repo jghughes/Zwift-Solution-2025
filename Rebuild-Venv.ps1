@@ -121,7 +121,9 @@ if (Test-Path -LiteralPath $venvDirPath) {
     Write-Host 'Deleting the existing .venv ...'
     Remove-Item -LiteralPath $venvDirPath -Recurse -Force
 }
-elseif (-not $PSCmdlet.ShouldProcess($venvDirPath, 'Create .venv')) {
+elseif ($WhatIfPreference) {
+    # Creating a fresh .venv is not destructive, so it never prompts; it only honours -WhatIf.
+    Write-Host "What if: Creating .venv at $venvDirPath"
     return
 }
 
