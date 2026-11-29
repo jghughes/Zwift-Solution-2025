@@ -361,6 +361,7 @@ if __name__ == "__main__":
         _team_name = "rangers"
         # _zwiftIDs_of_riders_to_model: list[str] = [henry_llamas_iv, brent_huser,  deesh_bhattal, dayton_danielson, ]
         _zwiftIDs_of_riders_to_model: list[str] = [
+            brent_huser,
             josh_neil,
             curtis_repen,
             david_evanetich,
@@ -368,7 +369,7 @@ if __name__ == "__main__":
         ]
         # _zwiftIDs_of_riders_to_model: list[str] = [curtis_repen, brent_huser, john_hughes, henry_llamas_iv, david_evanetich,deesh_bhattal, josh_neil, dayton_danielson, ]
         _zwiftID_of_rider_to_plot_individually: str = _zwiftIDs_of_riders_to_model[
-            2
+            0
         ]  # the index of our desired rider for this example
 
         start_time = time.time()
