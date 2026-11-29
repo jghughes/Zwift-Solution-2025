@@ -40,6 +40,14 @@ editing; apply the general and Azure sections everywhere.
 - Environment: a single virtual environment lives at `.venv` in the repo root (git-ignored) and is shared by all
   `.pyproj` projects. Create it with `python -m venv .venv` then `.venv\Scripts\python -m pip install -r requirements-dev.txt`.
   Pin new dependencies in `requirements.txt` / `requirements-dev.txt`, the same files CI installs.
+- Dependencies: the requirements files are the source of truth and the `.venv` is disposable. pip never edits them.
+  - Always call `.venv\Scripts\python -m pip`; never bare `pip` or `python -m pip` from outside the `.venv`
+    (that resolves to the per-user or Anaconda Python).
+  - Never install a package ad hoc. Add a pinned `==` line to `requirements.txt` (runtime) or `requirements-dev.txt`
+    (dev tools, type stubs), then run `pip install -r requirements-dev.txt`.
+  - To remove a package, delete its line and run `.\Rebuild-Venv.ps1`. Do not delete, copy or hand-repair `.venv`.
+  - Python stays on 3.12 (Anaconda supplies the interpreter). Never run `conda update python` or change the minor version.
+  - Background and troubleshooting: the three `README - Python ... .md` files in the solution root.
 - Before finishing, run from the repo root (the same commands CI runs), using the `.venv` interpreter so tool versions
   match the pins: `python -m ruff check .`, `python -m ruff format --check .`, `python -m mypy .`,
   `python -m pyright`, `python -m pytest`, `python Thon.SolutionTools.Nov2026\src\check_import_roots.py`
