@@ -131,13 +131,36 @@ if ($LASTEXITCODE -ne 0) { throw 'python -m venv failed.' }
 
 $venvPython = Join-Path $venvDirPath 'Scripts\python.exe'
 
-Write-Host "Installing $RequirementsFile ..."
-& $venvPython -m pip install --disable-pip-version-check -r $requirementsPath
-if ($LASTEXITCODE -ne 0) { throw 'pip install failed.' }
+# pip writes progress and warnings to stderr; that must not abort the script under 'Stop'.
+$ErrorActionPreference = 'Continue'
+
+Write-Host 'Upgrading pip ...'
+& $venvPython -m pip install --disable-pip-version-check --upgrade pip
+if ($LASTEXITCODE -ne 0) { throw 'pip upgrade failed.' }
+
+$maxAttempts = 3
+for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+    Write-Host "Installing $RequirementsFile (attempt $attempt of $maxAttempts) ..."
+    & $venvPython -m pip install --disable-pip-version-check --no-input -r $requirementsPath
+    if ($LASTEXITCODE -eq 0) { break }
+    if ($attempt -eq $maxAttempts) { throw "pip install failed after $maxAttempts attempts." }
+    Write-Warning 'pip install failed; retrying ...'
+}
+
+# 'pip check' only tests consistency of what is installed; it does not notice missing requirements.
+# A dry run lists anything from the requirements file that is still not installed.
+Write-Host 'Verifying every requirement is installed ...'
+$dryRunOutput = & $venvPython -m pip install --disable-pip-version-check --dry-run -r $requirementsPath 2>&1 | Out-String
+if ($LASTEXITCODE -ne 0 -or $dryRunOutput -match 'Would install') {
+    Write-Host $dryRunOutput
+    throw 'Some requirements are missing from the .venv after install.'
+}
 
 Write-Host 'Checking installed packages are consistent ...'
 & $venvPython -m pip check
 if ($LASTEXITCODE -ne 0) { throw 'pip check reported broken dependencies.' }
+
+$ErrorActionPreference = 'Stop'
 
 Write-Host ''
 Write-Host "Done. $(& $venvPython --version) is ready at $venvDirPath" -ForegroundColor Green
