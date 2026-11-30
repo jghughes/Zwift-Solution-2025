@@ -3,9 +3,14 @@ from __future__ import annotations
 # Standard library imports
 import copy
 from collections.abc import Callable, Iterable
-from typing import Self, SupportsIndex, overload
+from typing import TYPE_CHECKING, Self, SupportsIndex, overload
 
 from jgh_listdictionary import JghListDictionary
+
+if TYPE_CHECKING:
+    from _typeshed import SupportsRichComparison
+
+type _Ordering[T] = tuple[Callable[[T], SupportsRichComparison], bool]
 
 
 class JghList[T](list[T]):
@@ -164,6 +169,17 @@ class JghList[T](list[T]):
             raise ValueError("size must be at least 1")
         return JghList(self[start : start + size] for start in range(0, len(self), size))
 
+    def order_by(self, key: Callable[[T], SupportsRichComparison], *, descending: bool = False) -> JghOrderedList[T]:
+        """
+        Returns a new list sorted by the key, ascending unless descending is true. The sort is stable.
+        Chain then_by() on the result to break ties, as in LINQ's OrderBy().ThenBy().
+
+        Raises:
+            ValueError: If the key of an item is None. Items are never compared by None keys.
+            TypeError: If two keys cannot be compared with each other.
+        """
+        return JghOrderedList(_sorted(self, ((key, descending),)), ((key, descending),))
+
     def group_by[K](self, key: Callable[[T], K]) -> JghListDictionary[K, T]:
         """
         Returns a JghListDictionary mapping each key to the items that have it, in original order.
@@ -179,3 +195,51 @@ class JghList[T](list[T]):
                 raise ValueError("group_by cannot store a None item or a None key")
             result.append_value_to_list(item_key, item)
         return result
+
+
+def _sorted[T](items: Iterable[T], orderings: tuple[_Ordering[T], ...]) -> list[T]:
+    """Stable multi-key sort: sorting by the last key first lets each earlier key take precedence."""
+    result = list(items)
+    for key, descending in reversed(orderings):
+
+        def checked_key(item: T, key: Callable[[T], SupportsRichComparison] = key) -> SupportsRichComparison:
+            value = key(item)
+            if value is None:
+                raise ValueError("order_by and then_by do not accept a None key")
+            return value
+
+        result.sort(key=checked_key, reverse=descending)
+    return result
+
+
+class JghOrderedList[T](JghList[T]):
+    """
+    The result of JghList.order_by(). It is a JghList that remembers how it was ordered so that
+    then_by() can add tie-breaking keys.
+
+    Only a list returned directly by order_by() or then_by() can be extended with then_by(). A list
+    derived from it (a slice, a copy, + or *, which keep this type) has no ordering, and then_by()
+    raises ValueError on it, as LINQ has no ThenBy after Take. Copying and pickling an ordered list
+    yield a plain JghList.
+    """
+
+    def __init__(self, items: Iterable[T] = (), orderings: tuple[_Ordering[T], ...] = ()) -> None:
+        super().__init__(items)
+        self._orderings = orderings
+
+    def __reduce__(self) -> tuple[object, ...]:
+        return (JghList, (list(self),))
+
+    def then_by(self, key: Callable[[T], SupportsRichComparison], *, descending: bool = False) -> JghOrderedList[T]:
+        """
+        Returns a new list sorted by the earlier keys and then, for items that tie, by this key.
+
+        Raises:
+            ValueError: If the key of an item is None, or if this list was not returned directly
+                by order_by() or then_by().
+            TypeError: If two keys cannot be compared with each other.
+        """
+        if not self._orderings:
+            raise ValueError("then_by must follow order_by or then_by directly")
+        orderings = (*self._orderings, (key, descending))
+        return JghOrderedList(_sorted(self, orderings), orderings)

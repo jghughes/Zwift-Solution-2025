@@ -437,3 +437,112 @@ def test_group_by_after_compact_works_with_none_items() -> None:
     result = JghList([1, None, 2]).compact().group_by(lambda x: "k")
 
     assert result.to_dict() == {"k": [1, 2]}
+
+
+# --- order_by and then_by ---
+
+_RIDERS = JghList([("bob", 2), ("amy", 3), ("cat", 2), ("dan", 1), ("eve", 3)])
+
+
+def test_order_by_sorts_ascending_and_does_not_modify_the_source() -> None:
+    items = JghList([3, 1, 2])
+
+    result = items.order_by(lambda x: x)
+
+    assert result == [1, 2, 3]
+    assert items == [3, 1, 2]
+    assert result is not items
+
+
+def test_order_by_descending() -> None:
+    assert JghList([3, 1, 2]).order_by(lambda x: x, descending=True) == [3, 2, 1]
+
+
+def test_order_by_is_stable_for_equal_keys() -> None:
+    assert _RIDERS.order_by(lambda r: r[1]) == [("dan", 1), ("bob", 2), ("cat", 2), ("amy", 3), ("eve", 3)]
+    assert _RIDERS.order_by(lambda r: r[1], descending=True) == [
+        ("amy", 3),
+        ("eve", 3),
+        ("bob", 2),
+        ("cat", 2),
+        ("dan", 1),
+    ]
+
+
+def test_order_by_of_empty_list_is_empty() -> None:
+    assert JghList[int]().order_by(lambda x: x) == []
+
+
+def test_order_by_returns_a_jghlist() -> None:
+    assert isinstance(JghList([1]).order_by(lambda x: x), JghList)
+
+
+def test_then_by_breaks_ties() -> None:
+    result = _RIDERS.order_by(lambda r: r[1]).then_by(lambda r: r[0])
+
+    assert result == [("dan", 1), ("bob", 2), ("cat", 2), ("amy", 3), ("eve", 3)]
+
+
+def test_then_by_mixes_ascending_and_descending() -> None:
+    result = _RIDERS.order_by(lambda r: r[1], descending=True).then_by(lambda r: r[0], descending=True)
+
+    assert result == [("eve", 3), ("amy", 3), ("cat", 2), ("bob", 2), ("dan", 1)]
+
+
+def test_then_by_can_be_chained_more_than_once() -> None:
+    items = JghList(["bb", "a", "ab", "b", "ba"])
+
+    result = items.order_by(len).then_by(lambda s: s[-1]).then_by(lambda s: s[0], descending=True)
+
+    assert result == ["a", "b", "ba", "bb", "ab"]
+
+
+def test_filter_order_by_then_by_map_chain() -> None:
+    result = (
+        _RIDERS.filter(lambda r: r[1] >= 2)
+        .order_by(lambda r: r[1], descending=True)
+        .then_by(lambda r: r[0])
+        .map(lambda r: r[0])
+    )
+
+    assert result == ["amy", "eve", "bob", "cat"]
+
+
+def test_order_by_rejects_a_none_key() -> None:
+    with pytest.raises(ValueError, match="None key"):
+        JghList([1, 2]).order_by(lambda x: None if x == 2 else x)  # type: ignore[arg-type, return-value]
+
+
+def test_order_by_rejects_a_none_key_in_a_single_item_list() -> None:
+    with pytest.raises(ValueError, match="None key"):
+        JghList([1]).order_by(lambda x: None)  # type: ignore[arg-type, return-value]
+
+
+def test_then_by_rejects_a_none_key() -> None:
+    ordered = JghList([1, 2]).order_by(lambda x: 0)
+
+    with pytest.raises(ValueError, match="None key"):
+        ordered.then_by(lambda x: None if x == 2 else x)  # type: ignore[arg-type, return-value]
+
+
+def test_order_by_rejects_keys_that_cannot_be_compared() -> None:
+    with pytest.raises(TypeError):
+        JghList([1, "a"]).order_by(lambda x: x)  # type: ignore[arg-type, return-value]
+
+
+def test_then_by_on_a_derived_list_raises() -> None:
+    ordered = JghList([2, 1]).order_by(lambda x: x)
+
+    with pytest.raises(ValueError, match="must follow order_by"):
+        ordered.take(1).then_by(lambda x: x)  # type: ignore[attr-defined]
+    with pytest.raises(ValueError, match="must follow order_by"):
+        ordered.copy().then_by(lambda x: x)
+
+
+def test_ordered_list_copy_and_pickle_yield_a_plain_jghlist() -> None:
+    ordered = JghList([2, 1]).order_by(lambda x: x)
+
+    assert type(copy.deepcopy(ordered)) is JghList
+    assert type(copy.copy(ordered)) is JghList
+    assert type(pickle.loads(pickle.dumps(ordered))) is JghList  # noqa: S301 - our own data
+    assert copy.deepcopy(ordered) == [1, 2]
