@@ -518,3 +518,52 @@ def test_round_trip_to_dict_then_from_dict_preserves_contents(populated: JghList
     assert clone.get_keys() == populated.get_keys()
     clone.append_value_to_list("a", 99)
     assert populated.get_values("a") == [1, 2, 2, 3]
+
+
+# --- iteration, len and in ---
+
+
+def test_iter_yields_keys_in_insertion_order(populated: JghListDictionary[str, int]) -> None:
+    assert list(populated) == ["a", "b", "empty"]
+
+
+def test_iter_terminates_on_empty_instance() -> None:
+    assert list(JghListDictionary[str, int]()) == []
+
+
+def test_iter_allows_modification_while_looping(populated: JghListDictionary[str, int]) -> None:
+    for key in populated:
+        populated.remove_key(key)
+
+    assert populated.count_of_keys == 0
+
+
+def test_len_counts_keys_including_those_with_empty_lists(populated: JghListDictionary[str, int]) -> None:
+    assert len(populated) == 3
+    assert len(populated) == populated.count_of_keys
+
+
+def test_empty_instance_is_falsy_and_populated_is_truthy(populated: JghListDictionary[str, int]) -> None:
+    assert not JghListDictionary[str, int]()
+    assert populated
+
+
+def test_in_operator_matches_contains_key(populated: JghListDictionary[str, int]) -> None:
+    assert "a" in populated
+    assert "empty" in populated
+    assert "missing" not in populated
+
+
+def test_in_operator_terminates_for_absent_key_and_does_not_add_it(populated: JghListDictionary[str, int]) -> None:
+    assert 12345 not in populated
+    assert len(populated) == 3
+
+
+def test_in_operator_is_false_for_none(nullable: JghListDictionary[str | None, int | None]) -> None:
+    assert None not in nullable
+
+
+def test_dict_comprehension_over_instance_matches_to_dict(
+    populated: JghListDictionary[str, int],
+) -> None:
+    assert {key: populated[key] for key in populated} == populated.to_dict()

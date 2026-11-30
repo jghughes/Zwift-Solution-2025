@@ -1,7 +1,7 @@
 # Standard library imports
 import copy
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 
 
 class JghListDictionary[TKey, TValue]:
@@ -640,3 +640,28 @@ class JghListDictionary[TKey, TValue]:
             a list with the caller or with another key.
         """
         self.backingstore_dict[key] = list(value)
+
+    def __iter__(self) -> Iterator[TKey]:
+        """
+        Iterates over the keys, in insertion order. Defining this also stops Python from falling
+        back to calling __getitem__ with 0, 1, 2... which would never end, because __getitem__
+        returns an empty list rather than raising for a missing key.
+
+        Returns:
+        --------
+        Iterator[TKey]
+            An iterator over a snapshot of the keys, so the dictionary may be modified while looping.
+        """
+        return iter(self.get_keys())
+
+    def __len__(self) -> int:
+        """
+        Returns the number of keys, the same as count_of_keys. An instance with no keys is falsy.
+        """
+        return len(self.backingstore_dict)
+
+    def __contains__(self, key: object) -> bool:
+        """
+        Supports `key in dictionary`, the same as contains_key. Never adds a key.
+        """
+        return key in self.backingstore_dict
