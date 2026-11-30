@@ -397,3 +397,124 @@ def test_setitem_does_not_share_a_list_between_keys() -> None:
     d.append_value_to_list("a", 2)
 
     assert d.get_values("b") == [1]
+
+
+# --- to_dict and from_dict ---
+
+
+def test_to_dict_returns_plain_dict_with_all_keys_and_values(populated: JghListDictionary[str, int]) -> None:
+    result = populated.to_dict()
+
+    assert type(result) is dict
+    assert result == {"a": [1, 2, 2, 3], "b": [3, 4], "empty": []}
+
+
+def test_to_dict_of_empty_instance_is_empty_dict() -> None:
+    assert JghListDictionary[str, int]().to_dict() == {}
+
+
+def test_to_dict_reading_missing_key_raises_and_does_not_add_key(populated: JghListDictionary[str, int]) -> None:
+    result = populated.to_dict()
+
+    with pytest.raises(KeyError):
+        _ = result["missing"]
+    assert "missing" not in result
+
+
+def test_to_dict_result_is_independent_of_the_object(populated: JghListDictionary[str, int]) -> None:
+    result = populated.to_dict()
+
+    result["a"].append(99)
+    result["new"] = [1]
+    del result["b"]
+
+    assert populated.get_values("a") == [1, 2, 2, 3]
+    assert populated.get_values("b") == [3, 4]
+    assert not populated.contains_key("new")
+
+
+def test_to_dict_object_is_independent_of_the_result(populated: JghListDictionary[str, int]) -> None:
+    result = populated.to_dict()
+
+    populated.append_value_to_list("a", 99)
+    populated.remove_key("b")
+
+    assert result == {"a": [1, 2, 2, 3], "b": [3, 4], "empty": []}
+
+
+def test_to_dict_deep_copies_mutable_values() -> None:
+    d = JghListDictionary[str, list[int]]()
+    inner = [1]
+    d.append_value_to_list("a", inner)
+
+    result = d.to_dict()
+    result["a"][0].append(2)
+
+    assert inner == [1]
+    assert d.get_values("a") == [[1]]
+
+
+def test_from_dict_builds_equivalent_instance() -> None:
+    d = JghListDictionary.from_dict({"a": [1, 2, 2], "b": [3], "empty": []})
+
+    assert d.get_keys() == ["a", "b", "empty"]
+    assert d.get_values("a") == [1, 2, 2]
+    assert d.get_values("b") == [3]
+    assert d.contains_key("empty")
+    assert d.get_values("empty") == []
+
+
+def test_from_dict_accepts_any_iterable_of_values() -> None:
+    d = JghListDictionary.from_dict({"a": (1, 2), "b": range(3)})
+
+    assert d.to_dict() == {"a": [1, 2], "b": [0, 1, 2]}
+
+
+def test_from_dict_of_empty_dict_is_empty() -> None:
+    d = JghListDictionary[str, int].from_dict({})
+
+    assert d.count_of_keys == 0
+
+
+def test_from_dict_does_not_share_lists_with_the_source() -> None:
+    source = {"a": [1, 2]}
+
+    d = JghListDictionary.from_dict(source)
+    source["a"].append(3)
+    d.append_value_to_list("a", 4)
+
+    assert source == {"a": [1, 2, 3]}
+    assert d.get_values("a") == [1, 2, 4]
+
+
+def test_from_dict_deep_copies_mutable_values() -> None:
+    inner = [1]
+
+    d = JghListDictionary.from_dict({"a": [inner]})
+    inner.append(2)
+
+    assert d.get_values("a") == [[1]]
+
+
+def test_from_dict_skips_none_keys_and_none_values() -> None:
+    source: dict[str | None, list[int | None]] = {None: [1], "a": [None, 2, None], "b": [None]}
+
+    d = JghListDictionary.from_dict(source)
+
+    assert d.to_dict() == {"a": [2], "b": []}
+
+
+def test_from_dict_returns_instance_of_calling_class() -> None:
+    class Derived(JghListDictionary[str, int]):
+        pass
+
+    assert isinstance(Derived.from_dict({"a": [1]}), Derived)
+
+
+def test_round_trip_to_dict_then_from_dict_preserves_contents(populated: JghListDictionary[str, int]) -> None:
+    clone = JghListDictionary.from_dict(populated.to_dict())
+
+    assert clone.to_dict() == populated.to_dict()
+    assert clone.get_keys() == populated.get_keys()
+    clone.append_value_to_list("a", 99)
+    assert populated.get_values("a") == [1, 2, 2, 3]

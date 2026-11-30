@@ -1,6 +1,7 @@
 # Standard library imports
+import copy
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
 
 
 class JghListDictionary[TKey, TValue]:
@@ -541,6 +542,48 @@ class JghListDictionary[TKey, TValue]:
             A list of all key-value pairs in the dictionary.
         """
         return [(key, value) for key, values in self.backingstore_dict.items() for value in values]
+
+    def to_dict(self) -> dict[TKey, list[TValue]]:
+        """
+        Converts the object back to a regular dict by returning a deep copy of the backing store.
+
+        Returns:
+        --------
+        dict[TKey, list[TValue]]
+            A plain dict (not a defaultdict, so reading a missing key raises KeyError rather than
+            silently inserting it). The lists and the values in them are deep copies, so modifying
+            the result does not affect this object, and vice versa.
+        """
+        return copy.deepcopy(dict(self.backingstore_dict))
+
+    @classmethod
+    def from_dict(cls, source: Mapping[TKey, Iterable[TValue]]) -> "JghListDictionary[TKey, TValue]":
+        """
+        Creates a new JghListDictionary from a regular dict (the inverse of to_dict).
+
+        The class rules are applied exactly as if the contents were added one at a time: a None key
+        is skipped, a None value is skipped, a key whose list is empty is kept as an empty list,
+        and repeated values are all kept. The lists and the values in them are deep copies, so
+        the new object shares nothing with the source.
+
+        Parameters:
+        -----------
+        source : Mapping[TKey, Iterable[TValue]]
+            The dict whose keys and lists of values are to be copied.
+
+        Returns:
+        --------
+        JghListDictionary[TKey, TValue]
+            A new, independent instance.
+        """
+        result = cls()
+        for key, values in source.items():
+            if key is None:
+                continue
+            result.insert_key(key)
+            for value in values:
+                result.append_value_to_list(key, copy.deepcopy(value))
+        return result
 
     @property
     def count_of_keys(self) -> int:
