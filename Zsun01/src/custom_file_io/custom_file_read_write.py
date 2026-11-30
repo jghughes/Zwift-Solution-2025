@@ -5,6 +5,7 @@ from typing import Any
 
 import pandas as pd
 
+from jgh_list import JghList
 from jgh_listdictionary import JghListDictionary
 from jgh_path_helpers import throw_if_file_path_ingredients_invalid_or_not_exists
 from jgh_read_write import (
@@ -60,7 +61,7 @@ def read_rider_compute_list_from_json(dirpath: Path, filename: str) -> list[Ride
     text = read_text(dirpath, filename)
     something = json.loads(text)
     answer = RiderComputeDtoListModel.model_validate(something, strict=True).root
-    return [RiderComputeItem.from_dataTransferObject(dto) for dto in answer]
+    return JghList(answer).map(RiderComputeItem.from_dataTransferObject)
 
 
 def read_rider_stats_list_from_json(dirpath: Path, filename: str) -> list[RiderStatsItem]:
@@ -83,7 +84,7 @@ def read_rider_stats_list_from_json(dirpath: Path, filename: str) -> list[RiderS
     text = read_text(dirpath, filename)
     something = json.loads(text)
     answer = RiderStatsDtoListModel.model_validate(something, strict=True).root
-    return [RiderStatsItem.from_dataTransferObject(dto) for dto in answer]
+    return JghList(answer).map(RiderStatsItem.from_dataTransferObject)
 
 
 def read_team_member_list_from_json(dirpath: Path, filename: str) -> list[TeamMemberItem]:
@@ -93,7 +94,7 @@ def read_team_member_list_from_json(dirpath: Path, filename: str) -> list[TeamMe
     text = read_text(dirpath, filename)
     something = json.loads(text)
     answer = TeamMemberDtoListModel.model_validate(something, strict=True).root
-    return [TeamMemberItem.from_dataTransferObject(dto) for dto in answer]
+    return JghList(answer).map(TeamMemberItem.from_dataTransferObject)
 
 
 def read_team_member_list_todict_from_json(dirpath: Path, filename: str) -> dict[str, TeamMemberItem]:
@@ -238,7 +239,7 @@ def write_rider_stats_list_to_json(dirpath: Path, filename: str, data: list[Ride
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    dataAsListDTO: list[RiderStatsDTO] = [RiderStatsItem.to_dataTransferObject(item) for item in data]
+    dataAsListDTO: list[RiderStatsDTO] = JghList(data).map(RiderStatsItem.to_dataTransferObject)
     myObj = RiderStatsDtoListModel(dataAsListDTO)
     text = myObj.model_dump_json(exclude_none=False)
     write_text_with_json_file_extension(dirpath, filename, text)
@@ -262,7 +263,7 @@ def write_team_member_list_to_json(dirpath: Path, filename: str, data: list[Team
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    dataAsListDTO: list[TeamMemberDTO] = [TeamMemberItem.to_dataTransferObject(item) for item in data]
+    dataAsListDTO: list[TeamMemberDTO] = JghList(data).map(TeamMemberItem.to_dataTransferObject)
     myObj = TeamMemberDtoListModel(dataAsListDTO)
     text = myObj.model_dump_json(exclude_none=False)
     write_text_with_json_file_extension(dirpath, filename, text)
@@ -288,7 +289,7 @@ def read_rider_list_from_single_event(dirpath: Path, filename: str) -> list[Team
     text = read_text(dirpath, filename)
     something = json.loads(text)
     answer_as_dto = TeamMemberDtoListModel.model_validate(something, strict=True).root
-    answer_as_item = [TeamMemberItem.from_dataTransferObject(dto) for dto in answer_as_dto]
+    answer_as_item = JghList(answer_as_dto).map(TeamMemberItem.from_dataTransferObject)
     return answer_as_item
 
 
@@ -391,7 +392,7 @@ def read_json_list_and_export_tabular(
         raise ValueError(f"No DTOs found after validating '{input_filename}'.")
 
     column_order = list(validated_list[0].model_fields.keys())
-    rows = [dto.model_dump(exclude_none=False) for dto in validated_list]
+    rows = JghList(validated_list).map(lambda dto: dto.model_dump(exclude_none=False))
     dataframe = pd.DataFrame(rows, columns=column_order)
 
     write_dataframe_as_csv_file(output_dirpath, f"{stem}.csv", dataframe)

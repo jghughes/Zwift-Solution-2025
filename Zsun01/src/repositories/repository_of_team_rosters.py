@@ -3,6 +3,7 @@ from copy import deepcopy
 from typing import ClassVar
 
 from constants import DEFAULT_EXERTION_INTENSITY_FACTOR_LIMIT
+from jgh_list import JghList
 
 
 class RepositoryOfTeamRosters:
@@ -327,7 +328,9 @@ class RepositoryOfTeamRosters:
     def get_IDs_of_riders_on_a_team(team_nickname: str) -> list[str]:
         """Zwift IDs in roster order, one per slot. A rider filling two slots appears twice."""
         if team_nickname in RepositoryOfTeamRosters._team_rosters_as_dict_of_list:
-            return [zwift_id for zwift_id, _ in RepositoryOfTeamRosters._team_rosters_as_dict_of_list[team_nickname]]
+            return JghList(RepositoryOfTeamRosters._team_rosters_as_dict_of_list[team_nickname]).map(
+                lambda slot: slot[0]
+            )
         else:
             raise ValueError(
                 f"Team '{team_nickname}' not found. Available teams: {list(RepositoryOfTeamRosters._team_rosters_as_dict_of_list.keys())}"
@@ -336,7 +339,7 @@ class RepositoryOfTeamRosters:
     @staticmethod
     def get_unique_IDs_of_riders_on_a_team(team_nickname: str) -> list[str]:
         """Distinct Zwift IDs in order of first appearance on the roster."""
-        return list(dict.fromkeys(RepositoryOfTeamRosters.get_IDs_of_riders_on_a_team(team_nickname)))
+        return JghList(RepositoryOfTeamRosters.get_IDs_of_riders_on_a_team(team_nickname)).distinct()
 
     @staticmethod
     def get_exertion_intensity_factor_for_team(team_nickname: str) -> float:

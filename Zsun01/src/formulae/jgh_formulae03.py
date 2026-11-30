@@ -8,6 +8,7 @@ from constants import (
 )
 from jgh_formulae01 import calculate_rider_kph_from_watts, calculate_rider_watts_from_kph
 from jgh_formulae02 import solve_for_speed_at_one_hour_watts, solve_for_speed_at_standard_30sec_pull_watts
+from jgh_list import JghList
 from jgh_number import safe_divide
 from paceline_modelling_items import PacelineIngredientsItem, RiderContributionItem, RiderExertionItem
 
@@ -263,8 +264,8 @@ def order_paceline_by_desired_order_of_riders(riders: list[RiderComputeItem]) ->
 
 
 def _arrange_riders_by_zwiftracingapp_zpFTP_strength(riders: list[RiderComputeItem]) -> list[RiderComputeItem]:
-    sorted_riders: list[RiderComputeItem] = sorted(
-        riders, key=lambda rider: rider.get_zwiftracingapp_zpFTP_wkg(), reverse=True
+    sorted_riders: list[RiderComputeItem] = JghList(riders).order_by(
+        lambda rider: rider.get_zwiftracingapp_zpFTP_wkg(), descending=True
     )
     return sorted_riders
 
@@ -272,8 +273,8 @@ def _arrange_riders_by_zwiftracingapp_zpFTP_strength(riders: list[RiderComputeIt
 def _arrange_riders_by_1_minute_strength(
     riders: list[RiderComputeItem], slope_pc: float = 0.0
 ) -> list[RiderComputeItem]:
-    sorted_riders: list[RiderComputeItem] = sorted(
-        riders, key=lambda rider: rider.get_proxy_1_minute_wkg(), reverse=True
+    sorted_riders: list[RiderComputeItem] = JghList(riders).order_by(
+        lambda rider: rider.get_proxy_1_minute_wkg(), descending=True
     )
     # sorted_riders = sorted(riders, key=lambda rider: rider.get_proxy_1_minute_pull_kph(slope_pc), reverse=True)
     return sorted_riders
@@ -301,9 +302,7 @@ def _arrange_riders_by_1_minute_strength_interleaved(
         list[RiderComputeItem]: The list of riders arranged in the optimal interleaved order.
     """
     # Step 1: Calculate the strength of each rider and sort them in descending order
-    sorted_riders: list[RiderComputeItem] = sorted(
-        riders, key=lambda rider: rider.get_proxy_1_minute_wkg(), reverse=True
-    )
+    sorted_riders = JghList(riders).order_by(lambda rider: rider.get_proxy_1_minute_wkg(), descending=True)
     # sorted_riders = sorted(riders, key=lambda rider: rider.get_proxy_1_minute_pull_kph(slope_pc), reverse=True)
 
     # Step 2: Odd positions (1st, 3rd, 5th, ...) fill from the front; even positions (2nd, 4th, 6th, ...) fill from the back
@@ -315,18 +314,8 @@ def _arrange_riders_by_1_minute_strength_interleaved(
 
 
 def select_n_riders_at_the_top_of_the_list(riders: list[RiderComputeItem], n: int) -> list[RiderComputeItem]:
-    if not riders:
-        return []
-
-    topmost_riders: list[RiderComputeItem] = []
-
-    if len(riders) <= n:
-        return riders
-    else:
-        # we assume the riders have already been sorted from best to worst. we just take the top n
-        topmost_riders = riders[:n]
-
-    return topmost_riders
+    # we assume the riders have already been sorted from best to worst. we just take the top n
+    return JghList(riders).take(n)
 
 
 def prune_all_sequences_of_pull_periods_in_the_total_solution_space(
