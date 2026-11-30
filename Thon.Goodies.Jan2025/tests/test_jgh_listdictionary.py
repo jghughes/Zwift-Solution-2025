@@ -1,3 +1,4 @@
+import copy
 import json
 from collections.abc import Callable, Mapping, MutableMapping
 from dataclasses import dataclass
@@ -803,25 +804,26 @@ def test_to_dict_object_is_independent_of_the_result(populated: JghListDictionar
     assert result == {"a": [1, 2, 2, 3], "b": [3, 4], "empty": []}
 
 
-def test_to_dict_deep_copies_mutable_values() -> None:
+def test_to_dict_keeps_the_same_value_objects() -> None:
     d = JghListDictionary[str, list[int]]()
     inner = [1]
     d.append_value_to_list("a", inner)
 
     result = d.to_dict()
-    result["a"][0].append(2)
 
-    assert inner == [1]
-    assert d.get_values("a") == [[1]]
+    assert result["a"][0] is inner
 
 
-def test_to_dict_deep_copies_unhashable_dataclass_values() -> None:
+def test_to_dict_keeps_the_same_unhashable_dataclass_values() -> None:
     d = JghListDictionary[str, Item]()
-    d.append_value_to_list("a", Item("x"))
+    item = Item("x")
+    d.append_value_to_list("a", item)
 
-    d.to_dict()["a"][0].name = "changed"
+    result = d.to_dict()
+    result["a"][0].name = "changed"
 
-    assert d["a"] == [Item("x")]
+    assert result["a"][0] is item
+    assert d["a"] == [Item("changed")]
 
 
 def test_from_dict_builds_equivalent_instance() -> None:
@@ -863,13 +865,14 @@ def test_from_dict_does_not_share_lists_with_the_source() -> None:
     assert d.get_values("a") == [1, 2, 4]
 
 
-def test_from_dict_deep_copies_mutable_values() -> None:
+def test_from_dict_keeps_the_same_value_objects() -> None:
     inner = [1]
 
     d = JghListDictionary.from_dict({"a": [inner]})
     inner.append(2)
 
-    assert d.get_values("a") == [[1]]
+    assert d["a"][0] is inner
+    assert d.get_values("a") == [[1, 2]]
 
 
 def test_from_dict_skips_none_keys_and_none_values() -> None:
@@ -970,6 +973,89 @@ def test_copy_returns_instance_of_the_same_class() -> None:
         pass
 
     assert type(Derived().copy()) is Derived
+
+
+def test_copy_keeps_the_same_value_objects_like_dict_copy() -> None:
+    d = JghListDictionary[str, Item]()
+    item = Item("x")
+    d.append_value_to_list("a", item)
+
+    assert d.copy()["a"][0] is item
+
+
+def test_copy_copy_is_independent_and_shallow(populated: JghListDictionary[str, int]) -> None:
+    clone = copy.copy(populated)
+
+    clone.append_value_to_list("a", 99)
+    clone.remove_key("b")
+
+    assert type(clone) is JghListDictionary
+    assert populated.to_dict() == {"a": [1, 2, 2, 3], "b": [3, 4], "empty": []}
+
+
+def test_copy_copy_keeps_the_same_value_objects() -> None:
+    d = JghListDictionary[str, Item]()
+    item = Item("x")
+    d.append_value_to_list("a", item)
+
+    assert copy.copy(d)["a"][0] is item
+
+
+def test_deepcopy_gives_independent_values() -> None:
+    d = JghListDictionary[str, Item]()
+    item = Item("x")
+    d.append_value_to_list("a", item)
+
+    clone = copy.deepcopy(d)
+    clone["a"][0].name = "changed"
+
+    assert clone["a"][0] is not item
+    assert item.name == "x"
+    assert type(clone) is JghListDictionary
+
+
+# --- equality and repr ---
+
+
+def test_equal_when_same_keys_and_lists(populated: JghListDictionary[str, int]) -> None:
+    assert populated == populated.copy()
+    assert JghListDictionary[str, int]() == JghListDictionary[str, int]()
+
+
+def test_equality_ignores_key_order_but_not_value_order() -> None:
+    first = JghListDictionary.from_dict({"a": [1, 2], "b": [3]})
+
+    assert first == JghListDictionary.from_dict({"b": [3], "a": [1, 2]})
+    assert first != JghListDictionary.from_dict({"a": [2, 1], "b": [3]})
+
+
+def test_not_equal_when_a_key_or_value_differs(populated: JghListDictionary[str, int]) -> None:
+    other = populated.copy()
+    other.append_value_to_list("a", 99)
+    missing_key = populated.copy()
+    missing_key.remove_key("empty")
+
+    assert populated != other
+    assert populated != missing_key
+
+
+def test_not_equal_to_a_plain_dict_or_other_types(populated: JghListDictionary[str, int]) -> None:
+    assert populated != populated.to_dict()
+    assert populated != 5
+    assert populated != None  # noqa: E711 - exercises __eq__ with None
+
+
+def test_is_unhashable_like_dict(populated: JghListDictionary[str, int]) -> None:
+    with pytest.raises(TypeError):
+        hash(populated)
+
+
+def test_repr_shows_class_name_and_contents(populated: JghListDictionary[str, int]) -> None:
+    class Derived(JghListDictionary[str, int]):
+        pass
+
+    assert repr(populated) == "JghListDictionary({'a': [1, 2, 2, 3], 'b': [3, 4], 'empty': []})"
+    assert repr(Derived()) == "Derived({})"
 
 
 # --- iteration, len and in ---

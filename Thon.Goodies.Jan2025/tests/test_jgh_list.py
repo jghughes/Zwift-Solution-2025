@@ -52,14 +52,14 @@ def test_json_deepcopy_and_pickle_round_trip() -> None:
     assert type(pickle.loads(pickle.dumps(items))) is JghList  # noqa: S301 - our own data
 
 
-# --- to_list and from_list ---
+# --- JSON round trip ---
 
 
 def test_json_round_trip_preserves_mixed_json_types() -> None:
     items = JghList([1, "a", None, [2, 3], {"k": 1.5}, True])
 
     text = json.dumps(items)
-    restored = JghList.from_list(json.loads(text))
+    restored = JghList(json.loads(text))
 
     assert text == '[1, "a", null, [2, 3], {"k": 1.5}, true]'
     assert type(restored) is JghList
@@ -71,87 +71,7 @@ def test_json_round_trip_of_empty_list() -> None:
     text = json.dumps(JghList[int]())
 
     assert text == "[]"
-    assert JghList.from_list(json.loads(text)) == []
-
-
-def test_json_round_trip_via_to_list_matches_direct_dumps() -> None:
-    items = JghList([1, 2, 3])
-
-    assert json.dumps(items.to_list()) == json.dumps(items)
-
-
-def test_to_list_returns_plain_list_of_equal_items() -> None:
-    result = JghList([1, 2, 2]).to_list()
-
-    assert type(result) is list
-    assert result == [1, 2, 2]
-
-
-def test_to_list_of_empty_is_empty_list() -> None:
-    assert JghList[int]().to_list() == []
-
-
-def test_to_list_is_independent_of_the_object() -> None:
-    items = JghList([1, 2])
-
-    result = items.to_list()
-    result.append(3)
-    items.append(4)
-
-    assert result == [1, 2, 3]
-    assert items == [1, 2, 4]
-
-
-def test_to_list_deep_copies_mutable_items() -> None:
-    items = JghList([[1]])
-
-    items.to_list()[0].append(2)
-
-    assert items == [[1]]
-
-
-def test_from_list_builds_equal_jghlist() -> None:
-    result = JghList.from_list([1, 2, 2])
-
-    assert type(result) is JghList
-    assert result == [1, 2, 2]
-
-
-def test_from_list_accepts_any_iterable() -> None:
-    assert JghList.from_list(range(3)) == [0, 1, 2]
-    assert JghList.from_list(x * 2 for x in (1, 2)) == [2, 4]
-    assert JghList.from_list(()) == []
-
-
-def test_from_list_does_not_share_state_with_the_source() -> None:
-    source = [[1], [2]]
-
-    result = JghList.from_list(source)
-    source[0].append(9)
-    source.append([3])
-
-    assert result == [[1], [2]]
-
-
-def test_from_list_keeps_none_items() -> None:
-    assert JghList.from_list([None, 1]) == [None, 1]
-
-
-def test_from_list_returns_instance_of_calling_class() -> None:
-    class Derived(JghList[int]):
-        pass
-
-    assert type(Derived.from_list([1])) is Derived
-
-
-def test_round_trip_preserves_contents() -> None:
-    original = JghList([[1], [2, 2]])
-
-    clone = JghList.from_list(original.to_list())
-    clone[0].append(9)
-
-    assert clone == [[1, 9], [2, 2]]
-    assert original == [[1], [2, 2]]
+    assert JghList(json.loads(text)) == []
 
 
 # --- operations keep the JghList type ---

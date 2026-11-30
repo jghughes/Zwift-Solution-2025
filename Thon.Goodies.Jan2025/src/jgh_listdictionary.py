@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 # Standard library imports
-import copy
 from collections.abc import Callable, Iterable, Iterator, Mapping
-from typing import Self
+from typing import ClassVar, Self
 
 
 def _present[T](items: Iterable[T]) -> list[T]:
@@ -35,8 +34,9 @@ class JghListDictionary[TKey, TValue]:
     - Reads never mutate. No read (lookup, `in`, get_*, contains_*, counting, iteration) ever adds a key.
     - No aliasing. Lists that go in are copied and lists that come out are copies, so a caller can never reach the
       internal lists and two keys never share one list. The one exception is remove_key, which returns the removed
-      list itself because it has left the dictionary. The values inside the lists are stored by reference
-      (only to_dict and from_dict deep-copy them).
+      list itself because it has left the dictionary. The values inside the lists are stored by reference and are
+      never copied, as with list and dict (to_dict, from_dict, copy and copy.copy included). Use copy.deepcopy(x)
+      when independent values are needed.
     - None is never stored. A None key or None value is silently ignored by every write (insert_key,
       append_value_to_list, __setitem__, from_dict) and is treated as absent by every query.
     - Lenient. Querying or removing something that is not there returns [], 0, False or (0, []), never raises.
@@ -51,7 +51,9 @@ class JghListDictionary[TKey, TValue]:
     It is deliberately not a Mapping or MutableMapping: `[]` returns a copy, and a missing key gives [] where a
     Mapping must raise KeyError. It does provide __getitem__, __setitem__, __iter__, __len__ and __contains__.
     Iterating yields the keys over a snapshot, so keys may be added or removed while looping. An empty instance
-    is falsy, because of __len__. The object is not JSON-serializable; use json.dumps(x.to_dict()). A JSON round
+    is falsy, because of __len__. Two instances are equal if they have the same keys (in any order, like dict) and
+    equal lists for each key (in order); because it is mutable, it is unhashable, like dict. The object is not
+    JSON-serializable; use json.dumps(x.to_dict()). A JSON round
     trip turns non-string keys into strings, which is a JSON limitation.
 
     The storage (_store) is private, and each instance has its own. The methods are grouped in the same order as
@@ -68,25 +70,30 @@ class JghListDictionary[TKey, TValue]:
         """
         Creates a new instance of the calling class from any mapping of keys to iterables of values (the inverse
         of to_dict). The None rules are applied item by item: None keys and None values are skipped, a key whose
-        list is empty is kept, and repeats are kept. The values are deep copies, so nothing is shared with the source.
+        list is empty is kept, and repeats are kept. The lists are new, so nothing is shared with the source except
+        the value objects themselves.
         """
         result = cls()
         for key, values in source.items():
             if key is not None:
-                result._store[key] = [copy.deepcopy(value) for value in _present(values)]
+                result._store[key] = _present(values)
         return result
 
     def to_dict(self) -> dict[TKey, list[TValue]]:
         """
         Converts the object to a plain dict (deliberately not a defaultdict, so reading a missing key raises
-        KeyError rather than inserting it) of deep-copied lists and values. Modifying the result does not affect
-        this object, and vice versa. The keys themselves are not copied.
+        KeyError rather than inserting it) of new lists. Adding or removing keys and values in the result does not
+        affect this object, and vice versa. The keys and the value objects themselves are not copied.
         """
-        return {key: [copy.deepcopy(value) for value in values] for key, values in self._store.items()}
+        return {key: list(values) for key, values in self._store.items()}
 
     def copy(self) -> Self:
-        """Returns an independent copy of the same class, with deep-copied values."""
+        """Returns a shallow copy of the same class: new lists holding the same value objects, like dict.copy()."""
         return type(self).from_dict(self._store)
+
+    def __copy__(self) -> Self:
+        """Makes copy.copy(x) behave like x.copy(), instead of sharing the internal storage."""
+        return self.copy()
 
     # --- dictionary protocol ---
 
@@ -120,6 +127,17 @@ class JghListDictionary[TKey, TValue]:
     def __contains__(self, key: object) -> bool:
         """Supports `key in dictionary`, the same as contains_key."""
         return key in self._store
+
+    def __eq__(self, other: object) -> bool:
+        """Equal if the keys match (in any order, like dict) and each key's list matches (in order)."""
+        if not isinstance(other, JghListDictionary):
+            return NotImplemented
+        return self._store == other._store
+
+    __hash__: ClassVar[None]  # type: ignore[assignment]
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}({self._store!r})"
 
     # --- reading ---
 

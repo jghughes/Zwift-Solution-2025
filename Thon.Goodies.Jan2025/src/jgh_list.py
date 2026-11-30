@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import copy
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Self, SupportsIndex, overload
 
@@ -22,23 +21,6 @@ class JghList[T](list[T]):
     new JghList (or a plain value), so the result never shares state with the original list.
     Slices, +, * and copy() also return a JghList, where a plain list would return a list.
     """
-
-    # --- conversion ---
-
-    @classmethod
-    def from_list(cls, source: Iterable[T]) -> Self:
-        """
-        Creates a new JghList from any iterable (the inverse of to_list). The items are deep copies,
-        so the new list shares nothing with the source.
-        """
-        return cls(copy.deepcopy(list(source)))
-
-    def to_list(self) -> list[T]:
-        """
-        Converts the object back to a regular list. The result is a plain list (not a JghList)
-        of deep copies of the items, so modifying it does not affect this list, and vice versa.
-        """
-        return copy.deepcopy(list(self))
 
     # --- operations that keep the JghList type ---
 
