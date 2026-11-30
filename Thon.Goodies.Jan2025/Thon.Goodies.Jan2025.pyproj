@@ -30,6 +30,7 @@
     <Compile Include="src\jgh_html_rendering.py" />
     <Compile Include="src\jgh_internet_helpers.py" />
     <Compile Include="src\jgh_list.py" />
+    <Compile Include="src\jgh_listdictionary_v2.py" />
     <Compile Include="src\jgh_mime_type_map.py" />
     <Compile Include="src\jgh_number.py" />
     <Compile Include="src\jgh_path_helpers.py" />
@@ -43,6 +44,7 @@
     <Compile Include="src\zwift_id_base.py" />
     <Compile Include="tests\test_jgh_list.py" />
     <Compile Include="tests\test_jgh_listdictionary.py" />
+    <Compile Include="tests\test_jgh_listdictionary_v2.py" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="src\" />
