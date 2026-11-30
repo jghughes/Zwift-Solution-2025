@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from jgh_listdictionary import JghListDictionary
@@ -518,6 +520,37 @@ def test_round_trip_to_dict_then_from_dict_preserves_contents(populated: JghList
     assert clone.get_keys() == populated.get_keys()
     clone.append_value_to_list("a", 99)
     assert populated.get_values("a") == [1, 2, 2, 3]
+
+
+def test_json_round_trip_via_to_dict_and_from_dict(populated: JghListDictionary[str, int]) -> None:
+    text = json.dumps(populated.to_dict())
+    restored = JghListDictionary.from_dict(json.loads(text))
+
+    assert text == '{"a": [1, 2, 2, 3], "b": [3, 4], "empty": []}'
+    assert restored.to_dict() == populated.to_dict()
+    assert restored.get_keys() == populated.get_keys()
+    assert restored.contains_key("empty")
+
+
+def test_json_round_trip_of_empty_instance() -> None:
+    text = json.dumps(JghListDictionary[str, int]().to_dict())
+
+    assert text == "{}"
+    assert JghListDictionary.from_dict(json.loads(text)).count_of_keys == 0
+
+
+def test_instance_is_not_directly_json_serializable(populated: JghListDictionary[str, int]) -> None:
+    with pytest.raises(TypeError, match="not JSON serializable"):
+        json.dumps(populated)
+
+
+def test_json_round_trip_turns_non_string_keys_into_strings() -> None:
+    d = JghListDictionary[int, str]()
+    d.append_value_to_list(1, "x")
+
+    restored = JghListDictionary.from_dict(json.loads(json.dumps(d.to_dict())))
+
+    assert restored.to_dict() == {"1": ["x"]}
 
 
 # --- iteration, len and in ---
