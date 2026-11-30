@@ -1,222 +1,132 @@
+from __future__ import annotations
+
 # Standard library imports
 import copy
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Iterator, Mapping
+from typing import Self
 
 
 class JghListDictionary[TKey, TValue]:
+    """
+    A dictionary in which each key maps to a list of values. None is never stored as a key or a value,
+    reading never adds a key, and the lists that go in or come out are copies, so the dictionary never
+    shares a list with a caller or with another key.
+
+    The methods are grouped in the same order as in JghList: conversion, the dictionary protocol and
+    reading, followed by modifying, which JghList doesn't need because list already has its own mutators.
+    """
+
     backingstore_dict: defaultdict[TKey, list[TValue]]
 
     def __init__(self) -> None:
         # Per-instance storage; a class-level dict would be shared by all instances.
         self.backingstore_dict = defaultdict(list)
 
-    def insert_key(self, key: TKey) -> bool:
-        """
-        Adds a new key with an empty list if the key is not None.
+    # --- conversion ---
 
-        If the key already exists, the method will not create a new list or
-        modify the existing list. It will simply return false to indicate that
-        the key was not added. This ensures that the method does not modify the
-        dictionary if the key already exists.
+    @classmethod
+    def from_dict(cls, source: Mapping[TKey, Iterable[TValue]]) -> Self:
+        """
+        Creates a new JghListDictionary from a regular dict (the inverse of to_dict).
+
+        The class rules are applied exactly as if the contents were added one at a time: a None key
+        is skipped, a None value is skipped, a key whose list is empty is kept as an empty list,
+        and repeated values are all kept. The lists and the values in them are deep copies, so
+        the new object shares nothing with the source.
 
         Parameters:
         -----------
-        key : TKey
-            The key to add.
+        source : Mapping[TKey, Iterable[TValue]]
+            The dict whose keys and lists of values are to be copied.
 
         Returns:
         --------
-        bool
-            True if the key was added, False if the specified key already exists or is None.
+        Self
+            A new, independent instance.
         """
-        if key is None:
-            return False
-        if key in self.backingstore_dict:
-            return False
-        # Add with explicitly typed empty list
-        self.backingstore_dict[key] = []
+        result = cls()
+        for key, values in source.items():
+            if key is None:
+                continue
+            result.insert_key(key)
+            for value in values:
+                result.append_value_to_list(key, copy.deepcopy(value))
+        return result
 
-        return True
-
-    def remove_key(self, key: TKey) -> list[TValue]:
+    def to_dict(self) -> dict[TKey, list[TValue]]:
         """
-        Removes the list of values associated with the given key and returns it.
+        Converts the object back to a regular dict by returning a deep copy of the backing store.
 
-        If the key doesn't exist, the method returns an empty list, indicating that no key was removed.
+        Returns:
+        --------
+        dict[TKey, list[TValue]]
+            A plain dict (not a defaultdict, so reading a missing key raises KeyError rather than
+            silently inserting it). The lists and the values in them are deep copies, so modifying
+            the result does not affect this object, and vice versa.
+        """
+        return copy.deepcopy(dict(self.backingstore_dict))
+
+    # --- dictionary protocol ---
+
+    def __getitem__(self, key: TKey) -> list[TValue]:
+        """
+        Retrieves the list of values associated with the given key.
 
         Parameters:
         -----------
         key : TKey
-            The key to remove.
+            The key for which to retrieve values.
 
         Returns:
         --------
         list[TValue]
-            The list of values associated with the removed key, or an empty list if the key does not exist.
+            A copy of the list of values associated with the key, or an empty list if the key
+            does not exist. Modifying the returned list does not affect the dictionary; use
+            append_value_to_list to add values. Reading never adds a key.
         """
-        match key:
-            case None:
-                return []
-            case _:
-                return self.backingstore_dict.pop(key, [])
+        return list(self.backingstore_dict.get(key, []))
 
-    def append_value_to_list(self, key: TKey, value: TValue) -> None:
+    def __setitem__(self, key: TKey, value: list[TValue]) -> None:
         """
-        Adds a value to the list associated with the given key.
-
-        1. The method checks if the key or value is None. If either is None, the method
-           returns without making any changes.
-        2. If both the key and value are not None, the method appends the value to the
-           list associated with the given key in the backingstore_dict dictionary.
-        3. Since the method uses the append function, it adds the value to the end of
-           the list, even if the key-value pair already exists in the list. This means
-           that the list can contain multiple values for the same key.
-
-        If the key doesn't exist, the append_value_to_list method will create a new
-        list for that key and then append the value to this new list.
+        Sets the list of values for the given key.
 
         Parameters:
         -----------
         key : TKey
-            The key to which the value should be added.
-        value : TValue
-            The value to add.
+            The key for which to set values.
+        value : list[TValue]
+            The list of values to set. A copy is stored, so the dictionary never shares
+            a list with the caller or with another key.
+        """
+        self.backingstore_dict[key] = list(value)
+
+    def __iter__(self) -> Iterator[TKey]:
+        """
+        Iterates over the keys, in insertion order. Defining this also stops Python from falling
+        back to calling __getitem__ with 0, 1, 2... which would never end, because __getitem__
+        returns an empty list rather than raising for a missing key.
 
         Returns:
         --------
-        None
+        Iterator[TKey]
+            An iterator over a snapshot of the keys, so the dictionary may be modified while looping.
         """
-        if key is None or value is None:
-            return None
+        return iter(self.get_keys())
 
-        self.backingstore_dict[key].append(value)
-
-        return None
-
-    def remove_value_from_list(self, key: TKey, value: TValue) -> int:
+    def __len__(self) -> int:
         """
-        Removes all occurrences of the value from the list associated with the given key.
-
-        If the specified value does not exist in the list associated with the key,
-        the method will leave the list unchanged. This ensures that the method only
-        removes existing values and does not affect the list if the value is not present.
-
-        Parameters:
-        -----------
-        key : TKey
-            The key whose list should be modified.
-        value : TValue
-            The value to remove.
-
-        Returns:
-        --------
-        int
-            The number of occurrences of the value that were removed.
+        Returns the number of keys, the same as count_of_keys. An instance with no keys is falsy.
         """
-        match (key, value):
-            case (None, _) | (_, None):
-                return 0
-            case _ if key not in self.backingstore_dict:
-                return 0
-            case _:
-                original_length = len(self.backingstore_dict[key])
-                self.backingstore_dict[key] = [v for v in self.backingstore_dict[key] if v != value]
-                return original_length - len(self.backingstore_dict[key])
+        return len(self.backingstore_dict)
 
-    def remove_value_from_all_lists(self, value: TValue) -> tuple[int, list[TKey]]:
+    def __contains__(self, key: object) -> bool:
         """
-        Removes the given value from all lists in the dictionary and returns the count of removed occurrences
-        and the list of keys from which the value was removed.
-
-        Parameters:
-        -----------
-        value : TValue
-            The value to remove.
-
-        Returns:
-        --------
-        tuple[int, list[TKey]]
-            A tuple containing the total number of occurrences of the value that were removed
-            and the list of keys from which the value was removed.
+        Supports `key in dictionary`, the same as contains_key. Never adds a key.
         """
-        if value is None:
-            return 0, []
-        if not self.backingstore_dict.keys():
-            return 0, []
+        return key in self.backingstore_dict
 
-        removed_count: int = 0
-        keys_with_removed_value: list[TKey] = []
-
-        for key in list(self.backingstore_dict.keys()):
-            count = self.remove_value_from_list(key, value)
-            if count > 0:
-                removed_count += count
-                keys_with_removed_value.append(key)
-
-        return removed_count, keys_with_removed_value
-
-    def deduplicate_values_per_list(self) -> None:
-        """
-        Removes duplicate values from every list in the dictionary.
-
-        For each key, the first occurrence of each value is kept and later
-        duplicates are removed, so the original order of values is preserved.
-        Duplicates are detected using equality (==), so values need not be hashable.
-        Keys are never added or removed, and lists are not shared across keys.
-        Duplicates are only eliminated within each list, not across different lists.
-
-        Returns:
-        --------
-        None
-        """
-        for key, values in self.backingstore_dict.items():
-            unique_values: list[TValue] = []
-            for value in values:
-                if value not in unique_values:
-                    unique_values.append(value)
-            self.backingstore_dict[key] = unique_values
-
-    def clear_all_values_from_list(self, key: TKey) -> int:
-        """
-        Clears all values associated with the given key.
-
-        If the key doesn't exist, the method will return 0, indicating that
-        no values were cleared. This ensures that the method accurately reflects
-        whether the specified key was present and its values were cleared.
-
-        Parameters:
-        -----------
-        key : TKey
-            The key for which to clear values.
-
-        Returns:
-        --------
-        int
-            The number of values that were cleared.
-        """
-        if key is None or key not in self.backingstore_dict:
-            return 0
-
-        original_count = len(self.backingstore_dict[key])
-        self.backingstore_dict[key] = []
-        return original_count
-
-    def clear_everything_everywhere(self) -> tuple[int, int]:
-        """
-        Clears all the entries in the dictionary and returns a tuple of the original
-        number of keys and the original total number of values prior to removal.
-
-        Returns:
-        --------
-        tuple[int, int]
-            A tuple containing the original number of keys and the original total
-            number of values.
-        """
-        original_number_of_keys = self.count_of_keys
-        original_number_of_values = self.count_of_values
-        self.backingstore_dict.clear()
-        return original_number_of_keys, original_number_of_values
+    # --- reading ---
 
     def contains_key(self, key: TKey) -> bool:
         """
@@ -543,48 +453,6 @@ class JghListDictionary[TKey, TValue]:
         """
         return [(key, value) for key, values in self.backingstore_dict.items() for value in values]
 
-    def to_dict(self) -> dict[TKey, list[TValue]]:
-        """
-        Converts the object back to a regular dict by returning a deep copy of the backing store.
-
-        Returns:
-        --------
-        dict[TKey, list[TValue]]
-            A plain dict (not a defaultdict, so reading a missing key raises KeyError rather than
-            silently inserting it). The lists and the values in them are deep copies, so modifying
-            the result does not affect this object, and vice versa.
-        """
-        return copy.deepcopy(dict(self.backingstore_dict))
-
-    @classmethod
-    def from_dict(cls, source: Mapping[TKey, Iterable[TValue]]) -> "JghListDictionary[TKey, TValue]":
-        """
-        Creates a new JghListDictionary from a regular dict (the inverse of to_dict).
-
-        The class rules are applied exactly as if the contents were added one at a time: a None key
-        is skipped, a None value is skipped, a key whose list is empty is kept as an empty list,
-        and repeated values are all kept. The lists and the values in them are deep copies, so
-        the new object shares nothing with the source.
-
-        Parameters:
-        -----------
-        source : Mapping[TKey, Iterable[TValue]]
-            The dict whose keys and lists of values are to be copied.
-
-        Returns:
-        --------
-        JghListDictionary[TKey, TValue]
-            A new, independent instance.
-        """
-        result = cls()
-        for key, values in source.items():
-            if key is None:
-                continue
-            result.insert_key(key)
-            for value in values:
-                result.append_value_to_list(key, copy.deepcopy(value))
-        return result
-
     @property
     def count_of_keys(self) -> int:
         """
@@ -609,59 +477,211 @@ class JghListDictionary[TKey, TValue]:
         """
         return sum(len(values) for values in self.backingstore_dict.values())
 
-    def __getitem__(self, key: TKey) -> list[TValue]:
+    # --- modifying ---
+
+    def insert_key(self, key: TKey) -> bool:
         """
-        Retrieves the list of values associated with the given key.
+        Adds a new key with an empty list if the key is not None.
+
+        If the key already exists, the method will not create a new list or
+        modify the existing list. It will simply return false to indicate that
+        the key was not added. This ensures that the method does not modify the
+        dictionary if the key already exists.
 
         Parameters:
         -----------
         key : TKey
-            The key for which to retrieve values.
+            The key to add.
+
+        Returns:
+        --------
+        bool
+            True if the key was added, False if the specified key already exists or is None.
+        """
+        if key is None:
+            return False
+        if key in self.backingstore_dict:
+            return False
+        # Add with explicitly typed empty list
+        self.backingstore_dict[key] = []
+
+        return True
+
+    def remove_key(self, key: TKey) -> list[TValue]:
+        """
+        Removes the list of values associated with the given key and returns it.
+
+        If the key doesn't exist, the method returns an empty list, indicating that no key was removed.
+
+        Parameters:
+        -----------
+        key : TKey
+            The key to remove.
 
         Returns:
         --------
         list[TValue]
-            A copy of the list of values associated with the key, or an empty list if the key
-            does not exist. Modifying the returned list does not affect the dictionary; use
-            append_value_to_list to add values. Reading never adds a key.
+            The list of values associated with the removed key, or an empty list if the key does not exist.
         """
-        return list(self.backingstore_dict.get(key, []))
+        match key:
+            case None:
+                return []
+            case _:
+                return self.backingstore_dict.pop(key, [])
 
-    def __setitem__(self, key: TKey, value: list[TValue]) -> None:
+    def append_value_to_list(self, key: TKey, value: TValue) -> None:
         """
-        Sets the list of values for the given key.
+        Adds a value to the list associated with the given key.
+
+        1. The method checks if the key or value is None. If either is None, the method
+           returns without making any changes.
+        2. If both the key and value are not None, the method appends the value to the
+           list associated with the given key in the backingstore_dict dictionary.
+        3. Since the method uses the append function, it adds the value to the end of
+           the list, even if the key-value pair already exists in the list. This means
+           that the list can contain multiple values for the same key.
+
+        If the key doesn't exist, the append_value_to_list method will create a new
+        list for that key and then append the value to this new list.
 
         Parameters:
         -----------
         key : TKey
-            The key for which to set values.
-        value : list[TValue]
-            The list of values to set. A copy is stored, so the dictionary never shares
-            a list with the caller or with another key.
-        """
-        self.backingstore_dict[key] = list(value)
-
-    def __iter__(self) -> Iterator[TKey]:
-        """
-        Iterates over the keys, in insertion order. Defining this also stops Python from falling
-        back to calling __getitem__ with 0, 1, 2... which would never end, because __getitem__
-        returns an empty list rather than raising for a missing key.
+            The key to which the value should be added.
+        value : TValue
+            The value to add.
 
         Returns:
         --------
-        Iterator[TKey]
-            An iterator over a snapshot of the keys, so the dictionary may be modified while looping.
+        None
         """
-        return iter(self.get_keys())
+        if key is None or value is None:
+            return None
 
-    def __len__(self) -> int:
-        """
-        Returns the number of keys, the same as count_of_keys. An instance with no keys is falsy.
-        """
-        return len(self.backingstore_dict)
+        self.backingstore_dict[key].append(value)
 
-    def __contains__(self, key: object) -> bool:
+        return None
+
+    def remove_value_from_list(self, key: TKey, value: TValue) -> int:
         """
-        Supports `key in dictionary`, the same as contains_key. Never adds a key.
+        Removes all occurrences of the value from the list associated with the given key.
+
+        If the specified value does not exist in the list associated with the key,
+        the method will leave the list unchanged. This ensures that the method only
+        removes existing values and does not affect the list if the value is not present.
+
+        Parameters:
+        -----------
+        key : TKey
+            The key whose list should be modified.
+        value : TValue
+            The value to remove.
+
+        Returns:
+        --------
+        int
+            The number of occurrences of the value that were removed.
         """
-        return key in self.backingstore_dict
+        match (key, value):
+            case (None, _) | (_, None):
+                return 0
+            case _ if key not in self.backingstore_dict:
+                return 0
+            case _:
+                original_length = len(self.backingstore_dict[key])
+                self.backingstore_dict[key] = [v for v in self.backingstore_dict[key] if v != value]
+                return original_length - len(self.backingstore_dict[key])
+
+    def remove_value_from_all_lists(self, value: TValue) -> tuple[int, list[TKey]]:
+        """
+        Removes the given value from all lists in the dictionary and returns the count of removed occurrences
+        and the list of keys from which the value was removed.
+
+        Parameters:
+        -----------
+        value : TValue
+            The value to remove.
+
+        Returns:
+        --------
+        tuple[int, list[TKey]]
+            A tuple containing the total number of occurrences of the value that were removed
+            and the list of keys from which the value was removed.
+        """
+        if value is None:
+            return 0, []
+        if not self.backingstore_dict.keys():
+            return 0, []
+
+        removed_count: int = 0
+        keys_with_removed_value: list[TKey] = []
+
+        for key in list(self.backingstore_dict.keys()):
+            count = self.remove_value_from_list(key, value)
+            if count > 0:
+                removed_count += count
+                keys_with_removed_value.append(key)
+
+        return removed_count, keys_with_removed_value
+
+    def deduplicate_values_per_list(self) -> None:
+        """
+        Removes duplicate values from every list in the dictionary.
+
+        For each key, the first occurrence of each value is kept and later
+        duplicates are removed, so the original order of values is preserved.
+        Duplicates are detected using equality (==), so values need not be hashable.
+        Keys are never added or removed, and lists are not shared across keys.
+        Duplicates are only eliminated within each list, not across different lists.
+
+        Returns:
+        --------
+        None
+        """
+        for key, values in self.backingstore_dict.items():
+            unique_values: list[TValue] = []
+            for value in values:
+                if value not in unique_values:
+                    unique_values.append(value)
+            self.backingstore_dict[key] = unique_values
+
+    def clear_all_values_from_list(self, key: TKey) -> int:
+        """
+        Clears all values associated with the given key.
+
+        If the key doesn't exist, the method will return 0, indicating that
+        no values were cleared. This ensures that the method accurately reflects
+        whether the specified key was present and its values were cleared.
+
+        Parameters:
+        -----------
+        key : TKey
+            The key for which to clear values.
+
+        Returns:
+        --------
+        int
+            The number of values that were cleared.
+        """
+        if key is None or key not in self.backingstore_dict:
+            return 0
+
+        original_count = len(self.backingstore_dict[key])
+        self.backingstore_dict[key] = []
+        return original_count
+
+    def clear_everything_everywhere(self) -> tuple[int, int]:
+        """
+        Clears all the entries in the dictionary and returns a tuple of the original
+        number of keys and the original total number of values prior to removal.
+
+        Returns:
+        --------
+        tuple[int, int]
+            A tuple containing the original number of keys and the original total
+            number of values.
+        """
+        original_number_of_keys = self.count_of_keys
+        original_number_of_values = self.count_of_values
+        self.backingstore_dict.clear()
+        return original_number_of_keys, original_number_of_values
