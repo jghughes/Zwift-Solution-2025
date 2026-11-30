@@ -60,7 +60,6 @@
     <Compile Include="src\formulae\jgh_formulae03.py" />
     <Compile Include="src\paceline_display\paceline_html_renderer.py" />
     <Compile Include="src\repositories\repository_of_routes.py" />
-    <Compile Include="src\repositories\repository_venn_sets.py" />
     <Compile Include="src\custom_file_io\zwiftid_named_file_fetcher.py" />
     <Compile Include="src\constants.py" />
     <Compile Include="src\custom_file_io\zwiftid_named_file_reader.py" />
