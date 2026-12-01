@@ -5,6 +5,7 @@ from typing import Any
 
 import pandas as pd
 
+from jgh_dictionary import JghDictionary
 from jgh_list import JghList
 from jgh_multimap import JghMultimap
 from jgh_path_helpers import throw_if_file_path_ingredients_invalid_or_not_exists
@@ -49,9 +50,7 @@ def read_rider_compute_dict_from_json(dirpath: Path, filename: str) -> dict[str,
     text = read_text(dirpath, filename)
     something = json.loads(text)
     answer = RiderComputeDtoDictModel.model_validate(something, strict=True).root
-    return defaultdict(
-        RiderComputeItem, {key: RiderComputeItem.from_dataTransferObject(dto) for key, dto in answer.items()}
-    )
+    return defaultdict(RiderComputeItem, JghDictionary(answer).map_values(RiderComputeItem.from_dataTransferObject))
 
 
 def read_rider_compute_list_from_json(dirpath: Path, filename: str) -> JghList[RiderComputeItem]:
@@ -131,7 +130,7 @@ def read_zwiftpower_90day_watts_dict_from_json(
     answer = ZwiftPower90DayWattsDTODictModel.model_validate(something, strict=True).root
     return defaultdict(
         ZwiftPowerFlattened90dayWattsItem,
-        {key: ZwiftPowerFlattened90dayWattsItem.from_dataTransferObject(dto) for key, dto in answer.items()},
+        JghDictionary(answer).map_values(ZwiftPowerFlattened90dayWattsItem.from_dataTransferObject),
     )
 
 
@@ -159,7 +158,7 @@ def read_regression_modelling_dict_from_json(dirpath: Path, filename: str) -> di
     answer = RegressionModellingDTODictModel.model_validate(something, strict=True).root
     return defaultdict(
         RegressionModellingItem,
-        {key: RegressionModellingItem.from_dataTransferObject(dto) for key, dto in answer.items()},
+        JghDictionary(answer).map_values(RegressionModellingItem.from_dataTransferObject),
     )
 
 
@@ -184,9 +183,9 @@ def write_zwiftpower_90day_watts_dict_to_json(
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    dataAsDictDTO: dict[str, ZwiftPowerFlattened90DayWattsDTO] = {
-        rider_id: ZwiftPowerFlattened90dayWattsItem.to_dataTransferObject(item) for rider_id, item in data.items()
-    }
+    dataAsDictDTO: JghDictionary[str, ZwiftPowerFlattened90DayWattsDTO] = JghDictionary(data).map_values(
+        ZwiftPowerFlattened90dayWattsItem.to_dataTransferObject
+    )
     myObj = ZwiftPower90DayWattsDTODictModel(dataAsDictDTO)
     text = myObj.model_dump_json(exclude_none=False)
     write_text_with_json_file_extension(dirpath, filename, text)
@@ -213,9 +212,9 @@ def write_regression_modelling_dict_to_json(
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    dataAsDictDTO: dict[str, RegressionModellingDTO] = {
-        rider_id: RegressionModellingItem.to_dataTransferObject(item) for rider_id, item in data.items()
-    }
+    dataAsDictDTO: JghDictionary[str, RegressionModellingDTO] = JghDictionary(data).map_values(
+        RegressionModellingItem.to_dataTransferObject
+    )
     myObj = RegressionModellingDTODictModel(dataAsDictDTO)
     text = myObj.model_dump_json(exclude_none=False)
     write_text_with_json_file_extension(dirpath, filename, text)

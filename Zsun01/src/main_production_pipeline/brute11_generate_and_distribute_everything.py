@@ -55,6 +55,7 @@ from typing import Any
 import pandas as pd
 
 from jgh_azure_storage_service_client import AzureStorageServiceClient
+from jgh_dictionary import JghDictionary
 from jgh_exceptions import AlertMessageError
 from jgh_formatting import format_timestamp_as_yyyy_mm_dd
 from jgh_internet_helpers import throw_if_no_internet_connection
@@ -191,7 +192,7 @@ async def main(route_name: str) -> None:
         )
         .then_by(lambda kv: kv[1].name.casefold())  # ties: alphabetical by name
     )
-    dto_dict_rb = {k: RiderComputeItem.to_dataTransferObject(v) for k, v in sorted_items_rb}
+    dto_dict_rb = JghDictionary(sorted_items_rb).map_values(RiderComputeItem.to_dataTransferObject)
     for row_num, (_, item) in enumerate(dto_dict_rb.items(), start=1):
         item.row = row_num
 
@@ -211,7 +212,7 @@ async def main(route_name: str) -> None:
         .then_by(lambda kv: kv[1].name.casefold())  # ties: alphabetical by name
     )
 
-    dto_dict_rs = {k: RiderStatsItem.to_dataTransferObject(v) for k, v in sorted_items_rs}
+    dto_dict_rs = JghDictionary(sorted_items_rs).map_values(RiderStatsItem.to_dataTransferObject)
     for row_num, (_, rs_item) in enumerate(dto_dict_rs.items(), start=1):
         rs_item.row = row_num
 
@@ -221,7 +222,7 @@ async def main(route_name: str) -> None:
         .order_by(lambda kv: kv[1].alias_rider_stats_item.casefold())  # alphabetical by name
         .then_by(lambda kv: kv[0])  # ties: by zwift id
     )
-    dto_dict_ra = {k: RiderAliasesItem.to_dataTransferObject(v) for k, v in sorted_items_ra}
+    dto_dict_ra = JghDictionary(sorted_items_ra).map_values(RiderAliasesItem.to_dataTransferObject)
     for row_num, (_, ra_item) in enumerate(dto_dict_ra.items(), start=1):
         ra_item.row = row_num
 

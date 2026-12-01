@@ -7,7 +7,7 @@ from custom_file_read_write import (
     read_team_member_list_todict_from_json,
 )
 from jgh_curve_fitting import do_curve_fit_with_cp_w_prime_model, do_curve_fit_with_decay_model
-from jgh_dictionary_helpers import filter_generic_dict_by_key
+from jgh_dictionary import JghDictionary
 from jgh_list import JghList
 from model_builders import build_CurveFittingResultItem, build_RiderComputeItem, build_RiderStatsItem
 from paceline_modelling_items import CurveFittingResultItem
@@ -148,25 +148,31 @@ class RepositoryOfRiders:
 
     # Getters for the repository. Each returns a deep copy so that callers cannot mutate repository state.
 
+    @staticmethod
+    def _select_by_ids[T](source: dict[str, T], zwift_ids: list[str] | None) -> JghDictionary[str, T]:
+        """Returns a new dictionary of the entries for the given Zwift IDs, or of all entries if zwift_ids is None or empty."""
+        entries = JghDictionary(source)
+        return entries.intersect_keys(zwift_ids) if zwift_ids else entries
+
     def get_dict_of_ZwiftItem_by_ids(self, zwift_ids: list[str] | None) -> dict[str, ZwiftItem]:
-        return deepcopy(filter_generic_dict_by_key(self._dict_of_ZwiftItem, zwift_ids))
+        return deepcopy(self._select_by_ids(self._dict_of_ZwiftItem, zwift_ids))
 
     def get_dict_of_ZwiftRacingAppItem_by_ids(self, zwift_ids: list[str] | None) -> dict[str, ZwiftRacingAppItem]:
-        return deepcopy(filter_generic_dict_by_key(self._dict_of_ZwiftRacingAppItem, zwift_ids))
+        return deepcopy(self._select_by_ids(self._dict_of_ZwiftRacingAppItem, zwift_ids))
 
     def get_dict_of_ZwiftPower90dayWattsItem_by_ids(
         self, zwift_ids: list[str] | None
     ) -> dict[str, ZwiftPowerFlattened90dayWattsItem]:
-        return deepcopy(filter_generic_dict_by_key(self._dict_of_ZwiftPower90dayWattsItem, zwift_ids))
+        return deepcopy(self._select_by_ids(self._dict_of_ZwiftPower90dayWattsItem, zwift_ids))
 
     def get_dict_of_RiderComputeItem_by_ids(self, zwift_ids: list[str] | None) -> dict[str, RiderComputeItem]:
-        return deepcopy(filter_generic_dict_by_key(self._computed_dict_of_riderComputeItem, zwift_ids))
+        return deepcopy(self._select_by_ids(self._computed_dict_of_riderComputeItem, zwift_ids))
 
     def get_dict_of_RiderStatsItem_by_ids(self, zwift_ids: list[str] | None) -> dict[str, RiderStatsItem]:
-        return deepcopy(filter_generic_dict_by_key(self._computed_dict_of_riderStatsItem, zwift_ids))
+        return deepcopy(self._select_by_ids(self._computed_dict_of_riderStatsItem, zwift_ids))
 
     def get_dict_of_RiderAliasesItem_by_ids(self, zwift_ids: list[str] | None) -> dict[str, RiderAliasesItem]:
-        return deepcopy(filter_generic_dict_by_key(self._computed_dict_of_riderAliasesItem, zwift_ids))
+        return deepcopy(self._select_by_ids(self._computed_dict_of_riderAliasesItem, zwift_ids))
 
     def get_count_of_RiderComputeItems(self) -> int:
         return len(self._computed_dict_of_riderComputeItem)
@@ -186,7 +192,7 @@ class RepositoryOfRiders:
         # by definition we only do curve fitting on those zwift_ids that have ZwiftPower90dayWattsItem data
 
         # operates on the live items on purpose: zwift_id is written back onto each stored item below
-        dict_of_90dayWattsItem = filter_generic_dict_by_key(self._dict_of_ZwiftPower90dayWattsItem, zwift_ids)
+        dict_of_90dayWattsItem = self._select_by_ids(self._dict_of_ZwiftPower90dayWattsItem, zwift_ids)
 
         for zwift_id, item in dict_of_90dayWattsItem.items():
             item.zwift_id = zwift_id

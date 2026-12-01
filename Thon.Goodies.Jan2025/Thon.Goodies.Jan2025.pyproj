@@ -24,7 +24,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="src\jgh_dictionary.py" />
-    <Compile Include="src\jgh_dictionary_helpers.py" />
     <Compile Include="src\jgh_exceptions.py" />
     <Compile Include="src\jgh_exception_helpers.py" />
     <Compile Include="src\jgh_formatting.py" />
