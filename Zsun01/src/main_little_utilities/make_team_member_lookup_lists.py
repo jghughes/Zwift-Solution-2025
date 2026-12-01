@@ -38,15 +38,9 @@ drs_teamMember_filename_as_json = FILENAME_TEAM_MEMBER_DTO_JSON_LIST
 drs_teamMember_filename_as_xlsx = FILENAME_TEAM_MEMBER_DTO_XLSX_LIST
 
 
-def build_distinct_team_member_items_by_team_name(team_member_items: list[TeamMemberItem]) -> list[TeamMemberItem]:
+def build_distinct_team_member_items_by_team_name(team_member_items: list[TeamMemberItem]) -> JghList[TeamMemberItem]:
     """Return a new list keeping only the first item for each team name, in original order."""
-    seen_team_names: set[str] = set()
-    distinct_team_member_items: list[TeamMemberItem] = []
-    for team_member_item in team_member_items:
-        if team_member_item.team_name not in seen_team_names:
-            seen_team_names.add(team_member_item.team_name)
-            distinct_team_member_items.append(team_member_item)
-    return distinct_team_member_items
+    return JghList(team_member_items).distinct(key=lambda team_member_item: team_member_item.team_name)
 
 
 def build_distinct_team_member_items_dict_by_zwift_id(

@@ -2,6 +2,7 @@ import numpy as np
 
 from constants import AERO_POSITION_FACTOR_DEFAULT
 from jgh_formulae01 import calculate_rider_kph_from_watts
+from jgh_list import JghList
 from jgh_number import safe_divide
 from jgh_power_curve_fit_models import decay_model_numpy
 from rider_compute_item import RiderComputeItem
@@ -134,10 +135,7 @@ def _calculate_route_duration_at_constant_power(rider: RiderComputeItem, route: 
 
         #  DO a hack to deal with the fact that the route data is imperfect on https://veloviewer.com/segments but it the best we have.
         #  This code adds a 0% slope bucket with the residual distance if the total distance of the buckets is less than the total length of the route.
-        zero_slope_bucket: SlopeBucketItem | None = next(
-            (bucket for bucket in route.route_slope_buckets if bucket.bucket_slope_pc == 0.0),
-            None,
-        )
+        zero_slope_bucket = JghList(route.route_slope_buckets).first(lambda bucket: bucket.bucket_slope_pc == 0.0)
         if zero_slope_bucket:
             zero_slope_bucket.bucket_length_km += residual_distance
         else:

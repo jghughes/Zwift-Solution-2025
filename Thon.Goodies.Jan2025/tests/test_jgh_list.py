@@ -1,9 +1,14 @@
+import ast
 import copy
 import json
 import pickle
+from pathlib import Path
+from types import ModuleType
 
 import pytest
 
+import jgh_list
+import jgh_listdictionary
 from jgh_list import JghList
 from jgh_listdictionary import JghListDictionary
 
@@ -158,49 +163,70 @@ def test_first_and_last_of_empty_return_none_or_default() -> None:
 
     assert empty.first() is None
     assert empty.last() is None
-    assert empty.first(0) == 0
-    assert empty.last(-1) == -1
+    assert empty.first(default=0) == 0
+    assert empty.last(default=-1) == -1
 
 
 def test_first_returns_a_none_item_rather_than_the_default() -> None:
-    assert JghList([None, 1]).first("default") is None
+    assert JghList([None, 1]).first(default="default") is None
 
 
-# --- take and drop ---
+def test_first_and_last_with_a_predicate() -> None:
+    items = JghList([1, 2, 3, 4, 5])
+
+    assert items.first(lambda x: x % 2 == 0) == 2
+    assert items.last(lambda x: x % 2 == 0) == 4
 
 
-def test_take_and_drop() -> None:
+def test_first_and_last_with_a_predicate_that_matches_nothing_return_none_or_default() -> None:
+    items = JghList([1, 3])
+
+    assert items.first(lambda x: x > 10) is None
+    assert items.last(lambda x: x > 10) is None
+    assert items.first(lambda x: x > 10, default=-1) == -1
+    assert items.last(lambda x: x > 10, default=-1) == -1
+
+
+def test_default_is_keyword_only() -> None:
+    with pytest.raises(TypeError):
+        JghList[int]().first(None, 0)  # type: ignore[call-overload]
+
+
+# --- take and skip ---
+
+
+def test_take_and_skip() -> None:
     items = JghList([1, 2, 3, 4])
 
     assert items.take(2) == [1, 2]
-    assert items.drop(2) == [3, 4]
+    assert items.skip(2) == [3, 4]
     assert type(items.take(2)) is JghList
-    assert type(items.drop(2)) is JghList
+    assert type(items.skip(2)) is JghList
 
 
-def test_take_and_drop_beyond_length() -> None:
+def test_take_and_skip_beyond_length() -> None:
     items = JghList([1, 2])
 
     assert items.take(10) == [1, 2]
-    assert items.drop(10) == []
+    assert items.skip(10) == []
     assert items.take(0) == []
-    assert items.drop(0) == [1, 2]
+    assert items.skip(0) == [1, 2]
 
 
-def test_take_and_drop_reject_negative_count() -> None:
+def test_take_and_skip_reject_negative_count() -> None:
     items = JghList([1, 2])
 
     with pytest.raises(ValueError, match="count must not be negative"):
         items.take(-1)
     with pytest.raises(ValueError, match="count must not be negative"):
-        items.drop(-1)
+        items.skip(-1)
 
 
-def test_take_and_drop_do_not_modify_the_list() -> None:
+def test_take_and_skip_do_not_modify_the_list() -> None:
     items = JghList([1, 2, 3])
 
     items.take(1)
-    items.drop(1)
+    items.skip(1)
 
     assert items == [1, 2, 3]
 
@@ -272,17 +298,7 @@ def test_distinct_of_unhashable_items_with_key() -> None:
     assert JghList([[1], [1], [2]]).distinct(key=tuple) == [[1], [2]]
 
 
-# --- compact and flatten ---
-
-
-def test_compact_removes_only_none() -> None:
-    items = JghList([0, None, "", None, False, 1])
-
-    result = items.compact()
-
-    assert type(result) is JghList
-    assert result == [0, "", False, 1]
-    assert items == [0, None, "", None, False, 1]
+# --- flatten ---
 
 
 def test_flatten_one_level_only() -> None:
@@ -298,65 +314,76 @@ def test_flatten_accepts_any_iterables() -> None:
     assert JghList([(1, 2), range(3)]).flatten() == [1, 2, 0, 1, 2]
 
 
-# --- chunked ---
+# --- batched ---
 
 
-def test_chunked_last_chunk_may_be_shorter() -> None:
-    result = JghList([1, 2, 3, 4, 5]).chunked(2)
+def test_batched_last_chunk_may_be_shorter() -> None:
+    result = JghList([1, 2, 3, 4, 5]).batched(2)
 
     assert result == [[1, 2], [3, 4], [5]]
     assert type(result) is JghList
     assert all(type(chunk) is JghList for chunk in result)
 
 
-def test_chunked_exact_multiple_and_oversize_and_empty() -> None:
-    assert JghList([1, 2, 3, 4]).chunked(2) == [[1, 2], [3, 4]]
-    assert JghList([1, 2]).chunked(10) == [[1, 2]]
-    assert JghList[int]().chunked(3) == []
+def test_batched_exact_multiple_and_oversize_and_empty() -> None:
+    assert JghList([1, 2, 3, 4]).batched(2) == [[1, 2], [3, 4]]
+    assert JghList([1, 2]).batched(10) == [[1, 2]]
+    assert JghList[int]().batched(3) == []
 
 
-def test_chunked_rejects_size_below_one() -> None:
+def test_batched_rejects_size_below_one() -> None:
     with pytest.raises(ValueError, match="size must be at least 1"):
-        JghList([1]).chunked(0)
+        JghList([1]).batched(0)
     with pytest.raises(ValueError, match="size must be at least 1"):
-        JghList([1]).chunked(-1)
+        JghList([1]).batched(-1)
 
 
 # --- group_by ---
 
 
-def test_group_by_returns_jghlistdictionary_with_items_in_order() -> None:
+def test_group_by_returns_a_dict_of_jghlists_in_order() -> None:
     items = JghList(["apple", "banana", "avocado", "blueberry", "cherry"])
 
     result = items.group_by(lambda s: s[0])
 
-    assert isinstance(result, JghListDictionary)
-    assert result.to_dict() == {"a": ["apple", "avocado"], "b": ["banana", "blueberry"], "c": ["cherry"]}
-    assert result.get_keys() == ["a", "b", "c"]
+    assert type(result) is dict
+    assert result == {"a": ["apple", "avocado"], "b": ["banana", "blueberry"], "c": ["cherry"]}
+    assert list(result) == ["a", "b", "c"]
+    assert all(type(group) is JghList for group in result.values())
 
 
 def test_group_by_of_empty_list_is_empty() -> None:
-    assert JghList[int]().group_by(lambda x: x).count_of_keys == 0
+    assert JghList[int]().group_by(lambda x: x) == {}
 
 
 def test_group_by_keeps_repeated_items() -> None:
-    assert JghList([1, 1, 2]).group_by(lambda x: x % 2).to_dict() == {1: [1, 1], 0: [2]}
+    assert JghList([1, 1, 2]).group_by(lambda x: x % 2) == {1: [1, 1], 0: [2]}
 
 
-def test_group_by_rejects_a_none_key_rather_than_dropping_the_item() -> None:
-    with pytest.raises(ValueError, match="None item or a None key"):
-        JghList([1, 2]).group_by(lambda x: None if x == 2 else x)
+def test_group_by_keeps_a_none_key() -> None:
+    result = JghList([1, 2, 3]).group_by(lambda x: None if x == 2 else "k")
+
+    assert result == {"k": [1, 3], None: [2]}
 
 
-def test_group_by_rejects_a_none_item_rather_than_dropping_it() -> None:
-    with pytest.raises(ValueError, match="None item or a None key"):
-        JghList([1, None]).group_by(lambda x: "k")
+def test_group_by_keeps_none_items() -> None:
+    assert JghList([1, None, 2, None]).group_by(lambda x: x is None) == {False: [1, 2], True: [None, None]}
 
 
-def test_group_by_after_compact_works_with_none_items() -> None:
-    result = JghList([1, None, 2]).compact().group_by(lambda x: "k")
+def test_group_by_groups_can_be_chained_and_do_not_alias_the_source() -> None:
+    items = JghList([1, 2, 3, 4])
 
-    assert result.to_dict() == {"k": [1, 2]}
+    result = items.group_by(lambda x: x % 2)
+    result[1].append(99)
+
+    assert result[0].map(lambda x: x * 10) == [20, 40]
+    assert items == [1, 2, 3, 4]
+
+
+def test_group_by_result_can_feed_jghlistdictionary_from_dict() -> None:
+    result = JghListDictionary.from_dict(JghList(["apple", "banana", "avocado"]).group_by(lambda s: s[0]))
+
+    assert result.to_dict() == {"a": ["apple", "avocado"], "b": ["banana"]}
 
 
 # --- order_by and then_by ---
@@ -466,3 +493,207 @@ def test_ordered_list_copy_and_pickle_yield_a_plain_jghlist() -> None:
     assert type(copy.copy(ordered)) is JghList
     assert type(pickle.loads(pickle.dumps(ordered))) is JghList  # noqa: S301 - our own data
     assert copy.deepcopy(ordered) == [1, 2]
+
+
+# --- take_while and skip_while ---
+
+
+def test_take_while_and_skip_while_split_at_the_first_failure() -> None:
+    items = JghList([1, 2, 5, 1, 2])
+
+    assert items.take_while(lambda x: x < 3) == [1, 2]
+    assert items.skip_while(lambda x: x < 3) == [5, 1, 2]
+    assert type(items.take_while(lambda x: x < 3)) is JghList
+    assert type(items.skip_while(lambda x: x < 3)) is JghList
+    assert items == [1, 2, 5, 1, 2]
+
+
+def test_take_while_and_skip_while_of_empty_list() -> None:
+    assert JghList[int]().take_while(lambda x: True) == []
+    assert JghList[int]().skip_while(lambda x: True) == []
+
+
+# --- any and all ---
+
+
+def test_any_and_all_with_a_predicate() -> None:
+    items = JghList([1, 2, 3])
+
+    assert items.any(lambda x: x > 2)
+    assert not items.any(lambda x: x > 3)
+    assert items.all(lambda x: x > 0)
+    assert not items.all(lambda x: x > 1)
+
+
+def test_any_and_all_of_empty_list() -> None:
+    empty = JghList[int]()
+
+    assert not empty.any(lambda x: True)
+    assert empty.all(lambda x: False)
+
+
+# --- sum, min, max ---
+
+
+def test_sum_min_max_of_selected_values() -> None:
+    items = JghList([("a", 3), ("b", 1), ("c", 2)])
+
+    assert items.sum(lambda r: r[1]) == 6
+    assert items.min(lambda r: r[1]) == 1
+    assert items.max(lambda r: r[1]) == 3
+    assert items.min(lambda r: r[0]) == "a"
+
+
+def test_sum_of_floats_and_of_empty_list() -> None:
+    assert JghList([1.5, 2.5]).sum(lambda x: x) == 4.0
+    assert JghList[int]().sum(lambda x: x) == 0
+
+
+def test_min_and_max_of_empty_list_raise() -> None:
+    with pytest.raises(ValueError, match="empty"):
+        JghList[int]().min(lambda x: x)
+    with pytest.raises(ValueError, match="empty"):
+        JghList[int]().max(lambda x: x)
+
+
+def test_min_and_max_reject_a_none_value() -> None:
+    items = JghList([1, 2])
+
+    with pytest.raises(ValueError, match="min does not accept a None key"):
+        items.min(lambda x: None if x == 2 else x)  # type: ignore[type-var]
+    with pytest.raises(ValueError, match="max does not accept a None key"):
+        items.max(lambda x: None if x == 2 else x)  # type: ignore[type-var]
+
+
+# --- min_by and max_by ---
+
+
+def test_min_by_and_max_by_return_the_item() -> None:
+    items = JghList([("a", 3), ("b", 1), ("c", 2)])
+
+    assert items.min_by(lambda r: r[1]) == ("b", 1)
+    assert items.max_by(lambda r: r[1]) == ("a", 3)
+
+
+def test_min_by_and_max_by_return_the_first_of_a_tie() -> None:
+    items = JghList([("a", 1), ("b", 1), ("c", 2), ("d", 2)])
+
+    assert items.min_by(lambda r: r[1]) == ("a", 1)
+    assert items.max_by(lambda r: r[1]) == ("c", 2)
+
+
+def test_min_by_and_max_by_of_empty_list_raise() -> None:
+    with pytest.raises(ValueError, match="empty"):
+        JghList[int]().min_by(lambda x: x)
+    with pytest.raises(ValueError, match="empty"):
+        JghList[int]().max_by(lambda x: x)
+
+
+def test_min_by_and_max_by_reject_a_none_key() -> None:
+    items = JghList([1, 2])
+
+    with pytest.raises(ValueError, match="min_by does not accept a None key"):
+        items.min_by(lambda x: None if x == 2 else x)  # type: ignore[arg-type, return-value]
+    with pytest.raises(ValueError, match="max_by does not accept a None key"):
+        items.max_by(lambda x: None if x == 2 else x)  # type: ignore[arg-type, return-value]
+
+
+# --- to_dictionary ---
+
+
+def test_to_dictionary_maps_key_to_item() -> None:
+    result = JghList(["apple", "banana"]).to_dictionary(lambda s: s[0])
+
+    assert type(result) is dict
+    assert result == {"a": "apple", "b": "banana"}
+
+
+def test_to_dictionary_with_a_value_selector() -> None:
+    assert JghList(["apple", "banana"]).to_dictionary(lambda s: s[0], len) == {"a": 5, "b": 6}
+
+
+def test_to_dictionary_of_empty_list_is_empty() -> None:
+    assert JghList[str]().to_dictionary(lambda s: s) == {}
+
+
+def test_to_dictionary_rejects_a_duplicate_key() -> None:
+    with pytest.raises(ValueError, match="duplicate key: 'a'"):
+        JghList(["apple", "avocado"]).to_dictionary(lambda s: s[0])
+
+
+# --- order_by and then_by with na_position ---
+
+_SCORES = JghList([("a", 2), ("b", None), ("c", 1), ("d", None), ("e", 3)])
+
+
+def test_na_position_last_ascending_and_descending() -> None:
+    assert _SCORES.order_by(lambda r: r[1], na_position="last") == [
+        ("c", 1),
+        ("a", 2),
+        ("e", 3),
+        ("b", None),
+        ("d", None),
+    ]
+    assert _SCORES.order_by(lambda r: r[1], descending=True, na_position="last") == [
+        ("e", 3),
+        ("a", 2),
+        ("c", 1),
+        ("b", None),
+        ("d", None),
+    ]
+
+
+def test_na_position_first_ascending_and_descending() -> None:
+    assert _SCORES.order_by(lambda r: r[1], na_position="first") == [
+        ("b", None),
+        ("d", None),
+        ("c", 1),
+        ("a", 2),
+        ("e", 3),
+    ]
+    assert _SCORES.order_by(lambda r: r[1], descending=True, na_position="first") == [
+        ("b", None),
+        ("d", None),
+        ("e", 3),
+        ("a", 2),
+        ("c", 1),
+    ]
+
+
+def test_then_by_orders_the_ties_among_none_keys() -> None:
+    result = _SCORES.order_by(lambda r: r[1], na_position="last").then_by(lambda r: r[0], descending=True)
+
+    assert result == [("c", 1), ("a", 2), ("e", 3), ("d", None), ("b", None)]
+
+
+def test_then_by_accepts_na_position() -> None:
+    items = JghList([("x", None), ("x", 2), ("y", 1)])
+
+    result = items.order_by(lambda r: r[0]).then_by(lambda r: r[1], na_position="first")
+
+    assert result == [("x", None), ("x", 2), ("y", 1)]
+
+
+def test_none_keys_are_still_rejected_without_na_position() -> None:
+    with pytest.raises(ValueError, match="None key"):
+        _SCORES.order_by(lambda r: r[1])  # type: ignore[arg-type, return-value]
+
+
+# --- design guard ---
+
+
+def _modules_imported_by(module: ModuleType) -> set[str]:
+    source = Path(module.__file__ or "").read_text(encoding="utf-8")
+    imported: set[str] = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            imported.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module is not None:
+            imported.add(node.module)
+    return imported
+
+
+def test_jgh_list_and_jgh_listdictionary_do_not_import_each_other() -> None:
+    """Neither module may depend on the other, so a circular import is impossible."""
+    assert "jgh_listdictionary" not in _modules_imported_by(jgh_list)
+    assert "jgh_list" not in _modules_imported_by(jgh_listdictionary)
