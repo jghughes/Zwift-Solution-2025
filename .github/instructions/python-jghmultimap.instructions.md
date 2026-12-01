@@ -2,10 +2,12 @@
 applyTo: "**/*.py"
 ---
 
-# When to use `JghListDictionary` (Python)
+# When to use `JghMultimap` (Python)
 
-`JghListDictionary[TKey, TValue]` (`Thon.Goodies.Jan2025/src/jgh_listdictionary.py`) is a multi-map: each key maps to an
-ordered list of values. It is the Python counterpart of a C# `Dictionary<TKey, List<TValue>>` that never needs the
+`JghMultimap[TKey, TValue]` (`Thon.Goodies.Jan2025/src/jgh_multimap.py`) is a multi-map: each key maps to an
+ordered list of values. It is a standalone class for a niche job (grouping lists of values and processing them). It is
+not a `JghList`, does not subclass or wrap one, and is not an enhanced `dict`; `JghDictionary` is the planned class
+for that. The earlier name `JghListDictionary` is retired; do not reintroduce it. It is the Python counterpart of a C# `Dictionary<TKey, List<TValue>>` that never needs the
 "if the key is missing, create the list" step, and like a C# `Lookup` it gives an empty list for a missing key. It is a
 convenience, not a replacement for the built-ins. The repository-wide rules in `copilot-instructions.md` and the
 `JghList` rules in `python-jghlist.instructions.md` still apply.
@@ -15,7 +17,7 @@ Evidence for these rules comes from the two production consumers:
 `..._by_rider_name`) and `Zsun01/src/main_little_utilities/make_team_member_lookup_lists.py`
 (`match_team_member_items_to_rider_compute_items`, the `build_*` functions and `main01`/`main02`).
 
-## Prefer `JghListDictionary` when
+## Prefer `JghMultimap` when
 
 - **The values are unhashable objects that must be deduplicated by `==`.** `TeamMemberItem` is a regular dataclass,
   so it cannot go in a `set` and `JghList.distinct()` cannot be used. `deduplicate_values_per_list()` compares by `==`
@@ -27,7 +29,7 @@ Evidence for these rules comes from the two production consumers:
   `len(d)`, `sum(len(v) for v in d.values())` and a nested comprehension (`main01`, `main02`,
   `build_lookup_rows_*`).
 - **A multi-map is built in one function and consumed in others.** The annotated type
-  `JghListDictionary[str, TeamMemberItem]` documents the shape and keeps callers from depending on a `defaultdict`.
+  `JghMultimap[str, TeamMemberItem]` documents the shape and keeps callers from depending on a `defaultdict`.
   Lists go in and come out as copies, so no caller can corrupt another's data.
 - **The data is built incrementally from a loop**: `add_value_to_list(key, value)` instead of `setdefault(...).append`.
   When the data is already in a collection, `from_items(items, key_selector[, value_selector])` builds it in one step.
@@ -43,9 +45,9 @@ Evidence for these rules comes from the two production consumers:
 - **The code is hot** (inner loops, large collections, parallel workers). Getters copy the lists, and `defaultdict(list)`
   does not.
 - **The values are hashable and uniqueness is all that matters.** Use `dict[K, set[V]]` or `JghList.distinct()`.
-- **The consumer needs a `Mapping`.** `JghListDictionary` is deliberately not a `Mapping`; convert with `to_dict()`.
+- **The consumer needs a `Mapping`.** `JghMultimap` is deliberately not a `Mapping`; convert with `to_dict()`.
 
-## Rules for writing `JghListDictionary` code
+## Rules for writing `JghMultimap` code
 
 - Use the C#-style names that exist; do not invent aliases. Reads are `keys()`, `items()`, `all_values()`,
   `key_value_pairs()`, `count_of_keys`, `count_of_values`, `count_of_values_in_list`, `contains_*`, and the `*_where`
@@ -59,21 +61,21 @@ Evidence for these rules comes from the two production consumers:
   `d.add_value_to_list(key, x)` or `d[key] += [x]`.
 - **Wrap a getter in `JghList(...)` at the start of a chain**, because getters return plain `list`s:
   `JghList(d.keys()).filter(...)`, `JghList(d.all_values()).order_by(...)`. `jgh_list` cannot be imported by
-  `jgh_listdictionary` (see below), so this is by design.
+  `jgh_multimap` (see below), so this is by design.
 - A missing key reads as `[]`; do not guard with `if key in d` before reading. Test `d.contains_key(key)` only when
   "absent" and "present but empty" must be told apart.
 - Values are compared with `==`, never hashed; only keys must be hashable.
-- Type-annotate every instance, for example `JghListDictionary[str, TeamMemberItem]()`; mypy `--strict` and pyright
+- Type-annotate every instance, for example `JghMultimap[str, TeamMemberItem]()`; mypy `--strict` and pyright
   both reject `None` for a plain `TKey` or `TValue`.
-- Do not import `jgh_list` from `jgh_listdictionary`, or `jgh_listdictionary` from `jgh_list`. The test
-  `test_jgh_list_and_jgh_listdictionary_do_not_import_each_other` enforces this. Discuss a third shared module before
+- Do not import `jgh_list` from `jgh_multimap`, or `jgh_multimap` from `jgh_list`. The test
+  `test_jgh_list_and_jgh_multimap_do_not_import_each_other` enforces this. Discuss a third shared module before
   adding one.
-- Any new method needs tests in `Thon.Goodies.Jan2025/tests/test_jgh_listdictionary.py` and must pass `mypy --strict`
+- Any new method needs tests in `Thon.Goodies.Jan2025/tests/test_jgh_multimap.py` and must pass `mypy --strict`
   and pyright.
 
-## `JghListDictionary` versus `JghList.group_by`
+## `JghMultimap` versus `JghList.group_by`
 
-| | `JghList.group_by(key)` | `JghListDictionary` |
+| | `JghList.group_by(key)` | `JghMultimap` |
 |---|---|---|
 | Returns | plain `dict[K, JghList[T]]` | a multi-map object |
 | `None` keys / items | kept | raise `ValueError` on write |
@@ -82,7 +84,7 @@ Evidence for these rules comes from the two production consumers:
 | Add or remove after creation | manual `setdefault` | `add_value_to_list`, `remove_*`, `deduplicate_values_per_list` |
 | Counts, flatten, empty keys | manual | built in |
 
-Use `group_by` for a one-shot grouping that is consumed straight away. Use `JghListDictionary` when the multi-map is
+Use `group_by` for a one-shot grouping that is consumed straight away. Use `JghMultimap` when the multi-map is
 built up over time, shared between functions, or needs the operations above. To get one from the other, use
-`JghListDictionary.from_items(items, key)` or `JghListDictionary.from_dict(items.group_by(key))`, after filtering out
+`JghMultimap.from_items(items, key)` or `JghMultimap.from_dict(items.group_by(key))`, after filtering out
 `None` keys and items.

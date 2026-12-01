@@ -5,7 +5,8 @@ applyTo: "**/*.py"
 # When to use `JghList` (Python)
 
 `JghList[T]` (`Thon.Goodies.Jan2025/src/jgh_list.py`) is a `list` with LINQ-style methods, so developers who know C#
-can chain familiar operations. It is a convenience, not a replacement for the built-ins. The repository-wide rules in
+can chain familiar operations. It is an enhanced `list` only; it has no relationship to `JghMultimap` (a separate
+multi-map class) or to the planned `JghDictionary`. It is a convenience, not a replacement for the built-ins. The repository-wide rules in
 `copilot-instructions.md` still apply.
 
 ## Prefer `JghList` when
@@ -54,7 +55,7 @@ can chain familiar operations. It is a convenience, not a replacement for the bu
 - `order_by` rejects `None` keys unless `na_position` is given.
 - Never add a method that mutates the list or returns the list itself. Added methods return a new `JghList` or a
   plain value.
-- Do not import `jgh_listdictionary` from `jgh_list`, or `jgh_list` from `jgh_listdictionary`. To get the multi-map,
-  use `JghListDictionary.from_items(items, key)` (or `from_dict(items.group_by(key))`), remembering that it raises
-  `ValueError` on `None` keys and values, so filter them out first. See `python-jghlistdictionary.instructions.md`.
+- Do not import `jgh_multimap` from `jgh_list`, or `jgh_list` from `jgh_multimap`. To get the multi-map,
+  use `JghMultimap.from_items(items, key)` (or `from_dict(items.group_by(key))`), remembering that it raises
+  `ValueError` on `None` keys and values, so filter them out first. See `python-jghmultimap.instructions.md`.
 - Any new method needs tests in `Thon.Goodies.Jan2025/tests/test_jgh_list.py` and must pass `mypy --strict` and pyright.

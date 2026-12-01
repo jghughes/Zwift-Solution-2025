@@ -12,8 +12,8 @@ from custom_file_read_write import (
 )
 from jgh_exceptions import AlertMessageError
 from jgh_list import JghList
-from jgh_listdictionary import JghListDictionary
 from jgh_logging import log_event, setup_json_logging
+from jgh_multimap import JghMultimap
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from jgh_read_write import write_dataframe_as_xlsx_file
 from rider_compute_item import RiderComputeItem
@@ -44,12 +44,10 @@ def build_distinct_team_member_items_by_team_name(team_member_items: list[TeamMe
 
 
 def build_distinct_team_member_items_dict_by_zwift_id(
-    team_member_items_dict_by_zwift_id: JghListDictionary[str, TeamMemberItem],
-) -> JghListDictionary[str, TeamMemberItem]:
+    team_member_items_dict_by_zwift_id: JghMultimap[str, TeamMemberItem],
+) -> JghMultimap[str, TeamMemberItem]:
     """Return a new dictionary in which each Zwift id's team member items have unique team names. The input is not modified."""
-    distinct_team_member_items_dict_by_zwift_id: JghListDictionary[str, TeamMemberItem] = JghListDictionary[
-        str, TeamMemberItem
-    ]()
+    distinct_team_member_items_dict_by_zwift_id: JghMultimap[str, TeamMemberItem] = JghMultimap[str, TeamMemberItem]()
     for zwift_id in team_member_items_dict_by_zwift_id:
         distinct_team_member_items_dict_by_zwift_id[zwift_id] = build_distinct_team_member_items_by_team_name(
             team_member_items_dict_by_zwift_id[zwift_id]
@@ -58,12 +56,10 @@ def build_distinct_team_member_items_dict_by_zwift_id(
 
 
 def build_distinct_team_member_items_dict_by_rider_name(
-    team_member_items_dict_by_rider_name: JghListDictionary[str, TeamMemberItem],
-) -> JghListDictionary[str, TeamMemberItem]:
+    team_member_items_dict_by_rider_name: JghMultimap[str, TeamMemberItem],
+) -> JghMultimap[str, TeamMemberItem]:
     """Return a new dictionary in which each rider name's team member items have unique team names. The input is not modified."""
-    distinct_team_member_items_dict_by_rider_name: JghListDictionary[str, TeamMemberItem] = JghListDictionary[
-        str, TeamMemberItem
-    ]()
+    distinct_team_member_items_dict_by_rider_name: JghMultimap[str, TeamMemberItem] = JghMultimap[str, TeamMemberItem]()
     for rider_name in team_member_items_dict_by_rider_name:
         distinct_team_member_items_dict_by_rider_name[rider_name] = build_distinct_team_member_items_by_team_name(
             team_member_items_dict_by_rider_name[rider_name]
@@ -80,15 +76,15 @@ def build_rider_compute_items_dict_by_zwift_id(
 
 def match_team_member_items_to_rider_compute_items(
     rider_compute_items: list[RiderComputeItem],
-    team_member_items_dict_by_zwift_id: JghListDictionary[str, TeamMemberItem],
-) -> JghListDictionary[RiderComputeItem, TeamMemberItem]:
+    team_member_items_dict_by_zwift_id: JghMultimap[str, TeamMemberItem],
+) -> JghMultimap[RiderComputeItem, TeamMemberItem]:
     """Return a new dictionary with every rider compute item as a key, holding the team member items of matching riders.
 
     Team member items whose Zwift id is not in the rider compute items are ignored. The inputs are not modified.
     """
-    team_member_items_dict_by_rider_compute_item: JghListDictionary[RiderComputeItem, TeamMemberItem] = (
-        JghListDictionary[RiderComputeItem, TeamMemberItem]()
-    )
+    team_member_items_dict_by_rider_compute_item: JghMultimap[RiderComputeItem, TeamMemberItem] = JghMultimap[
+        RiderComputeItem, TeamMemberItem
+    ]()
     for rider_compute_item in rider_compute_items:
         team_member_items_dict_by_rider_compute_item.try_add_key(rider_compute_item)
 
@@ -107,7 +103,7 @@ def _join_team_names_alphabetically(team_member_items: list[TeamMemberItem]) -> 
 
 
 def build_lookup_rows_per_rider_compute_item(
-    team_member_items_dict_by_rider_compute_item: JghListDictionary[RiderComputeItem, TeamMemberItem],
+    team_member_items_dict_by_rider_compute_item: JghMultimap[RiderComputeItem, TeamMemberItem],
 ) -> JghList[tuple[RiderComputeItem, str]]:
     """Return (rider compute item, 'team A | team B') rows for riders with team names, sorted by team names then name."""
     return (
@@ -125,7 +121,7 @@ def build_lookup_rows_per_rider_compute_item(
 
 
 def build_lookup_rows_per_rider_name(
-    team_member_items_dict_by_rider_name: JghListDictionary[str, TeamMemberItem],
+    team_member_items_dict_by_rider_name: JghMultimap[str, TeamMemberItem],
 ) -> JghList[tuple[str, str]]:
     """Return (rider name, 'team A | team B') rows for riders with team names, sorted by team names then name."""
     return (
@@ -205,7 +201,7 @@ def main01() -> None:
 
     # step 2: read DRS riders from all events in season
     print(f"\nreading DRS riders from all events in season\n   Dirpath: {generated_drs_events_results_dirpath}")
-    drs_team_member_items_dict_by_zwift_id: JghListDictionary[str, TeamMemberItem] = (
+    drs_team_member_items_dict_by_zwift_id: JghMultimap[str, TeamMemberItem] = (
         read_universe_of_riders_from_multiple_events_by_zwift_id(generated_drs_events_results_dirpath)
     )
     print(f"\nriders\n   {drs_team_member_items_dict_by_zwift_id.count_of_keys}")
@@ -274,7 +270,7 @@ def main02() -> None:
 
     # step 2: read ZRL riders from all events in season
     print(f"\nreading ZRL riders from all events in season\n   Dirpath: {generated_zrl_events_results_dirpath}")
-    zrl_team_member_items_dict_by_rider_name: JghListDictionary[str, TeamMemberItem] = (
+    zrl_team_member_items_dict_by_rider_name: JghMultimap[str, TeamMemberItem] = (
         read_universe_of_riders_from_multiple_events_by_rider_name(generated_zrl_events_results_dirpath)
     )
     print(f"\nriders\n   {zrl_team_member_items_dict_by_rider_name.count_of_keys}")

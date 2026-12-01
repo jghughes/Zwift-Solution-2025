@@ -253,7 +253,7 @@ class JghList[T](list[T]):
         """
         Returns a dict mapping each key to a JghList of the items that have it. Keys appear in order of first
         use and items keep their original order. None keys and None items are kept like any other.
-        Pass the result to JghListDictionary.from_dict() for the multi-map API (which raises ValueError on None).
+        Pass the result to JghMultimap.from_dict() for the multi-map API (which raises ValueError on None).
         """
         result: dict[K, JghList[T]] = {}
         for item in self:

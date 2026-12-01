@@ -36,7 +36,10 @@ editing; apply the general and Azure sections everywhere.
   scikit-learn are untyped (treated as `Any` by a mypy override).
 - Collections: `JghList[T]` gives C# developers LINQ-style chaining, but it is not a blanket replacement for the
   built-ins. See `.github/instructions/python-jghlist.instructions.md` for when to use it and when not to.
-  `JghListDictionary` (multi-map) has its own guide: `.github/instructions/python-jghlistdictionary.instructions.md`.
+  `JghMultimap[TKey, TValue]` is a separate, unrelated class: a multi-map (each key maps to an ordered list of
+  values) for grouping and processing values. It is not a `JghList` and not a general-purpose dictionary; it has its own
+  guide: `.github/instructions/python-jghmultimap.instructions.md`. A plain enhanced `dict[K, V]` is a different, planned
+  class, `JghDictionary[TKey, TValue]`; do not use `JghMultimap` for that purpose.
 - Tests: use `pytest`. Each project keeps its tests in a `tests/` folder beside `src/` (named `test_<module>.py`), run
   from the repo root with `python -m pytest`. `[tool.pytest.ini_options]` in `pyproject.toml` holds `testpaths` (add the
   project's `tests` folder when it gets its first test) and `pythonpath` (maintained by `check_import_roots.py`).

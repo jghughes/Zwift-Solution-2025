@@ -39,7 +39,7 @@ def _remove_all[T](values: list[T], value: T) -> int:
     return removed
 
 
-class JghListDictionary[TKey, TValue]:
+class JghMultimap[TKey, TValue]:
     """
     A multi-map: each key maps to an ordered list of values, like a C# Dictionary<TKey, List<TValue>> that never
     needs the "if key not in d: d[key] = []" ritual, and like a C# Lookup in that a missing key gives an empty list.
@@ -183,7 +183,7 @@ class JghListDictionary[TKey, TValue]:
 
     def __eq__(self, other: object) -> bool:
         """Equal if the keys match (in any order, like dict) and each key's list matches (in order)."""
-        if not isinstance(other, JghListDictionary):
+        if not isinstance(other, JghMultimap):
             return NotImplemented
         return self._store == other._store
 

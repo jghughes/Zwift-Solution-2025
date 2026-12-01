@@ -8,9 +8,9 @@ from types import ModuleType
 import pytest
 
 import jgh_list
-import jgh_listdictionary
+import jgh_multimap
 from jgh_list import JghList
-from jgh_listdictionary import JghListDictionary
+from jgh_multimap import JghMultimap
 
 # --- it is a list ---
 
@@ -380,8 +380,8 @@ def test_group_by_groups_can_be_chained_and_do_not_alias_the_source() -> None:
     assert items == [1, 2, 3, 4]
 
 
-def test_group_by_result_can_feed_jghlistdictionary_from_dict() -> None:
-    result = JghListDictionary.from_dict(JghList(["apple", "banana", "avocado"]).group_by(lambda s: s[0]))
+def test_group_by_result_can_feed_jghmultimap_from_dict() -> None:
+    result = JghMultimap.from_dict(JghList(["apple", "banana", "avocado"]).group_by(lambda s: s[0]))
 
     assert result.to_dict() == {"a": ["apple", "avocado"], "b": ["banana"]}
 
@@ -693,7 +693,7 @@ def _modules_imported_by(module: ModuleType) -> set[str]:
     return imported
 
 
-def test_jgh_list_and_jgh_listdictionary_do_not_import_each_other() -> None:
+def test_jgh_list_and_jgh_multimap_do_not_import_each_other() -> None:
     """Neither module may depend on the other, so a circular import is impossible."""
-    assert "jgh_listdictionary" not in _modules_imported_by(jgh_list)
-    assert "jgh_list" not in _modules_imported_by(jgh_listdictionary)
+    assert "jgh_multimap" not in _modules_imported_by(jgh_list)
+    assert "jgh_list" not in _modules_imported_by(jgh_multimap)

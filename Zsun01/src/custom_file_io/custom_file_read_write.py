@@ -6,7 +6,7 @@ from typing import Any
 import pandas as pd
 
 from jgh_list import JghList
-from jgh_listdictionary import JghListDictionary
+from jgh_multimap import JghMultimap
 from jgh_path_helpers import throw_if_file_path_ingredients_invalid_or_not_exists
 from jgh_read_write import (
     list_filePaths_recursive,
@@ -293,7 +293,7 @@ def read_rider_list_from_single_event(dirpath: Path, filename: str) -> JghList[T
     return answer_as_item
 
 
-def read_universe_of_riders_from_multiple_events_by_zwift_id(dirpath: Path) -> JghListDictionary[str, TeamMemberItem]:
+def read_universe_of_riders_from_multiple_events_by_zwift_id(dirpath: Path) -> JghMultimap[str, TeamMemberItem]:
     """
     Reads every JSON event-result file in a directory and builds a lookup of
     the distinct team names associated with each rider across all events.
@@ -302,7 +302,7 @@ def read_universe_of_riders_from_multiple_events_by_zwift_id(dirpath: Path) -> J
         dirpath: Directory containing the event-result JSON files.
 
     Returns:
-        A JghListDictionary mapping each rider's zwift_id to a list of the
+        A JghMultimap mapping each rider's zwift_id to a list of the
         distinct team names that rider appears under.
 
     Raises:
@@ -310,7 +310,7 @@ def read_universe_of_riders_from_multiple_events_by_zwift_id(dirpath: Path) -> J
     """
     file_paths: list[Path] = list_filePaths_recursive(dirpath, "*.json")
 
-    answer_as_list_dict: JghListDictionary[str, TeamMemberItem] = JghListDictionary()
+    answer_as_list_dict: JghMultimap[str, TeamMemberItem] = JghMultimap()
 
     for file_path in file_paths:
         file_name = file_path.name
@@ -323,7 +323,7 @@ def read_universe_of_riders_from_multiple_events_by_zwift_id(dirpath: Path) -> J
     return answer_as_list_dict
 
 
-def read_universe_of_riders_from_multiple_events_by_rider_name(dirpath: Path) -> JghListDictionary[str, TeamMemberItem]:
+def read_universe_of_riders_from_multiple_events_by_rider_name(dirpath: Path) -> JghMultimap[str, TeamMemberItem]:
     """
     Reads every JSON event-result file in a directory and builds a lookup of
     the distinct team names associated with each rider across all events.
@@ -332,7 +332,7 @@ def read_universe_of_riders_from_multiple_events_by_rider_name(dirpath: Path) ->
         dirpath: Directory containing the event-result JSON files.
 
     Returns:
-        A JghListDictionary mapping each rider's name to a list of the
+        A JghMultimap mapping each rider's name to a list of the
         distinct team names that rider appears under.
 
     Raises:
@@ -340,7 +340,7 @@ def read_universe_of_riders_from_multiple_events_by_rider_name(dirpath: Path) ->
     """
     file_paths: list[Path] = list_filePaths_recursive(dirpath, "*.json")
 
-    answer_as_list_dict: JghListDictionary[str, TeamMemberItem] = JghListDictionary()
+    answer_as_list_dict: JghMultimap[str, TeamMemberItem] = JghMultimap()
 
     for file_path in file_paths:
         file_name = file_path.name
