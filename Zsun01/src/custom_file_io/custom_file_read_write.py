@@ -19,9 +19,9 @@ from regression_modelling_dto import RegressionModellingDTO, RegressionModelling
 from regression_modelling_item import RegressionModellingItem
 from rider_compute_dto import RiderComputeDtoDictModel, RiderComputeDtoListModel
 from rider_compute_item import RiderComputeItem
-from rider_stats_dto import RiderStatsDTO, RiderStatsDtoListModel
+from rider_stats_dto import RiderStatsDtoListModel
 from rider_stats_item import RiderStatsItem
-from team_member_dto import TeamMemberDTO, TeamMemberDtoListModel
+from team_member_dto import TeamMemberDtoListModel
 from team_member_item import TeamMemberItem
 from zwiftpower_flattened_90_day_watts_dto import ZwiftPower90DayWattsDTODictModel, ZwiftPowerFlattened90DayWattsDTO
 from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
@@ -54,7 +54,7 @@ def read_rider_compute_dict_from_json(dirpath: Path, filename: str) -> dict[str,
     )
 
 
-def read_rider_compute_list_from_json(dirpath: Path, filename: str) -> list[RiderComputeItem]:
+def read_rider_compute_list_from_json(dirpath: Path, filename: str) -> JghList[RiderComputeItem]:
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=True, validate_dir_and_extension_only=False
     )
@@ -64,7 +64,7 @@ def read_rider_compute_list_from_json(dirpath: Path, filename: str) -> list[Ride
     return JghList(answer).map(RiderComputeItem.from_dataTransferObject)
 
 
-def read_rider_stats_list_from_json(dirpath: Path, filename: str) -> list[RiderStatsItem]:
+def read_rider_stats_list_from_json(dirpath: Path, filename: str) -> JghList[RiderStatsItem]:
     """
     Reads a JSON file and deserializes its contents into a list of RiderStatsItem domain objects.
 
@@ -87,7 +87,7 @@ def read_rider_stats_list_from_json(dirpath: Path, filename: str) -> list[RiderS
     return JghList(answer).map(RiderStatsItem.from_dataTransferObject)
 
 
-def read_team_member_list_from_json(dirpath: Path, filename: str) -> list[TeamMemberItem]:
+def read_team_member_list_from_json(dirpath: Path, filename: str) -> JghList[TeamMemberItem]:
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=True, validate_dir_and_extension_only=False
     )
@@ -239,7 +239,7 @@ def write_rider_stats_list_to_json(dirpath: Path, filename: str, data: list[Ride
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    dataAsListDTO: list[RiderStatsDTO] = JghList(data).map(RiderStatsItem.to_dataTransferObject)
+    dataAsListDTO = JghList(data).map(RiderStatsItem.to_dataTransferObject)
     myObj = RiderStatsDtoListModel(dataAsListDTO)
     text = myObj.model_dump_json(exclude_none=False)
     write_text_with_json_file_extension(dirpath, filename, text)
@@ -263,13 +263,13 @@ def write_team_member_list_to_json(dirpath: Path, filename: str, data: list[Team
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    dataAsListDTO: list[TeamMemberDTO] = JghList(data).map(TeamMemberItem.to_dataTransferObject)
+    dataAsListDTO = JghList(data).map(TeamMemberItem.to_dataTransferObject)
     myObj = TeamMemberDtoListModel(dataAsListDTO)
     text = myObj.model_dump_json(exclude_none=False)
     write_text_with_json_file_extension(dirpath, filename, text)
 
 
-def read_rider_list_from_single_event(dirpath: Path, filename: str) -> list[TeamMemberItem]:
+def read_rider_list_from_single_event(dirpath: Path, filename: str) -> JghList[TeamMemberItem]:
     """
     Reads a JSON file and deserializes its contents into a list of TeamMemberItem domain objects.
 

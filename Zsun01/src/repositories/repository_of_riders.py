@@ -8,6 +8,7 @@ from custom_file_read_write import (
 )
 from jgh_curve_fitting import do_curve_fit_with_cp_w_prime_model, do_curve_fit_with_decay_model
 from jgh_dictionary_helpers import filter_generic_dict_by_key
+from jgh_list import JghList
 from model_builders import build_CurveFittingResultItem, build_RiderComputeItem, build_RiderStatsItem
 from paceline_modelling_items import CurveFittingResultItem
 from rider_aliases_item import RiderAliasesItem
@@ -128,7 +129,7 @@ class RepositoryOfRiders:
         all_zwift_ids_as_set = set(self._dict_of_ZwiftItem.keys()).union(
             self._dict_of_ZwiftPower90dayWattsItem.keys(), self._dict_of_ZwiftRacingAppItem.keys()
         )
-        all_zwift_ids = list(all_zwift_ids_as_set)
+        all_zwift_ids = JghList(all_zwift_ids_as_set).order_by(lambda zwift_id: zwift_id)
 
         self._computed_dict_of_curveFitItem = self._do_power_graph_curve_fitting(all_zwift_ids)  # do first
         print("\n6. Building RiderComputeItems.")

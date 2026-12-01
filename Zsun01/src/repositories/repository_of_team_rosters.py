@@ -325,7 +325,7 @@ class RepositoryOfTeamRosters:
         return deepcopy(dict(RepositoryOfTeamRosters._team_rosters_as_dict_of_list))
 
     @staticmethod
-    def get_IDs_of_riders_on_a_team(team_nickname: str) -> list[str]:
+    def get_IDs_of_riders_on_a_team(team_nickname: str) -> JghList[str]:
         """Zwift IDs in roster order, one per slot. A rider filling two slots appears twice."""
         if team_nickname in RepositoryOfTeamRosters._team_rosters_as_dict_of_list:
             return JghList(RepositoryOfTeamRosters._team_rosters_as_dict_of_list[team_nickname]).map(
@@ -337,7 +337,7 @@ class RepositoryOfTeamRosters:
             )
 
     @staticmethod
-    def get_unique_IDs_of_riders_on_a_team(team_nickname: str) -> list[str]:
+    def get_unique_IDs_of_riders_on_a_team(team_nickname: str) -> JghList[str]:
         """Distinct Zwift IDs in order of first appearance on the roster."""
         return JghList(RepositoryOfTeamRosters.get_IDs_of_riders_on_a_team(team_nickname)).distinct()
 

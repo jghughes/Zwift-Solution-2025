@@ -256,33 +256,38 @@ def calculate_dispersion_of_intensity_of_effort(
     return std_deviation_of_intensity_factors
 
 
-def order_paceline_by_desired_order_of_riders(riders: list[RiderComputeItem]) -> list[RiderComputeItem]:
+def order_paceline_by_desired_order_of_riders(riders: list[RiderComputeItem]) -> JghList[RiderComputeItem]:
     """
     Reorder the list of riders to match the desired order.
     """
     return _arrange_riders_by_zwiftracingapp_zpFTP_strength(riders=riders)
 
 
-def _arrange_riders_by_zwiftracingapp_zpFTP_strength(riders: list[RiderComputeItem]) -> list[RiderComputeItem]:
-    sorted_riders: list[RiderComputeItem] = JghList(riders).order_by(
-        lambda rider: rider.get_zwiftracingapp_zpFTP_wkg(), descending=True
+def _arrange_riders_by_zwiftracingapp_zpFTP_strength(riders: list[RiderComputeItem]) -> JghList[RiderComputeItem]:
+    sorted_riders = (
+        JghList(riders)
+        .order_by(lambda rider: rider.get_zwiftracingapp_zpFTP_wkg(), descending=True)
+        .then_by(lambda rider: rider.get_proxy_1_minute_wkg(), descending=True)
+        .then_by(lambda rider: rider.name.casefold())
     )
     return sorted_riders
 
 
 def _arrange_riders_by_1_minute_strength(
     riders: list[RiderComputeItem], slope_pc: float = 0.0
-) -> list[RiderComputeItem]:
-    sorted_riders: list[RiderComputeItem] = JghList(riders).order_by(
-        lambda rider: rider.get_proxy_1_minute_wkg(), descending=True
+) -> JghList[RiderComputeItem]:
+    sorted_riders = (
+        JghList(riders)
+        .order_by(lambda rider: rider.get_proxy_1_minute_wkg(), descending=True)
+        .then_by(lambda rider: rider.get_zwiftracingapp_zpFTP_wkg(), descending=True)
+        .then_by(lambda rider: rider.name.casefold())
     )
-    # sorted_riders = sorted(riders, key=lambda rider: rider.get_proxy_1_minute_pull_kph(slope_pc), reverse=True)
     return sorted_riders
 
 
 def _arrange_riders_by_1_minute_strength_interleaved(
     riders: list[RiderComputeItem], slope_pc: float = 0.0
-) -> list[RiderComputeItem]:
+) -> JghList[RiderComputeItem]:
     """
     Arrange the riders in an optimal order based on their strength metric.
 
@@ -299,21 +304,25 @@ def _arrange_riders_by_1_minute_strength_interleaved(
     - This pattern continues until all riders are placed.
 
     Returns:
-        list[RiderComputeItem]: The list of riders arranged in the optimal interleaved order.
+        JghList[RiderComputeItem]: The list of riders arranged in the optimal interleaved order.
     """
     # Step 1: Calculate the strength of each rider and sort them in descending order
-    sorted_riders = JghList(riders).order_by(lambda rider: rider.get_proxy_1_minute_wkg(), descending=True)
-    # sorted_riders = sorted(riders, key=lambda rider: rider.get_proxy_1_minute_pull_kph(slope_pc), reverse=True)
+    sorted_riders = (
+        JghList(riders)
+        .order_by(lambda rider: rider.get_proxy_1_minute_wkg(), descending=True)
+        .then_by(lambda rider: rider.get_zwiftracingapp_zpFTP_wkg(), descending=True)
+        .then_by(lambda rider: rider.name.casefold())
+    )
 
     # Step 2: Odd positions (1st, 3rd, 5th, ...) fill from the front; even positions (2nd, 4th, 6th, ...) fill from the back
     front_riders = sorted_riders[0::2]
     back_riders = sorted_riders[1::2]
-    optimal_order: list[RiderComputeItem] = front_riders + back_riders[::-1]
+    optimal_order = front_riders + back_riders[::-1]
 
     return optimal_order
 
 
-def select_n_riders_at_the_top_of_the_list(riders: list[RiderComputeItem], n: int) -> list[RiderComputeItem]:
+def select_n_riders_at_the_top_of_the_list(riders: list[RiderComputeItem], n: int) -> JghList[RiderComputeItem]:
     # we assume the riders have already been sorted from best to worst. we just take the top n
     return JghList(riders).take(n)
 

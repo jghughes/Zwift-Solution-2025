@@ -116,7 +116,7 @@ def _join_team_names_alphabetically(team_member_items: list[TeamMemberItem]) -> 
 
 def build_lookup_rows_per_rider_compute_item(
     team_member_items_dict_by_rider_compute_item: JghListDictionary[RiderComputeItem, TeamMemberItem],
-) -> list[tuple[RiderComputeItem, str]]:
+) -> JghList[tuple[RiderComputeItem, str]]:
     """Return (rider compute item, 'team A | team B') rows for riders with team names, sorted by team names then name."""
     return (
         JghList(team_member_items_dict_by_rider_compute_item.get_keys())
@@ -134,7 +134,7 @@ def build_lookup_rows_per_rider_compute_item(
 
 def build_lookup_rows_per_rider_name(
     team_member_items_dict_by_rider_name: JghListDictionary[str, TeamMemberItem],
-) -> list[tuple[str, str]]:
+) -> JghList[tuple[str, str]]:
     """Return (rider name, 'team A | team B') rows for riders with team names, sorted by team names then name."""
     return (
         JghList(team_member_items_dict_by_rider_name.get_keys())
@@ -241,9 +241,11 @@ def main01() -> None:
         print(format_lookup_row_per_rider_compute_item(rider_compute_item, concatenated_team_names))
 
     # step 5: save team member items list to Excel file
-    team_member_items_as_list: list[TeamMemberItem] = JghList(
-        team_member_items_dict_by_rider_compute_item.get_values_for_all()
-    ).order_by(lambda z: z.team_name.casefold())
+    team_member_items_as_list = (
+        JghList(team_member_items_dict_by_rider_compute_item.get_values_for_all())
+        .order_by(lambda z: z.team_name.casefold())
+        .then_by(lambda z: z.rider_name.casefold())
+    )
     save_as_excel_file(generated_teamMember_lists_dirpath, drs_teamMember_filename_as_xlsx, team_member_items_as_list)
     print(
         f"\nSaved team member items list to Excel file\n   Dirpath: {generated_teamMember_lists_dirpath}\n   Filename: {drs_teamMember_filename_as_xlsx}"
