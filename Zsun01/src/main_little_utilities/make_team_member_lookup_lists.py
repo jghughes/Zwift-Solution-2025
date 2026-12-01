@@ -50,7 +50,7 @@ def build_distinct_team_member_items_dict_by_zwift_id(
     distinct_team_member_items_dict_by_zwift_id: JghListDictionary[str, TeamMemberItem] = JghListDictionary[
         str, TeamMemberItem
     ]()
-    for zwift_id in team_member_items_dict_by_zwift_id.get_keys():
+    for zwift_id in team_member_items_dict_by_zwift_id:
         distinct_team_member_items_dict_by_zwift_id[zwift_id] = build_distinct_team_member_items_by_team_name(
             team_member_items_dict_by_zwift_id[zwift_id]
         )
@@ -64,7 +64,7 @@ def build_distinct_team_member_items_dict_by_rider_name(
     distinct_team_member_items_dict_by_rider_name: JghListDictionary[str, TeamMemberItem] = JghListDictionary[
         str, TeamMemberItem
     ]()
-    for rider_name in team_member_items_dict_by_rider_name.get_keys():
+    for rider_name in team_member_items_dict_by_rider_name:
         distinct_team_member_items_dict_by_rider_name[rider_name] = build_distinct_team_member_items_by_team_name(
             team_member_items_dict_by_rider_name[rider_name]
         )
@@ -90,17 +90,15 @@ def match_team_member_items_to_rider_compute_items(
         JghListDictionary[RiderComputeItem, TeamMemberItem]()
     )
     for rider_compute_item in rider_compute_items:
-        team_member_items_dict_by_rider_compute_item.insert_key(rider_compute_item)
+        team_member_items_dict_by_rider_compute_item.try_add_key(rider_compute_item)
 
     rider_compute_items_dict_by_zwift_id = build_rider_compute_items_dict_by_zwift_id(rider_compute_items)
-    for zwift_id in team_member_items_dict_by_zwift_id.get_keys():
+    for zwift_id in team_member_items_dict_by_zwift_id:
         found_rider_compute_item = rider_compute_items_dict_by_zwift_id.get(zwift_id)
         if found_rider_compute_item is None:
             continue
         for team_member_item in team_member_items_dict_by_zwift_id[zwift_id]:
-            team_member_items_dict_by_rider_compute_item.append_value_to_list(
-                found_rider_compute_item, team_member_item
-            )
+            team_member_items_dict_by_rider_compute_item.add_value_to_list(found_rider_compute_item, team_member_item)
     return team_member_items_dict_by_rider_compute_item
 
 
@@ -113,7 +111,7 @@ def build_lookup_rows_per_rider_compute_item(
 ) -> JghList[tuple[RiderComputeItem, str]]:
     """Return (rider compute item, 'team A | team B') rows for riders with team names, sorted by team names then name."""
     return (
-        JghList(team_member_items_dict_by_rider_compute_item.get_keys())
+        JghList(team_member_items_dict_by_rider_compute_item.keys())
         .filter(lambda rider_compute_item: len(team_member_items_dict_by_rider_compute_item[rider_compute_item]) > 0)
         .map(
             lambda rider_compute_item: (
@@ -131,7 +129,7 @@ def build_lookup_rows_per_rider_name(
 ) -> JghList[tuple[str, str]]:
     """Return (rider name, 'team A | team B') rows for riders with team names, sorted by team names then name."""
     return (
-        JghList(team_member_items_dict_by_rider_name.get_keys())
+        JghList(team_member_items_dict_by_rider_name.keys())
         .filter(lambda rider_name: len(team_member_items_dict_by_rider_name[rider_name]) > 0)
         .map(
             lambda rider_name: (
@@ -236,7 +234,7 @@ def main01() -> None:
 
     # step 5: save team member items list to Excel file
     team_member_items_as_list = (
-        JghList(team_member_items_dict_by_rider_compute_item.get_values_for_all())
+        JghList(team_member_items_dict_by_rider_compute_item.all_values())
         .order_by(lambda z: z.team_name.casefold())
         .then_by(lambda z: z.rider_name.casefold())
     )

@@ -55,5 +55,6 @@ can chain familiar operations. It is a convenience, not a replacement for the bu
 - Never add a method that mutates the list or returns the list itself. Added methods return a new `JghList` or a
   plain value.
 - Do not import `jgh_listdictionary` from `jgh_list`, or `jgh_list` from `jgh_listdictionary`. To get the multi-map,
-  use `JghListDictionary.from_dict(items.group_by(key))`, remembering that it silently ignores `None` keys and values.
+  use `JghListDictionary.from_items(items, key)` (or `from_dict(items.group_by(key))`), remembering that it raises
+  `ValueError` on `None` keys and values, so filter them out first. See `python-jghlistdictionary.instructions.md`.
 - Any new method needs tests in `Thon.Goodies.Jan2025/tests/test_jgh_list.py` and must pass `mypy --strict` and pyright.

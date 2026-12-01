@@ -316,7 +316,7 @@ def read_universe_of_riders_from_multiple_events_by_zwift_id(dirpath: Path) -> J
         file_name = file_path.name
         rider_items = read_rider_list_from_single_event(dirpath, file_name)
         for item in rider_items:
-            answer_as_list_dict.append_value_to_list(item.zwift_id, item)
+            answer_as_list_dict.add_value_to_list(item.zwift_id, item)
 
     answer_as_list_dict.deduplicate_values_per_list()
 
@@ -346,7 +346,7 @@ def read_universe_of_riders_from_multiple_events_by_rider_name(dirpath: Path) ->
         file_name = file_path.name
         rider_items = read_rider_list_from_single_event(dirpath, file_name)
         for item in rider_items:
-            answer_as_list_dict.append_value_to_list(item.rider_name, item)
+            answer_as_list_dict.add_value_to_list(item.rider_name, item)
 
     answer_as_list_dict.deduplicate_values_per_list()
 
