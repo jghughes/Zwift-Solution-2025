@@ -38,8 +38,9 @@ editing; apply the general and Azure sections everywhere.
   built-ins. See `.github/instructions/python-jghlist.instructions.md` for when to use it and when not to.
   `JghMultimap[TKey, TValue]` is a separate, unrelated class: a multi-map (each key maps to an ordered list of
   values) for grouping and processing values. It is not a `JghList` and not a general-purpose dictionary; it has its own
-  guide: `.github/instructions/python-jghmultimap.instructions.md`. A plain enhanced `dict[K, V]` is a different, planned
-  class, `JghDictionary[TKey, TValue]`; do not use `JghMultimap` for that purpose.
+  guide: `.github/instructions/python-jghmultimap.instructions.md`. `JghDictionary[TKey, TValue]` is the enhanced
+  `dict[K, V]` (C#-style `Dictionary` and LINQ conveniences); it has its own guide:
+  `.github/instructions/python-jghdictionary.instructions.md`. Do not use `JghMultimap` for a plain dictionary.
 - Tests: use `pytest`. Each project keeps its tests in a `tests/` folder beside `src/` (named `test_<module>.py`), run
   from the repo root with `python -m pytest`. `[tool.pytest.ini_options]` in `pyproject.toml` holds `testpaths` (add the
   project's `tests` folder when it gets its first test) and `pythonpath` (maintained by `check_import_roots.py`).

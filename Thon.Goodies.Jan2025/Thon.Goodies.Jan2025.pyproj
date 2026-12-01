@@ -23,6 +23,7 @@
     <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="src\jgh_dictionary.py" />
     <Compile Include="src\jgh_dictionary_helpers.py" />
     <Compile Include="src\jgh_exceptions.py" />
     <Compile Include="src\jgh_exception_helpers.py" />
@@ -41,6 +42,7 @@
     </Compile>
     <Compile Include="src\jgh_logging.py" />
     <Compile Include="src\zwift_id_base.py" />
+    <Compile Include="tests\test_jgh_dictionary.py" />
     <Compile Include="tests\test_jgh_list.py" />
     <Compile Include="tests\test_jgh_multimap.py" />
   </ItemGroup>

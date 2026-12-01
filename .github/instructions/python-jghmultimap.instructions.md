@@ -6,8 +6,8 @@ applyTo: "**/*.py"
 
 `JghMultimap[TKey, TValue]` (`Thon.Goodies.Jan2025/src/jgh_multimap.py`) is a multi-map: each key maps to an
 ordered list of values. It is a standalone class for a niche job (grouping lists of values and processing them). It is
-not a `JghList`, does not subclass or wrap one, and is not an enhanced `dict`; `JghDictionary` is the planned class
-for that. The earlier name `JghListDictionary` is retired; do not reintroduce it. It is the Python counterpart of a C# `Dictionary<TKey, List<TValue>>` that never needs the
+not a `JghList`, does not subclass or wrap one, and is not an enhanced `dict`; use `JghDictionary`
+(`python-jghdictionary.instructions.md`) for that. The earlier name `JghListDictionary` is retired; do not reintroduce it. It is the Python counterpart of a C# `Dictionary<TKey, List<TValue>>` that never needs the
 "if the key is missing, create the list" step, and like a C# `Lookup` it gives an empty list for a missing key. It is a
 convenience, not a replacement for the built-ins. The repository-wide rules in `copilot-instructions.md` and the
 `JghList` rules in `python-jghlist.instructions.md` still apply.

@@ -6,7 +6,7 @@ applyTo: "**/*.py"
 
 `JghList[T]` (`Thon.Goodies.Jan2025/src/jgh_list.py`) is a `list` with LINQ-style methods, so developers who know C#
 can chain familiar operations. It is an enhanced `list` only; it has no relationship to `JghMultimap` (a separate
-multi-map class) or to the planned `JghDictionary`. It is a convenience, not a replacement for the built-ins. The repository-wide rules in
+multi-map class) or to `JghDictionary` (the enhanced `dict`). It is a convenience, not a replacement for the built-ins. The repository-wide rules in
 `copilot-instructions.md` still apply.
 
 ## Prefer `JghList` when
