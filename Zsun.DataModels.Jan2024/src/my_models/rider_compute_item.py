@@ -27,32 +27,29 @@ class RiderComputeItem(FrozenZwiftIdBase):
     Can be used as a cache key or dictionary key, or in a set.
     """
 
-    name: str = ""  # Name of the rider
-    zwift_country_code3: str = ""  # 2 letter name of country
-    weight_kg: float = 0.0  # Weight of the rider in kilograms
-    height_cm: float = 0.0  # Height of the rider in centimeters
-    gender: str = ""  # Gender of the rider
-    age_years: float = 0.0  # Age of the rider in years
-    age_group: str = ""  # Age group of the rider
-    zwift_FTP_watts: float = 0.0  # Originates in Zwift profile
-    velo_zwiftpower_zFTP_watts: float = 0.0  # Originates in Zwiftracingapp profile
-    # jgh_60_min_watts				: float		= 0.0		# Calculated by JGH
-    zwift_racing_score: float = 0.0  # Zwift racing score
+    name: str = ""
+    zwift_country_code3: str = ""
+    weight_kg: float = 0.0
+    height_cm: float = 0.0
+    gender: str = ""
+    age_years: float = 0.0
+    age_group: str = ""
+    zwift_FTP_watts: float = 0.0
+    velo_zwiftpower_zFTP_watts: float = 0.0
+    zwift_racing_score: float = 0.0
     zwift_cat_open: str = ""  # A+, A, B, C, D, E
     zwift_cat_women: str = ""  # A+, A, B, C, D, E
-    velo_rating_30_days: float = 0.0  # Velo rating we all use
+    velo_rating_30_days: float = 0.0
     velo_cat_num_30_days: int = 0  # Velo category 1 to 10
     velo_cat_name_30_days: str = ""  # Copper, Silver, Gold etc
-    jgh_60_min_curve_coefficient: float = 0.0  # Coefficient for FTP modeling
-    jgh_60_min_curve_exponent: float = 0.0  # Exponent for FTP modeling
-    jgh_TTT_pull_curve_coefficient: float = 0.0  # Coefficient for pull modeling
-    jgh_TTT_pull_curve_exponent: float = 0.0  # Exponent for pull modeling
-    jgh_TTT_pull_curve_fit_r_squared: float = 0.0  # R-squared value for the curve fit of the pull data
-
-    jgh_sprint_curve_coefficient: float = 0.0  # Coefficient for sprint modeling
-    jgh_sprint_curve_exponent: float = 0.0  # Exponent for sprint modeling
-    jgh_sprint_curve_fit_r_squared: float = 0.0  # R-squared value for the curve fit of the sprint data
-
+    jgh_60_min_curve_coefficient: float = 0.0
+    jgh_60_min_curve_exponent: float = 0.0
+    jgh_TTT_pull_curve_coefficient: float = 0.0
+    jgh_TTT_pull_curve_exponent: float = 0.0
+    jgh_TTT_pull_curve_fit_r_squared: float = 0.0
+    jgh_sprint_curve_coefficient: float = 0.0
+    jgh_sprint_curve_exponent: float = 0.0
+    jgh_sprint_curve_fit_r_squared: float = 0.0
     jgh_when_curves_fitted: str = (
         ""  # Timestamp indicating when the models were fitted, must be ISO 8601 format YYYY-MM-DDTHH:mm:ss.sssZ
     )
@@ -324,35 +321,43 @@ class RiderComputeItem(FrozenZwiftIdBase):
 
         seconds = max(seconds, CURVE_MIN_SECONDS)
         x = np.array([seconds])
-        pull_watts = float(
+        pull_curve_watts = float(
             decay_model_numpy(x, self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent)[0]
         )
-        one_hour_watts = float(
+        one_hour_curve_watts = float(
             decay_model_numpy(x, self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent)[0]
         )
 
         # A rider with no sprint curve fit falls back to the pull curve
         if self.jgh_sprint_curve_coefficient > 0.0 and self.jgh_sprint_curve_exponent > 0.0:
-            sprint_watts = float(
+            sprint_curve_watts = float(
                 decay_model_numpy(x, self.jgh_sprint_curve_coefficient, self.jgh_sprint_curve_exponent)[0]
             )
         else:
-            sprint_watts = pull_watts
+            sprint_curve_watts = pull_curve_watts
 
         # Ladder: sprint -> linear blend sprint to pull -> pull -> linear blend pull to one-hour -> one-hour
         if seconds < SPRINT_ONLY_UNTIL_SECONDS:
-            return sprint_watts
+            return sprint_curve_watts
         if seconds < SPRINT_TO_PULL_BLEND_END_SECONDS:
             return self._linear_transition(
-                seconds, SPRINT_ONLY_UNTIL_SECONDS, SPRINT_TO_PULL_BLEND_END_SECONDS, sprint_watts, pull_watts
+                seconds,
+                SPRINT_ONLY_UNTIL_SECONDS,
+                SPRINT_TO_PULL_BLEND_END_SECONDS,
+                sprint_curve_watts,
+                pull_curve_watts,
             )
         if seconds < PULL_ONLY_UNTIL_SECONDS:
-            return pull_watts
+            return pull_curve_watts
         if seconds < PULL_TO_ONE_HOUR_BLEND_END_SECONDS:
             return self._linear_transition(
-                seconds, PULL_ONLY_UNTIL_SECONDS, PULL_TO_ONE_HOUR_BLEND_END_SECONDS, pull_watts, one_hour_watts
+                seconds,
+                PULL_ONLY_UNTIL_SECONDS,
+                PULL_TO_ONE_HOUR_BLEND_END_SECONDS,
+                pull_curve_watts,
+                one_hour_curve_watts,
             )
-        return one_hour_watts
+        return one_hour_curve_watts
 
     @staticmethod
     def _linear_transition(x: float, x_start: float, x_end: float, y_start: float, y_end: float) -> float:

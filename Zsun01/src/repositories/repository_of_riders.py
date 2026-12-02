@@ -180,7 +180,7 @@ class RepositoryOfRiders:
     # ...the heavy lifting: building the repository
 
     def _do_power_graph_curve_fitting(self, zwift_ids: list[str] | None) -> dict[str, CurveFittingResultItem]:
-        min_coordinates = 5
+        min_coordinates = 4
         skipped_count = 0
         answer: dict[str, CurveFittingResultItem] = {}
 
@@ -211,10 +211,12 @@ class RepositoryOfRiders:
 
             raw_xy_data_one_hour = item.export_x_y_ordinates_for_one_hour_zone_modelling()
             raw_xy_data_pull = item.export_x_y_ordinates_for_pull_zone_modelling()
+            raw_xy_data_sprint = item.export_x_y_ordinates_for_sprint_zone_modelling()
             raw_xy_data_cp = item.export_x_y_ordinates_for_cp_w_prime_modelling()
 
             if (
-                len(raw_xy_data_cp) < 5
+                len(raw_xy_data_cp) < 4
+                or len(raw_xy_data_sprint) < min_coordinates
                 or len(raw_xy_data_pull) < min_coordinates
                 or len(raw_xy_data_one_hour) < min_coordinates
             ):
@@ -226,6 +228,9 @@ class RepositoryOfRiders:
                 raw_xy_data_one_hour
             )
             coefficient_pull, exponent_pull, r_squared_pull, _, _ = do_curve_fit_with_decay_model(raw_xy_data_pull)
+            coefficient_sprint, exponent_sprint, r_squared_sprint, _, _ = do_curve_fit_with_decay_model(
+                raw_xy_data_sprint
+            )
             critical_power, anaerobic_work_capacity, _, _, _ = do_curve_fit_with_cp_w_prime_model(raw_xy_data_cp)
 
             answer[zwift_id] = build_CurveFittingResultItem(
@@ -236,6 +241,9 @@ class RepositoryOfRiders:
                 coefficient_pull,
                 exponent_pull,
                 r_squared_pull,
+                coefficient_sprint,
+                exponent_sprint,
+                r_squared_sprint,
                 critical_power,
                 anaerobic_work_capacity,
             )

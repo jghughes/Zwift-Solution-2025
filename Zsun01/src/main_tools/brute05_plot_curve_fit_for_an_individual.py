@@ -358,14 +358,18 @@ if __name__ == "__main__":
         tom_bick = "11741"
         tony_chang = "7460730"
 
-        _team_name = "rangers"
+        _team_name = "scratchpad"
         # _zwiftIDs_of_riders_to_model: list[str] = [henry_llamas_iv, brent_huser,  deesh_bhattal, dayton_danielson, ]
         _zwiftIDs_of_riders_to_model: list[str] = [
-            brent_huser,
-            josh_neil,
-            curtis_repen,
-            david_evanetich,
-            john_hughes,
+            # brent_huser,
+            # josh_neil,
+            # curtis_repen,
+            # david_evanetich,
+            # john_hughes,
+            # bill_henson,
+            kent_johnson,
+            mark_b,
+            # henry_llamas_iv
         ]
         # _zwiftIDs_of_riders_to_model: list[str] = [curtis_repen, brent_huser, john_hughes, henry_llamas_iv, david_evanetich,deesh_bhattal, josh_neil, dayton_danielson, ]
         _zwiftID_of_rider_to_plot_individually: str = _zwiftIDs_of_riders_to_model[

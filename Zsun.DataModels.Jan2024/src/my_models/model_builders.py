@@ -30,6 +30,9 @@ def build_CurveFittingResultItem(
     coefficient_pull_curve: float,
     exponent_pull_curve: float,
     r_squared_pull_best_fit: float,
+    coefficient_sprint_curve: float,
+    exponent_sprint_curve: float,
+    r_squared_sprint_best_fit: float,
     critical_power: float,
     anaerobic_work_capacity: float,
 ) -> CurveFittingResultItem:
@@ -55,6 +58,12 @@ def build_CurveFittingResultItem(
             Exponent from the TTT pull decay model curve fit.
         r_squared_pull_best_fit (float):
             R-squared goodness-of-fit from the TTT pull decay model.
+        coefficient_sprint_curve (float):
+            Coefficient from the sprint decay model curve fit.
+        exponent_sprint_curve (float):
+            Exponent from the sprint decay model curve fit.
+        r_squared_sprint_best_fit (float):
+            R-squared goodness-of-fit from the sprint decay model.
         critical_power (float):
             Raw critical power in watts from the CP/W-prime model.
         anaerobic_work_capacity (float):
@@ -73,6 +82,9 @@ def build_CurveFittingResultItem(
         TTT_pull_curve_coefficient=coefficient_pull_curve,
         TTT_pull_curve_exponent=exponent_pull_curve,
         TTT_pull_curve_r_squared=r_squared_pull_best_fit,
+        sprint_curve_coefficient=coefficient_sprint_curve,
+        sprint_curve_exponent=exponent_sprint_curve,
+        sprint_curve_r_squared=r_squared_sprint_best_fit,
         CP=round(critical_power),
         AWC=round((anaerobic_work_capacity / 1_000.0), 1),
         when_curves_fitted=get_current_utc_iso8601_timestamp(),
@@ -135,6 +147,9 @@ def build_RiderComputeItem(
         jgh_TTT_pull_curve_coefficient=jghcurveItem.TTT_pull_curve_coefficient,
         jgh_TTT_pull_curve_exponent=jghcurveItem.TTT_pull_curve_exponent,
         jgh_TTT_pull_curve_fit_r_squared=jghcurveItem.sixty_min_curve_r_squared,
+        jgh_sprint_curve_coefficient=jghcurveItem.sprint_curve_coefficient,
+        jgh_sprint_curve_exponent=jghcurveItem.sprint_curve_exponent,
+        jgh_sprint_curve_fit_r_squared=jghcurveItem.sprint_curve_r_squared,
         jgh_when_curves_fitted=jghcurveItem.when_curves_fitted,
     )
 
