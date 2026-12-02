@@ -12,6 +12,13 @@ from zwift_id_base import FrozenZwiftIdBase
 
 # this domain model is instantiated in model_builders.py
 
+# Boundaries (in seconds) of the power-curve ladder used by get_n_second_curvefit_y_ordinate_watts
+CURVE_MIN_SECONDS = 5.0  # durations shorter than this are treated as this, to stop the power law blowing up
+SPRINT_ONLY_UNTIL_SECONDS = 15.0  # sprint curve applies below this
+SPRINT_TO_PULL_BLEND_END_SECONDS = 30.0  # linear blend sprint -> pull ends here, pull curve takes over
+PULL_ONLY_UNTIL_SECONDS = 900.0  # pull curve applies below this
+PULL_TO_ONE_HOUR_BLEND_END_SECONDS = 1200.0  # linear blend pull -> one-hour ends here, one-hour curve takes over
+
 
 @dataclass(frozen=True, eq=True)  # immutable and hashable, we use this as a dictionary key everywhere
 class RiderComputeItem(FrozenZwiftIdBase):
@@ -40,7 +47,12 @@ class RiderComputeItem(FrozenZwiftIdBase):
     jgh_60_min_curve_exponent: float = 0.0  # Exponent for FTP modeling
     jgh_TTT_pull_curve_coefficient: float = 0.0  # Coefficient for pull modeling
     jgh_TTT_pull_curve_exponent: float = 0.0  # Exponent for pull modeling
-    jgh_TTT_pull_curve_fit_r_squared: float = 0.0  # R-squared value for the curve fit of the FTP data
+    jgh_TTT_pull_curve_fit_r_squared: float = 0.0  # R-squared value for the curve fit of the pull data
+
+    jgh_sprint_curve_coefficient: float = 0.0  # Coefficient for sprint modeling
+    jgh_sprint_curve_exponent: float = 0.0  # Exponent for sprint modeling
+    jgh_sprint_curve_fit_r_squared: float = 0.0  # R-squared value for the curve fit of the sprint data
+
     jgh_when_curves_fitted: str = (
         ""  # Timestamp indicating when the models were fitted, must be ISO 8601 format YYYY-MM-DDTHH:mm:ss.sssZ
     )
@@ -95,6 +107,9 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_ttt_pull_curve_coefficient=item.jgh_TTT_pull_curve_coefficient,
             jgh_ttt_pull_curve_exponent=item.jgh_TTT_pull_curve_exponent,
             jgh_ttt_pull_curve_fit_r_squared=item.jgh_TTT_pull_curve_fit_r_squared,
+            jgh_sprint_curve_coefficient=item.jgh_sprint_curve_coefficient,
+            jgh_sprint_curve_exponent=item.jgh_sprint_curve_exponent,
+            jgh_sprint_curve_fit_r_squared=item.jgh_sprint_curve_fit_r_squared,
             jgh_when_curves_fitted=item.jgh_when_curves_fitted,
         )
 
@@ -125,6 +140,9 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_TTT_pull_curve_coefficient=dto.jgh_ttt_pull_curve_coefficient or 0.0,
             jgh_TTT_pull_curve_exponent=dto.jgh_ttt_pull_curve_exponent or 0.0,
             jgh_TTT_pull_curve_fit_r_squared=dto.jgh_ttt_pull_curve_fit_r_squared or 0.0,
+            jgh_sprint_curve_coefficient=dto.jgh_sprint_curve_coefficient or 0.0,
+            jgh_sprint_curve_exponent=dto.jgh_sprint_curve_exponent or 0.0,
+            jgh_sprint_curve_fit_r_squared=dto.jgh_sprint_curve_fit_r_squared or 0.0,
             jgh_when_curves_fitted=dto.jgh_when_curves_fitted or "",
         )
 
@@ -301,26 +319,46 @@ class RiderComputeItem(FrozenZwiftIdBase):
         return safe_divide(wattage, self.weight_kg)
 
     def get_n_second_curvefit_y_ordinate_watts(self, seconds: float) -> float:
-        one_hour_curve = decay_model_numpy(
-            np.array([seconds]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
-        )
-        if seconds < 900:
-            pull_curve = decay_model_numpy(
-                np.array([seconds]), self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent
-            )
-            answer = max(pull_curve[0], one_hour_curve[0])
-        elif seconds >= 900 and seconds < 1200:
-            pull_curve = decay_model_numpy(
-                np.array([seconds]), self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent
-            )
-            t = (seconds - 900) / 300.0  # Linear transition from max(...) at 900s to one_hour_curve[0] at 1200s
-            start_val = max(pull_curve[0], one_hour_curve[0])
-            end_val = one_hour_curve[0]
-            answer = (1 - t) * start_val + t * end_val
-        else:
-            answer = one_hour_curve[0]
+        if seconds <= 0:
+            return 0.0
 
-        return float(answer)
+        seconds = max(seconds, CURVE_MIN_SECONDS)
+        x = np.array([seconds])
+        pull_watts = float(
+            decay_model_numpy(x, self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent)[0]
+        )
+        one_hour_watts = float(
+            decay_model_numpy(x, self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent)[0]
+        )
+
+        # A rider with no sprint curve fit falls back to the pull curve
+        if self.jgh_sprint_curve_coefficient > 0.0 and self.jgh_sprint_curve_exponent > 0.0:
+            sprint_watts = float(
+                decay_model_numpy(x, self.jgh_sprint_curve_coefficient, self.jgh_sprint_curve_exponent)[0]
+            )
+        else:
+            sprint_watts = pull_watts
+
+        # Ladder: sprint -> linear blend sprint to pull -> pull -> linear blend pull to one-hour -> one-hour
+        if seconds < SPRINT_ONLY_UNTIL_SECONDS:
+            return sprint_watts
+        if seconds < SPRINT_TO_PULL_BLEND_END_SECONDS:
+            return self._linear_transition(
+                seconds, SPRINT_ONLY_UNTIL_SECONDS, SPRINT_TO_PULL_BLEND_END_SECONDS, sprint_watts, pull_watts
+            )
+        if seconds < PULL_ONLY_UNTIL_SECONDS:
+            return pull_watts
+        if seconds < PULL_TO_ONE_HOUR_BLEND_END_SECONDS:
+            return self._linear_transition(
+                seconds, PULL_ONLY_UNTIL_SECONDS, PULL_TO_ONE_HOUR_BLEND_END_SECONDS, pull_watts, one_hour_watts
+            )
+        return one_hour_watts
+
+    @staticmethod
+    def _linear_transition(x: float, x_start: float, x_end: float, y_start: float, y_end: float) -> float:
+        """Linearly interpolates from y_start at x_start to y_end at x_end."""
+        t = (x - x_start) / (x_end - x_start)
+        return (1 - t) * y_start + t * y_end
 
     def get_when_curvefit_done(self) -> str:
         return self.jgh_when_curves_fitted

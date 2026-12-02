@@ -16,6 +16,9 @@ class CurveFittingResultItem:
     TTT_pull_curve_coefficient: float = 0.0  # Coefficient for pull modeling
     TTT_pull_curve_exponent: float = 0.0  # Exponent for pull modeling
     TTT_pull_curve_r_squared: float = 0.0  # R-squared value for pull curve fitting
+    sprint_curve_coefficient: float = 0.0  # Coefficient for sprint modeling
+    sprint_curve_exponent: float = 0.0  # Exponent for sprint modeling
+    sprint_curve_r_squared: float = 0.0  # R-squared value for sprint curve fitting
     CP: float = 0.0  # Critical power in watts
     AWC: float = 0.0  # Anaerobic work capacity in kilojoules
     when_curves_fitted: str = ""  # Timestamp indicating when the models were fitted
