@@ -2,10 +2,10 @@
 
 mypy==2.4.1
 pyright==1.1.414
-ruff==0.17.5
+ruff==0.17.6
 pytest==9.2.0
 pre-commit==4.7.0
 
-pandas-stubs==2.2.3.250527
+pandas-stubs==3.1.0.261029
 types-aiofiles==25.1.0.20261107
 types-tabulate==0.10.0.20261006
