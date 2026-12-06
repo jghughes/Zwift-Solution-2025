@@ -31,8 +31,12 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "jgh_ttt_pull_curve_coefficient": AliasChoices("jgh_ttt_pull_curve_coefficient", "tttPullCurveCoefficient"),
     "jgh_ttt_pull_curve_exponent": AliasChoices("jgh_ttt_pull_curve_exponent", "tttPullCurveExponent"),
     "jgh_ttt_pull_curve_fit_r_squared": AliasChoices("jgh_ttt_pull_curve_fit_r_squared", "tttPullCurveFitRSquared"),
-    "jgh_sprint_curve_coefficient": AliasChoices("jgh_sprint_curve_coefficient", "sprintCurveCoefficient"),
-    "jgh_sprint_curve_exponent": AliasChoices("jgh_sprint_curve_exponent", "sprintCurveExponent"),
+    "jgh_sprint_curve_critical_power_parameter": AliasChoices(
+        "jgh_sprint_curve_critical_power_parameter", "sprintCurveCriticalPowerParameter"
+    ),
+    "jgh_sprint_curve_work_capacity_parameter": AliasChoices(
+        "jgh_sprint_curve_work_capacity_parameter", "sprintCurveWorkCapacityParameter"
+    ),
     "jgh_sprint_curve_fit_r_squared": AliasChoices("jgh_sprint_curve_fit_r_squared", "sprintCurveFitRSquared"),
     "jgh_when_curves_fitted": AliasChoices("jgh_when_curves_fitted", "jghWhenCurvesFitted"),
 }
@@ -76,8 +80,8 @@ class RiderComputeDTO(BaseModel):
     jgh_ttt_pull_curve_coefficient: float = 0.0
     jgh_ttt_pull_curve_exponent: float = 0.0
     jgh_ttt_pull_curve_fit_r_squared: float = 0.0
-    jgh_sprint_curve_coefficient: float = 0.0
-    jgh_sprint_curve_exponent: float = 0.0
+    jgh_sprint_curve_critical_power_parameter: float = 0.0  # CP in watts
+    jgh_sprint_curve_work_capacity_parameter: float = 0.0  # W' in joules
     jgh_sprint_curve_fit_r_squared: float = 0.0
     jgh_when_curves_fitted: str = ""
 

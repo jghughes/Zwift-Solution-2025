@@ -6,7 +6,7 @@ from pathlib import Path
 from custom_file_read_write import (
     read_team_member_list_todict_from_json,
 )
-from jgh_curve_fitting import do_curve_fit_with_cp_w_prime_model, do_curve_fit_with_decay_model
+from jgh_curve_fitting import do_curve_fit_with_algebraic_power_law_model, do_curve_fit_with_critical_power_model
 from jgh_dictionary import JghDictionary
 from jgh_list import JghList
 from model_builders import build_CurveFittingResultItem, build_RiderComputeItem, build_RiderStatsItem
@@ -211,12 +211,10 @@ class RepositoryOfRiders:
 
             raw_xy_data_one_hour = item.export_x_y_ordinates_for_one_hour_zone_modelling()
             raw_xy_data_pull = item.export_x_y_ordinates_for_pull_zone_modelling()
-            raw_xy_data_sprint = item.export_x_y_ordinates_for_sprint_zone_modelling()
             raw_xy_data_cp = item.export_x_y_ordinates_for_cp_w_prime_modelling()
 
             if (
                 len(raw_xy_data_cp) < 4
-                or len(raw_xy_data_sprint) < min_coordinates
                 or len(raw_xy_data_pull) < min_coordinates
                 or len(raw_xy_data_one_hour) < min_coordinates
             ):
@@ -224,14 +222,16 @@ class RepositoryOfRiders:
                 skipped_count += 1
                 continue
 
-            coefficient_one_hour, exponent_one_hour, r_squared_one_hour, _, _ = do_curve_fit_with_decay_model(
-                raw_xy_data_one_hour
+            coefficient_one_hour, exponent_one_hour, r_squared_one_hour, _, _ = (
+                do_curve_fit_with_algebraic_power_law_model(raw_xy_data_one_hour)
             )
-            coefficient_pull, exponent_pull, r_squared_pull, _, _ = do_curve_fit_with_decay_model(raw_xy_data_pull)
-            coefficient_sprint, exponent_sprint, r_squared_sprint, _, _ = do_curve_fit_with_decay_model(
-                raw_xy_data_sprint
+            coefficient_pull, exponent_pull, r_squared_pull, _, _ = do_curve_fit_with_algebraic_power_law_model(
+                raw_xy_data_pull
             )
-            critical_power, anaerobic_work_capacity, _, _, _ = do_curve_fit_with_cp_w_prime_model(raw_xy_data_cp)
+            # the sprint curve is the critical power model, fitted to the 5 to 180 second data
+            critical_power_sprint, work_capacity_sprint, r_squared_sprint, _, _ = (
+                do_curve_fit_with_critical_power_model(raw_xy_data_cp)
+            )
 
             answer[zwift_id] = build_CurveFittingResultItem(
                 zwift_id,
@@ -241,11 +241,9 @@ class RepositoryOfRiders:
                 coefficient_pull,
                 exponent_pull,
                 r_squared_pull,
-                coefficient_sprint,
-                exponent_sprint,
+                critical_power_sprint,
+                work_capacity_sprint,
                 r_squared_sprint,
-                critical_power,
-                anaerobic_work_capacity,
             )
         print(
             f"Repository message: curve fitting completed. Total riders processed: {len(dict_of_90dayWattsItem)}. Riders skipped due to insufficient data: {skipped_count}. Riders with curve fits: {len(answer)}."

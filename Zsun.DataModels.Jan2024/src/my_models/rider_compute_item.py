@@ -6,14 +6,19 @@ import numpy as np
 from constants import AERO_POSITION_FACTOR_DEFAULT
 from jgh_formulae01 import calculate_rider_kph_from_watts
 from jgh_number import safe_divide
-from jgh_power_curve_fit_models import decay_model_numpy
+from jgh_power_curve_fit_models import (
+    CP_MODEL_MIN_DURATION_SECONDS,
+    algebraic_power_law_model,
+    critical_power_model,
+)
 from rider_compute_dto import RiderComputeDTO
 from zwift_id_base import FrozenZwiftIdBase
 
 # this domain model is instantiated in model_builders.py
 
 # Boundaries (in seconds) of the power-curve ladder used by get_n_second_curvefit_y_ordinate_watts
-CURVE_MIN_SECONDS = 5.0  # durations shorter than this are treated as this, to stop the power law blowing up
+# durations shorter than this are treated as this: it is the lower validity limit of the critical power model
+CURVE_MIN_SECONDS = float(CP_MODEL_MIN_DURATION_SECONDS)
 SPRINT_ONLY_UNTIL_SECONDS = 15.0  # sprint curve applies below this
 SPRINT_TO_PULL_BLEND_END_SECONDS = 30.0  # linear blend sprint -> pull ends here, pull curve takes over
 PULL_ONLY_UNTIL_SECONDS = 900.0  # pull curve applies below this
@@ -47,8 +52,9 @@ class RiderComputeItem(FrozenZwiftIdBase):
     jgh_TTT_pull_curve_coefficient: float = 0.0
     jgh_TTT_pull_curve_exponent: float = 0.0
     jgh_TTT_pull_curve_fit_r_squared: float = 0.0
-    jgh_sprint_curve_coefficient: float = 0.0
-    jgh_sprint_curve_exponent: float = 0.0
+    # The sprint curve is a critical power model, power = CP + W' / t, valid for 5 to 180 seconds
+    jgh_sprint_curve_critical_power_parameter: float = 0.0  # CP in watts
+    jgh_sprint_curve_work_capacity_parameter: float = 0.0  # W' in joules (not kilojoules)
     jgh_sprint_curve_fit_r_squared: float = 0.0
     jgh_when_curves_fitted: str = (
         ""  # Timestamp indicating when the models were fitted, must be ISO 8601 format YYYY-MM-DDTHH:mm:ss.sssZ
@@ -104,8 +110,8 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_ttt_pull_curve_coefficient=item.jgh_TTT_pull_curve_coefficient,
             jgh_ttt_pull_curve_exponent=item.jgh_TTT_pull_curve_exponent,
             jgh_ttt_pull_curve_fit_r_squared=item.jgh_TTT_pull_curve_fit_r_squared,
-            jgh_sprint_curve_coefficient=item.jgh_sprint_curve_coefficient,
-            jgh_sprint_curve_exponent=item.jgh_sprint_curve_exponent,
+            jgh_sprint_curve_critical_power_parameter=item.jgh_sprint_curve_critical_power_parameter,
+            jgh_sprint_curve_work_capacity_parameter=item.jgh_sprint_curve_work_capacity_parameter,
             jgh_sprint_curve_fit_r_squared=item.jgh_sprint_curve_fit_r_squared,
             jgh_when_curves_fitted=item.jgh_when_curves_fitted,
         )
@@ -137,8 +143,8 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_TTT_pull_curve_coefficient=dto.jgh_ttt_pull_curve_coefficient or 0.0,
             jgh_TTT_pull_curve_exponent=dto.jgh_ttt_pull_curve_exponent or 0.0,
             jgh_TTT_pull_curve_fit_r_squared=dto.jgh_ttt_pull_curve_fit_r_squared or 0.0,
-            jgh_sprint_curve_coefficient=dto.jgh_sprint_curve_coefficient or 0.0,
-            jgh_sprint_curve_exponent=dto.jgh_sprint_curve_exponent or 0.0,
+            jgh_sprint_curve_critical_power_parameter=dto.jgh_sprint_curve_critical_power_parameter or 0.0,
+            jgh_sprint_curve_work_capacity_parameter=dto.jgh_sprint_curve_work_capacity_parameter or 0.0,
             jgh_sprint_curve_fit_r_squared=dto.jgh_sprint_curve_fit_r_squared or 0.0,
             jgh_when_curves_fitted=dto.jgh_when_curves_fitted or "",
         )
@@ -193,57 +199,67 @@ class RiderComputeItem(FrozenZwiftIdBase):
 
     def get_proxy_30sec_pull_watts(self) -> float:
         # apply 3.5 minute watts
-        pull_short = decay_model_numpy(
+        pull_short = algebraic_power_law_model(
             np.array([210]), self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent
         )
-        one_hour = decay_model_numpy(np.array([210]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent)
+        one_hour = algebraic_power_law_model(
+            np.array([210]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
+        )
         answer = max(pull_short[0], one_hour[0])
         return float(answer)
 
     def get_proxy_1_minute_pull_watts(self) -> float:
         # apply 5 minute watts
-        pull_medium = decay_model_numpy(
+        pull_medium = algebraic_power_law_model(
             np.array([300]), self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent
         )
-        one_hour = decay_model_numpy(np.array([300]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent)
+        one_hour = algebraic_power_law_model(
+            np.array([300]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
+        )
         answer = max(pull_medium[0], one_hour[0])
         return float(answer)
 
     def get_proxy_2_minute_pull_watts(self) -> float:
         # # apply 12 minute watts
-        pull_long = decay_model_numpy(
+        pull_long = algebraic_power_law_model(
             np.array([720]), self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent
         )
-        one_hour = decay_model_numpy(np.array([720]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent)
+        one_hour = algebraic_power_law_model(
+            np.array([720]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
+        )
         answer = max(pull_long[0], one_hour[0])
         return float(answer)
 
     def get_proxy_3_minute_pull_watts(self) -> float:
         # apply 15 minute watts
-        pull_long = decay_model_numpy(
+        pull_long = algebraic_power_law_model(
             np.array([900]), self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent
         )
-        one_hour = decay_model_numpy(np.array([900]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent)
+        one_hour = algebraic_power_law_model(
+            np.array([900]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
+        )
         answer = max(pull_long[0], one_hour[0])
         return float(answer)
 
     def get_proxy_4_minute_pull_watts(self) -> float:
         # apply 18 minute watts
-        one_hour = decay_model_numpy(
+        one_hour = algebraic_power_law_model(
             np.array([1080]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
         )
         answer = one_hour[0]
         return float(answer)
 
     def get_40_minute_curvefit_watts(self) -> float:
-        one_hour = decay_model_numpy(
+        one_hour = algebraic_power_law_model(
             np.array([2400]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
         )
         answer = one_hour[0]
         return float(answer)
 
     def get_1_hour_curvefit_watts(self) -> float:
-        ftp = decay_model_numpy(np.array([3_600]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent)
+        ftp = algebraic_power_law_model(
+            np.array([3_600]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
+        )
         answer = ftp[0]
         return float(answer)
 
@@ -322,19 +338,26 @@ class RiderComputeItem(FrozenZwiftIdBase):
         seconds = max(seconds, CURVE_MIN_SECONDS)
         x = np.array([seconds])
         pull_curve_watts = float(
-            decay_model_numpy(x, self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent)[0]
+            algebraic_power_law_model(x, self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent)[0]
         )
         one_hour_curve_watts = float(
-            decay_model_numpy(x, self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent)[0]
+            algebraic_power_law_model(x, self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent)[0]
         )
 
-        # A rider with no sprint curve fit falls back to the pull curve
-        if self.jgh_sprint_curve_coefficient > 0.0 and self.jgh_sprint_curve_exponent > 0.0:
+        # The sprint curve is a critical power model, which is only valid up to CP_MODEL_MAX_DURATION_SECONDS,
+        # so it is evaluated only in the sprint and blend zones. A rider with no sprint curve fit falls back to
+        # the pull curve.
+        sprint_curve_watts = pull_curve_watts
+        if (
+            seconds < SPRINT_TO_PULL_BLEND_END_SECONDS
+            and self.jgh_sprint_curve_critical_power_parameter > 0.0
+            and self.jgh_sprint_curve_work_capacity_parameter > 0.0
+        ):
             sprint_curve_watts = float(
-                decay_model_numpy(x, self.jgh_sprint_curve_coefficient, self.jgh_sprint_curve_exponent)[0]
+                critical_power_model(
+                    x, self.jgh_sprint_curve_critical_power_parameter, self.jgh_sprint_curve_work_capacity_parameter
+                )[0]
             )
-        else:
-            sprint_curve_watts = pull_curve_watts
 
         # Ladder: sprint -> linear blend sprint to pull -> pull -> linear blend pull to one-hour -> one-hour
         if seconds < SPRINT_ONLY_UNTIL_SECONDS:

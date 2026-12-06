@@ -9,7 +9,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-from jgh_curve_fitting import do_curve_fit_with_cp_w_prime_model, do_curve_fit_with_decay_model
+from jgh_curve_fitting import do_curve_fit_with_algebraic_power_law_model, do_curve_fit_with_critical_power_model
 from jgh_exceptions import AlertMessageError
 from jgh_formatting import get_current_utc_iso8601_timestamp
 from jgh_logging import log_event, setup_json_logging
@@ -98,70 +98,92 @@ def plot_curve_fit_chart_for_an_individual(
         rider_name: Rider's display name, used as the chart title.
         rider_flattened_watts_graph: The rider's flattened 90-day best watts data.
     """
-    # model critical_power and w_prime
-    x_y_ordinates_for_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
-    _, _, _, _, _ = do_curve_fit_with_cp_w_prime_model(x_y_ordinates_for_cp_w_prime)
+    # model one hour power
+    x_y_ordinates_for_one_hour = rider_flattened_watts_graph.export_x_y_ordinates_for_one_hour_zone_modelling()
+    coefficient_one_hour, exponent_one_hour, _, _, answer_one_hour = do_curve_fit_with_algebraic_power_law_model(
+        x_y_ordinates_for_one_hour
+    )
 
-    # model pull power curve
+    # model TTT pull power curve
     x_y_ordinates_for_pulling = rider_flattened_watts_graph.export_x_y_ordinates_for_pull_zone_modelling()
-    coefficient_pull, exponent_pull, _, _, answer_pull = do_curve_fit_with_decay_model(x_y_ordinates_for_pulling)
+    coefficient_pull, exponent_pull, _, _, answer_pull = do_curve_fit_with_algebraic_power_law_model(
+        x_y_ordinates_for_pulling
+    )
 
-    # model ftp curve (one hour power)
-    x_y_ordinates_for_FTP_60min = rider_flattened_watts_graph.export_x_y_ordinates_for_one_hour_zone_modelling()
-    coefficient_60min, exponent_60min, _, _, answer_60min = do_curve_fit_with_decay_model(x_y_ordinates_for_FTP_60min)
+    # model sprint power curve with the critical power model
+    x_y_ordinates_for_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
+    critical_power_sprint, work_capacity_sprint, _, _, answer_cp = do_curve_fit_with_critical_power_model(
+        x_y_ordinates_for_cp_w_prime
+    )
 
     print("\nModelling completed. Thank you.\n")
 
-    # instatiiate rider item with modelled curve-fit data
+    # instantiate rider item with modelled curve-fit data
     rider_1 = RiderComputeItem(
         zwift_id=zwiftID,
         name=rider_name,
-        jgh_60_min_curve_coefficient=coefficient_60min,
-        jgh_60_min_curve_exponent=exponent_60min,
+        jgh_60_min_curve_coefficient=coefficient_one_hour,
+        jgh_60_min_curve_exponent=exponent_one_hour,
         jgh_TTT_pull_curve_coefficient=coefficient_pull,
         jgh_TTT_pull_curve_exponent=exponent_pull,
+        jgh_sprint_curve_critical_power_parameter=critical_power_sprint,
+        jgh_sprint_curve_work_capacity_parameter=work_capacity_sprint,
         jgh_when_curves_fitted=get_current_utc_iso8601_timestamp(),
     )
 
     # log pretty summaries
+
+    summary_one_hour = f"One hour power (W) = {round(rider_1.get_1_hour_curvefit_watts())}"
+    print(f"\n{summary_one_hour}")
+
     summary_pull = f"TTT pull power (W) (30-60-120-240 seconds) = {round(rider_1.get_proxy_30sec_pull_watts())} - {round(rider_1.get_proxy_1_minute_pull_watts())} - {round(rider_1.get_proxy_2_minute_pull_watts())} - {round(rider_1.get_proxy_4_minute_pull_watts())}"
     print(f"\n{summary_pull}")
-    summary_ftp = f"One hour power (W) = {round(rider_1.get_1_hour_curvefit_watts())}"
-    print(f"\n{summary_ftp}")
+
+    summary_sprint = f"sprint power (W) (15 seconds) = {round(rider_1.get_n_second_curvefit_y_ordinate_watts(15))}"
+    print(f"\n{summary_sprint}")
+
+    summary_cp = (
+        f"critical power (W) = {round(rider_1.jgh_sprint_curve_critical_power_parameter)}, "
+        f"w' (J) = {round(rider_1.jgh_sprint_curve_work_capacity_parameter)}"
+    )
+    print(f"\n{summary_cp}")
 
     # Plot answers
-    xdata_cp = list(x_y_ordinates_for_cp_w_prime.keys())
-    ydata_cp = list(x_y_ordinates_for_cp_w_prime.values())
+
+    xdata_one_hour = list(x_y_ordinates_for_one_hour.keys())
+    ydata_one_hour = list(x_y_ordinates_for_one_hour.values())
+    ydata_pred_one_hour = [value[1] for value in answer_one_hour.values()]
 
     xdata_pull = list(x_y_ordinates_for_pulling.keys())
     ydata_pull = list(x_y_ordinates_for_pulling.values())
-
-    xdata_ftp = list(x_y_ordinates_for_FTP_60min.keys())
-    ydata_ftp = list(x_y_ordinates_for_FTP_60min.values())
-
     ydata_pred_pull = [value[1] for value in answer_pull.values()]
-    ydata_pred_ftp = [value[1] for value in answer_60min.values()]
 
-    max_x = max(*xdata_cp, *xdata_pull, *xdata_ftp)
-    max_y = max(*ydata_cp, *ydata_pull, *ydata_ftp)
-    lim_x = max_x * 1.05
-    lim_y = max_y * 1.05
+    xdata_cp = list(x_y_ordinates_for_cp_w_prime.keys())
+    ydata_cp = list(x_y_ordinates_for_cp_w_prime.values())
+    ydata_pred_cp = [value[1] for value in answer_cp.values()]
 
     # plot scatter chart of raw data
     plt.figure(figsize=(10, 6))
-    plt.scatter(xdata_cp, ydata_cp, color="grey", label="anaerobic power zone")
+    plt.scatter(xdata_one_hour, ydata_one_hour, color="black", label="one hour power curve fit")
     plt.scatter(xdata_pull, ydata_pull, color="orange", label="TTT pull power curve fit")
-    plt.scatter(xdata_ftp, ydata_ftp, color="black", label="one hour power curve fit")
+    plt.scatter(xdata_cp, ydata_cp, color="red", label="sprint power curve fit")
 
     # plot fitted curves
-    plt.plot(xdata_pull, ydata_pred_pull, color="blue", label=summary_pull)
-    plt.plot(xdata_ftp, ydata_pred_ftp, color="green", label=summary_ftp)
+    plt.plot(xdata_one_hour, ydata_pred_one_hour, color="black", label=summary_one_hour)
+    plt.plot(xdata_pull, ydata_pred_pull, color="orange", label=summary_pull)
+    plt.plot(xdata_cp, ydata_pred_cp, color="red", label=f"{summary_sprint}; {summary_cp}")
+
     plt.xlabel("Duration (minutes)")
     plt.ylabel(f"ZwiftPower {ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW}-best graph (Watts)")
 
     plt.title(f"{rider_name}")
 
     # Set the x-axis and y-axis limits
+    max_x = max(*xdata_cp, *xdata_pull, *xdata_one_hour)
+    max_y = max(*ydata_cp, *ydata_pull, *ydata_one_hour)
+    lim_x = max_x * 1.05
+    lim_y = max_y * 1.05
+
     plt.xlim(0, lim_x)
     plt.ylim(0, lim_y)
     ax = plt.gca()  # Get the current axes
@@ -201,9 +223,9 @@ def plot_comparative_chart_of_curve_fits_for_list_of_riders(
         x_y_pull = flattened_watts_graph.export_x_y_ordinates_for_pull_zone_modelling()
         x_y_ftp = flattened_watts_graph.export_x_y_ordinates_for_one_hour_zone_modelling()
 
-        _, _, _, _, _ = do_curve_fit_with_cp_w_prime_model(x_y_cp)
-        coefficient_pull, exponent_pull, _, _, answer_pull = do_curve_fit_with_decay_model(x_y_pull)
-        coefficient_ftp, exponent_ftp, _, _, answer_ftp = do_curve_fit_with_decay_model(x_y_ftp)
+        _, _, _, _, _ = do_curve_fit_with_critical_power_model(x_y_cp)
+        coefficient_pull, exponent_pull, _, _, answer_pull = do_curve_fit_with_algebraic_power_law_model(x_y_pull)
+        coefficient_ftp, exponent_ftp, _, _, answer_ftp = do_curve_fit_with_algebraic_power_law_model(x_y_ftp)
 
         # --- build a RiderComputeItem just for the summary labels ---
         rider_item = RiderComputeItem(

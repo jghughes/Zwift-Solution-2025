@@ -3,60 +3,81 @@ from numpy.typing import NDArray
 from scipy.optimize import curve_fit
 from sklearn.metrics import mean_squared_error, r2_score
 
-from jgh_power_curve_fit_models import cp_w_prime_model_numpy, decay_model_numpy
+from jgh_power_curve_fit_models import (
+    CP_MODEL_MAX_DURATION_SECONDS,
+    CP_MODEL_MIN_DURATION_SECONDS,
+    algebraic_power_law_model,
+    critical_power_model,
+)
 
 
-def do_curve_fit_with_cp_w_prime_model(
-    raw_xy_data_cp: dict[int, float],
+def do_curve_fit_with_critical_power_model(
+    raw_xy_data: dict[int, float],
 ) -> tuple[float, float, float, float, dict[int, tuple[float, float]]]:
     """
-    Estimate critical power and anaerobic work capacity from duration and power data.
-    Estimate cp_watts and w' using the formula xdata * y = cp_watts * xdata + w'. x_axis is time in seconds and y_axis is power in watts.
-    cp_watts is the critical power, and w' is the anaerobic work capacity.
+    Estimate critical power parameter and corresponding work capacity parameter from duration and power data.
+    Fits the nonlinear form power = cp_watts + w' / duration, which is the critical power model
+    work = cp_watts * duration + w' divided through by duration. The x axis is time in seconds and the y axis is power in watts.
+    cp_watts is the critical power parameter, and w' is the work capacity parameter (joules).
+    Data points whose duration lies outside the validity range of the model
+    (CP_MODEL_MIN_DURATION_SECONDS to CP_MODEL_MAX_DURATION_SECONDS inclusive) are ignored.
 
     Args:
         raw_xy_data_cp (dict[int, float]): Dictionary where keys are durations (seconds) and values are power (watts).
 
     Returns:
-        tuple[float, float, float, dict[int, tuple[float, float]]]: The values of cp_watts and w', the R-squared value,
-        and a dictionary combining the original data and predicted values.
+        tuple[float, float, float, float, dict[int, tuple[float, float]]]: The values of cp_watts and w', the R-squared value,
+        the RMSE, and a dictionary combining the original data and predicted values.
+
+    Raises:
+        ValueError: If fewer than 2 data points remain after removing zero powers and durations outside the validity range.
     """
+    # Keep only elements with a non-zero power and a duration within the validity range of the model
+    raw_xy_data = {
+        k: v
+        for k, v in raw_xy_data.items()
+        if CP_MODEL_MIN_DURATION_SECONDS <= k <= CP_MODEL_MAX_DURATION_SECONDS and v != 0
+    }
+
+    # Two parameters cannot be fitted to fewer than 2 points
+    if len(raw_xy_data) < 2:
+        raise ValueError("The input dictionary must contain at least 2 elements.")
+
     # Convert keys and values of raw_xy_data_cp to NumPy arrays
-    xdata: NDArray[np.float64] = np.array(list(raw_xy_data_cp.keys()), dtype=float)
-    ydata: NDArray[np.float64] = np.array(list(raw_xy_data_cp.values()), dtype=float)
+    duration_seconds: NDArray[np.float64] = np.array(list(raw_xy_data.keys()), dtype=float)
+    power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()), dtype=float)
 
-    # Perform linear regression between duration and work using curve_fit
-    # In the model, xdata stands for duration, and xdata * y is work (duration * power)
-    popt, _ = curve_fit(cp_w_prime_model_numpy, xdata, ydata, p0=[250, 10_000])
+    # Fit power = cp_watts + w' / duration; p0 is needed because cp_watts (~hundreds) and w' (~thousands) differ greatly in scale
+    popt, _ = curve_fit(critical_power_model, duration_seconds, power_watts, p0=[250, 10_000])
 
-    # Extract the optimal parameters: cp_watts (critical power) and critical_power_w_prime(anaerobic work capacity)
-    # cp_watts, critical_power_w_prime= popt
-
-    # print(f"Fitted parameters: {popt}")
-
-    cp_watts: float = float(popt[0])
-    anaerobic_work_capacity: float = float(popt[1])
+    critical_power_parameter_watts: float = float(popt[0])
+    work_capacity_parameter_joules: float = float(popt[1])
 
     # Use the cp_w_prime_model to calculate predicted y values based on the fitted parameters
-    ydata_pred: NDArray[np.float64] = cp_w_prime_model_numpy(xdata, cp_watts, anaerobic_work_capacity)
+    predicted_power_watts: NDArray[np.float64] = critical_power_model(
+        duration_seconds, critical_power_parameter_watts, work_capacity_parameter_joules
+    )
 
     # Calculate the R-squared value
-    r2: float = float(r2_score(ydata, ydata_pred))
+    r2: float = float(r2_score(power_watts, predicted_power_watts))
 
     # # Calculate the root mean square error (RMSE)
-    rmse_cp: float = float(np.sqrt(mean_squared_error(ydata, ydata_pred)))
+    rmse: float = float(np.sqrt(mean_squared_error(power_watts, predicted_power_watts)))
 
     # Recombine the original data and predicted values into a dictionary
-    result: dict[int, tuple[float, float]] = {int(xdata[i]): (ydata[i], ydata_pred[i]) for i in range(len(xdata))}
+    result: dict[int, tuple[float, float]] = {
+        int(duration_seconds[i]): (power_watts[i], predicted_power_watts[i]) for i in range(len(duration_seconds))
+    }
 
-    return cp_watts, anaerobic_work_capacity, r2, rmse_cp, result
+    return critical_power_parameter_watts, work_capacity_parameter_joules, r2, rmse, result
 
 
-def do_curve_fit_with_decay_model(
-    raw_xy_data_cp: dict[int, float],
+def do_curve_fit_with_algebraic_power_law_model(
+    raw_xy_data: dict[int, float],
 ) -> tuple[float, float, float, float, dict[int, tuple[float, float]]]:
     """
-    Perform modeling using an inverse model y = coefficient_ftp * xdata^exponent_ftp, where exponent_ftp is typically negative (decay function).
+    Perform modeling using a power-law decay model y = coefficient_ftp / duration_seconds^exponent_ftp, where exponent_ftp is
+    typically positive so that power falls as duration increases.
 
     Args:
         raw_xy_data_cp (dict[int, float]): Dictionary where keys are durations (seconds) and values are power (watts).
@@ -64,34 +85,41 @@ def do_curve_fit_with_decay_model(
     Returns:
         tuple[float, float, float, float, dict[int, tuple[float, float]]]: The values of coefficient_ftp and exponent_ftp, the R-squared value,
         the RMSE, and coefficient_ftp dictionary combining the original data and predicted values.
+
+    Raises:
+        ValueError: If fewer than 2 data points remain after removing zero durations and zero powers.
     """
     # Remove all elements from the dict raw_xy_data_cp where either the key is zero or the value is zero
-    raw_xy_data_cp = {k: v for k, v in raw_xy_data_cp.items() if k != 0 and v != 0}
+    raw_xy_data = {k: v for k, v in raw_xy_data.items() if k != 0 and v != 0}
 
     # Raise an error if the dict contains less than 2 elements
-    if len(raw_xy_data_cp) < 2:
+    if len(raw_xy_data) < 2:
         raise ValueError("The input dictionary must contain at least 2 elements.")
 
     # Convert keys and values of raw_xy_data_cp to NumPy arrays (intrinsically floats)
-    xdata: NDArray[np.float64] = np.array(list(raw_xy_data_cp.keys()))
-    ydata: NDArray[np.float64] = np.array(list(raw_xy_data_cp.values()))
+    duration_seconds: NDArray[np.float64] = np.array(list(raw_xy_data.keys()))
+    power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()))
 
     # Perform curve fitting using the inverse model
-    popt, _ = curve_fit(decay_model_numpy, xdata, ydata)
+    popt, _ = curve_fit(algebraic_power_law_model, duration_seconds, power_watts)
 
-    coefficient_ftp: float = float(popt[0])
-    exponent_ftp: float = float(popt[1])
+    algebraic_power_law_coefficient: float = float(popt[0])
+    algebraic_power_law_exponent: float = float(popt[1])
 
     # Calculate the predicted y values based on the fitted parameters
-    ydata_pred: NDArray[np.float64] = decay_model_numpy(xdata, coefficient_ftp, exponent_ftp)
+    predicted_power_watts: NDArray[np.float64] = algebraic_power_law_model(
+        duration_seconds, algebraic_power_law_coefficient, algebraic_power_law_exponent
+    )
 
     # Calculate the R-squared value
-    r2: float = float(r2_score(ydata, ydata_pred))
+    r2: float = float(r2_score(power_watts, predicted_power_watts))
 
     # Calculate the root mean square error (RMSE)
-    rmse_cp: float = float(np.sqrt(mean_squared_error(ydata, ydata_pred)))
+    rmse: float = float(np.sqrt(mean_squared_error(power_watts, predicted_power_watts)))
 
-    # Recombine the original xdata,y data and predicted y_data values into coefficient_ftp dictionary
-    result: dict[int, tuple[float, float]] = {int(xdata[i]): (ydata[i], ydata_pred[i]) for i in range(len(xdata))}
+    # Recombine the original duration, power and predicted power values into a dictionary
+    result: dict[int, tuple[float, float]] = {
+        int(duration_seconds[i]): (power_watts[i], predicted_power_watts[i]) for i in range(len(duration_seconds))
+    }
 
-    return coefficient_ftp, exponent_ftp, r2, rmse_cp, result
+    return algebraic_power_law_coefficient, algebraic_power_law_exponent, r2, rmse, result
