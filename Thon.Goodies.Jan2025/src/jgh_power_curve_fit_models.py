@@ -1,7 +1,7 @@
 import numpy as np
 from numpy.typing import NDArray
 
-# Project-defined range of durations (seconds) over which the critical power model is considered valid.
+# Project-defined range of durations (seconds) over which the critical power model is allowed to be fitted.
 CP_MODEL_MIN_DURATION_SECONDS: int = 5
 CP_MODEL_MAX_DURATION_SECONDS: int = 180
 
@@ -68,8 +68,8 @@ def critical_power_model(
 
 def algebraic_power_law_model(
     duration_seconds: NDArray[np.float64],
-    coefficient_parameter: float,
-    exponent_parameter: float,
+    graph_coefficient_parameter: float,
+    graph_exponent_parameter: float,
 ) -> NDArray[np.float64]:
     """
     Computes a decay function using the formula: coefficient * (1 / (duration_seconds ** exponent)).
@@ -85,8 +85,8 @@ def algebraic_power_law_model(
 
     Args:
         duration_seconds (NDArray[np.float64]): Duration t in seconds. All values must be >= 1.
-        coefficient_parameter (float): Scaling coefficient. Numerically it is the predicted power at t = 1 s.
-        exponent_parameter (float): Dimensionless exponent that controls the rate of decay.
+        graph_coefficient_parameter (float): Scaling coefficient. Numerically it is the predicted power at t = 1 s.
+        graph_exponent_parameter (float): Dimensionless exponent that controls the rate of decay.
 
     Returns:
         NDArray[np.float64]: Predicted power in watts for each duration in `duration_seconds`.
@@ -98,17 +98,17 @@ def algebraic_power_law_model(
     if np.any(duration_seconds < 1):
         raise ValueError("Jgh error message: input duration_seconds must not contain values less than 1.")
 
-    result: NDArray[np.float64] = coefficient_parameter * (1 / (duration_seconds**exponent_parameter))
+    result: NDArray[np.float64] = graph_coefficient_parameter * (1 / (duration_seconds**graph_exponent_parameter))
 
     return result
 
 
 def solve_algebraic_power_law_model_for_duration_seconds(
-    coefficient_parameter: float,
-    exponent_parameter: float,
+    graph_coefficient_parameter: float,
+    graph_exponent_parameter: float,
     power_watts: NDArray[np.float64],
 ) -> NDArray[np.float64]:
-    return (coefficient_parameter / power_watts) ** (1 / exponent_parameter)
+    return (graph_coefficient_parameter / power_watts) ** (1 / graph_exponent_parameter)
 
 
 def solve_critical_power_model_for_duration_seconds(

@@ -81,6 +81,7 @@ def save_as_excel_file(
         # "zwift_zftp_wkg",
         # "velo_cat_label",
         # "route_name",
+        "w_15sec",
         "route_sec",
         "route_hh_mm_ss",
         "route_watts",

@@ -133,20 +133,23 @@ def plot_curve_fit_chart_for_an_individual(
 
     # log pretty summaries
 
-    summary_one_hour = f"One hour power (W) = {round(rider_1.get_1_hour_curvefit_watts())}"
-    print(f"\n{summary_one_hour}")
+    summary_one_hour = f"Fitted one hour power = {round(rider_1.get_1_hour_curvefit_watts())}W"
 
-    summary_pull = f"TTT pull power (W) (30-60-120-240 seconds) = {round(rider_1.get_proxy_30sec_pull_watts())} - {round(rider_1.get_proxy_1_minute_pull_watts())} - {round(rider_1.get_proxy_2_minute_pull_watts())} - {round(rider_1.get_proxy_4_minute_pull_watts())}"
-    print(f"\n{summary_pull}")
+    summary_pull = f"Fitted TTT pull power (30-60-120-240 seconds) = {round(rider_1.get_proxy_30sec_pull_watts())} - {round(rider_1.get_proxy_1_minute_pull_watts())} - {round(rider_1.get_proxy_2_minute_pull_watts())} - {round(rider_1.get_proxy_4_minute_pull_watts())}W"
 
-    summary_sprint = f"sprint power (W) (15 seconds) = {round(rider_1.get_n_second_curvefit_y_ordinate_watts(15))}"
-    print(f"\n{summary_sprint}")
+    summary_sprint = f"Fitted sprint power (15 seconds) = {round(rider_1.get_n_second_curvefit_y_ordinate_watts(15))}W"
 
-    summary_cp = (
-        f"critical power (W) = {round(rider_1.jgh_sprint_curve_critical_power_parameter)}, "
-        f"w' (J) = {round(rider_1.jgh_sprint_curve_work_capacity_parameter)}"
+    summary_cp = f"Fitted critical power parameter (cp) = {round(rider_1.jgh_sprint_curve_critical_power_parameter)}W"
+
+    summary_w_prime = (
+        f"Fitted work capacity parameter (w') = {round(rider_1.jgh_sprint_curve_work_capacity_parameter)}J"
     )
-    print(f"\n{summary_cp}")
+
+    print(f"\n{summary_one_hour}")
+    print(f"{summary_pull}")
+    print(f"{summary_sprint}")
+    print(f"{summary_cp}")
+    print(f"{summary_w_prime}")
 
     # Plot answers
 
@@ -171,7 +174,7 @@ def plot_curve_fit_chart_for_an_individual(
     # plot fitted curves
     plt.plot(xdata_one_hour, ydata_pred_one_hour, color="black", label=summary_one_hour)
     plt.plot(xdata_pull, ydata_pred_pull, color="orange", label=summary_pull)
-    plt.plot(xdata_cp, ydata_pred_cp, color="red", label=f"{summary_sprint}; {summary_cp}")
+    plt.plot(xdata_cp, ydata_pred_cp, color="red", label=f"{summary_sprint}")
 
     plt.xlabel("Duration (minutes)")
     plt.ylabel(f"ZwiftPower {ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW}-best graph (Watts)")
@@ -387,7 +390,7 @@ if __name__ == "__main__":
             # josh_neil,
             # curtis_repen,
             # david_evanetich,
-            # john_hughes,
+            john_hughes,
             # bill_henson,
             kent_johnson,
             mark_b,
