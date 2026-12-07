@@ -72,7 +72,7 @@ class RepositoryOfRoutes:
             route_elevation_m=0,
             route_lead_in_km=0.0,
             route_slope_buckets=[
-                SlopeBucketItem(bucket_description="lead-in", bucket_length_km=0.250, bucket_slope_pc=-0.0),
+                # SlopeBucketItem(bucket_description="lead-in", bucket_length_km=0.250, bucket_slope_pc=-0.0),
                 SlopeBucketItem(bucket_description="sprint", bucket_length_km=0.200, bucket_slope_pc=-0.4),
             ],
         ),

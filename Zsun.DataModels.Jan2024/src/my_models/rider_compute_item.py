@@ -6,23 +6,15 @@ import numpy as np
 from constants import AERO_POSITION_FACTOR_DEFAULT
 from jgh_formulae01 import calculate_rider_kph_from_watts
 from jgh_number import safe_divide
-from jgh_power_curve_fit_models import (
-    CP_MODEL_MIN_DURATION_SECONDS,
-    algebraic_power_law_model,
-    critical_power_model,
-)
+from jgh_power_curve_fit_models import algebraic_power_law_model, critical_power_model
 from rider_compute_dto import RiderComputeDTO
 from zwift_id_base import FrozenZwiftIdBase
 
 # this domain model is instantiated in model_builders.py
 
-# Boundaries (in seconds) of the power-curve ladder used by get_n_second_curvefit_y_ordinate_watts
-# durations shorter than this are treated as this: it is the lower validity limit of the critical power model
-CURVE_MIN_SECONDS = float(CP_MODEL_MIN_DURATION_SECONDS)
-SPRINT_ONLY_UNTIL_SECONDS = 15.0  # sprint curve applies below this
-SPRINT_TO_PULL_BLEND_END_SECONDS = 30.0  # linear blend sprint -> pull ends here, pull curve takes over
-PULL_ONLY_UNTIL_SECONDS = 900.0  # pull curve applies below this
-PULL_TO_ONE_HOUR_BLEND_END_SECONDS = 1200.0  # linear blend pull -> one-hour ends here, one-hour curve takes over
+CLAMPED_POWER_APPLICABLE = 6.0
+SPRINT_CURVE_APPLICABLE = 16.0  # sprint curve applies below this
+PULL_CURVE_APPLICABLE = 901.0  # pull curve applies below this
 
 
 @dataclass(frozen=True, eq=True)  # immutable and hashable, we use this as a dictionary key everywhere
@@ -52,7 +44,6 @@ class RiderComputeItem(FrozenZwiftIdBase):
     jgh_TTT_pull_curve_coefficient: float = 0.0
     jgh_TTT_pull_curve_exponent: float = 0.0
     jgh_TTT_pull_curve_fit_r_squared: float = 0.0
-    # The sprint curve is a critical power model, power = CP + W' / t, valid for 5 to 180 seconds
     jgh_sprint_curve_critical_power_parameter: float = 0.0  # CP in watts
     jgh_sprint_curve_work_capacity_parameter: float = 0.0  # W' in joules (not kilojoules)
     jgh_sprint_curve_fit_r_squared: float = 0.0
@@ -335,52 +326,41 @@ class RiderComputeItem(FrozenZwiftIdBase):
         if seconds <= 0:
             return 0.0
 
-        seconds = max(seconds, CURVE_MIN_SECONDS)
-        x = np.array([seconds])
-        pull_curve_watts = float(
-            algebraic_power_law_model(x, self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent)[0]
-        )
         one_hour_curve_watts = float(
-            algebraic_power_law_model(x, self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent)[0]
+            algebraic_power_law_model(
+                np.array([seconds]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
+            )[0]
         )
+        pull_curve_watts = float(
+            algebraic_power_law_model(
+                np.array([seconds]), self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent
+            )[0]
+        )
+        sprint_curve_watts = float(
+            critical_power_model(
+                np.array([seconds]),
+                self.jgh_sprint_curve_critical_power_parameter,
+                self.jgh_sprint_curve_work_capacity_parameter,
+            )[0]
+        )
+        clamped_power_watts = float(
+            critical_power_model(
+                np.array([CLAMPED_POWER_APPLICABLE]),
+                self.jgh_sprint_curve_critical_power_parameter,
+                self.jgh_sprint_curve_work_capacity_parameter,
+            )[0]
+        )
+        answer = sprint_curve_watts
 
-        # The sprint curve is a critical power model, which is only valid up to CP_MODEL_MAX_DURATION_SECONDS,
-        # so it is evaluated only in the sprint and blend zones. A rider with no sprint curve fit falls back to
-        # the pull curve.
-        sprint_curve_watts = pull_curve_watts
-        if (
-            seconds < SPRINT_TO_PULL_BLEND_END_SECONDS
-            and self.jgh_sprint_curve_critical_power_parameter > 0.0
-            and self.jgh_sprint_curve_work_capacity_parameter > 0.0
-        ):
-            sprint_curve_watts = float(
-                critical_power_model(
-                    x, self.jgh_sprint_curve_critical_power_parameter, self.jgh_sprint_curve_work_capacity_parameter
-                )[0]
-            )
-
-        # Ladder: sprint -> linear blend sprint to pull -> pull -> linear blend pull to one-hour -> one-hour
-        if seconds < SPRINT_ONLY_UNTIL_SECONDS:
-            return sprint_curve_watts
-        if seconds < SPRINT_TO_PULL_BLEND_END_SECONDS:
-            return self._linear_transition(
-                seconds,
-                SPRINT_ONLY_UNTIL_SECONDS,
-                SPRINT_TO_PULL_BLEND_END_SECONDS,
-                sprint_curve_watts,
-                pull_curve_watts,
-            )
-        if seconds < PULL_ONLY_UNTIL_SECONDS:
-            return pull_curve_watts
-        if seconds < PULL_TO_ONE_HOUR_BLEND_END_SECONDS:
-            return self._linear_transition(
-                seconds,
-                PULL_ONLY_UNTIL_SECONDS,
-                PULL_TO_ONE_HOUR_BLEND_END_SECONDS,
-                pull_curve_watts,
-                one_hour_curve_watts,
-            )
-        return one_hour_curve_watts
+        if seconds < CLAMPED_POWER_APPLICABLE:
+            answer = clamped_power_watts
+        elif seconds < SPRINT_CURVE_APPLICABLE:
+            answer = sprint_curve_watts
+        elif seconds < PULL_CURVE_APPLICABLE:
+            answer = pull_curve_watts
+        else:
+            answer = one_hour_curve_watts
+        return answer
 
     @staticmethod
     def _linear_transition(x: float, x_start: float, x_end: float, y_start: float, y_end: float) -> float:

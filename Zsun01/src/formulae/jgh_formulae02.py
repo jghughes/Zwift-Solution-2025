@@ -301,3 +301,131 @@ def solve_for_route_duration_at_constant_90_day_best_using_binary_search(
             bucket.calculated_bucket_speed_kph = round(speed_kph, 2)
 
     return routeItem
+
+
+# def solve_for_route_duration_at_constant_90_day_best_using_binary_search(
+#     rider: RiderComputeItem, routeItem: RouteItem, intensity_factor: float = 1.0
+# ) -> RouteItem:
+#     """
+#     Finds the highest constant power output the rider can just barely sustain over a
+#     multi-bucket route, populates each bucket with the resulting watts, speed, and
+#     duration, and returns the mutated RouteItem.
+#     ...
+
+#     Final population:
+#         Each bucket is populated in-place using converged_power_watts (= lower_bound_watts):
+#             calculated_bucket_watts         rounded to 1 decimal place (W)
+#             calculated_bucket_speed_kph     rounded to 2 decimal places (kph)
+#             calculated_bucket_duration_sec  rounded to 1 decimal place (sec)
+#         If the computed speed for a bucket is zero or negative,
+#         calculated_bucket_speed_kph is set to 0.0 and calculated_bucket_duration_sec to inf.
+
+#     Args:
+#         rider (RiderComputeItem): The rider, supplying weight_kg, height_cm, and the
+#             fitted decay-curve coefficients jgh_60_min_curve_coefficient and
+#             jgh_60_min_curve_exponent.
+#         routeItem (RouteItem): The route, supplying an ordered list of buckets (SlopeBucketItem),
+#             each supplying bucket_length_km and bucket_slope_pc.
+#         intensity_factor (float): The factor to apply to the rider's best 90-day power
+#         for the duration of the route.
+#     """
+#     if not routeItem.route_slope_buckets:
+#         return routeItem
+
+#     if rider.jgh_60_min_curve_coefficient <= 0.0 or rider.jgh_60_min_curve_exponent <= 0.0:
+#         return routeItem
+
+#     # Get ready
+#     lower_bound_watts = 0.0
+#     upper_bound_watts = lower_bound_watts
+
+#     # 1. Find Safe Upper Bound for binary-search
+
+#     CHUNK_OF_WATTS_PER_ITERATION = 20.0  # arbitrary
+#     SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND = 40  # 800 W conservative
+
+#     for _ in range(SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND):
+#         # Note: This mutates routeItem in-place.
+#         simulated_route = _calculate_route_duration_at_constant_power(rider, routeItem, upper_bound_watts)
+
+#         # Did the rider stall (velocity <= 0) because gravity beat their power?
+#         if any(bucket.calculated_bucket_duration_sec == float("inf") for bucket in simulated_route.route_slope_buckets):
+#             pass  # Stalled! The test power is simply too low. Loop must continue to increase watts.
+#         else:
+#             simulated_total_duration_sec = sum(
+#                 bucket.calculated_bucket_duration_sec for bucket in simulated_route.route_slope_buckets
+#             )
+#             best_90_day_power_for_duration = float(
+#                 algebraic_power_law_model(
+#                     np.array([simulated_total_duration_sec]),
+#                     rider.jgh_60_min_curve_coefficient,
+#                     rider.jgh_60_min_curve_exponent,
+#                 )[0]
+#             )
+
+#             # Did we push the guess power past what the rider is physically capable of for this duration?
+#             if upper_bound_watts > best_90_day_power_for_duration * intensity_factor:
+#                 break
+
+#         upper_bound_watts += CHUNK_OF_WATTS_PER_ITERATION
+#     else:
+#         # Failsafe: if we max out iterations finding upper bound, return the routeItem as-is.
+#         return routeItem
+
+#     # 2. Do binary-search.
+
+#     REQUIRED_PRECISION_OF_WATTS = 1.0
+#     MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION = 40  # conservative?
+
+#     binary_search_iterations = 0
+
+#     while (
+#         (upper_bound_watts - lower_bound_watts) > REQUIRED_PRECISION_OF_WATTS
+#         and binary_search_iterations < MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION
+#     ):
+#         mid_point_watts = safe_divide((lower_bound_watts + upper_bound_watts), 2)
+#         simulated_route = _calculate_route_duration_at_constant_power(rider, routeItem, mid_point_watts)
+
+#         # Did the rider stall on this attempt?
+#         if any(bucket.calculated_bucket_duration_sec == float("inf") for bucket in simulated_route.route_slope_buckets):
+#             # Power is too low to overcome gravity. Raise the lower bound to search higher.
+#             lower_bound_watts = mid_point_watts
+#         else:
+#             simulated_total_duration_sec = sum(
+#                 bucket.calculated_bucket_duration_sec for bucket in simulated_route.route_slope_buckets
+#             )
+#             best_90_day_power_for_duration = float(
+#                 algebraic_power_law_model(
+#                     np.array([simulated_total_duration_sec]),
+#                     rider.jgh_60_min_curve_coefficient,
+#                     rider.jgh_60_min_curve_exponent,
+#                 )[0]
+#             )
+#             target_power_for_duration = best_90_day_power_for_duration * intensity_factor
+#             if mid_point_watts > target_power_for_duration:
+#                 upper_bound_watts = mid_point_watts
+#             else:
+#                 lower_bound_watts = mid_point_watts
+
+#         binary_search_iterations += 1
+
+#     # 3. Populate final Route result with our solved maximum sustainable power boundary.
+#     #    We must use the LOWER bound, representing a power output the rider can actually achieve.
+#     for bucket in routeItem.route_slope_buckets:
+#         speed_kph: float = calculate_rider_kph_from_watts(
+#             lower_bound_watts,
+#             rider.weight_kg,
+#             rider.height_cm,
+#             bucket.bucket_slope_pc,
+#             AERO_POSITION_FACTOR_DEFAULT,
+#         )
+#         bucket.calculated_bucket_watts = round(lower_bound_watts, 1)
+#         if speed_kph <= 0:
+#             bucket.calculated_bucket_speed_kph = 0.0
+#             bucket.calculated_bucket_duration_sec = float("inf")
+#         else:
+#             duration_sec: float = (bucket.bucket_length_km * 1000.0) / (speed_kph / 3.6)
+#             bucket.calculated_bucket_duration_sec = round(duration_sec, 1)
+#             bucket.calculated_bucket_speed_kph = round(speed_kph, 2)
+
+#     return routeItem

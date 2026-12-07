@@ -4,8 +4,6 @@ from scipy.optimize import curve_fit
 from sklearn.metrics import mean_squared_error, r2_score
 
 from jgh_power_curve_fit_models import (
-    CP_MODEL_MAX_DURATION_SECONDS,
-    CP_MODEL_MIN_DURATION_SECONDS,
     algebraic_power_law_model,
     critical_power_model,
 )
@@ -19,8 +17,6 @@ def do_curve_fit_with_critical_power_model(
     Fits the nonlinear form power = cp_watts + w' / duration, which is the critical power model
     work = cp_watts * duration + w' divided through by duration. The x axis is time in seconds and the y axis is power in watts.
     cp_watts is the critical power parameter, and w' is the work capacity parameter (joules).
-    Data points whose duration lies outside the validity range of the model
-    (CP_MODEL_MIN_DURATION_SECONDS to CP_MODEL_MAX_DURATION_SECONDS inclusive) are ignored.
 
     Args:
         raw_xy_data_cp (dict[int, float]): Dictionary where keys are durations (seconds) and values are power (watts).
@@ -30,14 +26,10 @@ def do_curve_fit_with_critical_power_model(
         the RMSE, and a dictionary combining the original data and predicted values.
 
     Raises:
-        ValueError: If fewer than 2 data points remain after removing zero powers and durations outside the validity range.
+        ValueError: If fewer than 2 data points remain after removing zero powers and zero durations.
     """
-    # Keep only elements with a non-zero power and a duration within the validity range of the model
-    raw_xy_data = {
-        k: v
-        for k, v in raw_xy_data.items()
-        if CP_MODEL_MIN_DURATION_SECONDS <= k <= CP_MODEL_MAX_DURATION_SECONDS and v != 0
-    }
+    # Keep only elements with a non-zero power
+    raw_xy_data = {k: v for k, v in raw_xy_data.items() if k != 0 and v != 0}
 
     # Two parameters cannot be fitted to fewer than 2 points
     if len(raw_xy_data) < 2:

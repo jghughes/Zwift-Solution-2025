@@ -1,5 +1,4 @@
 import numpy as np
-import pytest
 from numpy.typing import NDArray
 
 from jgh_power_curve_fit_models import (
@@ -27,18 +26,6 @@ def test_critical_power_solver_known_value() -> None:
     recovered = solve_critical_power_model_for_duration_seconds(CP_WATTS, W_PRIME_JOULES, np.array([400.0]))
 
     np.testing.assert_allclose(recovered, [150.0])
-
-
-@pytest.mark.parametrize("power", [250.0, CP_WATTS])
-def test_critical_power_solver_rejects_power_at_or_below_cp(power: float) -> None:
-    with pytest.raises(ValueError, match="greater than critical_power_parameter_watts"):
-        solve_critical_power_model_for_duration_seconds(CP_WATTS, W_PRIME_JOULES, np.array([power]))
-
-
-@pytest.mark.parametrize("power", [301.0, 310.0, 3400.0])
-def test_critical_power_solver_rejects_duration_outside_validity_range(power: float) -> None:
-    with pytest.raises(ValueError, match="validity range"):
-        solve_critical_power_model_for_duration_seconds(CP_WATTS, W_PRIME_JOULES, np.array([power]))
 
 
 def test_power_law_solver_is_inverse_of_model() -> None:

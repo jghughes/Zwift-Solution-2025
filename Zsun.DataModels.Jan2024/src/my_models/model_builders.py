@@ -259,36 +259,32 @@ def build_RiderStatsItem(
     riderStatsItem = ZwiftPowerFlattened90dayWattsItem.populate_riderStatsItem_with_90dayWattsItem(
         riderStatsItem, watts_90_day_item, weight_kg
     )
+    if routeItem is None:
+        return riderStatsItem
 
-    if (
-        routeItem is not None
-        and jghRiderComputeItem.jgh_60_min_curve_coefficient > 0
-        and jghRiderComputeItem.jgh_60_min_curve_exponent > 0
-    ):
-        # print(f"Lead-in length={routeItem.route_lead_in_km}km")
-        riderStatsItem = RouteItem.populate_riderStatsItem_with_routeItem(routeItem, riderStatsItem)
-        # the solver mutates the buckets in place, so give each rider a private copy of the shared route
-        routeItem = solve_for_route_duration_at_constant_90_day_best_using_binary_search(
-            jghRiderComputeItem, copy.deepcopy(routeItem), DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS
-        )
-        route_time_sec = sum(bucket.calculated_bucket_duration_sec for bucket in routeItem.route_slope_buckets)
-        if not math.isfinite(route_time_sec):
-            riderStatsItem.route_sec = 0.0
-            riderStatsItem.route_hh_mm_ss = "n/a"
-        else:
-            riderStatsItem.route_sec = round(route_time_sec, 1)
-            riderStatsItem.route_hh_mm_ss = format_seconds_to_hh_mm_ss(route_time_sec)
-        riderStatsItem.route_watts = round(
-            (
-                routeItem.route_slope_buckets[0].calculated_bucket_watts
-                if len(routeItem.route_slope_buckets) > 0
-                else 0.0
-            ),
-            1,
-        )
-        riderStatsItem.route_wkg = round(safe_divide(riderStatsItem.route_watts, riderStatsItem.weight_kg), 2)
-        riderStatsItem.route_kph = round(
-            safe_divide(routeItem.route_lead_in_km + routeItem.route_length_km, route_time_sec / 3600.0), 1
-        )
+    # print(f"Lead-in length={routeItem.route_lead_in_km}km")
+    riderStatsItem = RouteItem.populate_riderStatsItem_with_routeItem(routeItem, riderStatsItem)
+    # the solver mutates the buckets in place, so give each rider a private copy of the shared route
+    routeItem = solve_for_route_duration_at_constant_90_day_best_using_binary_search(
+        jghRiderComputeItem, copy.deepcopy(routeItem), DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS
+    )
+    route_time_sec = sum(bucket.calculated_bucket_duration_sec for bucket in routeItem.route_slope_buckets)
+
+    if not math.isfinite(route_time_sec):
+        riderStatsItem.route_sec = 0.0
+        riderStatsItem.route_hh_mm_ss = "n/a"
+    else:
+        riderStatsItem.route_sec = round(route_time_sec, 1)
+        riderStatsItem.route_hh_mm_ss = format_seconds_to_hh_mm_ss(route_time_sec)
+
+    route_watts = (
+        routeItem.route_slope_buckets[0].calculated_bucket_watts if len(routeItem.route_slope_buckets) > 0 else 0.0
+    )
+    route_wkg = safe_divide(riderStatsItem.route_watts, riderStatsItem.weight_kg)
+    route_kph = safe_divide(routeItem.route_lead_in_km + routeItem.route_length_km, route_time_sec / 3600.0)
+
+    riderStatsItem.route_watts = round(route_watts, 1)
+    riderStatsItem.route_wkg = round(route_wkg, 2)
+    riderStatsItem.route_kph = round(route_kph, 0)
 
     return riderStatsItem
