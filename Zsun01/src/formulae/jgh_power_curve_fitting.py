@@ -75,7 +75,7 @@ def do_curve_fit_with_exponential_fatigue_model(
     rmse: float = float(np.sqrt(mean_squared_error(power_watts, predicted_power_watts)))
 
     # Recombine the original data and predicted values into a dictionary
-    result: dict[int, tuple[float, float]] = {
+    answer: dict[int, tuple[float, float]] = {
         int(duration_seconds[i]): (power_watts[i], predicted_power_watts[i]) for i in range(len(duration_seconds))
     }
 
@@ -85,7 +85,7 @@ def do_curve_fit_with_exponential_fatigue_model(
         fatigue_time_constant_seconds,
         r2,
         rmse,
-        result,
+        answer,
     )
 
 

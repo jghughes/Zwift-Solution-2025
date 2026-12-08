@@ -6,15 +6,15 @@ import numpy as np
 from constants import AERO_POSITION_FACTOR_DEFAULT
 from jgh_formulae01 import calculate_rider_kph_from_watts
 from jgh_number import safe_divide
-from jgh_power_curve_fit_models import algebraic_power_law_model, critical_power_model
+from jgh_power_curve_fit_models import algebraic_power_law_model, critical_power_model, exponential_fatigue_model
 from rider_compute_dto import RiderComputeDTO
 from zwift_id_base import FrozenZwiftIdBase
 
 # this domain model is instantiated in model_builders.py
 
 CLAMPED_POWER_APPLICABLE = 6.0
-SPRINT_CURVE_APPLICABLE = 16.0  # sprint curve applies below this
-PULL_CURVE_APPLICABLE = 421.0  # pull curve applies below this
+SPRINT_CURVE_APPLICABLE = 30.0  # sprint curve applies below this
+PULL_CURVE_APPLICABLE = 420.0  # pull curve applies below this
 
 
 @dataclass(frozen=True, eq=True)  # immutable and hashable, we use this as a dictionary key everywhere
@@ -50,6 +50,10 @@ class RiderComputeItem(FrozenZwiftIdBase):
     jgh_cp_w_prime_curve_critical_power_parameter: float = 0.0  # CP in watts
     jgh_cp_w_prime_curve_work_capacity_parameter: float = 0.0  # W' in joules (not kilojoules)
     jgh_cp_w_prime_curve_fit_r_squared: float = 0.0
+    jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts: float = 0.0
+    jgh_exponential_fatigue_curve_asymptotic_power_watts: float = 0.0
+    jgh_exponential_fatigue_curve_fatigue_time_constant_seconds: float = 0.0
+    jgh_exponential_fatigue_curve_fit_r_squared: float = 0.0
     jgh_when_curves_fitted: str = (
         ""  # Timestamp indicating when the models were fitted, must be ISO 8601 format YYYY-MM-DDTHH:mm:ss.sssZ
     )
@@ -110,6 +114,10 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_cp_w_prime_curve_critical_power_parameter=item.jgh_cp_w_prime_curve_critical_power_parameter,
             jgh_cp_w_prime_curve_work_capacity_parameter=item.jgh_cp_w_prime_curve_work_capacity_parameter,
             jgh_cp_w_prime_curve_fit_r_squared=item.jgh_cp_w_prime_curve_fit_r_squared,
+            jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts=item.jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts,
+            jgh_exponential_fatigue_curve_asymptotic_power_watts=item.jgh_exponential_fatigue_curve_asymptotic_power_watts,
+            jgh_exponential_fatigue_curve_fatigue_time_constant_seconds=item.jgh_exponential_fatigue_curve_fatigue_time_constant_seconds,
+            jgh_exponential_fatigue_curve_fit_r_squared=item.jgh_exponential_fatigue_curve_fit_r_squared,
             jgh_when_curves_fitted=item.jgh_when_curves_fitted,
         )
 
@@ -146,6 +154,13 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_cp_w_prime_curve_critical_power_parameter=dto.jgh_cp_w_prime_curve_critical_power_parameter or 0.0,
             jgh_cp_w_prime_curve_work_capacity_parameter=dto.jgh_cp_w_prime_curve_work_capacity_parameter or 0.0,
             jgh_cp_w_prime_curve_fit_r_squared=dto.jgh_cp_w_prime_curve_fit_r_squared or 0.0,
+            jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts=dto.jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts
+            or 0.0,
+            jgh_exponential_fatigue_curve_asymptotic_power_watts=dto.jgh_exponential_fatigue_curve_asymptotic_power_watts
+            or 0.0,
+            jgh_exponential_fatigue_curve_fatigue_time_constant_seconds=dto.jgh_exponential_fatigue_curve_fatigue_time_constant_seconds
+            or 0.0,
+            jgh_exponential_fatigue_curve_fit_r_squared=dto.jgh_exponential_fatigue_curve_fit_r_squared or 0.0,
             jgh_when_curves_fitted=dto.jgh_when_curves_fitted or "",
         )
 
@@ -334,32 +349,55 @@ class RiderComputeItem(FrozenZwiftIdBase):
     def get_n_second_curvefit_y_ordinate_watts(self, seconds: float) -> float:
         if seconds <= 0:
             return 0.0
-
+        # clamped_power_watts = float(
+        #     critical_power_model(
+        #         np.array([CLAMPED_POWER_APPLICABLE]),
+        #         self.jgh_sprint_curve_critical_power_parameter,
+        #         self.jgh_sprint_curve_work_capacity_parameter,
+        #     )[0]
+        # )
+        # sprint_curve_watts = float(
+        #     critical_power_model(
+        #         np.array([seconds]),
+        #         self.jgh_sprint_curve_critical_power_parameter,
+        #         self.jgh_sprint_curve_work_capacity_parameter,
+        #     )[0]
+        # )
+        # pull_curve_watts = float(
+        #     algebraic_power_law_model(
+        #         np.array([seconds]), self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent
+        #     )[0]
+        # )
+        clamped_power_watts = float(
+            exponential_fatigue_model(
+                np.array([CLAMPED_POWER_APPLICABLE]),
+                self.jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts,
+                self.jgh_exponential_fatigue_curve_asymptotic_power_watts,
+                self.jgh_exponential_fatigue_curve_fatigue_time_constant_seconds,
+            )[0]
+        )
+        sprint_curve_watts = float(
+            exponential_fatigue_model(
+                np.array([seconds]),
+                self.jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts,
+                self.jgh_exponential_fatigue_curve_asymptotic_power_watts,
+                self.jgh_exponential_fatigue_curve_fatigue_time_constant_seconds,
+            )[0]
+        )
+        pull_curve_watts = float(
+            critical_power_model(
+                np.array([seconds]),
+                self.jgh_cp_w_prime_curve_critical_power_parameter,
+                self.jgh_cp_w_prime_curve_work_capacity_parameter,
+            )[0]
+        )
         one_hour_curve_watts = float(
             algebraic_power_law_model(
                 np.array([seconds]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
             )[0]
         )
-        pull_curve_watts = float(
-            algebraic_power_law_model(
-                np.array([seconds]), self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent
-            )[0]
-        )
-        sprint_curve_watts = float(
-            critical_power_model(
-                np.array([seconds]),
-                self.jgh_sprint_curve_critical_power_parameter,
-                self.jgh_sprint_curve_work_capacity_parameter,
-            )[0]
-        )
-        clamped_power_watts = float(
-            critical_power_model(
-                np.array([CLAMPED_POWER_APPLICABLE]),
-                self.jgh_sprint_curve_critical_power_parameter,
-                self.jgh_sprint_curve_work_capacity_parameter,
-            )[0]
-        )
-        answer = sprint_curve_watts
+
+        answer = pull_curve_watts
 
         if seconds < CLAMPED_POWER_APPLICABLE:
             answer = clamped_power_watts

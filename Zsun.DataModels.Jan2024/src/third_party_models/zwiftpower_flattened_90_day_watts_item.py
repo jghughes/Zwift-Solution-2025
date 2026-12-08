@@ -516,7 +516,7 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
         answer: dict[int, float] = {
             # 1: self.bp_1,
             # 2: self.bp_2,
-            # 3: self.bp_3,
+            3: self.bp_3,
             # 4: self.bp_4,
             5: self.bp_5,
             # 6: self.bp_6,

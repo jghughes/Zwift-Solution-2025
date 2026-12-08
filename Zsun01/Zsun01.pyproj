@@ -38,6 +38,7 @@
     <Folder Include="src\main_production_pipeline\" />
     <Folder Include="src\" />
     <Folder Include="src\matplot\" />
+    <Folder Include="tests\" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="docs\power versus speed.txt" />

@@ -1,6 +1,6 @@
 """
-- Plots the fitted FTP and TTT-pull curves of several riders on one shared
-  chart for side-by-side comparison.
+- Plots the fitted curves of one rider on individual charts, and of several riders
+  on shared comparative charts: one-hour and cp-w', exponential, and composite.
 """
 
 import logging
@@ -16,9 +16,13 @@ from jgh_exceptions import AlertMessageError
 from jgh_formatting import get_current_utc_iso8601_timestamp
 from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
-from jgh_power_curve_fit_models import algebraic_power_law_model, critical_power_model
-from jgh_power_curve_fitting import do_curve_fit_with_algebraic_power_law_model, do_curve_fit_with_critical_power_model
-from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_y_axis_units_ticks
+from jgh_power_curve_fit_models import algebraic_power_law_model, critical_power_model, exponential_fatigue_model
+from jgh_power_curve_fitting import (
+    do_curve_fit_with_algebraic_power_law_model,
+    do_curve_fit_with_critical_power_model,
+    do_curve_fit_with_exponential_fatigue_model,
+)
+from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_x_axis_units_ticks, set_y_axis_units_ticks
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_compute_item import RiderComputeItem
 from storage_config import (
@@ -90,6 +94,7 @@ class IndividualCurveFits:
     x_y_pull: dict[int, float]
     x_y_sprint: dict[int, float]
     x_y_cp_w_prime: dict[int, float]
+    x_y_exponential: dict[int, float]
     summary_one_hour: str
     summary_pull: str
     summary_sprint: str
@@ -117,6 +122,16 @@ def fit_curves_and_print_summaries_for_an_individual(
     critical_power_cp_w_prime, work_capacity_cp_w_prime, _, _, _ = do_curve_fit_with_critical_power_model(
         x_y_cp_w_prime
     )
+    x_y_exponential = rider_flattened_watts_graph.export_x_y_ordinates_for_sprint_zone_modelling()
+
+    (
+        extrapolated_instantaneous_power_watts,
+        asymptotic_power_watts,
+        fatigue_time_constant_seconds,
+        _r2,
+        _rmse_exponential,
+        _,
+    ) = do_curve_fit_with_exponential_fatigue_model(x_y_exponential)
 
     print("\nModelling completed. Thank you.\n")
 
@@ -131,6 +146,9 @@ def fit_curves_and_print_summaries_for_an_individual(
         jgh_sprint_curve_work_capacity_parameter=work_capacity_sprint,
         jgh_cp_w_prime_curve_critical_power_parameter=critical_power_cp_w_prime,
         jgh_cp_w_prime_curve_work_capacity_parameter=work_capacity_cp_w_prime,
+        jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts=extrapolated_instantaneous_power_watts,
+        jgh_exponential_fatigue_curve_asymptotic_power_watts=asymptotic_power_watts,
+        jgh_exponential_fatigue_curve_fatigue_time_constant_seconds=fatigue_time_constant_seconds,
         jgh_when_curves_fitted=get_current_utc_iso8601_timestamp(),
     )
 
@@ -161,6 +179,7 @@ def fit_curves_and_print_summaries_for_an_individual(
         summary_pull=summary_pull,
         summary_sprint=summary_sprint,
         summary_cp_w_prime=summary_cp_w_prime,
+        x_y_exponential=x_y_exponential,
     )
 
 
@@ -170,6 +189,7 @@ class CurveToPlot:
     y: NDArray[np.float64]
     colour: str
     label: str
+    key: str  # which model: one_hour, pull, sprint, cp_w_prime, exponential or composite
 
 
 def evaluate_fitted_curves(
@@ -178,6 +198,7 @@ def evaluate_fitted_curves(
     x_pull: NDArray[np.float64],
     x_sprint: NDArray[np.float64],
     x_cp_w: NDArray[np.float64],
+    x_exponential_fatigue: NDArray[np.float64],
 ) -> list[CurveToPlot]:
     """Evaluate each fitted model at the given x values (seconds; the models reject values below 1)."""
     rider = fits.rider
@@ -187,12 +208,14 @@ def evaluate_fitted_curves(
             algebraic_power_law_model(x_one_hour, rider.jgh_60_min_curve_coefficient, rider.jgh_60_min_curve_exponent),
             "black",
             fits.summary_one_hour,
+            "one_hour",
         ),
         CurveToPlot(
             x_pull,
             algebraic_power_law_model(x_pull, rider.jgh_TTT_pull_curve_coefficient, rider.jgh_TTT_pull_curve_exponent),
             "orange",
             fits.summary_pull,
+            "pull",
         ),
         CurveToPlot(
             x_sprint,
@@ -203,6 +226,7 @@ def evaluate_fitted_curves(
             ),
             "red",
             fits.summary_sprint,
+            "sprint",
         ),
         CurveToPlot(
             x_cp_w,
@@ -213,6 +237,19 @@ def evaluate_fitted_curves(
             ),
             "green",
             fits.summary_cp_w_prime,
+            "cp_w_prime",
+        ),
+        CurveToPlot(
+            x_exponential_fatigue,
+            exponential_fatigue_model(
+                x_exponential_fatigue,
+                rider.jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts,
+                rider.jgh_exponential_fatigue_curve_asymptotic_power_watts,
+                rider.jgh_exponential_fatigue_curve_fatigue_time_constant_seconds,
+            ),
+            "blue",
+            "Fitted exponential fatigue curve",
+            "exponential",
         ),
     ]
 
@@ -225,15 +262,39 @@ def build_zone_only_curves(fits: IndividualCurveFits) -> list[CurveToPlot]:
         np.array(list(fits.x_y_pull.keys()), dtype=float),
         np.array(list(fits.x_y_sprint.keys()), dtype=float),
         np.array(list(fits.x_y_cp_w_prime.keys()), dtype=float),
+        np.array(list(fits.x_y_exponential.keys()), dtype=float),
+    )
+
+
+def build_smooth_zone_only_curves(fits: IndividualCurveFits) -> list[CurveToPlot]:
+    """Each curve is drawn smoothly, only across the x range of the zone it was fitted to."""
+
+    def smooth_x(x_y: dict[int, float]) -> NDArray[np.float64]:
+        # the models reject durations below 1 second
+        return np.linspace(max(1, min(x_y.keys())), max(x_y.keys()), 200)
+
+    return evaluate_fitted_curves(
+        fits,
+        smooth_x(fits.x_y_one_hour),
+        smooth_x(fits.x_y_pull),
+        smooth_x(fits.x_y_sprint),
+        smooth_x(fits.x_y_cp_w_prime),
+        smooth_x(fits.x_y_exponential),
     )
 
 
 def build_full_range_curves(fits: IndividualCurveFits) -> list[CurveToPlot]:
-    """All four curves are drawn across the full x range of the raw data."""
-    all_x = [*fits.x_y_one_hour.keys(), *fits.x_y_pull.keys(), *fits.x_y_sprint.keys(), *fits.x_y_cp_w_prime.keys()]
+    """All five curves are drawn across the full x range of the raw data."""
+    all_x = [
+        *fits.x_y_one_hour.keys(),
+        *fits.x_y_pull.keys(),
+        *fits.x_y_sprint.keys(),
+        *fits.x_y_cp_w_prime.keys(),
+        *fits.x_y_exponential.keys(),
+    ]
     # the models reject durations below 1 second
     x_full = np.linspace(max(1, min(all_x)), max(all_x), 500)
-    return evaluate_fitted_curves(fits, x_full, x_full, x_full, x_full)
+    return evaluate_fitted_curves(fits, x_full, x_full, x_full, x_full, x_full)
 
 
 def build_full_range_composite_curve(fits: IndividualCurveFits) -> list[CurveToPlot]:
@@ -244,7 +305,7 @@ def build_full_range_composite_curve(fits: IndividualCurveFits) -> list[CurveToP
     # the models reject durations below 1 second
     x_full = np.linspace(max(1, min(all_x)), max(all_x), 500)
     y_full = np.array([fits.rider.get_n_second_curvefit_y_ordinate_watts(x) for x in x_full])
-    return [CurveToPlot(x_full, y_full, "blue", "Composite Curve Fit")]
+    return [CurveToPlot(x_full, y_full, "blue", "Composite curve fit", "composite")]
 
 
 def plot_curve_fit_chart_for_an_individual(
@@ -299,141 +360,145 @@ def plot_curve_fit_chart_for_an_individual(
     plt.show()
 
 
-def plot_comparative_chart_of_curve_fits_for_list_of_riders(
-    list_of_zwift_IDs: list[str],
-    list_of_rider_names: list[str],
-    list_of_flattened_watts_graphs: list[ZwiftPowerFlattened90dayWattsItem],
+def plot_comparative_chart_of_curves_for_a_list_of_riders(
+    chart_title: str, curves_by_rider_name: dict[str, list[CurveToPlot]], x_axis_in_seconds: bool = False
 ) -> None:
     """
-    Plots fitted FTP and TTT pull power curves for multiple riders on the same
-    chart for side-by-side visual comparison. One colour per rider. Raw scatter
-    data is omitted to keep the chart readable.
+    Plot the given curves of several riders on one chart for side-by-side visual
+    comparison. One colour per rider; where a rider has more than one curve, each
+    curve gets its own line style. Raw scatter data is omitted to keep the chart readable.
+
+    Args:
+        chart_title: Title of the chart.
+        curves_by_rider_name: The curves to draw for each rider, keyed by rider name.
+        x_axis_in_seconds: If True, the x axis is in seconds with a tick every 5 seconds;
+            otherwise it is in minutes with a tick every 5 minutes.
     """
-    # Use a colour cycle so each rider gets a distinct colour (by default, matplotlib uses a cycle of 10 colours))
+    # matplotlib's default colour cycle has 10 colours; riders beyond that reuse colours
     colour_cycle = plt.rcParams["axes.prop_cycle"].by_key()["color"]
+    line_styles = ["-", "--", ":", "-."]
 
     _, ax = plt.subplots(figsize=(12, 7))
 
-    all_x: list[float] = []
-    all_y: list[float] = []
+    max_x = 0.0
+    max_y = 0.0
 
-    for idx, (zwift_id, rider_name, flattened_watts_graph) in enumerate(
-        zip(list_of_zwift_IDs, list_of_rider_names, list_of_flattened_watts_graphs, strict=False)
-    ):
-        colour = colour_cycle[idx % len(colour_cycle)]
+    for rider_idx, (rider_name, curves) in enumerate(curves_by_rider_name.items()):
+        colour = colour_cycle[rider_idx % len(colour_cycle)]
+        for curve_idx, curve in enumerate(curves):
+            ax.plot(
+                curve.x,
+                curve.y,
+                color=colour,
+                linestyle=line_styles[curve_idx % len(line_styles)],
+                linewidth=2 if curve_idx == 0 else 1.5,
+                label=f"{rider_name} | {curve.label}",
+            )
+            max_x = max(max_x, float(np.max(curve.x)))
+            max_y = max(max_y, float(np.max(curve.y)))
 
-        # --- fit curves ---
-        x_y_cp = flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
-        x_y_pull = flattened_watts_graph.export_x_y_ordinates_for_pull_zone_modelling()
-        x_y_ftp = flattened_watts_graph.export_x_y_ordinates_for_one_hour_zone_modelling()
-
-        _, _, _, _, _ = do_curve_fit_with_critical_power_model(x_y_cp)
-        coefficient_pull, exponent_pull, _, _, answer_pull = do_curve_fit_with_algebraic_power_law_model(x_y_pull)
-        coefficient_ftp, exponent_ftp, _, _, answer_ftp = do_curve_fit_with_algebraic_power_law_model(x_y_ftp)
-
-        # --- build a RiderComputeItem just for the summary labels ---
-        rider_item = RiderComputeItem(
-            zwift_id=zwift_id,
-            name=rider_name,
-            jgh_TTT_pull_curve_coefficient=coefficient_pull,
-            jgh_TTT_pull_curve_exponent=exponent_pull,
-            jgh_60_min_curve_coefficient=coefficient_ftp,
-            jgh_60_min_curve_exponent=exponent_ftp,
-            jgh_when_curves_fitted=get_current_utc_iso8601_timestamp(),
-        )
-
-        summary_ftp = f"{rider_name} | 1 hr = {round(rider_item.get_1_hour_curvefit_watts())} W"
-        summary_pull = (
-            f"{rider_name} | pull 30-60-120-240 s = "
-            f"{round(rider_item.get_proxy_30sec_pull_watts())} - "
-            f"{round(rider_item.get_proxy_1_minute_pull_watts())} - "
-            f"{round(rider_item.get_proxy_2_minute_pull_watts())} - "
-            f"{round(rider_item.get_proxy_4_minute_pull_watts())} W"
-        )
-
-        # --- extract predicted y-values ---
-        xdata_pull = list(x_y_pull.keys())
-        xdata_ftp = list(x_y_ftp.keys())
-
-        ydata_pred_pull = [v[1] for v in answer_pull.values()]
-        ydata_pred_ftp = [v[1] for v in answer_ftp.values()]
-
-        # --- plot fitted curves only (solid = FTP, dashed = pull) ---
-        ax.plot(xdata_ftp, ydata_pred_ftp, color=colour, linestyle="-", linewidth=2, label=summary_ftp)
-        ax.plot(xdata_pull, ydata_pred_pull, color=colour, linestyle="--", linewidth=1.5, label=summary_pull)
-
-        # track overall axis extents
-        all_x.extend(xdata_pull + xdata_ftp)
-        all_y.extend(ydata_pred_pull + ydata_pred_ftp)
-
-    # --- axes, labels, legend ---
-    # max_x = max([0, 420])
-    max_x = max(all_x)
-    max_y = max(all_y)
     ax.set_xlim(0, max_x * 1.05)
     ax.set_ylim(0, max_y * 1.05)
 
-    set_x_axis_seconds_in_minute_ticks(ax, int(max_x))
+    if x_axis_in_seconds:
+        set_x_axis_units_ticks(ax, int(max_x), interval_units=5)
+        ax.set_xlabel("Duration (seconds)")
+    else:
+        set_x_axis_seconds_in_minute_ticks(ax, int(max_x))
+        ax.set_xlabel("Duration (minutes)")
     set_y_axis_units_ticks(ax, int(max_y))
 
-    ax.set_xlabel("Duration (minutes)")
     ax.set_ylabel(f"ZwiftPower {ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW}-best graph (Watts)")
-    ax.set_title("Comparative Curve Fits")
-    plt.grid(True, alpha=0.3)
+    ax.set_title(chart_title)
+    ax.grid(True, alpha=0.3)
     ax.legend(fontsize=8, loc="upper right")
 
     plt.tight_layout()
     plt.show()
 
 
+def plot_comparative_charts_of_curve_fits_for_list_of_riders(
+    fits_by_rider_name: dict[str, IndividualCurveFits],
+) -> None:
+    """
+    Plot three comparative charts for the riders: 1) the one-hour and cp-w' curves,
+    2) the exponential fatigue curves, and 3) the composite curves.
+    """
+    zone_curves_by_rider_name = {name: build_smooth_zone_only_curves(fits) for name, fits in fits_by_rider_name.items()}
+
+    plot_comparative_chart_of_curves_for_a_list_of_riders(
+        "Comparative curve fits: one-hour and cp-w'",
+        {
+            name: [curve for curve in curves if curve.key in ("one_hour", "cp_w_prime")]
+            for name, curves in zone_curves_by_rider_name.items()
+        },
+    )
+    plot_comparative_chart_of_curves_for_a_list_of_riders(
+        "Comparative curve fits: exponential fatigue",
+        {
+            name: [curve for curve in curves if curve.key == "exponential"]
+            for name, curves in zone_curves_by_rider_name.items()
+        },
+        x_axis_in_seconds=True,
+    )
+    plot_comparative_chart_of_curves_for_a_list_of_riders(
+        "Comparative curve fits: composite",
+        {name: build_full_range_composite_curve(fits) for name, fits in fits_by_rider_name.items()},
+    )
+
+
 def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_rider_to_plot_individually: str) -> None:
     """
     Run the whole workflow: validate, load, then plot.
 
-    Validates the directories and filenames, then checks that the riders are
-    on the team. It loads the team's 90-day best graphs and plots a detailed
-    curve-fit chart for one rider. It then plots a comparative chart of the
-    fitted curves for all of the riders to model.
+    Validates the directories and filenames, then checks that the riders (the
+    riders to model and the individual rider) are on the team. It loads the
+    team's 90-day best graphs, checks that every one of those riders has data,
+    and fits each rider once. It plots three detailed curve-fit charts for the
+    individual rider, then three comparative charts for all of the riders to
+    model: one-hour and cp-w', exponential fatigue, and composite.
 
     Args:
         team_name: Name of the team in RepositoryOfTeamRosters.
-        zwiftIDs_of_riders_to_model: Zwift IDs of riders for the comparative chart.
+        zwiftIDs_of_riders_to_model: Zwift IDs of riders for the comparative charts.
         zwiftID_of_rider_to_plot_individually: Zwift ID of the rider for the
-            detailed individual chart. This rider must also be on the team and
-            have loaded data.
+            detailed individual charts. This rider must be on the team and have
+            loaded data, but need not be in zwiftIDs_of_riders_to_model.
 
     Raises:
         Exception: If any rider is missing from the roster or the loaded data,
             or if a required path or filename is invalid.
     """
+    all_zwiftIDs = list(dict.fromkeys([*zwiftIDs_of_riders_to_model, zwiftID_of_rider_to_plot_individually]))
+
     validate_dirpaths_and_filenames()
-    validate_that_riders_are_on_team_in_repository(zwiftIDs_of_riders_to_model, team_name)
+    validate_that_riders_are_on_team_in_repository(all_zwiftIDs, team_name)
     dict_of_90day_best_graphs_for_team_watts = load_dict_of_90day_best_graphs_for_team_watts(team_name)
     validate_that_riders_are_in_dict_of_90day_best_graphs_for_team_watts(
-        zwiftIDs_of_riders_to_model, dict_of_90day_best_graphs_for_team_watts
+        all_zwiftIDs, dict_of_90day_best_graphs_for_team_watts
     )
 
-    # model a single rider
-    flattened_watts_rider_1 = dict_of_90day_best_graphs_for_team_watts[zwiftID_of_rider_to_plot_individually]
-    nick_name_rider_1 = get_rider_nick_name_from_zwiftID(team_name, zwiftID_of_rider_to_plot_individually)
-    fits_rider_1 = fit_curves_and_print_summaries_for_an_individual(
-        zwiftID_of_rider_to_plot_individually, nick_name_rider_1, flattened_watts_rider_1
-    )
+    # fit each rider once
+    nick_names_by_zwiftID = {zwiftID: get_rider_nick_name_from_zwiftID(team_name, zwiftID) for zwiftID in all_zwiftIDs}
+    fits_by_zwiftID = {
+        zwiftID: fit_curves_and_print_summaries_for_an_individual(
+            zwiftID, nick_names_by_zwiftID[zwiftID], dict_of_90day_best_graphs_for_team_watts[zwiftID]
+        )
+        for zwiftID in all_zwiftIDs
+    }
+
+    # plot a single rider
+    nick_name_rider_1 = nick_names_by_zwiftID[zwiftID_of_rider_to_plot_individually]
+    fits_rider_1 = fits_by_zwiftID[zwiftID_of_rider_to_plot_individually]
     plot_curve_fit_chart_for_an_individual(nick_name_rider_1, fits_rider_1, build_zone_only_curves(fits_rider_1))
     plot_curve_fit_chart_for_an_individual(nick_name_rider_1, fits_rider_1, build_full_range_curves(fits_rider_1))
     plot_curve_fit_chart_for_an_individual(
         nick_name_rider_1, fits_rider_1, build_full_range_composite_curve(fits_rider_1)
     )
 
-    # model multiple riders on a shared chart for side-by-side visual comparison
-    nick_names_of_riders_to_model = [
-        get_rider_nick_name_from_zwiftID(team_name, zwiftID) for zwiftID in zwiftIDs_of_riders_to_model
-    ]
-    flattened_rider_watts_of_riders_to_model = [
-        dict_of_90day_best_graphs_for_team_watts[zwiftID] for zwiftID in zwiftIDs_of_riders_to_model
-    ]
-    plot_comparative_chart_of_curve_fits_for_list_of_riders(
-        zwiftIDs_of_riders_to_model, nick_names_of_riders_to_model, flattened_rider_watts_of_riders_to_model
+    # plot multiple riders on shared charts for side-by-side visual comparison
+    plot_comparative_charts_of_curve_fits_for_list_of_riders(
+        {nick_names_by_zwiftID[zwiftID]: fits_by_zwiftID[zwiftID] for zwiftID in zwiftIDs_of_riders_to_model}
     )
 
 
@@ -495,15 +560,15 @@ if __name__ == "__main__":
             # josh_neil,
             # curtis_repen,
             # david_evanetich,
-            john_hughes,
-            bill_henson,
-            dave_k,
             kent_johnson,
-            mark_b,
-            henry_llamas_iv,
+            bill_henson,
+            # dave_k,
+            # mark_b,
+            # henry_llamas_iv,
             tony_chang,
+            john_hughes,
         ]
-        _zwiftID_of_rider_to_plot_individually: str = _zwiftIDs_of_riders_to_model[6]
+        _zwiftID_of_rider_to_plot_individually: str = kent_johnson
 
         start_time = time.time()
         main(_team_name, _zwiftIDs_of_riders_to_model, _zwiftID_of_rider_to_plot_individually)
