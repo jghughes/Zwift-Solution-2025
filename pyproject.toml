@@ -24,6 +24,7 @@ src = [
     "Zsun01/src/matplot",
     "Zsun01/src/paceline_display",
     "Zsun01/src/repositories",
+    "Zsun01/tests",
 ]
 # Ruff already skips .mypy_cache, .ruff_cache and .pytest_cache by default and honours .gitignore (.vs/).
 
@@ -72,6 +73,7 @@ mypy_path = [
     "$MYPY_CONFIG_FILE_DIR/Zsun01/src/matplot",
     "$MYPY_CONFIG_FILE_DIR/Zsun01/src/paceline_display",
     "$MYPY_CONFIG_FILE_DIR/Zsun01/src/repositories",
+    "$MYPY_CONFIG_FILE_DIR/Zsun01/tests",
 ]
 # No "exclude" needed: mypy already skips dot-directories (.vs, .mypy_cache, .ruff_cache, .pytest_cache) and __pycache__.
 warn_unreachable = true
@@ -105,7 +107,7 @@ disallow_any_unimported = false
 # Tests live in a tests/ folder next to each project's src/ folder.
 [tool.pytest.ini_options]
 minversion = "9.0"
-testpaths = ["Thon.Goodies.Jan2025/tests"]
+testpaths = ["Thon.Goodies.Jan2025/tests", "Zsun01/tests"]
 addopts = "-ra --strict-markers --strict-config"
 pythonpath = [
     "Thon.Azure.Oct2026/src",
@@ -125,6 +127,7 @@ pythonpath = [
     "Zsun01/src/matplot",
     "Zsun01/src/paceline_display",
     "Zsun01/src/repositories",
+    "Zsun01/tests",
 ]
 
 # Read by Pylance (bundled with Visual Studio's Python workload) for intellisense and live diagnostics.
@@ -154,4 +157,5 @@ extraPaths = [
     "Zsun01/src/matplot",
     "Zsun01/src/paceline_display",
     "Zsun01/src/repositories",
+    "Zsun01/tests",
 ]

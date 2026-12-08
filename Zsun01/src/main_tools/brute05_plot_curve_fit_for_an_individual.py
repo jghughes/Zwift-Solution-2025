@@ -12,12 +12,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 from numpy.typing import NDArray
 
-from jgh_curve_fitting import do_curve_fit_with_algebraic_power_law_model, do_curve_fit_with_critical_power_model
 from jgh_exceptions import AlertMessageError
 from jgh_formatting import get_current_utc_iso8601_timestamp
 from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from jgh_power_curve_fit_models import algebraic_power_law_model, critical_power_model
+from jgh_power_curve_fitting import do_curve_fit_with_algebraic_power_law_model, do_curve_fit_with_critical_power_model
 from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_y_axis_units_ticks
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_compute_item import RiderComputeItem
@@ -211,7 +211,7 @@ def evaluate_fitted_curves(
                 rider.jgh_cp_w_prime_curve_critical_power_parameter,
                 rider.jgh_cp_w_prime_curve_work_capacity_parameter,
             ),
-            "yellow",
+            "green",
             fits.summary_cp_w_prime,
         ),
     ]

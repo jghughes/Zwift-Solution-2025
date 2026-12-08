@@ -2,6 +2,41 @@ import numpy as np
 from numpy.typing import NDArray
 
 
+def exponential_fatigue_model(
+    duration_seconds: NDArray[np.float64],
+    extrapolated_instantaneous_power_watts: float,
+    asymptotic_power_watts: float,
+    fatigue_time_constant_seconds: float,
+) -> NDArray[np.float64]:
+    """
+    Three-parameter exponential fatigue model (shifted exponential decay to an asymptote):
+
+        P(t) = (P0 - P_inf) * exp(-t / tau) + P_inf
+
+    Symbols:
+        t      Duration of the maximal effort, in seconds.
+        P(t)   Predicted power, in watts.
+        P0     Extrapolated instantaneous power: the fitted power at t = 0, in watts (the largest power the
+               model predicts; P0 > P_inf). It is extrapolated because power cannot be measured at t = 0.
+        P_inf  Asymptotic power: the limit power decays to as t grows large, in watts.
+        tau    Time constant, in seconds: the time for the fatigable part of power, (P - P_inf), to fall to
+               1/e (about 36.8%) of its initial size, (P0 - P_inf). The half-life is tau * ln(2).
+
+    Considered reasonably accurate in the range of 10 - 90 seconds for elite athletes.
+
+    use best power at 1,2,5,10,15,20,30 sec
+    """
+    if np.any(duration_seconds < 1):
+        raise ValueError("Jgh error message: input duration_seconds must not contain values less than 1.")
+
+    t = np.array(duration_seconds, dtype=float)
+    p0 = extrapolated_instantaneous_power_watts
+    p_inf = asymptotic_power_watts
+    tau = fatigue_time_constant_seconds
+    answer_watts: NDArray[np.float64] = (p0 - p_inf) * np.exp(-t / tau) + p_inf
+    return answer_watts
+
+
 def critical_power_model(
     duration_seconds: NDArray[np.float64],
     critical_power_parameter_watts: float,
@@ -49,11 +84,11 @@ def critical_power_model(
     if np.any(duration_seconds < 1):
         raise ValueError("Jgh error message: input duration_seconds must not contain values less than 1.")
 
-    result: NDArray[np.float64] = (
+    answer_watts: NDArray[np.float64] = (
         critical_power_parameter_watts * duration_seconds + work_parameter_joules
     ) / duration_seconds
 
-    return result
+    return answer_watts
 
 
 def algebraic_power_law_model(
@@ -88,17 +123,25 @@ def algebraic_power_law_model(
     if np.any(duration_seconds < 1):
         raise ValueError("Jgh error message: input duration_seconds must not contain values less than 1.")
 
-    result: NDArray[np.float64] = graph_coefficient_parameter * (1 / (duration_seconds**graph_exponent_parameter))
+    answer_watts: NDArray[np.float64] = graph_coefficient_parameter * (1 / (duration_seconds**graph_exponent_parameter))
 
-    return result
+    return answer_watts
 
 
-def solve_algebraic_power_law_model_for_duration_seconds(
-    graph_coefficient_parameter: float,
-    graph_exponent_parameter: float,
+def solve_exponential_fatigue_model_for_duration_seconds(
+    extrapolated_instantaneous_power_watts: float,
+    asymptotic_power_watts: float,
+    fatigue_time_constant_seconds: float,
     power_watts: NDArray[np.float64],
 ) -> NDArray[np.float64]:
-    return (graph_coefficient_parameter / power_watts) ** (1 / graph_exponent_parameter)
+    """
+    Inverse of exponential_fatigue_model: t = -tau * ln((P - P_inf) / (P0 - P_inf)).
+    Valid for P_inf < P <= P0; outside that range the logarithm is undefined (NaN) or t is negative.
+    """
+    duration_seconds: NDArray[np.float64] = -fatigue_time_constant_seconds * np.log(
+        (power_watts - asymptotic_power_watts) / (extrapolated_instantaneous_power_watts - asymptotic_power_watts)
+    )
+    return duration_seconds
 
 
 def solve_critical_power_model_for_duration_seconds(
@@ -107,3 +150,11 @@ def solve_critical_power_model_for_duration_seconds(
     power_watts: NDArray[np.float64],
 ) -> NDArray[np.float64]:
     return work_parameter_joules / (power_watts - critical_power_parameter_watts)
+
+
+def solve_algebraic_power_law_model_for_duration_seconds(
+    graph_coefficient_parameter: float,
+    graph_exponent_parameter: float,
+    power_watts: NDArray[np.float64],
+) -> NDArray[np.float64]:
+    return (graph_coefficient_parameter / power_watts) ** (1 / graph_exponent_parameter)

@@ -6,9 +6,9 @@ from pathlib import Path
 from custom_file_read_write import (
     read_team_member_list_todict_from_json,
 )
-from jgh_curve_fitting import do_curve_fit_with_algebraic_power_law_model, do_curve_fit_with_critical_power_model
 from jgh_dictionary import JghDictionary
 from jgh_list import JghList
+from jgh_power_curve_fitting import do_curve_fit_with_algebraic_power_law_model, do_curve_fit_with_critical_power_model
 from model_builders import build_CurveFittingResultItem, build_RiderComputeItem, build_RiderStatsItem
 from paceline_modelling_items import CurveFittingResultItem
 from rider_aliases_item import RiderAliasesItem
