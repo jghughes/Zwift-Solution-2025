@@ -38,6 +38,13 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
         "jgh_sprint_curve_work_capacity_parameter", "sprintCurveWorkCapacityParameter"
     ),
     "jgh_sprint_curve_fit_r_squared": AliasChoices("jgh_sprint_curve_fit_r_squared", "sprintCurveFitRSquared"),
+    "jgh_cp_w_prime_curve_critical_power_parameter": AliasChoices(
+        "jgh_cp_w_prime_curve_critical_power_parameter", "cpWorkCurveCriticalPowerParameter"
+    ),
+    "jgh_cp_w_prime_curve_work_capacity_parameter": AliasChoices(
+        "jgh_cp_w_prime_curve_work_capacity_parameter", "cpWorkCurveWorkCapacityParameter"
+    ),
+    "jgh_cp_w_prime_curve_fit_r_squared": AliasChoices("jgh_cp_w_prime_curve_fit_r_squared", "cpWorkCurveFitRSquared"),
     "jgh_when_curves_fitted": AliasChoices("jgh_when_curves_fitted", "jghWhenCurvesFitted"),
 }
 
@@ -64,7 +71,7 @@ class RiderComputeDTO(BaseModel):
     zwift_cat_women: str = ""
     zwift_racing_score: float = 0.0
     zwift_FTP_watts: float = 0.0
-    # zwiftpower_zftp_watts					:	float					=	0.0
+    # zwiftpower_zftp_watts	: float =	0.0
     velo_zwiftpower_zFTP_watts: float = 0.0
     velo_cat_num_30_days: int = 0
     velo_rating_30_days: float = 0.0
@@ -83,6 +90,9 @@ class RiderComputeDTO(BaseModel):
     jgh_sprint_curve_critical_power_parameter: float = 0.0  # CP in watts
     jgh_sprint_curve_work_capacity_parameter: float = 0.0  # W' in joules
     jgh_sprint_curve_fit_r_squared: float = 0.0
+    jgh_cp_w_prime_curve_critical_power_parameter: float = 0.0  # CP in watts
+    jgh_cp_w_prime_curve_work_capacity_parameter: float = 0.0  # W' in joules (not kilojoules)
+    jgh_cp_w_prime_curve_fit_r_squared: float = 0.0
     jgh_when_curves_fitted: str = ""
 
     # Validator for zwift_id to convert int to string

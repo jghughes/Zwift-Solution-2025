@@ -33,6 +33,9 @@ def build_CurveFittingResultItem(
     critical_power_parameter_sprint_curve: float,
     work_capacity_parameter_sprint_curve: float,
     r_squared_sprint_best_fit: float,
+    critical_power_parameter_cp_w_prime_curve: float,
+    work_capacity_parameter_cp_w_prime_curve: float,
+    r_squared_cp_w_prime_best_fit: float,
 ) -> CurveFittingResultItem:
     """
     Constructs and returns a fully populated CurveFittingResultItem for a single rider.
@@ -62,6 +65,12 @@ def build_CurveFittingResultItem(
             W' in joules (not kilojoules) from the sprint curve fit, which uses the critical power model.
         r_squared_sprint_best_fit (float):
             R-squared goodness-of-fit from the sprint curve fit.
+        critical_power_parameter_cp_w_prime_curve (float):
+            Critical power (CP) in watts from the cp-w' curve fit, which uses the critical power model.
+        work_capacity_parameter_cp_w_prime_curve (float):
+            W' in joules (not kilojoules) from the cp-w' curve fit, which uses the critical power model.
+        r_squared_cp_w_prime_best_fit (float):
+            R-squared goodness-of-fit from the cp-w' curve fit.
 
     Returns:
         CurveFittingResultItem: A fully populated curve fitting result item.
@@ -78,6 +87,9 @@ def build_CurveFittingResultItem(
         sprint_curve_critical_power_parameter=critical_power_parameter_sprint_curve,
         sprint_curve_work_capacity_parameter=work_capacity_parameter_sprint_curve,
         sprint_curve_r_squared=r_squared_sprint_best_fit,
+        cp_w_prime_curve_critical_power_parameter=critical_power_parameter_cp_w_prime_curve,
+        cp_w_prime_curve_work_capacity_parameter=work_capacity_parameter_cp_w_prime_curve,
+        cp_w_prime_curve_r_squared=r_squared_cp_w_prime_best_fit,
         when_curves_fitted=get_current_utc_iso8601_timestamp(),
     )
 
@@ -141,6 +153,9 @@ def build_RiderComputeItem(
         jgh_sprint_curve_critical_power_parameter=jghcurveItem.sprint_curve_critical_power_parameter,
         jgh_sprint_curve_work_capacity_parameter=jghcurveItem.sprint_curve_work_capacity_parameter,
         jgh_sprint_curve_fit_r_squared=jghcurveItem.sprint_curve_r_squared,
+        jgh_cp_w_prime_curve_critical_power_parameter=jghcurveItem.cp_w_prime_curve_critical_power_parameter,
+        jgh_cp_w_prime_curve_work_capacity_parameter=jghcurveItem.cp_w_prime_curve_work_capacity_parameter,
+        jgh_cp_w_prime_curve_fit_r_squared=jghcurveItem.cp_w_prime_curve_r_squared,
         jgh_when_curves_fitted=jghcurveItem.when_curves_fitted,
     )
 

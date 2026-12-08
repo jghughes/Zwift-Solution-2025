@@ -14,7 +14,7 @@ from zwift_id_base import FrozenZwiftIdBase
 
 CLAMPED_POWER_APPLICABLE = 6.0
 SPRINT_CURVE_APPLICABLE = 16.0  # sprint curve applies below this
-PULL_CURVE_APPLICABLE = 901.0  # pull curve applies below this
+PULL_CURVE_APPLICABLE = 421.0  # pull curve applies below this
 
 
 @dataclass(frozen=True, eq=True)  # immutable and hashable, we use this as a dictionary key everywhere
@@ -47,6 +47,9 @@ class RiderComputeItem(FrozenZwiftIdBase):
     jgh_sprint_curve_critical_power_parameter: float = 0.0  # CP in watts
     jgh_sprint_curve_work_capacity_parameter: float = 0.0  # W' in joules (not kilojoules)
     jgh_sprint_curve_fit_r_squared: float = 0.0
+    jgh_cp_w_prime_curve_critical_power_parameter: float = 0.0  # CP in watts
+    jgh_cp_w_prime_curve_work_capacity_parameter: float = 0.0  # W' in joules (not kilojoules)
+    jgh_cp_w_prime_curve_fit_r_squared: float = 0.0
     jgh_when_curves_fitted: str = (
         ""  # Timestamp indicating when the models were fitted, must be ISO 8601 format YYYY-MM-DDTHH:mm:ss.sssZ
     )
@@ -104,6 +107,9 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_sprint_curve_critical_power_parameter=item.jgh_sprint_curve_critical_power_parameter,
             jgh_sprint_curve_work_capacity_parameter=item.jgh_sprint_curve_work_capacity_parameter,
             jgh_sprint_curve_fit_r_squared=item.jgh_sprint_curve_fit_r_squared,
+            jgh_cp_w_prime_curve_critical_power_parameter=item.jgh_cp_w_prime_curve_critical_power_parameter,
+            jgh_cp_w_prime_curve_work_capacity_parameter=item.jgh_cp_w_prime_curve_work_capacity_parameter,
+            jgh_cp_w_prime_curve_fit_r_squared=item.jgh_cp_w_prime_curve_fit_r_squared,
             jgh_when_curves_fitted=item.jgh_when_curves_fitted,
         )
 
@@ -137,6 +143,9 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_sprint_curve_critical_power_parameter=dto.jgh_sprint_curve_critical_power_parameter or 0.0,
             jgh_sprint_curve_work_capacity_parameter=dto.jgh_sprint_curve_work_capacity_parameter or 0.0,
             jgh_sprint_curve_fit_r_squared=dto.jgh_sprint_curve_fit_r_squared or 0.0,
+            jgh_cp_w_prime_curve_critical_power_parameter=dto.jgh_cp_w_prime_curve_critical_power_parameter or 0.0,
+            jgh_cp_w_prime_curve_work_capacity_parameter=dto.jgh_cp_w_prime_curve_work_capacity_parameter or 0.0,
+            jgh_cp_w_prime_curve_fit_r_squared=dto.jgh_cp_w_prime_curve_fit_r_squared or 0.0,
             jgh_when_curves_fitted=dto.jgh_when_curves_fitted or "",
         )
 

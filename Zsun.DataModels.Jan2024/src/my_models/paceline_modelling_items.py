@@ -19,6 +19,9 @@ class CurveFittingResultItem:
     sprint_curve_critical_power_parameter: float = 0.0  # CP in watts, from the critical power model fit
     sprint_curve_work_capacity_parameter: float = 0.0  # W' in joules, from the critical power model fit
     sprint_curve_r_squared: float = 0.0  # R-squared value for sprint curve fitting
+    cp_w_prime_curve_critical_power_parameter: float = 0.0  # CP in watts, from the cp-w' model fit
+    cp_w_prime_curve_work_capacity_parameter: float = 0.0  # W' in joules, from the cp-w' model fit
+    cp_w_prime_curve_r_squared: float = 0.0  # R-squared value for cp-w' curve fitting
     when_curves_fitted: str = ""  # Timestamp indicating when the models were fitted
 
 

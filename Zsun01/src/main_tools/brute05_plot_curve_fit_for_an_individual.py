@@ -89,9 +89,11 @@ class IndividualCurveFits:
     x_y_one_hour: dict[int, float]
     x_y_pull: dict[int, float]
     x_y_sprint: dict[int, float]
+    x_y_cp_w_prime: dict[int, float]
     summary_one_hour: str
     summary_pull: str
     summary_sprint: str
+    summary_cp_w_prime: str
 
 
 def fit_curves_and_print_summaries_for_an_individual(
@@ -108,8 +110,13 @@ def fit_curves_and_print_summaries_for_an_individual(
     x_y_pull = rider_flattened_watts_graph.export_x_y_ordinates_for_pull_zone_modelling()
     coefficient_pull, exponent_pull, _, _, _ = do_curve_fit_with_algebraic_power_law_model(x_y_pull)
 
-    x_y_sprint = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
+    x_y_sprint = rider_flattened_watts_graph.export_x_y_ordinates_for_sprint_zone_modelling()
     critical_power_sprint, work_capacity_sprint, _, _, _ = do_curve_fit_with_critical_power_model(x_y_sprint)
+
+    x_y_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
+    critical_power_cp_w_prime, work_capacity_cp_w_prime, _, _, _ = do_curve_fit_with_critical_power_model(
+        x_y_cp_w_prime
+    )
 
     print("\nModelling completed. Thank you.\n")
 
@@ -122,6 +129,8 @@ def fit_curves_and_print_summaries_for_an_individual(
         jgh_TTT_pull_curve_exponent=exponent_pull,
         jgh_sprint_curve_critical_power_parameter=critical_power_sprint,
         jgh_sprint_curve_work_capacity_parameter=work_capacity_sprint,
+        jgh_cp_w_prime_curve_critical_power_parameter=critical_power_cp_w_prime,
+        jgh_cp_w_prime_curve_work_capacity_parameter=work_capacity_cp_w_prime,
         jgh_when_curves_fitted=get_current_utc_iso8601_timestamp(),
     )
 
@@ -132,23 +141,26 @@ def fit_curves_and_print_summaries_for_an_individual(
         f"{round(rider.get_proxy_4_minute_pull_watts())}W"
     )
     summary_sprint = f"Fitted sprint power (15 seconds) = {round(rider.get_n_second_curvefit_y_ordinate_watts(15))}W"
-    summary_cp = f"Fitted critical power parameter (cp) = {round(rider.jgh_sprint_curve_critical_power_parameter)}W"
-    summary_w_prime = f"Fitted work capacity parameter (w') = {round(rider.jgh_sprint_curve_work_capacity_parameter)}J"
+    summary_cp_w_prime = (
+        f"Critical power estimate (cp) = {round(rider.jgh_cp_w_prime_curve_critical_power_parameter)}W, "
+        f"work capacity estimate (w') = {round(rider.jgh_cp_w_prime_curve_work_capacity_parameter)}J"
+    )
 
     print(f"\n{summary_one_hour}")
     print(f"{summary_pull}")
     print(f"{summary_sprint}")
-    print(f"{summary_cp}")
-    print(f"{summary_w_prime}")
+    print(f"{summary_cp_w_prime}")
 
     return IndividualCurveFits(
         rider=rider,
         x_y_one_hour=x_y_one_hour,
         x_y_pull=x_y_pull,
         x_y_sprint=x_y_sprint,
+        x_y_cp_w_prime=x_y_cp_w_prime,
         summary_one_hour=summary_one_hour,
         summary_pull=summary_pull,
         summary_sprint=summary_sprint,
+        summary_cp_w_prime=summary_cp_w_prime,
     )
 
 
@@ -165,6 +177,7 @@ def evaluate_fitted_curves(
     x_one_hour: NDArray[np.float64],
     x_pull: NDArray[np.float64],
     x_sprint: NDArray[np.float64],
+    x_cp_w: NDArray[np.float64],
 ) -> list[CurveToPlot]:
     """Evaluate each fitted model at the given x values (seconds; the models reject values below 1)."""
     rider = fits.rider
@@ -191,6 +204,16 @@ def evaluate_fitted_curves(
             "red",
             fits.summary_sprint,
         ),
+        CurveToPlot(
+            x_cp_w,
+            critical_power_model(
+                x_cp_w,
+                rider.jgh_cp_w_prime_curve_critical_power_parameter,
+                rider.jgh_cp_w_prime_curve_work_capacity_parameter,
+            ),
+            "yellow",
+            fits.summary_cp_w_prime,
+        ),
     ]
 
 
@@ -201,15 +224,27 @@ def build_zone_only_curves(fits: IndividualCurveFits) -> list[CurveToPlot]:
         np.array(list(fits.x_y_one_hour.keys()), dtype=float),
         np.array(list(fits.x_y_pull.keys()), dtype=float),
         np.array(list(fits.x_y_sprint.keys()), dtype=float),
+        np.array(list(fits.x_y_cp_w_prime.keys()), dtype=float),
     )
 
 
 def build_full_range_curves(fits: IndividualCurveFits) -> list[CurveToPlot]:
-    """All three curves are drawn across the full x range of the raw data."""
-    all_x = [*fits.x_y_one_hour.keys(), *fits.x_y_pull.keys(), *fits.x_y_sprint.keys()]
+    """All four curves are drawn across the full x range of the raw data."""
+    all_x = [*fits.x_y_one_hour.keys(), *fits.x_y_pull.keys(), *fits.x_y_sprint.keys(), *fits.x_y_cp_w_prime.keys()]
     # the models reject durations below 1 second
     x_full = np.linspace(max(1, min(all_x)), max(all_x), 500)
-    return evaluate_fitted_curves(fits, x_full, x_full, x_full)
+    return evaluate_fitted_curves(fits, x_full, x_full, x_full, x_full)
+
+
+def build_full_range_composite_curve(fits: IndividualCurveFits) -> list[CurveToPlot]:
+    """Build a single composite curve with class RiderComputeItem(FrozenZwiftIdBase):
+    method get_n_second_curvefit_y_ordinate_watts(..)."""
+
+    all_x = [*fits.x_y_one_hour.keys(), *fits.x_y_pull.keys(), *fits.x_y_sprint.keys(), *fits.x_y_cp_w_prime.keys()]
+    # the models reject durations below 1 second
+    x_full = np.linspace(max(1, min(all_x)), max(all_x), 500)
+    y_full = np.array([fits.rider.get_n_second_curvefit_y_ordinate_watts(x) for x in x_full])
+    return [CurveToPlot(x_full, y_full, "blue", "Composite Curve Fit")]
 
 
 def plot_curve_fit_chart_for_an_individual(
@@ -234,14 +269,17 @@ def plot_curve_fit_chart_for_an_individual(
     ydata_pull = list(fits.x_y_pull.values())
     xdata_sprint = list(fits.x_y_sprint.keys())
     ydata_sprint = list(fits.x_y_sprint.values())
+    xdata_cp_w_prime = list(fits.x_y_cp_w_prime.keys())
+    ydata_cp_w_prime = list(fits.x_y_cp_w_prime.values())
 
-    max_x = max(*xdata_sprint, *xdata_pull, *xdata_one_hour)
-    max_y = max(*ydata_sprint, *ydata_pull, *ydata_one_hour)
+    max_x = max(*xdata_sprint, *xdata_pull, *xdata_one_hour, *xdata_cp_w_prime)
+    max_y = max(*ydata_sprint, *ydata_pull, *ydata_one_hour, *ydata_cp_w_prime)
 
     plt.figure(figsize=(10, 6))
     plt.scatter(xdata_one_hour, ydata_one_hour, color="black", label="one hour power curve fit")
     plt.scatter(xdata_pull, ydata_pull, color="orange", label="TTT pull power curve fit")
     plt.scatter(xdata_sprint, ydata_sprint, color="red", label="sprint power curve fit")
+    plt.scatter(xdata_cp_w_prime, ydata_cp_w_prime, color="yellow", label="cp-w' curve fit")
 
     for curve in curves:
         plt.plot(curve.x, curve.y, color=curve.colour, label=curve.label)
@@ -383,6 +421,9 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
     )
     plot_curve_fit_chart_for_an_individual(nick_name_rider_1, fits_rider_1, build_zone_only_curves(fits_rider_1))
     plot_curve_fit_chart_for_an_individual(nick_name_rider_1, fits_rider_1, build_full_range_curves(fits_rider_1))
+    plot_curve_fit_chart_for_an_individual(
+        nick_name_rider_1, fits_rider_1, build_full_range_composite_curve(fits_rider_1)
+    )
 
     # model multiple riders on a shared chart for side-by-side visual comparison
     nick_names_of_riders_to_model = [
@@ -455,12 +496,14 @@ if __name__ == "__main__":
             # curtis_repen,
             # david_evanetich,
             john_hughes,
-            # bill_henson,
+            bill_henson,
+            dave_k,
             kent_johnson,
             mark_b,
-            # henry_llamas_iv
+            henry_llamas_iv,
+            tony_chang,
         ]
-        _zwiftID_of_rider_to_plot_individually: str = _zwiftIDs_of_riders_to_model[1]
+        _zwiftID_of_rider_to_plot_individually: str = _zwiftIDs_of_riders_to_model[6]
 
         start_time = time.time()
         main(_team_name, _zwiftIDs_of_riders_to_model, _zwiftID_of_rider_to_plot_individually)

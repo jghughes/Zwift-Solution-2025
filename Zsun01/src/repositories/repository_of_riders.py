@@ -211,12 +211,14 @@ class RepositoryOfRiders:
 
             raw_xy_data_one_hour = item.export_x_y_ordinates_for_one_hour_zone_modelling()
             raw_xy_data_pull = item.export_x_y_ordinates_for_pull_zone_modelling()
-            raw_xy_data_cp = item.export_x_y_ordinates_for_cp_w_prime_modelling()
+            raw_xy_data_sprint = item.export_x_y_ordinates_for_sprint_zone_modelling()
+            raw_xy_data_cp_w_prime = item.export_x_y_ordinates_for_cp_w_prime_modelling()
 
             if (
-                len(raw_xy_data_cp) < 4
+                len(raw_xy_data_sprint) < 4
                 or len(raw_xy_data_pull) < min_coordinates
                 or len(raw_xy_data_one_hour) < min_coordinates
+                or len(raw_xy_data_cp_w_prime) < min_coordinates
             ):
                 # print(f"Repository message: ZwiftID={item.zwift_id} is too sparse for reliable modelling. Skipped")
                 skipped_count += 1
@@ -228,9 +230,11 @@ class RepositoryOfRiders:
             coefficient_pull, exponent_pull, r_squared_pull, _, _ = do_curve_fit_with_algebraic_power_law_model(
                 raw_xy_data_pull
             )
-            # the sprint curve is the critical power model, fitted to the 5 to 180 second data
             critical_power_sprint, work_capacity_sprint, r_squared_sprint, _, _ = (
-                do_curve_fit_with_critical_power_model(raw_xy_data_cp)
+                do_curve_fit_with_critical_power_model(raw_xy_data_sprint)
+            )
+            critical_power_cp_w_prime, work_capacity_cp_w_prime, r_squared_cp_w_prime, _, _ = (
+                do_curve_fit_with_critical_power_model(raw_xy_data_cp_w_prime)
             )
 
             answer[zwift_id] = build_CurveFittingResultItem(
@@ -244,6 +248,9 @@ class RepositoryOfRiders:
                 critical_power_sprint,
                 work_capacity_sprint,
                 r_squared_sprint,
+                critical_power_cp_w_prime,
+                work_capacity_cp_w_prime,
+                r_squared_cp_w_prime,
             )
         print(
             f"Repository message: curve fitting completed. Total riders processed: {len(dict_of_90dayWattsItem)}. Riders skipped due to insufficient data: {skipped_count}. Riders with curve fits: {len(answer)}."
