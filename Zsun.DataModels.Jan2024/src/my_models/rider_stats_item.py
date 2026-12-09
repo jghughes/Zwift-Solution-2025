@@ -127,7 +127,7 @@ class RiderStatsItem(ZwiftIdBase):
             w_20min=int(item.w_20min),
             w_30min=int(item.w_30min),
             w_40min=int(item.w_40min),
-            w_60min_curvefit=int(item.w_60min_curvefit),
+            w_60min_curvefit=round(item.w_60min_curvefit),
             route_name=item.route_name,
             route_zwift_world_name=item.route_zwift_world_name,
             route_description=item.route_description,

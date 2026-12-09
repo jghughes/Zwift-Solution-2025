@@ -8,7 +8,11 @@ from custom_file_read_write import (
 )
 from jgh_dictionary import JghDictionary
 from jgh_list import JghList
-from jgh_power_curve_fitting import do_curve_fit_with_algebraic_power_law_model, do_curve_fit_with_critical_power_model
+from jgh_power_curve_fitting import (
+    do_curve_fit_with_algebraic_power_law_model,
+    do_curve_fit_with_critical_power_model,
+    do_curve_fit_with_exponential_fatigue_model,
+)
 from model_builders import build_CurveFittingResultItem, build_RiderComputeItem, build_RiderStatsItem
 from paceline_modelling_items import CurveFittingResultItem
 from rider_aliases_item import RiderAliasesItem
@@ -209,48 +213,52 @@ class RepositoryOfRiders:
                 skipped_count += 1
                 continue
 
-            raw_xy_data_one_hour = item.export_x_y_ordinates_for_one_hour_zone_modelling()
-            raw_xy_data_pull = item.export_x_y_ordinates_for_pull_zone_modelling()
             raw_xy_data_sprint = item.export_x_y_ordinates_for_sprint_zone_modelling()
             raw_xy_data_cp_w_prime = item.export_x_y_ordinates_for_cp_w_prime_modelling()
+            raw_xy_data_one_hour = item.export_x_y_ordinates_for_one_hour_zone_modelling()
 
             if (
                 len(raw_xy_data_sprint) < 4
-                or len(raw_xy_data_pull) < min_coordinates
-                or len(raw_xy_data_one_hour) < min_coordinates
                 or len(raw_xy_data_cp_w_prime) < min_coordinates
+                or len(raw_xy_data_one_hour) < min_coordinates
             ):
                 # print(f"Repository message: ZwiftID={item.zwift_id} is too sparse for reliable modelling. Skipped")
                 skipped_count += 1
                 continue
 
-            coefficient_one_hour, exponent_one_hour, r_squared_one_hour, _, _ = (
-                do_curve_fit_with_algebraic_power_law_model(raw_xy_data_one_hour)
-            )
-            coefficient_pull, exponent_pull, r_squared_pull, _, _ = do_curve_fit_with_algebraic_power_law_model(
-                raw_xy_data_pull
-            )
-            critical_power_sprint, work_capacity_sprint, r_squared_sprint, _, _ = (
-                do_curve_fit_with_critical_power_model(raw_xy_data_sprint)
-            )
-            critical_power_cp_w_prime, work_capacity_cp_w_prime, r_squared_cp_w_prime, _, _ = (
-                do_curve_fit_with_critical_power_model(raw_xy_data_cp_w_prime)
-            )
+            try:
+                coefficient_one_hour, exponent_one_hour, r_squared_one_hour, _, _ = (
+                    do_curve_fit_with_algebraic_power_law_model(raw_xy_data_one_hour)
+                )
+                (
+                    extrapolated_instantaneous_power_watts,
+                    asymptotic_power_watts,
+                    fatigue_time_constant_seconds,
+                    r_squared_exponential_fatigue,
+                    _,
+                    _,
+                ) = do_curve_fit_with_exponential_fatigue_model(raw_xy_data_sprint)
+                critical_power_cp_w_prime, work_capacity_cp_w_prime, r_squared_cp_w_prime, _, _ = (
+                    do_curve_fit_with_critical_power_model(raw_xy_data_cp_w_prime)
+                )
+            except (ValueError, RuntimeError):
+                # ValueError: too few non-zero points for a model. RuntimeError: scipy curve_fit did not converge.
+                # print(f"Repository message: ZwiftID={item.zwift_id} curve fit failed. Skipped.")
+                skipped_count += 1
+                continue
 
             answer[zwift_id] = build_CurveFittingResultItem(
-                zwift_id,
-                coefficient_one_hour,
-                exponent_one_hour,
-                r_squared_one_hour,
-                coefficient_pull,
-                exponent_pull,
-                r_squared_pull,
-                critical_power_sprint,
-                work_capacity_sprint,
-                r_squared_sprint,
-                critical_power_cp_w_prime,
-                work_capacity_cp_w_prime,
-                r_squared_cp_w_prime,
+                zwift_id=zwift_id,
+                extrapolated_instantaneous_power_watts_exponential_fatigue_curve=extrapolated_instantaneous_power_watts,
+                asymptotic_power_watts_exponential_fatigue_curve=asymptotic_power_watts,
+                fatigue_time_constant_seconds_exponential_fatigue_curve=fatigue_time_constant_seconds,
+                r_squared_exponential_fatigue_best_fit=r_squared_exponential_fatigue,
+                critical_power_parameter_cp_w_prime_curve=critical_power_cp_w_prime,
+                work_capacity_parameter_cp_w_prime_curve=work_capacity_cp_w_prime,
+                r_squared_cp_w_prime_best_fit=r_squared_cp_w_prime,
+                coefficient_one_hour=coefficient_one_hour,
+                exponent_one_hour=exponent_one_hour,
+                r_squared_one_hour=r_squared_one_hour,
             )
         print(
             f"Repository message: curve fitting completed. Total riders processed: {len(dict_of_90dayWattsItem)}. Riders skipped due to insufficient data: {skipped_count}. Riders with curve fits: {len(answer)}."

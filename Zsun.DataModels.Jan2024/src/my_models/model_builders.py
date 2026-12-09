@@ -24,74 +24,33 @@ from zwiftracingapp_item import ZwiftRacingAppItem
 
 def build_CurveFittingResultItem(
     zwift_id: str,
-    coefficient_one_hour: float,
-    exponent_one_hour: float,
-    r_squared_one_hour: float,
-    coefficient_pull_curve: float,
-    exponent_pull_curve: float,
-    r_squared_pull_best_fit: float,
-    critical_power_parameter_sprint_curve: float,
-    work_capacity_parameter_sprint_curve: float,
-    r_squared_sprint_best_fit: float,
+    extrapolated_instantaneous_power_watts_exponential_fatigue_curve: float,
+    asymptotic_power_watts_exponential_fatigue_curve: float,
+    fatigue_time_constant_seconds_exponential_fatigue_curve: float,
+    r_squared_exponential_fatigue_best_fit: float,
     critical_power_parameter_cp_w_prime_curve: float,
     work_capacity_parameter_cp_w_prime_curve: float,
     r_squared_cp_w_prime_best_fit: float,
+    coefficient_one_hour: float,
+    exponent_one_hour: float,
+    r_squared_one_hour: float,
 ) -> CurveFittingResultItem:
-    """
-    Constructs and returns a fully populated CurveFittingResultItem for a single rider.
 
-    This is the sole place in the codebase where a CurveFittingResultItem is instantiated.
-    All inputs are required -- callers must not pass None for any parameter.
-    Unit conversions and rounding are applied here so that callers pass raw model outputs.
-
-    Args:
-        zwift_id (str):
-            Zwift ID of the rider.
-        coefficient_one_hour (float):
-            Coefficient from the 60-minute decay model curve fit.
-        exponent_one_hour (float):
-            Exponent from the 60-minute decay model curve fit.
-        r_squared_one_hour (float):
-            R-squared goodness-of-fit from the 60-minute decay model.
-        coefficient_pull_curve (float):
-            Coefficient from the TTT pull decay model curve fit.
-        exponent_pull_curve (float):
-            Exponent from the TTT pull decay model curve fit.
-        r_squared_pull_best_fit (float):
-            R-squared goodness-of-fit from the TTT pull decay model.
-        critical_power_parameter_sprint_curve (float):
-            Critical power (CP) in watts from the sprint curve fit, which uses the critical power model.
-        work_capacity_parameter_sprint_curve (float):
-            W' in joules (not kilojoules) from the sprint curve fit, which uses the critical power model.
-        r_squared_sprint_best_fit (float):
-            R-squared goodness-of-fit from the sprint curve fit.
-        critical_power_parameter_cp_w_prime_curve (float):
-            Critical power (CP) in watts from the cp-w' curve fit, which uses the critical power model.
-        work_capacity_parameter_cp_w_prime_curve (float):
-            W' in joules (not kilojoules) from the cp-w' curve fit, which uses the critical power model.
-        r_squared_cp_w_prime_best_fit (float):
-            R-squared goodness-of-fit from the cp-w' curve fit.
-
-    Returns:
-        CurveFittingResultItem: A fully populated curve fitting result item.
-    """
-
-    return CurveFittingResultItem(
+    answer = CurveFittingResultItem(
         zwift_id=zwift_id,
         sixty_min_curve_coefficient=coefficient_one_hour,
         sixty_min_curve_exponent=exponent_one_hour,
         sixty_min_curve_r_squared=r_squared_one_hour,
-        TTT_pull_curve_coefficient=coefficient_pull_curve,
-        TTT_pull_curve_exponent=exponent_pull_curve,
-        TTT_pull_curve_r_squared=r_squared_pull_best_fit,
-        sprint_curve_critical_power_parameter=critical_power_parameter_sprint_curve,
-        sprint_curve_work_capacity_parameter=work_capacity_parameter_sprint_curve,
-        sprint_curve_r_squared=r_squared_sprint_best_fit,
+        exponential_fatigue_curve_extrapolated_instantaneous_power_watts=extrapolated_instantaneous_power_watts_exponential_fatigue_curve,
+        exponential_fatigue_curve_asymptotic_power_watts=asymptotic_power_watts_exponential_fatigue_curve,
+        exponential_fatigue_curve_fatigue_time_constant_seconds=fatigue_time_constant_seconds_exponential_fatigue_curve,
+        exponential_fatigue_curve_r_squared=r_squared_exponential_fatigue_best_fit,
         cp_w_prime_curve_critical_power_parameter=critical_power_parameter_cp_w_prime_curve,
         cp_w_prime_curve_work_capacity_parameter=work_capacity_parameter_cp_w_prime_curve,
         cp_w_prime_curve_r_squared=r_squared_cp_w_prime_best_fit,
         when_curves_fitted=get_current_utc_iso8601_timestamp(),
     )
+    return answer
 
 
 def build_RiderComputeItem(
@@ -145,17 +104,16 @@ def build_RiderComputeItem(
         velo_rating_30_days=round(zwiftracingappItem.veloitem.racing_score_max30_obj.velo_rating),
         velo_cat_num_30_days=zwiftracingappItem.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_num,
         velo_cat_name_30_days=zwiftracingappItem.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_name,
-        jgh_60_min_curve_coefficient=jghcurveItem.sixty_min_curve_coefficient,
-        jgh_60_min_curve_exponent=jghcurveItem.sixty_min_curve_exponent,
-        jgh_TTT_pull_curve_coefficient=jghcurveItem.TTT_pull_curve_coefficient,
-        jgh_TTT_pull_curve_exponent=jghcurveItem.TTT_pull_curve_exponent,
-        jgh_TTT_pull_curve_fit_r_squared=jghcurveItem.sixty_min_curve_r_squared,
-        jgh_sprint_curve_critical_power_parameter=jghcurveItem.sprint_curve_critical_power_parameter,
-        jgh_sprint_curve_work_capacity_parameter=jghcurveItem.sprint_curve_work_capacity_parameter,
-        jgh_sprint_curve_fit_r_squared=jghcurveItem.sprint_curve_r_squared,
+        jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts=jghcurveItem.exponential_fatigue_curve_extrapolated_instantaneous_power_watts,
+        jgh_exponential_fatigue_curve_asymptotic_power_watts=jghcurveItem.exponential_fatigue_curve_asymptotic_power_watts,
+        jgh_exponential_fatigue_curve_fatigue_time_constant_seconds=jghcurveItem.exponential_fatigue_curve_fatigue_time_constant_seconds,
+        jgh_exponential_fatigue_curve_fit_r_squared=jghcurveItem.exponential_fatigue_curve_r_squared,
         jgh_cp_w_prime_curve_critical_power_parameter=jghcurveItem.cp_w_prime_curve_critical_power_parameter,
         jgh_cp_w_prime_curve_work_capacity_parameter=jghcurveItem.cp_w_prime_curve_work_capacity_parameter,
         jgh_cp_w_prime_curve_fit_r_squared=jghcurveItem.cp_w_prime_curve_r_squared,
+        jgh_60_min_curve_coefficient=jghcurveItem.sixty_min_curve_coefficient,
+        jgh_60_min_curve_exponent=jghcurveItem.sixty_min_curve_exponent,
+        jgh_60_min_curve_r_squared=jghcurveItem.sixty_min_curve_r_squared,
         jgh_when_curves_fitted=jghcurveItem.when_curves_fitted,
     )
 
@@ -172,33 +130,16 @@ def build_RiderStatsItem(
     Constructs and returns a fully populated RiderStatsItem for a single rider.
 
     This is the sole place in the codebase where a RiderStatsItem is instantiated.
-    All four data sources may be passed as None; any that are None are silently
+    The optional data sources (zwiftracingappItem, jghRiderComputeItem, watts_90_day_item,
+    team_member_item and routeItem) may be passed as None; the first three are silently
     replaced with a default empty instance so that the rest of the function can
-    operate unconditionally on non-None values.
+    operate unconditionally on non-None values. A None routeItem means no route statistics.
 
     The function performs the following steps in order:
         1. Resolves None inputs to safe defaults.
         2. Instantiates RiderStatsItem from zwiftItem, zwiftracingappItem, and jghRiderComputeItem.
         3. Computes derived fields: zwift_zftp_wkg, zwift_cat_label, and velo_cat_label.
         4. Populates all wkg/w power fields from watts_90_day_item.
-
-    Args:
-        zwiftItem (ZwiftItem):
-            Core Zwift profile data. Required -- callers must not pass None.
-        zwiftracingappItem (ZwiftRacingAppItem | None):
-            ZwiftRacingApp profile data. If None, a default ZwiftRacingAppItem() is used.
-            Many riders will not have ZwiftRacingApp data.
-        jghRiderComputeItem (RiderComputeItem | None):
-            Curve-fitted power data. If None, a default RiderComputeItem() is used.
-            Many riders lack this because they have no ZwiftPower 90-day watts data.
-        watts_90_day_item (ZwiftPowerFlattened90dayWattsItem | None):
-            ZwiftPower 90-day best-power data. If None, a default ZwiftPowerFlattened90dayWattsItem() is used.
-            Many riders will not have this data.
-        projected_accelerated_level (int):
-            The rider's projected level under the accelerated levelling-up scheme.
-            Set to 0 if the rider was not present in the launch-date snapshot file.
-        routeItem (RouteItem):
-            The route item used to calculate route-specific statistics, if any.
 
     Returns:
         RiderStatsItem: A fully populated rider statistics item.
@@ -295,7 +236,7 @@ def build_RiderStatsItem(
     route_watts = (
         routeItem.route_slope_buckets[0].calculated_bucket_watts if len(routeItem.route_slope_buckets) > 0 else 0.0
     )
-    route_wkg = safe_divide(riderStatsItem.route_watts, riderStatsItem.weight_kg)
+    route_wkg = safe_divide(route_watts, riderStatsItem.weight_kg)
     route_kph = safe_divide(routeItem.route_lead_in_km + routeItem.route_length_km, route_time_sec / 3600.0)
 
     riderStatsItem.route_watts = round(route_watts, 1)

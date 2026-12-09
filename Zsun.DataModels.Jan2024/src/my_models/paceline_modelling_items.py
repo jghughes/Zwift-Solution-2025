@@ -10,18 +10,16 @@ from rider_compute_item import RiderComputeItem
 @dataclass
 class CurveFittingResultItem:
     zwift_id: str = ""  # Zwift ID of the rider
-    sixty_min_curve_coefficient: float = 0.0  # Coefficient for FTP modeling
-    sixty_min_curve_exponent: float = 0.0  # Exponent for FTP modeling
-    sixty_min_curve_r_squared: float = 0.0  # R-squared value for FTP curve fitting
-    TTT_pull_curve_coefficient: float = 0.0  # Coefficient for pull modeling
-    TTT_pull_curve_exponent: float = 0.0  # Exponent for pull modeling
-    TTT_pull_curve_r_squared: float = 0.0  # R-squared value for pull curve fitting
-    sprint_curve_critical_power_parameter: float = 0.0  # CP in watts, from the critical power model fit
-    sprint_curve_work_capacity_parameter: float = 0.0  # W' in joules, from the critical power model fit
-    sprint_curve_r_squared: float = 0.0  # R-squared value for sprint curve fitting
+    exponential_fatigue_curve_extrapolated_instantaneous_power_watts: float = 0.0  # P0 in watts
+    exponential_fatigue_curve_asymptotic_power_watts: float = 0.0  # P_inf in watts
+    exponential_fatigue_curve_fatigue_time_constant_seconds: float = 0.0  # tau in seconds
+    exponential_fatigue_curve_r_squared: float = 0.0  # R-squared value for exponential fatigue curve fitting
     cp_w_prime_curve_critical_power_parameter: float = 0.0  # CP in watts, from the cp-w' model fit
     cp_w_prime_curve_work_capacity_parameter: float = 0.0  # W' in joules, from the cp-w' model fit
     cp_w_prime_curve_r_squared: float = 0.0  # R-squared value for cp-w' curve fitting
+    sixty_min_curve_coefficient: float = 0.0  # Coefficient for FTP modeling
+    sixty_min_curve_exponent: float = 0.0  # Exponent for FTP modeling
+    sixty_min_curve_r_squared: float = 0.0  # R-squared value for FTP curve fitting
     when_curves_fitted: str = ""  # Timestamp indicating when the models were fitted
 
 

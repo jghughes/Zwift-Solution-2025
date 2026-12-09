@@ -1,3 +1,4 @@
+import math
 import warnings
 from dataclasses import dataclass, replace
 
@@ -15,6 +16,13 @@ from zwift_id_base import FrozenZwiftIdBase
 CLAMPED_POWER_APPLICABLE = 6.0
 SPRINT_CURVE_APPLICABLE = 30.0  # sprint curve applies below this
 PULL_CURVE_APPLICABLE = 420.0  # pull curve applies below this
+
+
+def _round_or_zero(value: float, ndigits: int = 0) -> float:
+    """Rounds value, returning 0.0 instead of raising when value is NaN or infinite."""
+    if not math.isfinite(value):
+        return 0.0
+    return round(value, ndigits)
 
 
 @dataclass(frozen=True, eq=True)  # immutable and hashable, we use this as a dictionary key everywhere
@@ -39,21 +47,16 @@ class RiderComputeItem(FrozenZwiftIdBase):
     velo_rating_30_days: float = 0.0
     velo_cat_num_30_days: int = 0  # Velo category 1 to 10
     velo_cat_name_30_days: str = ""  # Copper, Silver, Gold etc
-    jgh_60_min_curve_coefficient: float = 0.0
-    jgh_60_min_curve_exponent: float = 0.0
-    jgh_TTT_pull_curve_coefficient: float = 0.0
-    jgh_TTT_pull_curve_exponent: float = 0.0
-    jgh_TTT_pull_curve_fit_r_squared: float = 0.0
-    jgh_sprint_curve_critical_power_parameter: float = 0.0  # CP in watts
-    jgh_sprint_curve_work_capacity_parameter: float = 0.0  # W' in joules (not kilojoules)
-    jgh_sprint_curve_fit_r_squared: float = 0.0
-    jgh_cp_w_prime_curve_critical_power_parameter: float = 0.0  # CP in watts
-    jgh_cp_w_prime_curve_work_capacity_parameter: float = 0.0  # W' in joules (not kilojoules)
-    jgh_cp_w_prime_curve_fit_r_squared: float = 0.0
     jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts: float = 0.0
     jgh_exponential_fatigue_curve_asymptotic_power_watts: float = 0.0
     jgh_exponential_fatigue_curve_fatigue_time_constant_seconds: float = 0.0
     jgh_exponential_fatigue_curve_fit_r_squared: float = 0.0
+    jgh_cp_w_prime_curve_critical_power_parameter: float = 0.0  # CP in watts
+    jgh_cp_w_prime_curve_work_capacity_parameter: float = 0.0  # W' in joules (not kilojoules)
+    jgh_cp_w_prime_curve_fit_r_squared: float = 0.0
+    jgh_60_min_curve_coefficient: float = 0.0
+    jgh_60_min_curve_exponent: float = 0.0
+    jgh_60_min_curve_r_squared: float = 0.0
     jgh_when_curves_fitted: str = (
         ""  # Timestamp indicating when the models were fitted, must be ISO 8601 format YYYY-MM-DDTHH:mm:ss.sssZ
     )
@@ -92,32 +95,27 @@ class RiderComputeItem(FrozenZwiftIdBase):
             velo_age_group=item.age_group,
             zwift_FTP_watts=item.zwift_FTP_watts,
             velo_zwiftpower_zFTP_watts=item.velo_zwiftpower_zFTP_watts,
-            jgh_60_min_watts=round(item.get_1_hour_curvefit_watts()),
-            jgh_60_min_km_0pc_slope=round(item.get_1_hour_distance_km_on_slope(0.0), 1),
-            jgh_60_min_km_2pc_slope=round(item.get_1_hour_distance_km_on_slope(2.0), 1),
-            jgh_60_min_km_4pc_slope=round(item.get_1_hour_distance_km_on_slope(4.0), 1),
-            jgh_60_min_km_8pc_slope=round(item.get_1_hour_distance_km_on_slope(8.0), 1),
+            jgh_60_min_watts=_round_or_zero(item.get_1_hour_curvefit_watts()),
+            jgh_60_min_km_0pc_slope=_round_or_zero(item.get_1_hour_distance_km_on_slope(0.0), 1),
+            jgh_60_min_km_2pc_slope=_round_or_zero(item.get_1_hour_distance_km_on_slope(2.0), 1),
+            jgh_60_min_km_4pc_slope=_round_or_zero(item.get_1_hour_distance_km_on_slope(4.0), 1),
+            jgh_60_min_km_8pc_slope=_round_or_zero(item.get_1_hour_distance_km_on_slope(8.0), 1),
             zwift_racing_score=item.zwift_racing_score,
             zwift_cat_open=item.zwift_cat_open,
             zwift_cat_women=item.zwift_cat_women,
             velo_rating_30_days=item.velo_rating_30_days,
             velo_cat_num_30_days=item.velo_cat_num_30_days,
             velo_cat_name_30_days=item.velo_cat_name_30_days,
-            jgh_60_min_curve_coefficient=item.jgh_60_min_curve_coefficient,
-            jgh_60_min_curve_exponent=item.jgh_60_min_curve_exponent,
-            jgh_ttt_pull_curve_coefficient=item.jgh_TTT_pull_curve_coefficient,
-            jgh_ttt_pull_curve_exponent=item.jgh_TTT_pull_curve_exponent,
-            jgh_ttt_pull_curve_fit_r_squared=item.jgh_TTT_pull_curve_fit_r_squared,
-            jgh_sprint_curve_critical_power_parameter=item.jgh_sprint_curve_critical_power_parameter,
-            jgh_sprint_curve_work_capacity_parameter=item.jgh_sprint_curve_work_capacity_parameter,
-            jgh_sprint_curve_fit_r_squared=item.jgh_sprint_curve_fit_r_squared,
-            jgh_cp_w_prime_curve_critical_power_parameter=item.jgh_cp_w_prime_curve_critical_power_parameter,
-            jgh_cp_w_prime_curve_work_capacity_parameter=item.jgh_cp_w_prime_curve_work_capacity_parameter,
-            jgh_cp_w_prime_curve_fit_r_squared=item.jgh_cp_w_prime_curve_fit_r_squared,
             jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts=item.jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts,
             jgh_exponential_fatigue_curve_asymptotic_power_watts=item.jgh_exponential_fatigue_curve_asymptotic_power_watts,
             jgh_exponential_fatigue_curve_fatigue_time_constant_seconds=item.jgh_exponential_fatigue_curve_fatigue_time_constant_seconds,
             jgh_exponential_fatigue_curve_fit_r_squared=item.jgh_exponential_fatigue_curve_fit_r_squared,
+            jgh_cp_w_prime_curve_critical_power_parameter=item.jgh_cp_w_prime_curve_critical_power_parameter,
+            jgh_cp_w_prime_curve_work_capacity_parameter=item.jgh_cp_w_prime_curve_work_capacity_parameter,
+            jgh_cp_w_prime_curve_fit_r_squared=item.jgh_cp_w_prime_curve_fit_r_squared,
+            jgh_60_min_curve_coefficient=item.jgh_60_min_curve_coefficient,
+            jgh_60_min_curve_exponent=item.jgh_60_min_curve_exponent,
+            jgh_60_min_curve_r_squared=item.jgh_60_min_curve_r_squared,
             jgh_when_curves_fitted=item.jgh_when_curves_fitted,
         )
 
@@ -136,24 +134,12 @@ class RiderComputeItem(FrozenZwiftIdBase):
             age_group=dto.velo_age_group or "",
             zwift_FTP_watts=dto.zwift_FTP_watts or 0.0,
             velo_zwiftpower_zFTP_watts=dto.velo_zwiftpower_zFTP_watts or 0.0,
-            # jgh_60_min_watts					= dto.jgh_60_min_watts or 0.0,
             zwift_racing_score=dto.zwift_racing_score or 0.0,
             zwift_cat_open=dto.zwift_cat_open or "",
             zwift_cat_women=dto.zwift_cat_women or "",
             velo_rating_30_days=dto.velo_rating_30_days or 0.0,
             velo_cat_num_30_days=dto.velo_cat_num_30_days or 0,
             velo_cat_name_30_days=dto.velo_cat_name_30_days or "",
-            jgh_60_min_curve_coefficient=dto.jgh_60_min_curve_coefficient or 0.0,
-            jgh_60_min_curve_exponent=dto.jgh_60_min_curve_exponent or 0.0,
-            jgh_TTT_pull_curve_coefficient=dto.jgh_ttt_pull_curve_coefficient or 0.0,
-            jgh_TTT_pull_curve_exponent=dto.jgh_ttt_pull_curve_exponent or 0.0,
-            jgh_TTT_pull_curve_fit_r_squared=dto.jgh_ttt_pull_curve_fit_r_squared or 0.0,
-            jgh_sprint_curve_critical_power_parameter=dto.jgh_sprint_curve_critical_power_parameter or 0.0,
-            jgh_sprint_curve_work_capacity_parameter=dto.jgh_sprint_curve_work_capacity_parameter or 0.0,
-            jgh_sprint_curve_fit_r_squared=dto.jgh_sprint_curve_fit_r_squared or 0.0,
-            jgh_cp_w_prime_curve_critical_power_parameter=dto.jgh_cp_w_prime_curve_critical_power_parameter or 0.0,
-            jgh_cp_w_prime_curve_work_capacity_parameter=dto.jgh_cp_w_prime_curve_work_capacity_parameter or 0.0,
-            jgh_cp_w_prime_curve_fit_r_squared=dto.jgh_cp_w_prime_curve_fit_r_squared or 0.0,
             jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts=dto.jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts
             or 0.0,
             jgh_exponential_fatigue_curve_asymptotic_power_watts=dto.jgh_exponential_fatigue_curve_asymptotic_power_watts
@@ -161,6 +147,12 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_exponential_fatigue_curve_fatigue_time_constant_seconds=dto.jgh_exponential_fatigue_curve_fatigue_time_constant_seconds
             or 0.0,
             jgh_exponential_fatigue_curve_fit_r_squared=dto.jgh_exponential_fatigue_curve_fit_r_squared or 0.0,
+            jgh_cp_w_prime_curve_critical_power_parameter=dto.jgh_cp_w_prime_curve_critical_power_parameter or 0.0,
+            jgh_cp_w_prime_curve_work_capacity_parameter=dto.jgh_cp_w_prime_curve_work_capacity_parameter or 0.0,
+            jgh_cp_w_prime_curve_fit_r_squared=dto.jgh_cp_w_prime_curve_fit_r_squared or 0.0,
+            jgh_60_min_curve_coefficient=dto.jgh_60_min_curve_coefficient or 0.0,
+            jgh_60_min_curve_exponent=dto.jgh_60_min_curve_exponent or 0.0,
+            jgh_60_min_curve_r_squared=dto.jgh_60_min_curve_r_squared or 0.0,
             jgh_when_curves_fitted=dto.jgh_when_curves_fitted or "",
         )
 
@@ -214,66 +206,81 @@ class RiderComputeItem(FrozenZwiftIdBase):
 
     def get_proxy_30sec_pull_watts(self) -> float:
         # apply 3.5 minute watts
-        pull_short = algebraic_power_law_model(
-            np.array([210]), self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent
+        proxy_sec = 210
+        pull_short = critical_power_model(
+            np.array([proxy_sec]),
+            self.jgh_cp_w_prime_curve_critical_power_parameter,
+            self.jgh_cp_w_prime_curve_work_capacity_parameter,
         )
         one_hour = algebraic_power_law_model(
-            np.array([210]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
+            np.array([proxy_sec]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
         )
         answer = max(pull_short[0], one_hour[0])
         return float(answer)
 
     def get_proxy_1_minute_pull_watts(self) -> float:
         # apply 5 minute watts
-        pull_medium = algebraic_power_law_model(
-            np.array([300]), self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent
+        proxy_sec = 300
+        pull_medium = critical_power_model(
+            np.array([proxy_sec]),
+            self.jgh_cp_w_prime_curve_critical_power_parameter,
+            self.jgh_cp_w_prime_curve_work_capacity_parameter,
         )
         one_hour = algebraic_power_law_model(
-            np.array([300]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
+            np.array([proxy_sec]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
         )
         answer = max(pull_medium[0], one_hour[0])
         return float(answer)
 
     def get_proxy_2_minute_pull_watts(self) -> float:
         # # apply 12 minute watts
-        pull_long = algebraic_power_law_model(
-            np.array([720]), self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent
+        proxy_sec = 720
+        pull_long = critical_power_model(
+            np.array([proxy_sec]),
+            self.jgh_cp_w_prime_curve_critical_power_parameter,
+            self.jgh_cp_w_prime_curve_work_capacity_parameter,
         )
         one_hour = algebraic_power_law_model(
-            np.array([720]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
+            np.array([proxy_sec]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
         )
         answer = max(pull_long[0], one_hour[0])
         return float(answer)
 
     def get_proxy_3_minute_pull_watts(self) -> float:
         # apply 15 minute watts
-        pull_long = algebraic_power_law_model(
-            np.array([900]), self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent
+        proxy_sec = 900
+        pull_long = critical_power_model(
+            np.array([proxy_sec]),
+            self.jgh_cp_w_prime_curve_critical_power_parameter,
+            self.jgh_cp_w_prime_curve_work_capacity_parameter,
         )
         one_hour = algebraic_power_law_model(
-            np.array([900]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
+            np.array([proxy_sec]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
         )
         answer = max(pull_long[0], one_hour[0])
         return float(answer)
 
     def get_proxy_4_minute_pull_watts(self) -> float:
         # apply 18 minute watts
+        proxy_sec = 1_080
         one_hour = algebraic_power_law_model(
-            np.array([1080]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
+            np.array([proxy_sec]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
         )
         answer = one_hour[0]
         return float(answer)
 
     def get_40_minute_curvefit_watts(self) -> float:
+        proxy_sec = 2_400
         one_hour = algebraic_power_law_model(
-            np.array([2400]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
+            np.array([proxy_sec]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
         )
         answer = one_hour[0]
         return float(answer)
 
     def get_1_hour_curvefit_watts(self) -> float:
+        proxy_sec = 3_600
         ftp = algebraic_power_law_model(
-            np.array([3_600]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
+            np.array([proxy_sec]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
         )
         answer = ftp[0]
         return float(answer)
@@ -321,7 +328,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
             )
         except RuntimeError as e:
             warnings.warn(
-                f"Error computing get_40_minute_curve_fit_kph for rider {self.zwift_id} {self.name}: calculate_rider_kph_from_watts failed to converge: {e}. defaulting to 0.0",
+                f"Error computing get_proxy_40_minute_curve_fit_kph for rider {self.zwift_id} {self.name}: calculate_rider_kph_from_watts failed to converge: {e}. defaulting to 0.0",
                 stacklevel=2,
             )
             kph = 0.0
@@ -349,25 +356,6 @@ class RiderComputeItem(FrozenZwiftIdBase):
     def get_n_second_curvefit_y_ordinate_watts(self, seconds: float) -> float:
         if seconds <= 0:
             return 0.0
-        # clamped_power_watts = float(
-        #     critical_power_model(
-        #         np.array([CLAMPED_POWER_APPLICABLE]),
-        #         self.jgh_sprint_curve_critical_power_parameter,
-        #         self.jgh_sprint_curve_work_capacity_parameter,
-        #     )[0]
-        # )
-        # sprint_curve_watts = float(
-        #     critical_power_model(
-        #         np.array([seconds]),
-        #         self.jgh_sprint_curve_critical_power_parameter,
-        #         self.jgh_sprint_curve_work_capacity_parameter,
-        #     )[0]
-        # )
-        # pull_curve_watts = float(
-        #     algebraic_power_law_model(
-        #         np.array([seconds]), self.jgh_TTT_pull_curve_coefficient, self.jgh_TTT_pull_curve_exponent
-        #     )[0]
-        # )
         clamped_power_watts = float(
             exponential_fatigue_model(
                 np.array([CLAMPED_POWER_APPLICABLE]),

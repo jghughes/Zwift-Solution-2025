@@ -38,6 +38,16 @@ from zwiftpower_flattened_90_day_watts_item import (
     ZwiftPowerFlattened90dayWattsItem,
 )
 
+combined_curve_colour = "black"
+exponential_fatigue_curve_colour = "red"
+cp_w_prime_curve_colour = "orange"
+decay_curve_colour = "grey"
+
+combined_curve_key = "combined"
+exponential_fatigue_curve_key = "exponential"
+cp_w_prime_curve_key = "cp_w_prime"
+decay_curve_key = "decay"
+
 
 def validate_dirpaths_and_filenames() -> None:
     """
@@ -90,40 +100,20 @@ def get_rider_nick_name_from_zwiftID(team_name: str, zwiftID: str) -> str:
 @dataclass(frozen=True)
 class IndividualCurveFits:
     rider: RiderComputeItem
-    x_y_one_hour: dict[int, float]
-    x_y_pull: dict[int, float]
-    x_y_sprint: dict[int, float]
-    x_y_cp_w_prime: dict[int, float]
     x_y_exponential: dict[int, float]
+    x_y_cp_w_prime: dict[int, float]
+    x_y_one_hour: dict[int, float]
+    summary_exponential_fatigue_model: str
+    summary_cp_w_prime: str
     summary_one_hour: str
     summary_pull: str
-    summary_sprint: str
-    summary_cp_w_prime: str
 
 
 def fit_curves_and_print_summaries_for_an_individual(
     zwiftID: str, rider_name: str, rider_flattened_watts_graph: ZwiftPowerFlattened90dayWattsItem
 ) -> IndividualCurveFits:
-    """
-    Fit the one-hour, TTT-pull and sprint (critical power) models to a rider's
-    flattened 90-day data, store the parameters in a RiderComputeItem, print the
-    pretty summaries, and return everything the plotting code needs.
-    """
-    x_y_one_hour = rider_flattened_watts_graph.export_x_y_ordinates_for_one_hour_zone_modelling()
-    coefficient_one_hour, exponent_one_hour, _, _, _ = do_curve_fit_with_algebraic_power_law_model(x_y_one_hour)
-
-    x_y_pull = rider_flattened_watts_graph.export_x_y_ordinates_for_pull_zone_modelling()
-    coefficient_pull, exponent_pull, _, _, _ = do_curve_fit_with_algebraic_power_law_model(x_y_pull)
-
-    x_y_sprint = rider_flattened_watts_graph.export_x_y_ordinates_for_sprint_zone_modelling()
-    critical_power_sprint, work_capacity_sprint, _, _, _ = do_curve_fit_with_critical_power_model(x_y_sprint)
-
-    x_y_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
-    critical_power_cp_w_prime, work_capacity_cp_w_prime, _, _, _ = do_curve_fit_with_critical_power_model(
-        x_y_cp_w_prime
-    )
+    # sprint
     x_y_exponential = rider_flattened_watts_graph.export_x_y_ordinates_for_sprint_zone_modelling()
-
     (
         extrapolated_instantaneous_power_watts,
         asymptotic_power_watts,
@@ -133,137 +123,125 @@ def fit_curves_and_print_summaries_for_an_individual(
         _,
     ) = do_curve_fit_with_exponential_fatigue_model(x_y_exponential)
 
+    # cp-w'
+    x_y_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
+    critical_power_cp_w_prime, work_capacity_cp_w_prime, _, _, _ = do_curve_fit_with_critical_power_model(
+        x_y_cp_w_prime
+    )
+
+    # one-hour - ftp
+    x_y_one_hour = rider_flattened_watts_graph.export_x_y_ordinates_for_one_hour_zone_modelling()
+    coefficient_one_hour, exponent_one_hour, _, _, _ = do_curve_fit_with_algebraic_power_law_model(x_y_one_hour)
+
     print("\nModelling completed. Thank you.\n")
 
     rider = RiderComputeItem(
         zwift_id=zwiftID,
         name=rider_name,
-        jgh_60_min_curve_coefficient=coefficient_one_hour,
-        jgh_60_min_curve_exponent=exponent_one_hour,
-        jgh_TTT_pull_curve_coefficient=coefficient_pull,
-        jgh_TTT_pull_curve_exponent=exponent_pull,
-        jgh_sprint_curve_critical_power_parameter=critical_power_sprint,
-        jgh_sprint_curve_work_capacity_parameter=work_capacity_sprint,
-        jgh_cp_w_prime_curve_critical_power_parameter=critical_power_cp_w_prime,
-        jgh_cp_w_prime_curve_work_capacity_parameter=work_capacity_cp_w_prime,
         jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts=extrapolated_instantaneous_power_watts,
         jgh_exponential_fatigue_curve_asymptotic_power_watts=asymptotic_power_watts,
         jgh_exponential_fatigue_curve_fatigue_time_constant_seconds=fatigue_time_constant_seconds,
+        jgh_cp_w_prime_curve_critical_power_parameter=critical_power_cp_w_prime,
+        jgh_cp_w_prime_curve_work_capacity_parameter=work_capacity_cp_w_prime,
+        jgh_60_min_curve_coefficient=coefficient_one_hour,
+        jgh_60_min_curve_exponent=exponent_one_hour,
         jgh_when_curves_fitted=get_current_utc_iso8601_timestamp(),
     )
 
-    summary_one_hour = f"Fitted one hour power = {round(rider.get_1_hour_curvefit_watts())}W"
-    summary_pull = (
-        f"Fitted TTT pull power (30-60-120-240 seconds) = {round(rider.get_proxy_30sec_pull_watts())} - "
-        f"{round(rider.get_proxy_1_minute_pull_watts())} - {round(rider.get_proxy_2_minute_pull_watts())} - "
-        f"{round(rider.get_proxy_4_minute_pull_watts())}W"
-    )
-    summary_sprint = f"Fitted sprint power (15 seconds) = {round(rider.get_n_second_curvefit_y_ordinate_watts(15))}W"
+    summary_exponential_fatigue = f"sprint: {round(rider.get_n_second_curvefit_y_ordinate_watts(15))}w (15s)"
     summary_cp_w_prime = (
-        f"Critical power estimate (cp) = {round(rider.jgh_cp_w_prime_curve_critical_power_parameter)}W, "
-        f"work capacity estimate (w') = {round(rider.jgh_cp_w_prime_curve_work_capacity_parameter)}J"
+        f"critical (cp): {round(rider.jgh_cp_w_prime_curve_critical_power_parameter)}w, "
+        f"work capacity: {round(rider.jgh_cp_w_prime_curve_work_capacity_parameter)} joules (w')"
+    )
+    summary_one_hour = f"one hour power: {round(rider.get_1_hour_curvefit_watts())}w"
+    summary_pull = (
+        f"TTT pull: {round(rider.get_proxy_30sec_pull_watts())} - "
+        f"{round(rider.get_proxy_1_minute_pull_watts())} - {round(rider.get_proxy_2_minute_pull_watts())} - "
+        f"{round(rider.get_proxy_4_minute_pull_watts())}w (30-60-120-240 seconds)"
     )
 
-    print(f"\n{summary_one_hour}")
-    print(f"{summary_pull}")
-    print(f"{summary_sprint}")
+    print(f"{summary_exponential_fatigue}")
     print(f"{summary_cp_w_prime}")
+    print(f"{summary_one_hour}")
+    print(f"{summary_pull}")
 
-    return IndividualCurveFits(
+    answer = IndividualCurveFits(
         rider=rider,
-        x_y_one_hour=x_y_one_hour,
-        x_y_pull=x_y_pull,
-        x_y_sprint=x_y_sprint,
+        x_y_exponential=x_y_exponential,
         x_y_cp_w_prime=x_y_cp_w_prime,
+        x_y_one_hour=x_y_one_hour,
+        summary_exponential_fatigue_model=summary_exponential_fatigue,
+        summary_cp_w_prime=summary_cp_w_prime,
         summary_one_hour=summary_one_hour,
         summary_pull=summary_pull,
-        summary_sprint=summary_sprint,
-        summary_cp_w_prime=summary_cp_w_prime,
-        x_y_exponential=x_y_exponential,
     )
+
+    return answer
 
 
 @dataclass(frozen=True)
 class CurveToPlot:
-    x: NDArray[np.float64]
-    y: NDArray[np.float64]
-    colour: str
+    key: str  # which model: decay_one_hour, cp_w_prime-mid-range, exponential_fatigue, and anything else
     label: str
-    key: str  # which model: one_hour, pull, sprint, cp_w_prime, exponential or composite
+    colour: str
+    x_ordinates: NDArray[np.float64]
+    y_ordinates: NDArray[np.float64]
 
 
 def evaluate_fitted_curves(
     fits: IndividualCurveFits,
-    x_one_hour: NDArray[np.float64],
-    x_pull: NDArray[np.float64],
-    x_sprint: NDArray[np.float64],
-    x_cp_w: NDArray[np.float64],
-    x_exponential_fatigue: NDArray[np.float64],
+    x_ordinates_exponential_fatigue: NDArray[np.float64],
+    x_ordinates_cp_w: NDArray[np.float64],
+    x_ordinates_decay: NDArray[np.float64],
 ) -> list[CurveToPlot]:
-    """Evaluate each fitted model at the given x values (seconds; the models reject values below 1)."""
+    """Evaluate the y-ordinates of the fitted model at the given x values"""
     rider = fits.rider
-    return [
+    answer = [
         CurveToPlot(
-            x_one_hour,
-            algebraic_power_law_model(x_one_hour, rider.jgh_60_min_curve_coefficient, rider.jgh_60_min_curve_exponent),
-            "black",
-            fits.summary_one_hour,
-            "one_hour",
-        ),
-        CurveToPlot(
-            x_pull,
-            algebraic_power_law_model(x_pull, rider.jgh_TTT_pull_curve_coefficient, rider.jgh_TTT_pull_curve_exponent),
-            "orange",
-            fits.summary_pull,
-            "pull",
-        ),
-        CurveToPlot(
-            x_sprint,
-            critical_power_model(
-                x_sprint,
-                rider.jgh_sprint_curve_critical_power_parameter,
-                rider.jgh_sprint_curve_work_capacity_parameter,
-            ),
-            "red",
-            fits.summary_sprint,
-            "sprint",
-        ),
-        CurveToPlot(
-            x_cp_w,
-            critical_power_model(
-                x_cp_w,
-                rider.jgh_cp_w_prime_curve_critical_power_parameter,
-                rider.jgh_cp_w_prime_curve_work_capacity_parameter,
-            ),
-            "green",
-            fits.summary_cp_w_prime,
-            "cp_w_prime",
-        ),
-        CurveToPlot(
-            x_exponential_fatigue,
-            exponential_fatigue_model(
-                x_exponential_fatigue,
+            key=exponential_fatigue_curve_key,
+            label=fits.summary_exponential_fatigue_model,
+            colour=exponential_fatigue_curve_colour,
+            x_ordinates=x_ordinates_exponential_fatigue,
+            y_ordinates=exponential_fatigue_model(
+                x_ordinates_exponential_fatigue,
                 rider.jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts,
                 rider.jgh_exponential_fatigue_curve_asymptotic_power_watts,
                 rider.jgh_exponential_fatigue_curve_fatigue_time_constant_seconds,
             ),
-            "blue",
-            "Fitted exponential fatigue curve",
-            "exponential",
+        ),
+        CurveToPlot(
+            key=cp_w_prime_curve_key,
+            label=fits.summary_cp_w_prime,
+            colour=cp_w_prime_curve_colour,
+            x_ordinates=x_ordinates_cp_w,
+            y_ordinates=critical_power_model(
+                x_ordinates_cp_w,
+                rider.jgh_cp_w_prime_curve_critical_power_parameter,
+                rider.jgh_cp_w_prime_curve_work_capacity_parameter,
+            ),
+        ),
+        CurveToPlot(
+            key=decay_curve_key,
+            label=fits.summary_one_hour,
+            colour=decay_curve_colour,
+            x_ordinates=x_ordinates_decay,
+            y_ordinates=algebraic_power_law_model(
+                x_ordinates_decay, rider.jgh_60_min_curve_coefficient, rider.jgh_60_min_curve_exponent
+            ),
         ),
     ]
+    return answer
 
 
 def build_zone_only_curves(fits: IndividualCurveFits) -> list[CurveToPlot]:
     """Each curve is drawn only across the zone it was fitted to."""
-    return evaluate_fitted_curves(
-        fits,
-        np.array(list(fits.x_y_one_hour.keys()), dtype=float),
-        np.array(list(fits.x_y_pull.keys()), dtype=float),
-        np.array(list(fits.x_y_sprint.keys()), dtype=float),
-        np.array(list(fits.x_y_cp_w_prime.keys()), dtype=float),
-        np.array(list(fits.x_y_exponential.keys()), dtype=float),
+    answer = evaluate_fitted_curves(
+        fits=fits,
+        x_ordinates_exponential_fatigue=np.array(list(fits.x_y_exponential.keys()), dtype=float),
+        x_ordinates_cp_w=np.array(list(fits.x_y_cp_w_prime.keys()), dtype=float),
+        x_ordinates_decay=np.array(list(fits.x_y_one_hour.keys()), dtype=float),
     )
+    return answer
 
 
 def build_smooth_zone_only_curves(fits: IndividualCurveFits) -> list[CurveToPlot]:
@@ -274,38 +252,48 @@ def build_smooth_zone_only_curves(fits: IndividualCurveFits) -> list[CurveToPlot
         return np.linspace(max(1, min(x_y.keys())), max(x_y.keys()), 200)
 
     return evaluate_fitted_curves(
-        fits,
-        smooth_x(fits.x_y_one_hour),
-        smooth_x(fits.x_y_pull),
-        smooth_x(fits.x_y_sprint),
-        smooth_x(fits.x_y_cp_w_prime),
-        smooth_x(fits.x_y_exponential),
+        fits=fits,
+        x_ordinates_exponential_fatigue=smooth_x(fits.x_y_exponential),
+        x_ordinates_cp_w=smooth_x(fits.x_y_cp_w_prime),
+        x_ordinates_decay=smooth_x(fits.x_y_one_hour),
     )
 
 
 def build_full_range_curves(fits: IndividualCurveFits) -> list[CurveToPlot]:
-    """All five curves are drawn across the full x range of the raw data."""
+    """All three curves are drawn across the full x range of the raw data."""
     all_x = [
-        *fits.x_y_one_hour.keys(),
-        *fits.x_y_pull.keys(),
-        *fits.x_y_sprint.keys(),
-        *fits.x_y_cp_w_prime.keys(),
         *fits.x_y_exponential.keys(),
+        *fits.x_y_cp_w_prime.keys(),
+        *fits.x_y_one_hour.keys(),
     ]
     # the models reject durations below 1 second
     x_full = np.linspace(max(1, min(all_x)), max(all_x), 500)
-    return evaluate_fitted_curves(fits, x_full, x_full, x_full, x_full, x_full)
+    return evaluate_fitted_curves(fits, x_full, x_full, x_full)
 
 
-def build_full_range_composite_curve(fits: IndividualCurveFits) -> list[CurveToPlot]:
-    """Build a single composite curve with class RiderComputeItem(FrozenZwiftIdBase):
-    method get_n_second_curvefit_y_ordinate_watts(..)."""
+def build_combined_curve(fits: IndividualCurveFits) -> list[CurveToPlot]:
+    """
+    Build a single composite curve spanning the x_ordinates of the zone curves.
+    Generate power ordinates using the method get_n_second_curvefit_y_ordinate_watts(..)
+    of class RiderComputeItem(FrozenZwiftIdBase).
+    """
 
-    all_x = [*fits.x_y_one_hour.keys(), *fits.x_y_pull.keys(), *fits.x_y_sprint.keys(), *fits.x_y_cp_w_prime.keys()]
+    zone_curves = build_zone_only_curves(fits)
+    all_x = np.concatenate([curve.x_ordinates for curve in zone_curves])
     # the models reject durations below 1 second
-    x_full = np.linspace(max(1, min(all_x)), max(all_x), 500)
-    y_full = np.array([fits.rider.get_n_second_curvefit_y_ordinate_watts(x) for x in x_full])
-    return [CurveToPlot(x_full, y_full, "blue", "Composite curve fit", "composite")]
+    x_axis_points = np.linspace(max(1, all_x.min()), all_x.max(), 500)
+    y_axis_data = np.array([fits.rider.get_n_second_curvefit_y_ordinate_watts(x) for x in x_axis_points], dtype=float)
+    combined_summary = f"Combined curve: {round(fits.rider.get_n_second_curvefit_y_ordinate_watts(15))} {round(fits.rider.get_n_second_curvefit_y_ordinate_watts(300))} {round(fits.rider.get_n_second_curvefit_y_ordinate_watts(3600))}w (sprint-map-ftp)"
+
+    return [
+        CurveToPlot(
+            key=combined_curve_key,
+            label=combined_summary,
+            colour=combined_curve_colour,
+            x_ordinates=x_axis_points,
+            y_ordinates=y_axis_data,
+        )
+    ]
 
 
 def plot_curve_fit_chart_for_an_individual(
@@ -324,26 +312,35 @@ def plot_curve_fit_chart_for_an_individual(
         fits: The result of fit_curves_and_print_summaries_for_an_individual.
         curves: The curves to overlay, e.g. from build_zone_only_curves.
     """
-    xdata_one_hour = list(fits.x_y_one_hour.keys())
-    ydata_one_hour = list(fits.x_y_one_hour.values())
-    xdata_pull = list(fits.x_y_pull.keys())
-    ydata_pull = list(fits.x_y_pull.values())
-    xdata_sprint = list(fits.x_y_sprint.keys())
-    ydata_sprint = list(fits.x_y_sprint.values())
+    xdata_exponential = list(fits.x_y_exponential.keys())
+    ydata_exponential = list(fits.x_y_exponential.values())
     xdata_cp_w_prime = list(fits.x_y_cp_w_prime.keys())
     ydata_cp_w_prime = list(fits.x_y_cp_w_prime.values())
+    xdata_one_hour = list(fits.x_y_one_hour.keys())
+    ydata_one_hour = list(fits.x_y_one_hour.values())
 
-    max_x = max(*xdata_sprint, *xdata_pull, *xdata_one_hour, *xdata_cp_w_prime)
-    max_y = max(*ydata_sprint, *ydata_pull, *ydata_one_hour, *ydata_cp_w_prime)
+    xdata_pull = [30, 60, 120, 240]
+    ydata_pull = [
+        fits.rider.get_proxy_30sec_pull_watts(),
+        fits.rider.get_proxy_1_minute_pull_watts(),
+        fits.rider.get_proxy_2_minute_pull_watts(),
+        fits.rider.get_proxy_4_minute_pull_watts(),
+    ]
+
+    max_x = max(*xdata_exponential, *xdata_cp_w_prime, *xdata_one_hour, *xdata_pull)
+    max_y = max(*ydata_exponential, *ydata_cp_w_prime, *ydata_one_hour, *ydata_pull)
 
     plt.figure(figsize=(10, 6))
-    plt.scatter(xdata_one_hour, ydata_one_hour, color="black", label="one hour power curve fit")
-    plt.scatter(xdata_pull, ydata_pull, color="orange", label="TTT pull power curve fit")
-    plt.scatter(xdata_sprint, ydata_sprint, color="red", label="sprint power curve fit")
-    plt.scatter(xdata_cp_w_prime, ydata_cp_w_prime, color="yellow", label="cp-w' curve fit")
+
+    plt.scatter(
+        xdata_exponential, ydata_exponential, color=exponential_fatigue_curve_colour, label="sprint coordinates"
+    )
+    plt.scatter(xdata_cp_w_prime, ydata_cp_w_prime, color=cp_w_prime_curve_colour, label="critical power coordinates")
+    plt.scatter(xdata_one_hour, ydata_one_hour, color=decay_curve_colour, label="one hour coordinates")
+    plt.scatter(xdata_pull, ydata_pull, color="orange", label="TTT-pull coordinates")
 
     for curve in curves:
-        plt.plot(curve.x, curve.y, color=curve.colour, label=curve.label)
+        plt.plot(curve.x_ordinates, curve.y_ordinates, color=curve.colour, label=curve.label)
 
     plt.xlabel("Duration (minutes)")
     plt.ylabel(f"ZwiftPower {ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW}-best graph (Watts)")
@@ -387,15 +384,15 @@ def plot_comparative_chart_of_curves_for_a_list_of_riders(
         colour = colour_cycle[rider_idx % len(colour_cycle)]
         for curve_idx, curve in enumerate(curves):
             ax.plot(
-                curve.x,
-                curve.y,
+                curve.x_ordinates,
+                curve.y_ordinates,
                 color=colour,
                 linestyle=line_styles[curve_idx % len(line_styles)],
                 linewidth=2 if curve_idx == 0 else 1.5,
                 label=f"{rider_name} | {curve.label}",
             )
-            max_x = max(max_x, float(np.max(curve.x)))
-            max_y = max(max_y, float(np.max(curve.y)))
+            max_x = max(max_x, float(np.max(curve.x_ordinates)))
+            max_y = max(max_y, float(np.max(curve.y_ordinates)))
 
     ax.set_xlim(0, max_x * 1.05)
     ax.set_ylim(0, max_y * 1.05)
@@ -427,23 +424,24 @@ def plot_comparative_charts_of_curve_fits_for_list_of_riders(
     zone_curves_by_rider_name = {name: build_smooth_zone_only_curves(fits) for name, fits in fits_by_rider_name.items()}
 
     plot_comparative_chart_of_curves_for_a_list_of_riders(
-        "Comparative curve fits: one-hour and cp-w'",
-        {
-            name: [curve for curve in curves if curve.key in ("one_hour", "cp_w_prime")]
-            for name, curves in zone_curves_by_rider_name.items()
-        },
-    )
-    plot_comparative_chart_of_curves_for_a_list_of_riders(
         "Comparative curve fits: exponential fatigue",
         {
-            name: [curve for curve in curves if curve.key == "exponential"]
+            name: [curve for curve in curves if curve.key == exponential_fatigue_curve_key]
             for name, curves in zone_curves_by_rider_name.items()
         },
         x_axis_in_seconds=True,
     )
+
     plot_comparative_chart_of_curves_for_a_list_of_riders(
-        "Comparative curve fits: composite",
-        {name: build_full_range_composite_curve(fits) for name, fits in fits_by_rider_name.items()},
+        "Comparative curve fits: one-hour (true ftp) and cp-w' (critical power)",
+        {
+            name: [curve for curve in curves if curve.key in (decay_curve_key, cp_w_prime_curve_key)]
+            for name, curves in zone_curves_by_rider_name.items()
+        },
+    )
+    plot_comparative_chart_of_curves_for_a_list_of_riders(
+        "Comparative curve fits: combined",
+        {name: build_combined_curve(fits) for name, fits in fits_by_rider_name.items()},
     )
 
 
@@ -491,15 +489,13 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
     nick_name_rider_1 = nick_names_by_zwiftID[zwiftID_of_rider_to_plot_individually]
     fits_rider_1 = fits_by_zwiftID[zwiftID_of_rider_to_plot_individually]
     plot_curve_fit_chart_for_an_individual(nick_name_rider_1, fits_rider_1, build_zone_only_curves(fits_rider_1))
-    plot_curve_fit_chart_for_an_individual(nick_name_rider_1, fits_rider_1, build_full_range_curves(fits_rider_1))
-    plot_curve_fit_chart_for_an_individual(
-        nick_name_rider_1, fits_rider_1, build_full_range_composite_curve(fits_rider_1)
-    )
+    # plot_curve_fit_chart_for_an_individual(nick_name_rider_1, fits_rider_1, build_full_range_curves(fits_rider_1))
+    plot_curve_fit_chart_for_an_individual(nick_name_rider_1, fits_rider_1, build_combined_curve(fits_rider_1))
 
     # plot multiple riders on shared charts for side-by-side visual comparison
-    plot_comparative_charts_of_curve_fits_for_list_of_riders(
-        {nick_names_by_zwiftID[zwiftID]: fits_by_zwiftID[zwiftID] for zwiftID in zwiftIDs_of_riders_to_model}
-    )
+    # plot_comparative_charts_of_curve_fits_for_list_of_riders(
+    #     {nick_names_by_zwiftID[zwiftID]: fits_by_zwiftID[zwiftID] for zwiftID in zwiftIDs_of_riders_to_model}
+    # )
 
 
 # main runner
@@ -565,10 +561,10 @@ if __name__ == "__main__":
             # dave_k,
             # mark_b,
             # henry_llamas_iv,
-            tony_chang,
+            # tony_chang,
             john_hughes,
         ]
-        _zwiftID_of_rider_to_plot_individually: str = kent_johnson
+        _zwiftID_of_rider_to_plot_individually: str = john_hughes
 
         start_time = time.time()
         main(_team_name, _zwiftIDs_of_riders_to_model, _zwiftID_of_rider_to_plot_individually)
