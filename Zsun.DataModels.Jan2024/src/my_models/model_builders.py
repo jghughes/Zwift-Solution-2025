@@ -9,7 +9,7 @@ from jgh_formatting import (
     format_number_2dp,
     get_current_utc_iso8601_timestamp,
 )
-from jgh_formulae02 import solve_for_route_duration_at_constant_90_day_best_using_binary_search
+from jgh_formulae02 import solve_for_route_duration_based_on_n_second_power_using_binary_search
 from jgh_number import safe_divide
 from jgh_string import cleanup_name_string, format_seconds_to_hh_mm_ss
 from paceline_modelling_items import CurveFittingResultItem
@@ -221,7 +221,7 @@ def build_RiderStatsItem(
     # print(f"Lead-in length={routeItem.route_lead_in_km}km")
     riderStatsItem = RouteItem.populate_riderStatsItem_with_routeItem(routeItem, riderStatsItem)
     # the solver mutates the buckets in place, so give each rider a private copy of the shared route
-    routeItem = solve_for_route_duration_at_constant_90_day_best_using_binary_search(
+    routeItem = solve_for_route_duration_based_on_n_second_power_using_binary_search(
         jghRiderComputeItem, copy.deepcopy(routeItem), DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS
     )
     route_time_sec = sum(bucket.calculated_bucket_duration_sec for bucket in routeItem.route_slope_buckets)

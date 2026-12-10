@@ -15,7 +15,7 @@ from zwift_id_base import FrozenZwiftIdBase
 
 CLAMPED_POWER_APPLICABLE = 6.0
 SPRINT_CURVE_APPLICABLE = 30.0  # sprint curve applies below this
-PULL_CURVE_APPLICABLE = 420.0  # pull curve applies below this
+PULL_CURVE_APPLICABLE = 900.0  # pull curve applies below this
 
 
 def _round_or_zero(value: float, ndigits: int = 0) -> float:
@@ -364,7 +364,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
                 self.jgh_exponential_fatigue_curve_fatigue_time_constant_seconds,
             )[0]
         )
-        sprint_curve_watts = float(
+        exponential_fatigue_watts = float(
             exponential_fatigue_model(
                 np.array([seconds]),
                 self.jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts,
@@ -372,29 +372,30 @@ class RiderComputeItem(FrozenZwiftIdBase):
                 self.jgh_exponential_fatigue_curve_fatigue_time_constant_seconds,
             )[0]
         )
-        pull_curve_watts = float(
+        cp_w_watts = float(
             critical_power_model(
                 np.array([seconds]),
                 self.jgh_cp_w_prime_curve_critical_power_parameter,
                 self.jgh_cp_w_prime_curve_work_capacity_parameter,
             )[0]
         )
-        one_hour_curve_watts = float(
+        decay_watts = float(
             algebraic_power_law_model(
                 np.array([seconds]), self.jgh_60_min_curve_coefficient, self.jgh_60_min_curve_exponent
             )[0]
         )
 
-        answer = pull_curve_watts
+        answer = 0.0
 
         if seconds < CLAMPED_POWER_APPLICABLE:
             answer = clamped_power_watts
         elif seconds < SPRINT_CURVE_APPLICABLE:
-            answer = sprint_curve_watts
+            answer = exponential_fatigue_watts
         elif seconds < PULL_CURVE_APPLICABLE:
-            answer = pull_curve_watts
+            answer = cp_w_watts
         else:
-            answer = one_hour_curve_watts
+            answer = decay_watts
+
         return answer
 
     @staticmethod

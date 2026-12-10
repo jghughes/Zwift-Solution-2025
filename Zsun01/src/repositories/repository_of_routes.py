@@ -64,6 +64,18 @@ class RepositoryOfRoutes:
                 SlopeBucketItem(bucket_description="plus 16% bucket", bucket_length_km=0.0, bucket_slope_pc=16.0),
             ],
         ),
+        "jwb_sprint": RouteItem(
+            route_name="JWB_ Sprint",
+            zwift_world_name="Watopia",
+            route_description="360m sprint",
+            route_length_km=0.36,
+            route_elevation_m=0,
+            route_lead_in_km=0.0,
+            route_slope_buckets=[
+                # SlopeBucketItem(bucket_description="lead-in", bucket_length_km=0.250, bucket_slope_pc=-0.0),
+                SlopeBucketItem(bucket_description="sprint", bucket_length_km=0.36, bucket_slope_pc=-0.0),
+            ],
+        ),
         "champions_sprint": RouteItem(
             route_name="Champions_ Sprint",
             zwift_world_name="Scotland",

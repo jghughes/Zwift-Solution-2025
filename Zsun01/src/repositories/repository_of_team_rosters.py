@@ -55,6 +55,7 @@ class RepositoryOfTeamRosters:
                 ("5490373", "barry_beck"),
                 ("5726145", "bill_henson"),
                 ("991817", "brandi_steeve"),
+                ("480698", "brent_huser"),
                 ("9011", "bryan_bumpas"),
                 ("4204538", "ceri_pritchard"),
                 ("163795", "colin_fetter"),
