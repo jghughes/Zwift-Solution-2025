@@ -59,14 +59,14 @@ def critical_power_model(
         asymptote CP as t grows. It never drops below CP. The same relationship is often written
         t = W' / (P - CP).
 
-    How this differs from algebraic_power_law_model (power = coefficient / t^exponent):
-        - algebraic_power_law_model is a power law (not strictly an exponential: an exponential would be
+    How this differs from decay_model (power = coefficient / t^exponent):
+        - decay_model is a power law (not strictly an exponential: an exponential would be
           coefficient * exp(-exponent * t)).
           It is a straight line on log-log axes, ln(power) = ln(coefficient) - exponent * ln(t), and it keeps
           falling towards zero as t grows. It has no floor.
         - This model has a floor, CP, and is a straight line against 1/t, not against ln(t).
         - The parameters of this model have physical units and meaning (CP in watts, W' in joules).
-          In algebraic_power_law_model, the coefficient is simply the power at t = 1 s (watts * seconds^exponent) and
+          In decay_model, the coefficient is simply the power at t = 1 s (watts * seconds^exponent) and
           the exponent is dimensionless; neither has a physiological meaning.
 
     Args:
@@ -91,7 +91,7 @@ def critical_power_model(
     return answer_watts
 
 
-def algebraic_power_law_model(
+def decay_model(
     duration_seconds: NDArray[np.float64],
     graph_coefficient_parameter: float,
     graph_exponent_parameter: float,
@@ -152,7 +152,7 @@ def solve_critical_power_model_for_duration_seconds(
     return work_parameter_joules / (power_watts - critical_power_parameter_watts)
 
 
-def solve_algebraic_power_law_model_for_duration_seconds(
+def solve_decay_model_for_duration_seconds(
     graph_coefficient_parameter: float,
     graph_exponent_parameter: float,
     power_watts: NDArray[np.float64],

@@ -17,9 +17,9 @@ class CurveFittingResultItem:
     cp_w_prime_curve_critical_power_parameter: float = 0.0  # CP in watts, from the cp-w' model fit
     cp_w_prime_curve_work_capacity_parameter: float = 0.0  # W' in joules, from the cp-w' model fit
     cp_w_prime_curve_r_squared: float = 0.0  # R-squared value for cp-w' curve fitting
-    sixty_min_curve_coefficient: float = 0.0  # Coefficient for FTP modeling
-    sixty_min_curve_exponent: float = 0.0  # Exponent for FTP modeling
-    sixty_min_curve_r_squared: float = 0.0  # R-squared value for FTP curve fitting
+    decay_curve_coefficient: float = 0.0  # Coefficient of the power-law decay model
+    decay_curve_exponent: float = 0.0  # Exponent of the power-law decay model
+    decay_curve_r_squared: float = 0.0  # R-squared value for decay curve fitting
     when_curves_fitted: str = ""  # Timestamp indicating when the models were fitted
 
 

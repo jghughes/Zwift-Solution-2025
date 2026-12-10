@@ -4,8 +4,8 @@ from scipy.optimize import curve_fit
 from sklearn.metrics import mean_squared_error, r2_score
 
 from jgh_power_curve_fit_models import (
-    algebraic_power_law_model,
     critical_power_model,
+    decay_model,
     exponential_fatigue_model,
 )
 
@@ -144,19 +144,19 @@ def do_curve_fit_with_critical_power_model(
     return critical_power_parameter_watts, work_capacity_parameter_joules, r2, rmse, result
 
 
-def do_curve_fit_with_algebraic_power_law_model(
+def do_curve_fit_with_decay_model(
     raw_xy_data: dict[int, float],
 ) -> tuple[float, float, float, float, dict[int, tuple[float, float]]]:
     """
-    Perform modeling using a power-law decay model y = coefficient_ftp / duration_seconds^exponent_ftp, where exponent_ftp is
+    Perform modeling using the power-law decay model y = coefficient / duration_seconds^exponent, where exponent is
     typically positive so that power falls as duration increases.
 
     Args:
         raw_xy_data_cp (dict[int, float]): Dictionary where keys are durations (seconds) and values are power (watts).
 
     Returns:
-        tuple[float, float, float, float, dict[int, tuple[float, float]]]: The values of coefficient_ftp and exponent_ftp, the R-squared value,
-        the RMSE, and coefficient_ftp dictionary combining the original data and predicted values.
+        tuple[float, float, float, float, dict[int, tuple[float, float]]]: The values of coefficient and exponent, the R-squared value,
+        the RMSE, and a dictionary combining the original data and predicted values.
 
     Raises:
         ValueError: If fewer than 2 data points remain after removing zero durations and zero powers.
@@ -172,15 +172,15 @@ def do_curve_fit_with_algebraic_power_law_model(
     duration_seconds: NDArray[np.float64] = np.array(list(raw_xy_data.keys()))
     power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()))
 
-    # Perform curve fitting using the inverse model
-    popt, _ = curve_fit(algebraic_power_law_model, duration_seconds, power_watts)
+    # Perform curve fitting using the decay model
+    popt, _ = curve_fit(decay_model, duration_seconds, power_watts)
 
-    algebraic_power_law_coefficient: float = float(popt[0])
-    algebraic_power_law_exponent: float = float(popt[1])
+    decay_curve_coefficient: float = float(popt[0])
+    decay_curve_exponent: float = float(popt[1])
 
     # Calculate the predicted y values based on the fitted parameters
-    predicted_power_watts: NDArray[np.float64] = algebraic_power_law_model(
-        duration_seconds, algebraic_power_law_coefficient, algebraic_power_law_exponent
+    predicted_power_watts: NDArray[np.float64] = decay_model(
+        duration_seconds, decay_curve_coefficient, decay_curve_exponent
     )
 
     # Calculate the R-squared value
@@ -194,4 +194,4 @@ def do_curve_fit_with_algebraic_power_law_model(
         int(duration_seconds[i]): (power_watts[i], predicted_power_watts[i]) for i in range(len(duration_seconds))
     }
 
-    return algebraic_power_law_coefficient, algebraic_power_law_exponent, r2, rmse, result
+    return decay_curve_coefficient, decay_curve_exponent, r2, rmse, result

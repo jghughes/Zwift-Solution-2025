@@ -46,9 +46,9 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
         "jgh_cp_w_prime_curve_work_capacity_parameter", "cpWorkCurveWorkCapacityParameter"
     ),
     "jgh_cp_w_prime_curve_fit_r_squared": AliasChoices("jgh_cp_w_prime_curve_fit_r_squared", "cpWorkCurveFitRSquared"),
-    "jgh_60_min_curve_coefficient": AliasChoices("jgh_60_min_curve_coefficient", "60minCurveCoefficient"),
-    "jgh_60_min_curve_exponent": AliasChoices("jgh_60_min_curve_exponent", "60minCurveExponent"),
-    "jgh_60_min_curve_r_squared": AliasChoices("jgh_60_min_curve_r_squared", "60minCurveRSquared"),
+    "jgh_decay_curve_coefficient": AliasChoices("jgh_decay_curve_coefficient", "decayCurveCoefficient"),
+    "jgh_decay_curve_exponent": AliasChoices("jgh_decay_curve_exponent", "decayCurveExponent"),
+    "jgh_decay_curve_r_squared": AliasChoices("jgh_decay_curve_r_squared", "decayCurveRSquared"),
     "jgh_when_curves_fitted": AliasChoices("jgh_when_curves_fitted", "jghWhenCurvesFitted"),
 }
 
@@ -92,9 +92,9 @@ class RiderComputeDTO(BaseModel):
     jgh_cp_w_prime_curve_critical_power_parameter: float = 0.0  # CP in watts
     jgh_cp_w_prime_curve_work_capacity_parameter: float = 0.0  # W' in joules (not kilojoules)
     jgh_cp_w_prime_curve_fit_r_squared: float = 0.0
-    jgh_60_min_curve_coefficient: float = 0.0
-    jgh_60_min_curve_exponent: float = 0.0
-    jgh_60_min_curve_r_squared: float = 0.0
+    jgh_decay_curve_coefficient: float = 0.0
+    jgh_decay_curve_exponent: float = 0.0
+    jgh_decay_curve_r_squared: float = 0.0
     jgh_when_curves_fitted: str = ""
 
     # Validator for zwift_id to convert int to string

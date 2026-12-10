@@ -9,8 +9,8 @@ from custom_file_read_write import (
 from jgh_dictionary import JghDictionary
 from jgh_list import JghList
 from jgh_power_curve_fitting import (
-    do_curve_fit_with_algebraic_power_law_model,
     do_curve_fit_with_critical_power_model,
+    do_curve_fit_with_decay_model,
     do_curve_fit_with_exponential_fatigue_model,
 )
 from model_builders import build_CurveFittingResultItem, build_RiderComputeItem, build_RiderStatsItem
@@ -227,8 +227,8 @@ class RepositoryOfRiders:
                 continue
 
             try:
-                coefficient_one_hour, exponent_one_hour, r_squared_one_hour, _, _ = (
-                    do_curve_fit_with_algebraic_power_law_model(raw_xy_data_one_hour)
+                coefficient_decay_curve, exponent_decay_curve, r_squared_decay_curve, _, _ = (
+                    do_curve_fit_with_decay_model(raw_xy_data_one_hour)
                 )
                 (
                     extrapolated_instantaneous_power_watts,
@@ -256,9 +256,9 @@ class RepositoryOfRiders:
                 critical_power_parameter_cp_w_prime_curve=critical_power_cp_w_prime,
                 work_capacity_parameter_cp_w_prime_curve=work_capacity_cp_w_prime,
                 r_squared_cp_w_prime_best_fit=r_squared_cp_w_prime,
-                coefficient_one_hour=coefficient_one_hour,
-                exponent_one_hour=exponent_one_hour,
-                r_squared_one_hour=r_squared_one_hour,
+                coefficient_decay_curve=coefficient_decay_curve,
+                exponent_decay_curve=exponent_decay_curve,
+                r_squared_decay_curve_best_fit=r_squared_decay_curve,
             )
         print(
             f"Repository message: curve fitting completed. Total riders processed: {len(dict_of_90dayWattsItem)}. Riders skipped due to insufficient data: {skipped_count}. Riders with curve fits: {len(answer)}."

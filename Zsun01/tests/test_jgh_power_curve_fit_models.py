@@ -3,11 +3,11 @@ import pytest
 from numpy.typing import NDArray
 
 from jgh_power_curve_fit_models import (
-    algebraic_power_law_model,
     critical_power_model,
+    decay_model,
     exponential_fatigue_model,
-    solve_algebraic_power_law_model_for_duration_seconds,
     solve_critical_power_model_for_duration_seconds,
+    solve_decay_model_for_duration_seconds,
     solve_exponential_fatigue_model_for_duration_seconds,
 )
 
@@ -36,9 +36,9 @@ def test_critical_power_solver_known_value() -> None:
 
 def test_power_law_solver_is_inverse_of_model() -> None:
     durations: NDArray[np.float64] = np.array([5.0, 60.0, 600.0])
-    power = algebraic_power_law_model(durations, 900.0, 0.12)
+    power = decay_model(durations, 900.0, 0.12)
 
-    recovered = solve_algebraic_power_law_model_for_duration_seconds(900.0, 0.12, power)
+    recovered = solve_decay_model_for_duration_seconds(900.0, 0.12, power)
 
     np.testing.assert_allclose(recovered, durations)
 

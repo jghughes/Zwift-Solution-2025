@@ -31,16 +31,16 @@ def build_CurveFittingResultItem(
     critical_power_parameter_cp_w_prime_curve: float,
     work_capacity_parameter_cp_w_prime_curve: float,
     r_squared_cp_w_prime_best_fit: float,
-    coefficient_one_hour: float,
-    exponent_one_hour: float,
-    r_squared_one_hour: float,
+    coefficient_decay_curve: float,
+    exponent_decay_curve: float,
+    r_squared_decay_curve_best_fit: float,
 ) -> CurveFittingResultItem:
 
     answer = CurveFittingResultItem(
         zwift_id=zwift_id,
-        sixty_min_curve_coefficient=coefficient_one_hour,
-        sixty_min_curve_exponent=exponent_one_hour,
-        sixty_min_curve_r_squared=r_squared_one_hour,
+        decay_curve_coefficient=coefficient_decay_curve,
+        decay_curve_exponent=exponent_decay_curve,
+        decay_curve_r_squared=r_squared_decay_curve_best_fit,
         exponential_fatigue_curve_extrapolated_instantaneous_power_watts=extrapolated_instantaneous_power_watts_exponential_fatigue_curve,
         exponential_fatigue_curve_asymptotic_power_watts=asymptotic_power_watts_exponential_fatigue_curve,
         exponential_fatigue_curve_fatigue_time_constant_seconds=fatigue_time_constant_seconds_exponential_fatigue_curve,
@@ -111,9 +111,9 @@ def build_RiderComputeItem(
         jgh_cp_w_prime_curve_critical_power_parameter=jghcurveItem.cp_w_prime_curve_critical_power_parameter,
         jgh_cp_w_prime_curve_work_capacity_parameter=jghcurveItem.cp_w_prime_curve_work_capacity_parameter,
         jgh_cp_w_prime_curve_fit_r_squared=jghcurveItem.cp_w_prime_curve_r_squared,
-        jgh_60_min_curve_coefficient=jghcurveItem.sixty_min_curve_coefficient,
-        jgh_60_min_curve_exponent=jghcurveItem.sixty_min_curve_exponent,
-        jgh_60_min_curve_r_squared=jghcurveItem.sixty_min_curve_r_squared,
+        jgh_decay_curve_coefficient=jghcurveItem.decay_curve_coefficient,
+        jgh_decay_curve_exponent=jghcurveItem.decay_curve_exponent,
+        jgh_decay_curve_r_squared=jghcurveItem.decay_curve_r_squared,
         jgh_when_curves_fitted=jghcurveItem.when_curves_fitted,
     )
 

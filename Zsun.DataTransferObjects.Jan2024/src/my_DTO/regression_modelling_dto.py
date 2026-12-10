@@ -32,8 +32,8 @@ class RegressionModellingDTO(BaseModel):
     bp_1200: float = 0.0
     bp_1800: float = 0.0
     bp_2400: float = 0.0
-    jgh_60_min_curve_coefficient: float = 0.0
-    jgh_60_min_curve_exponent: float = 0.0
+    jgh_decay_curve_coefficient: float = 0.0
+    jgh_decay_curve_exponent: float = 0.0
 
 
 class RegressionModellingDTODictModel(RootModel[dict[str, RegressionModellingDTO]]):

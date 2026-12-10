@@ -17,10 +17,10 @@ from jgh_exceptions import AlertMessageError
 from jgh_formatting import get_current_utc_iso8601_timestamp
 from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
-from jgh_power_curve_fit_models import algebraic_power_law_model, critical_power_model, exponential_fatigue_model
+from jgh_power_curve_fit_models import critical_power_model, decay_model, exponential_fatigue_model
 from jgh_power_curve_fitting import (
-    do_curve_fit_with_algebraic_power_law_model,
     do_curve_fit_with_critical_power_model,
+    do_curve_fit_with_decay_model,
     do_curve_fit_with_exponential_fatigue_model,
 )
 from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_x_axis_units_ticks, set_y_axis_units_ticks
@@ -153,7 +153,7 @@ def fit_curves_for_rider(
 
     # decay (one hour - ftp)
     x_y_coords_decay = rider_flattened_watts_graph.export_x_y_ordinates_for_one_hour_zone_modelling()
-    coefficient_decay, exponent_decay, _, _, _ = do_curve_fit_with_algebraic_power_law_model(x_y_coords_decay)
+    coefficient_decay, exponent_decay, _, _, _ = do_curve_fit_with_decay_model(x_y_coords_decay)
 
     print("\nModelling completed. Thank you.\n")
 
@@ -165,8 +165,8 @@ def fit_curves_for_rider(
         jgh_exponential_fatigue_curve_fatigue_time_constant_seconds=fatigue_time_constant_seconds,
         jgh_cp_w_prime_curve_critical_power_parameter=critical_power_cp_w_prime,
         jgh_cp_w_prime_curve_work_capacity_parameter=work_capacity_cp_w_prime,
-        jgh_60_min_curve_coefficient=coefficient_decay,
-        jgh_60_min_curve_exponent=exponent_decay,
+        jgh_decay_curve_coefficient=coefficient_decay,
+        jgh_decay_curve_exponent=exponent_decay,
         jgh_when_curves_fitted=get_current_utc_iso8601_timestamp(),
     )
 
@@ -236,8 +236,8 @@ def evaluate_curves_for_rider(
             label=fit_result.summary_decay,
             colour=decay_curve_colour,
             x_ordinates=x_ordinates_decay,
-            y_ordinates=algebraic_power_law_model(
-                x_ordinates_decay, rider.jgh_60_min_curve_coefficient, rider.jgh_60_min_curve_exponent
+            y_ordinates=decay_model(
+                x_ordinates_decay, rider.jgh_decay_curve_coefficient, rider.jgh_decay_curve_exponent
             ),
         ),
     ]

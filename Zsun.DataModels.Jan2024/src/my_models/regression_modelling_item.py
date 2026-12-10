@@ -32,8 +32,8 @@ class RegressionModellingItem(ZwiftIdBase):
     bp_1200: float = 0.0
     bp_1800: float = 0.0
     bp_2400: float = 0.0
-    jgh_60_min_curve_coefficient: float = 0.0
-    jgh_60_min_curve_exponent: float = 0.0
+    jgh_decay_curve_coefficient: float = 0.0
+    jgh_decay_curve_exponent: float = 0.0
 
     @staticmethod
     def from_dataTransferObject(dto: RegressionModellingDTO) -> "RegressionModellingItem":
@@ -65,8 +65,8 @@ class RegressionModellingItem(ZwiftIdBase):
             bp_1200=dto.bp_1200 or 0.0,
             bp_1800=dto.bp_1800 or 0.0,
             bp_2400=dto.bp_2400 or 0.0,
-            jgh_60_min_curve_coefficient=dto.jgh_60_min_curve_coefficient or 0.0,
-            jgh_60_min_curve_exponent=dto.jgh_60_min_curve_exponent or 0.0,
+            jgh_decay_curve_coefficient=dto.jgh_decay_curve_coefficient or 0.0,
+            jgh_decay_curve_exponent=dto.jgh_decay_curve_exponent or 0.0,
         )
 
     @staticmethod
@@ -99,6 +99,6 @@ class RegressionModellingItem(ZwiftIdBase):
             bp_1200=item.bp_1200,
             bp_1800=item.bp_1800,
             bp_2400=item.bp_2400,
-            jgh_60_min_curve_coefficient=item.jgh_60_min_curve_coefficient,
-            jgh_60_min_curve_exponent=item.jgh_60_min_curve_exponent,
+            jgh_decay_curve_coefficient=item.jgh_decay_curve_coefficient,
+            jgh_decay_curve_exponent=item.jgh_decay_curve_exponent,
         )

@@ -4,7 +4,7 @@ from constants import AERO_POSITION_FACTOR_DEFAULT
 from jgh_formulae01 import calculate_rider_kph_from_watts
 from jgh_list import JghList
 from jgh_number import safe_divide
-from jgh_power_curve_fit_models import algebraic_power_law_model
+from jgh_power_curve_fit_models import decay_model
 from rider_compute_item import RiderComputeItem
 from route_item import RouteItem
 from slope_bucket_item import SlopeBucketItem
@@ -194,8 +194,8 @@ def solve_for_route_duration_based_on_n_second_power_using_binary_search(
 
     Args:
         rider (RiderComputeItem): The rider, supplying weight_kg, height_cm, and the
-            fitted decay-curve coefficients jgh_60_min_curve_coefficient and
-            jgh_60_min_curve_exponent.
+            fitted decay-curve coefficients jgh_decay_curve_coefficient and
+            jgh_decay_curve_exponent.
         routeItem (RouteItem): The route, supplying an ordered list of buckets (SlopeBucketItem),
             each supplying bucket_length_km and bucket_slope_pc.
         intensity_factor (float): The factor to apply to the rider's best 90-day power
@@ -204,7 +204,7 @@ def solve_for_route_duration_based_on_n_second_power_using_binary_search(
     if not routeItem.route_slope_buckets:
         return routeItem
 
-    # if rider.jgh_60_min_curve_coefficient <= 0.0 or rider.jgh_60_min_curve_exponent <= 0.0:
+    # if rider.jgh_decay_curve_coefficient <= 0.0 or rider.jgh_decay_curve_exponent <= 0.0:
     #     return routeItem
 
     # Get ready
@@ -228,10 +228,10 @@ def solve_for_route_duration_based_on_n_second_power_using_binary_search(
                 bucket.calculated_bucket_duration_sec for bucket in simulated_route.route_slope_buckets
             )
             best_90_day_power_for_duration = float(
-                algebraic_power_law_model(
+                decay_model(
                     np.array([simulated_total_duration_sec]),
-                    rider.jgh_60_min_curve_coefficient,
-                    rider.jgh_60_min_curve_exponent,
+                    rider.jgh_decay_curve_coefficient,
+                    rider.jgh_decay_curve_exponent,
                 )[0]
             )
 
@@ -268,10 +268,10 @@ def solve_for_route_duration_based_on_n_second_power_using_binary_search(
             )
             best_90_day_power_for_duration = float(
                 rider.get_n_second_curvefit_y_ordinate_watts(simulated_total_duration_sec)
-                # algebraic_power_law_model(
+                # decay_model(
                 #     np.array([simulated_total_duration_sec]),
-                #     rider.jgh_60_min_curve_coefficient,
-                #     rider.jgh_60_min_curve_exponent,
+                #     rider.jgh_decay_curve_coefficient,
+                #     rider.jgh_decay_curve_exponent,
                 # )[0]
             )
             target_power_for_duration = best_90_day_power_for_duration * intensity_factor

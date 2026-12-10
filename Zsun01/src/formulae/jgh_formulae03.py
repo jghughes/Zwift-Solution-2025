@@ -12,7 +12,7 @@ from jgh_list import JghList
 from jgh_number import safe_divide
 from paceline_modelling_items import PacelineIngredientsItem, RiderContributionItem, RiderExertionItem
 
-# from jgh_power_curve_fit_models import algebraic_power_law_model
+# from jgh_power_curve_fit_models import decay_model
 # from jgh_rolling_average import calculate_rolling_averages
 from rider_compute_item import RiderComputeItem
 
