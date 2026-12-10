@@ -137,8 +137,8 @@ def fit_curves_for_rider(
     # sprint
     x_y_coords_exponential_fatigue = rider_flattened_watts_graph.export_x_y_ordinates_for_sprint_zone_modelling()
     (
-        extrapolated_instantaneous_power_watts,
-        asymptotic_power_watts,
+        p_max_watts,
+        p_vo2max_watts,
         fatigue_time_constant_seconds,
         _r2,
         _rmse_exponential,
@@ -160,8 +160,8 @@ def fit_curves_for_rider(
     rider = RiderComputeItem(
         zwift_id=zwiftID,
         name=nick_name,
-        jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts=extrapolated_instantaneous_power_watts,
-        jgh_exponential_fatigue_curve_asymptotic_power_watts=asymptotic_power_watts,
+        jgh_exponential_fatigue_curve_p_max_watts=p_max_watts,
+        jgh_exponential_fatigue_curve_p_vo2max_watts=p_vo2max_watts,
         jgh_exponential_fatigue_curve_fatigue_time_constant_seconds=fatigue_time_constant_seconds,
         jgh_cp_w_prime_curve_critical_power_parameter=critical_power_cp_w_prime,
         jgh_cp_w_prime_curve_work_capacity_parameter=work_capacity_cp_w_prime,
@@ -215,8 +215,8 @@ def evaluate_curves_for_rider(
             x_ordinates=x_ordinates_exponential_fatigue,
             y_ordinates=exponential_fatigue_model(
                 x_ordinates_exponential_fatigue,
-                rider.jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts,
-                rider.jgh_exponential_fatigue_curve_asymptotic_power_watts,
+                rider.jgh_exponential_fatigue_curve_p_max_watts,
+                rider.jgh_exponential_fatigue_curve_p_vo2max_watts,
                 rider.jgh_exponential_fatigue_curve_fatigue_time_constant_seconds,
             ),
         ),

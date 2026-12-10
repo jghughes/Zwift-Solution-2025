@@ -25,12 +25,14 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "jgh_60_min_km_2pc_slope": AliasChoices("jgh_60_min_km_2pc_slope", "60minKmCurveFitSlope2pc"),
     "jgh_60_min_km_4pc_slope": AliasChoices("jgh_60_min_km_4pc_slope", "60minKmCurveFitSlope4pc"),
     "jgh_60_min_km_8pc_slope": AliasChoices("jgh_60_min_km_8pc_slope", "60minKmCurveFitSlope8pc"),
-    "jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts": AliasChoices(
-        "jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts",
-        "exponentialFatigueCurveExtrapolatedInstantaneousPowerWatts",
+    # the former names (P0 and P_inf) are kept as aliases so previously saved files still load
+    "jgh_exponential_fatigue_curve_p_max_watts": AliasChoices(
+        "jgh_exponential_fatigue_curve_p_max_watts",
+        "exponentialFatigueCurvePMaxWatts",
     ),
-    "jgh_exponential_fatigue_curve_asymptotic_power_watts": AliasChoices(
-        "jgh_exponential_fatigue_curve_asymptotic_power_watts", "exponentialFatigueCurveAsymptoticPowerWatts"
+    "jgh_exponential_fatigue_curve_p_vo2max_watts": AliasChoices(
+        "jgh_exponential_fatigue_curve_p_vo2max_watts",
+        "exponentialFatigueCurvePVo2maxWatts",
     ),
     "jgh_exponential_fatigue_curve_fatigue_time_constant_seconds": AliasChoices(
         "jgh_exponential_fatigue_curve_fatigue_time_constant_seconds",
@@ -85,8 +87,8 @@ class RiderComputeDTO(BaseModel):
     jgh_60_min_km_2pc_slope: float = 0.0
     jgh_60_min_km_4pc_slope: float = 0.0
     jgh_60_min_km_8pc_slope: float = 0.0
-    jgh_exponential_fatigue_curve_extrapolated_instantaneous_power_watts: float = 0.0
-    jgh_exponential_fatigue_curve_asymptotic_power_watts: float = 0.0
+    jgh_exponential_fatigue_curve_p_max_watts: float = 0.0
+    jgh_exponential_fatigue_curve_p_vo2max_watts: float = 0.0
     jgh_exponential_fatigue_curve_fatigue_time_constant_seconds: float = 0.0
     jgh_exponential_fatigue_curve_fit_r_squared: float = 0.0
     jgh_cp_w_prime_curve_critical_power_parameter: float = 0.0  # CP in watts

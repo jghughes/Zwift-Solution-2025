@@ -4,23 +4,29 @@ from numpy.typing import NDArray
 
 def exponential_fatigue_model(
     duration_seconds: NDArray[np.float64],
-    extrapolated_instantaneous_power_watts: float,
-    asymptotic_power_watts: float,
+    p_max_watts: float,
+    p_vo2max_watts: float,
     fatigue_time_constant_seconds: float,
 ) -> NDArray[np.float64]:
     """
     Three-parameter exponential fatigue model (shifted exponential decay to an asymptote):
 
-        P(t) = (P0 - P_inf) * exp(-t / tau) + P_inf
+        P(t) = (P_max - P_vo2max) * exp(-t / tau) + P_vo2max
+
+    This is the performance-duration relationship of Bundle, Hoyt and Weyand (2003, J Appl Physiol 95:1955) and
+    Sundberg, Hunter and Bundle (2017, J Appl Physiol 122:130, Eq. 2), P(t) = P_aer + (P_max - P_aer) * exp(-k * t),
+    where P_aer is called P_vo2max here and k = 1 / tau. The published k is about 0.020 / s (tau about 50 s).
 
     Symbols:
-        t      Duration of the maximal effort, in seconds.
-        P(t)   Predicted power, in watts.
-        P0     Extrapolated instantaneous power: the fitted power at t = 0, in watts (the largest power the
-               model predicts; P0 > P_inf). It is extrapolated because power cannot be measured at t = 0.
-        P_inf  Asymptotic power: the limit power decays to as t grows large, in watts.
-        tau    Time constant, in seconds: the time for the fatigable part of power, (P - P_inf), to fall to
-               1/e (about 36.8%) of its initial size, (P0 - P_inf). The half-life is tau * ln(2).
+        t         Duration of the maximal effort, in seconds.
+        P(t)      Predicted power, in watts.
+        P_max     Maximum power: in the literature the peak power sustained for 3 s or less, in watts (the largest
+                  power the model predicts; P_max > P_vo2max). Here it is a fitted parameter, the model value at t = 0.
+        P_vo2max  Power at VO2max: in the literature the greatest power sustained for about 5 minutes while
+                  eliciting VO2max (P_aer), in watts. It is the limit power decays to as t grows large. Here it is a
+                  fitted parameter, so it is only as well determined as the data beyond 30 s allow.
+        tau       Time constant, in seconds: the time for the fatigable part of power, (P - P_vo2max), to fall to
+                  1/e (about 36.8%) of its initial size, (P_max - P_vo2max). The half-life is tau * ln(2).
 
     Considered reasonably accurate in the range of 10 - 90 seconds for elite athletes.
 
@@ -30,10 +36,10 @@ def exponential_fatigue_model(
         raise ValueError("Jgh error message: input duration_seconds must not contain values less than 1.")
 
     t = np.array(duration_seconds, dtype=float)
-    p0 = extrapolated_instantaneous_power_watts
-    p_inf = asymptotic_power_watts
+    p_max = p_max_watts
+    p_vo2max = p_vo2max_watts
     tau = fatigue_time_constant_seconds
-    answer_watts: NDArray[np.float64] = (p0 - p_inf) * np.exp(-t / tau) + p_inf
+    answer_watts: NDArray[np.float64] = (p_max - p_vo2max) * np.exp(-t / tau) + p_vo2max
     return answer_watts
 
 
@@ -129,17 +135,17 @@ def decay_model(
 
 
 def solve_exponential_fatigue_model_for_duration_seconds(
-    extrapolated_instantaneous_power_watts: float,
-    asymptotic_power_watts: float,
+    p_max_watts: float,
+    p_vo2max_watts: float,
     fatigue_time_constant_seconds: float,
     power_watts: NDArray[np.float64],
 ) -> NDArray[np.float64]:
     """
-    Inverse of exponential_fatigue_model: t = -tau * ln((P - P_inf) / (P0 - P_inf)).
-    Valid for P_inf < P <= P0; outside that range the logarithm is undefined (NaN) or t is negative.
+    Inverse of exponential_fatigue_model: t = -tau * ln((P - P_vo2max) / (P_max - P_vo2max)).
+    Valid for P_vo2max < P <= P_max; outside that range the logarithm is undefined (NaN) or t is negative.
     """
     duration_seconds: NDArray[np.float64] = -fatigue_time_constant_seconds * np.log(
-        (power_watts - asymptotic_power_watts) / (extrapolated_instantaneous_power_watts - asymptotic_power_watts)
+        (power_watts - p_vo2max_watts) / (p_max_watts - p_vo2max_watts)
     )
     return duration_seconds
 

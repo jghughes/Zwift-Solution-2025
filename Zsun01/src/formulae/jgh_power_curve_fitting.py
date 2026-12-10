@@ -14,9 +14,9 @@ def do_curve_fit_with_exponential_fatigue_model(
     raw_xy_data: dict[int, float],
 ) -> tuple[float, float, float, float, float, dict[int, tuple[float, float]]]:
     """
-    Fit the three-parameter exponential fatigue model P(t) = (P0 - P_inf) * exp(-t / tau) + P_inf to duration and
-    power data. The x axis is time in seconds and the y axis is power in watts.
-    P0 is the extrapolated instantaneous power, P_inf the asymptotic power and tau the fatigue time constant.
+    Fit the three-parameter exponential fatigue model P(t) = (P_max - P_vo2max) * exp(-t / tau) + P_vo2max to duration
+    and power data. The x axis is time in seconds and the y axis is power in watts.
+    P_max is the maximum power, P_vo2max the power at VO2max and tau the fatigue time constant.
     The model is considered reasonably accurate for durations of about 10 - 90 seconds for elite athletes; best
     powers at 1, 2, 5, 10, 15, 20 and 30 seconds are a suitable input.
 
@@ -24,8 +24,8 @@ def do_curve_fit_with_exponential_fatigue_model(
         raw_xy_data (dict[int, float]): Dictionary where keys are durations (seconds) and values are power (watts).
 
     Returns:
-        tuple[float, float, float, float, float, dict[int, tuple[float, float]]]: The values of P0 (watts),
-        P_inf (watts) and tau (seconds), the R-squared value, the RMSE, and a dictionary combining the original
+        tuple[float, float, float, float, float, dict[int, tuple[float, float]]]: The values of P_max (watts),
+        P_vo2max (watts) and tau (seconds), the R-squared value, the RMSE, and a dictionary combining the original
         data and predicted values.
 
     Raises:
@@ -42,7 +42,7 @@ def do_curve_fit_with_exponential_fatigue_model(
     duration_seconds: NDArray[np.float64] = np.array(list(raw_xy_data.keys()), dtype=float)
     power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()), dtype=float)
 
-    # Starting guesses: P0 above the best power, P_inf below the weakest, tau about half the longest duration
+    # Starting guesses: P_max above the best power, P_vo2max below the weakest, tau about half the longest duration
     initial_guess = [
         float(np.max(power_watts)) * 1.1,
         float(np.min(power_watts)) * 0.8,
@@ -59,14 +59,14 @@ def do_curve_fit_with_exponential_fatigue_model(
         maxfev=10_000,
     )
 
-    extrapolated_instantaneous_power_watts: float = float(popt[0])
-    asymptotic_power_watts: float = float(popt[1])
+    p_max_watts: float = float(popt[0])
+    p_vo2max_watts: float = float(popt[1])
     fatigue_time_constant_seconds: float = float(popt[2])
 
     predicted_power_watts: NDArray[np.float64] = exponential_fatigue_model(
         duration_seconds,
-        extrapolated_instantaneous_power_watts,
-        asymptotic_power_watts,
+        p_max_watts,
+        p_vo2max_watts,
         fatigue_time_constant_seconds,
     )
 
@@ -80,8 +80,8 @@ def do_curve_fit_with_exponential_fatigue_model(
     }
 
     return (
-        extrapolated_instantaneous_power_watts,
-        asymptotic_power_watts,
+        p_max_watts,
+        p_vo2max_watts,
         fatigue_time_constant_seconds,
         r2,
         rmse,

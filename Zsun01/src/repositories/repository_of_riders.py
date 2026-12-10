@@ -231,8 +231,8 @@ class RepositoryOfRiders:
                     do_curve_fit_with_decay_model(raw_xy_data_one_hour)
                 )
                 (
-                    extrapolated_instantaneous_power_watts,
-                    asymptotic_power_watts,
+                    p_max_watts,
+                    p_vo2max_watts,
                     fatigue_time_constant_seconds,
                     r_squared_exponential_fatigue,
                     _,
@@ -249,8 +249,8 @@ class RepositoryOfRiders:
 
             answer[zwift_id] = build_CurveFittingResultItem(
                 zwift_id=zwift_id,
-                extrapolated_instantaneous_power_watts_exponential_fatigue_curve=extrapolated_instantaneous_power_watts,
-                asymptotic_power_watts_exponential_fatigue_curve=asymptotic_power_watts,
+                p_max_watts_exponential_fatigue_curve=p_max_watts,
+                p_vo2max_watts_exponential_fatigue_curve=p_vo2max_watts,
                 fatigue_time_constant_seconds_exponential_fatigue_curve=fatigue_time_constant_seconds,
                 r_squared_exponential_fatigue_best_fit=r_squared_exponential_fatigue,
                 critical_power_parameter_cp_w_prime_curve=critical_power_cp_w_prime,
