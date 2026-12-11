@@ -3,6 +3,7 @@ from __future__ import annotations
 # Standard library imports
 from collections.abc import Callable, Iterable
 from itertools import dropwhile, takewhile
+from math import fsum
 from typing import TYPE_CHECKING, Literal, Self, SupportsIndex, cast, overload
 
 if TYPE_CHECKING:
@@ -159,6 +160,36 @@ class JghList[T](list[T]):
             ValueError: If the list is empty, or the key of an item is None.
         """
         return max(self, key=_checked_key(key, "max_by"))
+
+    def mean_by(self, key: Callable[[T], float]) -> T:
+        """
+        Returns the item whose numeric key is closest to the mean of all the keys (the first, if several tie).
+        The mean itself is rarely the key of any item, so this is the representative item, not an average.
+
+        Raises:
+            ValueError: If the list is empty, or the key of an item is None.
+        """
+        keys = self._numeric_keys(key, "mean_by")
+        mean = fsum(keys) / len(keys)
+        return self[min(range(len(keys)), key=lambda i: abs(keys[i] - mean))]
+
+    def median_by(self, key: Callable[[T], float]) -> T:
+        """
+        Returns the item with the median key (the first, if several tie). With an even number of items
+        there is no single middle item, so the lower of the two middle items is returned.
+
+        Raises:
+            ValueError: If the list is empty, or the key of an item is None.
+        """
+        keys = self._numeric_keys(key, "median_by")
+        median_key = sorted(keys)[(len(keys) - 1) // 2]
+        return self[keys.index(median_key)]
+
+    def _numeric_keys(self, key: Callable[[T], float], operation: str) -> list[float]:
+        if not self:
+            raise ValueError(f"{operation} does not accept an empty list")
+        checked = cast(Callable[[T], float], _checked_key(key, operation))
+        return [checked(item) for item in self]
 
     # --- transforming ---
 

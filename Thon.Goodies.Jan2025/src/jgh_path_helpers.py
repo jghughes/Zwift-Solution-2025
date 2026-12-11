@@ -425,7 +425,7 @@ def throw_if_any_dirpath_invalid_or_not_exists(dirpaths: list[Path], must_exist:
     """
     errors = collect_dirpath_errors(dirpaths, must_exist=must_exist)
     if errors:
-        raise ValueError(errors)
+        raise AlertMessageError(message=errors)
 
 
 def throw_if_any_filename_invalid(filenames: list[str]) -> None:
@@ -435,7 +435,7 @@ def throw_if_any_filename_invalid(filenames: list[str]) -> None:
     """
     errors = collect_filename_errors(filenames)
     if errors:
-        raise ValueError(errors)
+        raise AlertMessageError(message=errors)
 
 
 def throw_if_blob_name_is_invalid(blob_name: str) -> None:

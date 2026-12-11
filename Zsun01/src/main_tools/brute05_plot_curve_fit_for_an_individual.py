@@ -99,7 +99,7 @@ def validate_that_riders_are_on_team_in_repository(zwift_IDs: list[str], team_na
     team_member_IDs = RepositoryOfTeamRosters.get_IDs_of_riders_on_a_team(team_name)
     for rider_ID in zwift_IDs:
         if rider_ID not in team_member_IDs:
-            raise Exception(
+            raise AlertMessageError(
                 f"You made a boo-boo. Rider {rider_ID} is not on team '{team_name}'. Team members: {list(team_member_IDs)}"
             )
 
@@ -143,7 +143,7 @@ def fit_curves_for_rider(
         _r2,
         _rmse_exponential,
         _,
-    ) = do_curve_fit_with_exponential_fatigue_model(x_y_coords_exponential_fatigue)
+    ) = do_curve_fit_with_exponential_fatigue_model(x_y_coords_exponential_fatigue, 35)
 
     # cp-w'
     x_y_coords_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
@@ -447,15 +447,15 @@ def plot_three_comparative_charts_for_riders(
     fit_results_by_nick_name: dict[str, RiderCurveFitResult],
 ) -> None:
     """
-    Plot three comparative charts for the riders: 1) the exponential fatigue curves,
-    2) the one-hour and cp-w' curves, and 3) the combined curves.
+    Plot three charts, each comparing the specified curves for the several riders: 1) the exponential fatigue curve,
+    2) the fatigue and cp-w' curves, and 3) the synthesized combined curve.
     """
     zone_curves_by_nick_name = {
         nick_name: build_zone_curves_for_rider(fit_result, CurveSamplingEnum.SMOOTH)
         for nick_name, fit_result in fit_results_by_nick_name.items()
     }
     plot_comparative_chart_of_curves_for_riders(
-        "Comparative curve fits: exponential fatigue",
+        "Comparative curve fits: exponential fatigue formula (sprint)",
         {
             nick_name: [curve for curve in curves if curve.key == exponential_fatigue_curve_key]
             for nick_name, curves in zone_curves_by_nick_name.items()
@@ -463,14 +463,14 @@ def plot_three_comparative_charts_for_riders(
         x_axis_in_seconds=True,
     )
     plot_comparative_chart_of_curves_for_riders(
-        "Comparative curve fits: one-hour (true ftp) and cp-w' (critical power)",
+        "Comparative curve fits: decay formula (one-hour power) and cp-w' formula (critical power)",
         {
             nick_name: [curve for curve in curves if curve.key in (decay_curve_key, cp_w_prime_curve_key)]
             for nick_name, curves in zone_curves_by_nick_name.items()
         },
     )
     plot_comparative_chart_of_curves_for_riders(
-        "Comparative curve fits: combined",
+        "Comparative curve fits: synthetic combined",
         {
             nick_name: build_combined_curve_for_rider(fit_result)
             for nick_name, fit_result in fit_results_by_nick_name.items()
@@ -587,21 +587,21 @@ if __name__ == "__main__":
         tom_bick = "11741"
         tony_chang = "7460730"
 
-        _team_name = "scratchpad"
+        _team_name = "rangers"
         _zwiftIDs_of_riders_to_model: list[str] = [
-            # brent_huser,
-            # josh_neil,
-            # curtis_repen,
-            # david_evanetich,
+            brent_huser,
+            josh_neil,
+            curtis_repen,
+            david_evanetich,
             kent_johnson,
             bill_henson,
             # dave_k,
             # mark_b,
-            # henry_llamas_iv,
-            # tony_chang,
+            henry_llamas_iv,
+            tony_chang,
             john_hughes,
         ]
-        _zwiftID_of_rider_to_plot_individually: str = john_hughes
+        _zwiftID_of_rider_to_plot_individually: str = bill_henson
 
         start_time = time.time()
         main(_team_name, _zwiftIDs_of_riders_to_model, _zwiftID_of_rider_to_plot_individually)

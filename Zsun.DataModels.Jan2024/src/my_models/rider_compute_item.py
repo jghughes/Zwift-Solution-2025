@@ -14,7 +14,7 @@ from zwift_id_base import FrozenZwiftIdBase
 # this domain model is instantiated in model_builders.py
 
 CLAMPED_POWER_APPLICABLE = 6.0
-SPRINT_CURVE_APPLICABLE = 150.0  # sprint curve applies below this; this is where the cp/w' fit window starts
+SPRINT_CURVE_APPLICABLE = 60.0  # sprint curve applies below this; this is where the cp/w' fit window starts
 PULL_CURVE_APPLICABLE = 900.0  # pull curve applies below this
 
 

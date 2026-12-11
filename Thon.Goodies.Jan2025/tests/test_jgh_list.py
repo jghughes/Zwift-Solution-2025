@@ -598,6 +598,64 @@ def test_min_by_and_max_by_reject_a_none_key() -> None:
         items.max_by(lambda x: None if x == 2 else x)  # type: ignore[arg-type, return-value]
 
 
+# --- mean_by and median_by ---
+
+
+def test_mean_by_returns_the_item_closest_to_the_mean() -> None:
+    items = JghList([("a", 1), ("b", 2), ("c", 9)])  # mean 4
+
+    assert items.mean_by(lambda r: r[1]) == ("b", 2)
+
+
+def test_mean_by_returns_the_first_of_a_tie() -> None:
+    items = JghList([("a", 1), ("b", 3)])  # mean 2, both equally close
+
+    assert items.mean_by(lambda r: r[1]) == ("a", 1)
+
+
+def test_median_by_returns_the_middle_item() -> None:
+    items = JghList([("a", 9), ("b", 1), ("c", 5)])
+
+    assert items.median_by(lambda r: r[1]) == ("c", 5)
+
+
+def test_median_by_of_an_even_count_returns_the_lower_middle_item() -> None:
+    items = JghList([("a", 4), ("b", 1), ("c", 3), ("d", 2)])
+
+    assert items.median_by(lambda r: r[1]) == ("d", 2)
+
+
+def test_median_by_returns_the_first_of_a_tie() -> None:
+    items = JghList([("a", 1), ("b", 2), ("c", 2), ("d", 3), ("e", 2)])
+
+    assert items.median_by(lambda r: r[1]) == ("b", 2)
+
+
+def test_mean_by_and_median_by_do_not_modify_the_list() -> None:
+    items = JghList([3, 1, 2])
+
+    items.mean_by(lambda x: x)
+    items.median_by(lambda x: x)
+
+    assert items == [3, 1, 2]
+
+
+def test_mean_by_and_median_by_of_empty_list_raise() -> None:
+    with pytest.raises(ValueError, match="empty"):
+        JghList[int]().mean_by(lambda x: x)
+    with pytest.raises(ValueError, match="empty"):
+        JghList[int]().median_by(lambda x: x)
+
+
+def test_mean_by_and_median_by_reject_a_none_key() -> None:
+    items = JghList([1, 2])
+
+    with pytest.raises(ValueError, match="mean_by does not accept a None key"):
+        items.mean_by(lambda x: None if x == 2 else x)  # type: ignore[arg-type, return-value]
+    with pytest.raises(ValueError, match="median_by does not accept a None key"):
+        items.median_by(lambda x: None if x == 2 else x)  # type: ignore[arg-type, return-value]
+
+
 # --- to_dictionary ---
 
 
