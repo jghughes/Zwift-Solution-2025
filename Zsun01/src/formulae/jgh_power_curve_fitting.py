@@ -9,59 +9,71 @@ from jgh_power_curve_fit_models import (
     exponential_fatigue_model,
 )
 
+# Published tau is about 50 s (k = 0.020 / s; Sundberg et al. 2017, Bundle et al. 2003). The published subjects were
+# younger and fitter than the recreational adults in their fifties this model serves, who cannot hold VO2max for
+# long, so tau is pinned a little lower. This is a judgement, not a published value. Bounded free-tau fits to
+# synthetic 50+ recreational curves gave about 47 - 57 s.
+PINNED_FATIGUE_TIME_CONSTANT_SECONDS = 45.0
+
 
 def do_curve_fit_with_exponential_fatigue_model(
     raw_xy_data: dict[int, float],
+    fatigue_time_constant_seconds: float = PINNED_FATIGUE_TIME_CONSTANT_SECONDS,
 ) -> tuple[float, float, float, float, float, dict[int, tuple[float, float]]]:
     """
-    Fit the three-parameter exponential fatigue model P(t) = (P_max - P_vo2max) * exp(-t / tau) + P_vo2max to duration
-    and power data. The x axis is time in seconds and the y axis is power in watts.
+    Fit the exponential fatigue model P(t) = (P_max - P_vo2max) * exp(-t / tau) + P_vo2max to duration and power
+    data. The x axis is time in seconds and the y axis is power in watts.
     P_max is the maximum power, P_vo2max the power at VO2max and tau the fatigue time constant.
-    The model is considered reasonably accurate for durations of about 10 - 90 seconds for elite athletes; best
-    powers at 1, 2, 5, 10, 15, 20 and 30 seconds are a suitable input.
+
+    Only P_max and P_vo2max are fitted. Tau is pinned to the given value because it is not identifiable from a
+    handful of noisy best-power points, and published values are consistent between individuals. P_vo2max is only
+    identifiable when the data extends to about 4 minutes, so supply best powers from about 2 s out to 240 s.
+    The model is validated in the literature for about 3 s to 15 min.
 
     Args:
         raw_xy_data (dict[int, float]): Dictionary where keys are durations (seconds) and values are power (watts).
+        fatigue_time_constant_seconds (float): The pinned fatigue time constant tau in seconds. Must be > 0.
 
     Returns:
         tuple[float, float, float, float, float, dict[int, tuple[float, float]]]: The values of P_max (watts),
-        P_vo2max (watts) and tau (seconds), the R-squared value, the RMSE, and a dictionary combining the original
-        data and predicted values.
+        P_vo2max (watts) and tau (seconds, the pinned value), the R-squared value, the RMSE, and a dictionary
+        combining the original data and predicted values.
 
     Raises:
-        ValueError: If fewer than 3 data points remain after removing zero powers and zero durations, or if a
-        duration is less than 1 second.
+        ValueError: If fewer than 3 data points remain after removing zero powers and zero durations, or if tau
+        is not positive.
     """
+    if fatigue_time_constant_seconds <= 0.0:
+        raise ValueError("The fatigue time constant must be greater than zero.")
+
     # Keep only elements with a non-zero duration and a non-zero power
     raw_xy_data = {k: v for k, v in raw_xy_data.items() if k != 0 and v != 0}
 
-    # Three parameters cannot be fitted to fewer than 3 points
+    # Insist on at least 3 points so the fit is never exactly determined
     if len(raw_xy_data) < 3:
         raise ValueError("The input dictionary must contain at least 3 elements.")
 
     duration_seconds: NDArray[np.float64] = np.array(list(raw_xy_data.keys()), dtype=float)
     power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()), dtype=float)
 
-    # Starting guesses: P_max above the best power, P_vo2max below the weakest, tau about half the longest duration
-    initial_guess = [
-        float(np.max(power_watts)) * 1.1,
-        float(np.min(power_watts)) * 0.8,
-        float(np.max(duration_seconds)) / 2,
-    ]
+    def pinned_tau_model(t: NDArray[np.float64], p_max: float, p_vo2max: float) -> NDArray[np.float64]:
+        return exponential_fatigue_model(t, p_max, p_vo2max, fatigue_time_constant_seconds)
 
-    # Bounds keep the parameters physically meaningful: powers >= 0 and tau > 0 (avoids division by zero in the model)
+    # Starting guesses: P_max above the best power, P_vo2max below the weakest
+    initial_guess = [float(np.max(power_watts)) * 1.1, float(np.min(power_watts)) * 0.8]
+
+    # Bounds keep the parameters physically meaningful: powers >= 0
     popt, _ = curve_fit(
-        exponential_fatigue_model,
+        pinned_tau_model,
         duration_seconds,
         power_watts,
         p0=initial_guess,
-        bounds=([0.0, 0.0, 1e-3], [np.inf, np.inf, np.inf]),
+        bounds=([0.0, 0.0], [np.inf, np.inf]),
         maxfev=10_000,
     )
 
     p_max_watts: float = float(popt[0])
     p_vo2max_watts: float = float(popt[1])
-    fatigue_time_constant_seconds: float = float(popt[2])
 
     predicted_power_watts: NDArray[np.float64] = exponential_fatigue_model(
         duration_seconds,

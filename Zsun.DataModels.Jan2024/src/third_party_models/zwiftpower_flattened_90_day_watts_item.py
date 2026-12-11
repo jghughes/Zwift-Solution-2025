@@ -383,6 +383,11 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
         Zwift doesn't explicitly use CP, although they do have zMap which generally
         appears to be around P_5 minutes. zMap is used as a criterion for race categories.
         The standard test for CP in sports science is a 3 minute test to collapse.
+
+        The window runs from 150 s to 720 s. Below about 2 minutes the curve is dominated by anaerobic
+        capacity and does not follow the hyperbola power = CP + W'/t, which inflates W' and depresses CP.
+        The window starts where the sprint (exponential fatigue) window hands over to this model.
+
         Map each attribute to a dictionary entry where the key is the number of seconds
         corresponding to the attribute name and the value is the attribute's value.
 
@@ -420,26 +425,26 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             # 27: self.bp_27,
             # 28: self.bp_28,
             # 29: self.bp_29,
-            30: self.bp_30,
+            # 30: self.bp_30,
             # 35: self.bp_35,
             # 40: self.bp_40,
             # 45: self.bp_45,
             # 50: self.bp_50,
             # 55: self.bp_55,
-            60: self.bp_60,
+            # 60: self.bp_60,
             # 70: self.bp_70,
             # 80: self.bp_80,
-            90: self.bp_90,
+            # 90: self.bp_90,
             # 100: self.bp_100,
             # 110: self.bp_110,
-            120: self.bp_120,
-            # 150: self.bp_150,
-            180: self.bp_180,  # new new new limit
-            # 210: self.bp_210,
+            # 120: self.bp_120,
+            150: self.bp_150,
+            180: self.bp_180,
+            210: self.bp_210,
             240: self.bp_240,
-            # 270: self.bp_270,
-            300: self.bp_300,  # new new limit
-            # 330: self.bp_330,
+            270: self.bp_270,
+            300: self.bp_300,
+            330: self.bp_330,
             360: self.bp_360,
             # 390: self.bp_390,
             420: self.bp_420,
@@ -449,8 +454,8 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             540: self.bp_540,
             # 570: self.bp_570,
             600: self.bp_600,
-            660: self.bp_660,  # new limit
-            # 720: self.bp_720,
+            660: self.bp_660,
+            720: self.bp_720,
             # 780: self.bp_780,
             # 840: self.bp_840,
             # 900: self.bp_900,
@@ -506,6 +511,11 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
         Is this case we will do a model to individually determine the
         peak limit for sprinting.
 
+        The window runs from 2 s to 240 s. The exponential fatigue model needs data out to about the
+        4 minute mark to identify P_vo2max (the power the curve settles to); with only 2 - 30 s data the
+        plateau is unidentifiable. The window stops at 240 s rather than 300 s because the riders this is
+        built for (recreational adults in their fifties) cannot hold VO2max for long.
+
         Map each datapoint to a dictionary entry where the key is the number of seconds
         corresponding to the attribute name and the value is the attribute's value.
 
@@ -546,20 +556,20 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             30: self.bp_30,
             # 35: self.bp_35,
             # 40: self.bp_40,
-            # 45: self.bp_45,
+            45: self.bp_45,
             # 50: self.bp_50,
             # 55: self.bp_55,
-            # 60: self.bp_60,
+            60: self.bp_60,
             # 70: self.bp_70,
             # 80: self.bp_80,
-            # 90: self.bp_90,
+            90: self.bp_90,
             # 100: self.bp_100,
             # 110: self.bp_110,  # old limit
-            # 120: self.bp_120,
+            120: self.bp_120,
             # 150: self.bp_150,  # new limit
-            # 180: self.bp_180,
+            180: self.bp_180,
             # 210: self.bp_210,
-            # 240: self.bp_240,
+            240: self.bp_240,
             # 270: self.bp_270,
             # 300: self.bp_300,
             # 330: self.bp_330,
