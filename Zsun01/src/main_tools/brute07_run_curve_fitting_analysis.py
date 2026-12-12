@@ -2,7 +2,9 @@ import logging
 import time
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import pandas as pd
+from matplotlib.ticker import MaxNLocator
 
 from fatigue_curve_fit_dto import FatigueCurveFitDTO
 from fatigue_curve_fit_item import FatigueCurveFitItem
@@ -32,6 +34,10 @@ from zwiftpower_flattened_90_day_watts_item import (
 # TODO: replace these placeholders with the real output location
 DIRPATH_FATIGUE_CURVE_FIT_OUTPUT = r"C:\placeholder\dirpath\for\fatigue_curve_fit_output"
 FILENAME_FATIGUE_CURVE_FIT_XLSX = "fatigue_curve_fit_time_constant_analysis.xlsx"
+
+# The upper end must sit well beyond the bulk of the riders, or the riders whose best tau lies past it all pile up
+# in the last bin. Those who still land on the upper end have a best tau at or beyond it.
+RANGE_OF_TIME_CONSTANTS_TO_EXPLORE: list[float] = [float(tau) for tau in range(10, 305, 5)]
 
 
 def validate_dirpaths_and_filenames() -> None:
@@ -84,7 +90,13 @@ def tabulate_and_print_curve_fits(all_riders: JghList[FatigueCurveFitItem]) -> N
     from tabulate import tabulate
 
     table: list[list[object]] = [
-        [rider.rider_name, rider.zwiftID, rider.p_max_watts, rider.p_vo2max_watts, rider.fatigue_time_constant_seconds]
+        [
+            rider.rider_name,
+            rider.zwiftID,
+            f"{rider.p_max_watts:.0f}",
+            f"{rider.p_vo2max_watts:.0f}",
+            f"{rider.fatigue_time_constant_seconds:.0f}",
+        ]
         for rider in all_riders
     ]
     table_description = "Determine the fatigue time constant in the sprint zone for all riders"
@@ -92,7 +104,35 @@ def tabulate_and_print_curve_fits(all_riders: JghList[FatigueCurveFitItem]) -> N
     print(f"{table_description}:\n" + tabulate(table, headers=headers, tablefmt="plain", disable_numparse=True))
 
 
-def run_fatigue_time_constant_optimisation_in_sprint_zone_for_a_rider(
+def plot_histogram_of_fatigue_time_constants(all_riders: JghList[FatigueCurveFitItem], pdf_filepath: Path) -> None:
+    """
+    Plot a histogram of the fatigue time constants for all riders, and save it as a PDF to pdf_filepath.
+
+    Each rider's time constant is one of the discrete values explored by the optimiser, so there is exactly one bin
+    per explored value, centred on it. Arbitrary bin edges would leave some bins empty and double up others.
+    """
+    if not all_riders:
+        return
+
+    fatigue_time_constants = [rider.fatigue_time_constant_seconds for rider in all_riders]
+    explored = sorted(RANGE_OF_TIME_CONSTANTS_TO_EXPLORE)
+    step = explored[1] - explored[0]
+    bin_edges = [value - step / 2 for value in explored] + [explored[-1] + step / 2]
+
+    _, ax = plt.subplots(figsize=(10, 6))
+    ax.hist(fatigue_time_constants, bins=bin_edges, edgecolor="black")
+    ax.set_title("Histogram of Fatigue Time Constants")
+    ax.set_xlabel("Fatigue Time Constant (seconds)")
+    ax.set_ylabel("Number of Riders")
+    ax.set_xticks(explored[::5])
+    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+    ax.grid(axis="y", alpha=0.75)
+    # Save before show(): a blocking show() destroys the figure when its window is closed
+    plt.savefig(pdf_filepath, format="pdf", bbox_inches="tight")
+    plt.show()
+
+
+def optimise_in_sprint_zone_for_single_rider(
     zwiftID: str, rider_name: str, watts_graph: ZwiftPowerFlattened90dayWattsItem
 ) -> FatigueCurveFitItem | None:
     """
@@ -100,13 +140,11 @@ def run_fatigue_time_constant_optimisation_in_sprint_zone_for_a_rider(
     cannot be fitted (too few non-zero points, or no convergence).
     """
 
-    range_of_time_constants_to_explore: list[float] = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]
-
     curve_fits_across_range: JghList[FatigueCurveFitItem] = JghList[FatigueCurveFitItem]()
 
     x_y_coords_exponential_fatigue = watts_graph.export_x_y_ordinates_for_exponential_fatigue_modelling()
 
-    for fatigue_time_constant in range_of_time_constants_to_explore:
+    for fatigue_time_constant in RANGE_OF_TIME_CONSTANTS_TO_EXPLORE:
         try:
             p_max_watts, p_vo2max_watts, tau_seconds, r2, rmse, _ = do_curve_fit_with_exponential_fatigue_model(
                 x_y_coords_exponential_fatigue, fatigue_time_constant
@@ -132,7 +170,7 @@ def run_fatigue_time_constant_optimisation_in_sprint_zone_for_a_rider(
     return curve_fits_across_range.min_by(lambda result: result.rmse_exponential)
 
 
-def run_fatigue_time_constant_optimisation_in_sprint_zone_for_all_riders() -> None:
+def do_curve_optimisation_in_sprint_zone_for_all_riders() -> None:
     """
     Run the fatigue time constant optimisation in the sprint zone.
     """
@@ -140,9 +178,7 @@ def run_fatigue_time_constant_optimisation_in_sprint_zone_for_all_riders() -> No
     zwiftpower_90_day_watts_dict, names_by_zwiftID = load_90day_best_graphs_and_names_of_members_who_are_active_racers()
 
     fits: list[FatigueCurveFitItem | None] = [
-        run_fatigue_time_constant_optimisation_in_sprint_zone_for_a_rider(
-            zwiftID, names_by_zwiftID.get(zwiftID, ""), watts_graph
-        )
+        optimise_in_sprint_zone_for_single_rider(zwiftID, names_by_zwiftID.get(zwiftID, ""), watts_graph)
         for zwiftID, watts_graph in zwiftpower_90_day_watts_dict.items()
     ]
     successful_fits = [fit for fit in fits if fit is not None]
@@ -153,6 +189,14 @@ def run_fatigue_time_constant_optimisation_in_sprint_zone_for_all_riders() -> No
     if not successful_fits:
         print("\nNo rider could be fitted, so there is nothing to report.")
         return
+
+    upper_limit = max(RANGE_OF_TIME_CONSTANTS_TO_EXPLORE)
+    at_upper_limit_count = sum(1 for fit in successful_fits if fit.fatigue_time_constant_seconds >= upper_limit)
+    if at_upper_limit_count:
+        print(
+            f"\n{at_upper_limit_count} rider(s) have a best fatigue time constant at the search limit of "
+            f"{upper_limit:.0f} s, so their true value is {upper_limit:.0f} s or more."
+        )
 
     all_riders = JghList[FatigueCurveFitItem](successful_fits).order_by(
         lambda result: result.fatigue_time_constant_seconds
@@ -194,6 +238,17 @@ def run_fatigue_time_constant_optimisation_in_sprint_zone_for_all_riders() -> No
         logger.error(f"Error writing .xlsx file: {e}", exc_info=True)
         raise
 
+    filename_pdf = Path(FILENAME_FATIGUE_CURVE_FIT_XLSX).with_suffix(".pdf").name
+    plot_histogram_of_fatigue_time_constants(all_riders, Path(DIRPATH_RUBBISH_SCRATCHPAD) / filename_pdf)
+    print(f"\nSaved .pdf file: {filename_pdf}")
+
+
+def main() -> None:
+    """
+    Main function to run the fatigue time constant optimisation in the sprint zone for all riders.
+    """
+    do_curve_optimisation_in_sprint_zone_for_all_riders()
+
 
 # main runner
 if __name__ == "__main__":
@@ -209,7 +264,7 @@ if __name__ == "__main__":
     try:
         start_time = time.time()
         validate_dirpaths_and_filenames()
-        run_fatigue_time_constant_optimisation_in_sprint_zone_for_all_riders()
+        main()
         end_time = time.time()
 
         success_msg = f"Success: main execution completed successfully in {end_time - start_time:.2f} seconds."
