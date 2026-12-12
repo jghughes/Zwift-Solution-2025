@@ -16,6 +16,8 @@ def exponential_fatigue_model(
     This is the performance-duration relationship of Bundle, Hoyt and Weyand (2003, J Appl Physiol 95:1955) and
     Sundberg, Hunter and Bundle (2017, J Appl Physiol 122:130, Eq. 2), P(t) = P_aer + (P_max - P_aer) * exp(-k * t),
     where P_aer is called P_vo2max here and k = 1 / tau. The published k is about 0.020 / s (tau about 50 s).
+    The concept is that the fatiguable part of power (the anaerobic zone), (P - P_vo2max), decays exponentially
+    with a time constant tau, to an asymptote of the non-fatiguable part, P_vo2max - which is constant.
 
     Symbols:
         t         Duration of the maximal effort, in seconds.

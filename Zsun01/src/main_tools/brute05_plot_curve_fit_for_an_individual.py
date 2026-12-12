@@ -135,7 +135,9 @@ def fit_curves_for_rider(
 ) -> RiderCurveFitResult:
     """Fit the three curves for a rider once, and gather the raw coordinates and summaries for plotting."""
     # sprint
-    x_y_coords_exponential_fatigue = rider_flattened_watts_graph.export_x_y_ordinates_for_sprint_zone_modelling()
+    x_y_coords_exponential_fatigue = (
+        rider_flattened_watts_graph.export_x_y_ordinates_for_exponential_fatigue_modelling()
+    )
     (
         p_max_watts,
         p_vo2max_watts,
@@ -152,7 +154,7 @@ def fit_curves_for_rider(
     )
 
     # decay (one hour - ftp)
-    x_y_coords_decay = rider_flattened_watts_graph.export_x_y_ordinates_for_one_hour_zone_modelling()
+    x_y_coords_decay = rider_flattened_watts_graph.export_x_y_ordinates_for_decay_modelling()
     coefficient_decay, exponent_decay, _, _, _ = do_curve_fit_with_decay_model(x_y_coords_decay)
 
     print("\nModelling completed. Thank you.\n")
