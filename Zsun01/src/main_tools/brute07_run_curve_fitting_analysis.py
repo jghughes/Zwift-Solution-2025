@@ -13,7 +13,7 @@ from jgh_list import JghList
 from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from jgh_power_curve_fitting import (
-    do_curve_fit_with_exponential_fatigue_model,
+    do_curve_fit_with_exponential_fatigue_formula,
 )
 from jgh_read_write import write_dataframe_as_xlsx_file
 from jgh_string import format_seconds_to_hh_mm_ss
@@ -37,7 +37,7 @@ FILENAME_FATIGUE_CURVE_FIT_XLSX = "fatigue_curve_fit_time_constant_analysis.xlsx
 
 # The upper end must sit well beyond the bulk of the riders, or the riders whose best tau lies past it all pile up
 # in the last bin. Those who still land on the upper end have a best tau at or beyond it.
-RANGE_OF_TIME_CONSTANTS_TO_EXPLORE: list[float] = [float(tau) for tau in range(10, 305, 5)]
+RANGE_OF_TAU_TO_EXPLORE: list[float] = [float(tau) for tau in range(10, 305, 5)]
 
 
 def validate_dirpaths_and_filenames() -> None:
@@ -95,16 +95,16 @@ def tabulate_and_print_curve_fits(all_riders: JghList[FatigueCurveFitItem]) -> N
             rider.zwiftID,
             f"{rider.p_max_watts:.0f}",
             f"{rider.p_vo2max_watts:.0f}",
-            f"{rider.fatigue_time_constant_seconds:.0f}",
+            f"{rider.tau_seconds:.0f}",
         ]
         for rider in all_riders
     ]
     table_description = "Determine the fatigue time constant in the sprint zone for all riders"
-    headers = ["Rider", "ZwiftID", "Pmax (w)", "Pvo2max (w)", "Fatigue Time Constant (s)"]
+    headers = ["Rider", "ZwiftID", "Pmax (w)", "Pvo2max (w)", "Tau (s)"]
     print(f"{table_description}:\n" + tabulate(table, headers=headers, tablefmt="plain", disable_numparse=True))
 
 
-def plot_histogram_of_fatigue_time_constants(all_riders: JghList[FatigueCurveFitItem], pdf_filepath: Path) -> None:
+def plot_histogram_of_tau(all_riders: JghList[FatigueCurveFitItem], pdf_filepath: Path) -> None:
     """
     Plot a histogram of the fatigue time constants for all riders, and save it as a PDF to pdf_filepath.
 
@@ -114,15 +114,15 @@ def plot_histogram_of_fatigue_time_constants(all_riders: JghList[FatigueCurveFit
     if not all_riders:
         return
 
-    fatigue_time_constants = [rider.fatigue_time_constant_seconds for rider in all_riders]
-    explored = sorted(RANGE_OF_TIME_CONSTANTS_TO_EXPLORE)
+    list_of_tau = [rider.tau_seconds for rider in all_riders]
+    explored = sorted(RANGE_OF_TAU_TO_EXPLORE)
     step = explored[1] - explored[0]
     bin_edges = [value - step / 2 for value in explored] + [explored[-1] + step / 2]
 
     _, ax = plt.subplots(figsize=(10, 6))
-    ax.hist(fatigue_time_constants, bins=bin_edges, edgecolor="black")
+    ax.hist(list_of_tau, bins=bin_edges, edgecolor="black")
     ax.set_title("Histogram of Fatigue Time Constants")
-    ax.set_xlabel("Fatigue Time Constant (seconds)")
+    ax.set_xlabel("Tau (seconds)")
     ax.set_ylabel("Number of Riders")
     ax.set_xticks(explored[::5])
     ax.yaxis.set_major_locator(MaxNLocator(integer=True))
@@ -142,12 +142,12 @@ def optimise_in_sprint_zone_for_single_rider(
 
     curve_fits_across_range: JghList[FatigueCurveFitItem] = JghList[FatigueCurveFitItem]()
 
-    x_y_coords_exponential_fatigue = watts_graph.export_x_y_ordinates_for_exponential_fatigue_modelling()
+    x_y_coords_exponential_fatigue = watts_graph.export_x_y_ordinates_for_exponential_fatigue_formulaling()
 
-    for fatigue_time_constant in RANGE_OF_TIME_CONSTANTS_TO_EXPLORE:
+    for tau in RANGE_OF_TAU_TO_EXPLORE:
         try:
-            p_max_watts, p_vo2max_watts, tau_seconds, r2, rmse, _ = do_curve_fit_with_exponential_fatigue_model(
-                x_y_coords_exponential_fatigue, fatigue_time_constant
+            p_max_watts, p_vo2max_watts, tau_seconds, r2, rmse, _ = do_curve_fit_with_exponential_fatigue_formula(
+                x_y_coords_exponential_fatigue, tau
             )
         except (ValueError, RuntimeError):
             continue
@@ -158,7 +158,7 @@ def optimise_in_sprint_zone_for_single_rider(
                 rider_name=rider_name,
                 p_max_watts=p_max_watts,
                 p_vo2max_watts=p_vo2max_watts,
-                fatigue_time_constant_seconds=tau_seconds,
+                tau_seconds=tau_seconds,
                 r2=r2,
                 rmse_exponential=rmse,
             )
@@ -177,49 +177,47 @@ def do_curve_optimisation_in_sprint_zone_for_all_riders() -> None:
     # Read the ZwiftPower 90-day watts DTO files into a dictionary
     zwiftpower_90_day_watts_dict, names_by_zwiftID = load_90day_best_graphs_and_names_of_members_who_are_active_racers()
 
-    fits: list[FatigueCurveFitItem | None] = [
+    curve_fit_items: list[FatigueCurveFitItem | None] = [
         optimise_in_sprint_zone_for_single_rider(zwiftID, names_by_zwiftID.get(zwiftID, ""), watts_graph)
         for zwiftID, watts_graph in zwiftpower_90_day_watts_dict.items()
     ]
-    successful_fits = [fit for fit in fits if fit is not None]
-    skipped_count = len(fits) - len(successful_fits)
+    successful_curve_fit_items = [fit for fit in curve_fit_items if fit is not None]
+    skipped_count = len(curve_fit_items) - len(successful_curve_fit_items)
     if skipped_count:
         print(f"\nSkipped {skipped_count} rider(s) whose data could not be fitted.")
 
-    if not successful_fits:
+    if not successful_curve_fit_items:
         print("\nNo rider could be fitted, so there is nothing to report.")
         return
 
-    upper_limit = max(RANGE_OF_TIME_CONSTANTS_TO_EXPLORE)
-    at_upper_limit_count = sum(1 for fit in successful_fits if fit.fatigue_time_constant_seconds >= upper_limit)
+    upper_limit = max(RANGE_OF_TAU_TO_EXPLORE)
+    at_upper_limit_count = sum(1 for fit in successful_curve_fit_items if fit.tau_seconds >= upper_limit)
     if at_upper_limit_count:
         print(
             f"\n{at_upper_limit_count} rider(s) have a best fatigue time constant at the search limit of "
             f"{upper_limit:.0f} s, so their true value is {upper_limit:.0f} s or more."
         )
 
-    all_riders = JghList[FatigueCurveFitItem](successful_fits).order_by(
-        lambda result: result.fatigue_time_constant_seconds
-    )
+    all_riders = JghList[FatigueCurveFitItem](successful_curve_fit_items).order_by(lambda result: result.tau_seconds)
 
     tabulate_and_print_curve_fits(all_riders)
 
     print("Summary\n")
-    rider_with_smallest_time_constant = all_riders.min_by(lambda result: result.fatigue_time_constant_seconds)
-    rider_with_median_time_constant = all_riders.median_by(lambda result: result.fatigue_time_constant_seconds)
-    rider_with_mean_time_constant = all_riders.mean_by(lambda result: result.fatigue_time_constant_seconds)
-    rider_with_largest_time_constant = all_riders.max_by(lambda result: result.fatigue_time_constant_seconds)
+    rider_with_smallest_tau = all_riders.min_by(lambda result: result.tau_seconds)
+    rider_with_median_tau = all_riders.median_by(lambda result: result.tau_seconds)
+    rider_with_mean_tau = all_riders.mean_by(lambda result: result.tau_seconds)
+    rider_with_largest_tau = all_riders.max_by(lambda result: result.tau_seconds)
     print(
-        f"Rider with Smallest Fatigue Time Constant: {rider_with_smallest_time_constant.fatigue_time_constant_seconds:.2f} s, Rider: {rider_with_smallest_time_constant.rider_name}, ZwiftID: {rider_with_smallest_time_constant.zwiftID}"
+        f"Rider with Smallest Tau: {rider_with_smallest_tau.tau_seconds:.2f} s, Rider: {rider_with_smallest_tau.rider_name}, ZwiftID: {rider_with_smallest_tau.zwiftID}"
     )
     print(
-        f"Rider with Median Fatigue Time Constant: {rider_with_median_time_constant.fatigue_time_constant_seconds:.2f} s, Rider: {rider_with_median_time_constant.rider_name}, ZwiftID: {rider_with_median_time_constant.zwiftID}"
+        f"Rider with Median Tau: {rider_with_median_tau.tau_seconds:.2f} s, Rider: {rider_with_median_tau.rider_name}, ZwiftID: {rider_with_median_tau.zwiftID}"
     )
     print(
-        f"Rider with Mean Fatigue Time Constant: {rider_with_mean_time_constant.fatigue_time_constant_seconds:.2f} s, Rider: {rider_with_mean_time_constant.rider_name}, ZwiftID: {rider_with_mean_time_constant.zwiftID}"
+        f"Rider with Mean Tau: {rider_with_mean_tau.tau_seconds:.2f} s, Rider: {rider_with_mean_tau.rider_name}, ZwiftID: {rider_with_mean_tau.zwiftID}"
     )
     print(
-        f"Rider with Largest Fatigue Time Constant: {rider_with_largest_time_constant.fatigue_time_constant_seconds:.2f} s, Rider: {rider_with_largest_time_constant.rider_name}, ZwiftID: {rider_with_largest_time_constant.zwiftID}"
+        f"Rider with Largest Tau: {rider_with_largest_tau.tau_seconds:.2f} s, Rider: {rider_with_largest_tau.rider_name}, ZwiftID: {rider_with_largest_tau.zwiftID}"
     )
 
     dto_list = [FatigueCurveFitItem.to_dataTransferObject(rider) for rider in all_riders]
@@ -239,7 +237,7 @@ def do_curve_optimisation_in_sprint_zone_for_all_riders() -> None:
         raise
 
     filename_pdf = Path(FILENAME_FATIGUE_CURVE_FIT_XLSX).with_suffix(".pdf").name
-    plot_histogram_of_fatigue_time_constants(all_riders, Path(DIRPATH_RUBBISH_SCRATCHPAD) / filename_pdf)
+    plot_histogram_of_tau(all_riders, Path(DIRPATH_RUBBISH_SCRATCHPAD) / filename_pdf)
     print(f"\nSaved .pdf file: {filename_pdf}")
 
 

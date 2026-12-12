@@ -9,9 +9,9 @@ from custom_file_read_write import (
 from jgh_dictionary import JghDictionary
 from jgh_list import JghList
 from jgh_power_curve_fitting import (
-    do_curve_fit_with_critical_power_model,
+    do_curve_fit_with_critical_power_formula,
     do_curve_fit_with_decay_model,
-    do_curve_fit_with_exponential_fatigue_model,
+    do_curve_fit_with_exponential_fatigue_formula,
 )
 from model_builders import build_CurveFittingResultItem, build_RiderComputeItem, build_RiderStatsItem
 from paceline_modelling_items import CurveFittingResultItem
@@ -213,7 +213,7 @@ class RepositoryOfRiders:
                 skipped_count += 1
                 continue
 
-            raw_xy_data_sprint = item.export_x_y_ordinates_for_exponential_fatigue_modelling()
+            raw_xy_data_sprint = item.export_x_y_ordinates_for_exponential_fatigue_formulaling()
             raw_xy_data_cp_w_prime = item.export_x_y_ordinates_for_cp_w_prime_modelling()
             raw_xy_data_one_hour = item.export_x_y_ordinates_for_decay_modelling()
 
@@ -233,13 +233,13 @@ class RepositoryOfRiders:
                 (
                     p_max_watts,
                     p_vo2max_watts,
-                    fatigue_time_constant_seconds,
+                    tau_seconds,
                     r_squared_exponential_fatigue,
                     _,
                     _,
-                ) = do_curve_fit_with_exponential_fatigue_model(raw_xy_data_sprint)
+                ) = do_curve_fit_with_exponential_fatigue_formula(raw_xy_data_sprint)
                 critical_power_cp_w_prime, work_capacity_cp_w_prime, r_squared_cp_w_prime, _, _ = (
-                    do_curve_fit_with_critical_power_model(raw_xy_data_cp_w_prime)
+                    do_curve_fit_with_critical_power_formula(raw_xy_data_cp_w_prime)
                 )
             except (ValueError, RuntimeError):
                 # ValueError: too few non-zero points for a model. RuntimeError: scipy curve_fit did not converge.
@@ -251,7 +251,7 @@ class RepositoryOfRiders:
                 zwift_id=zwift_id,
                 p_max_watts_exponential_fatigue_curve=p_max_watts,
                 p_vo2max_watts_exponential_fatigue_curve=p_vo2max_watts,
-                fatigue_time_constant_seconds_exponential_fatigue_curve=fatigue_time_constant_seconds,
+                fatigue_time_constant_seconds_exponential_fatigue_curve=tau_seconds,
                 r_squared_exponential_fatigue_best_fit=r_squared_exponential_fatigue,
                 critical_power_parameter_cp_w_prime_curve=critical_power_cp_w_prime,
                 work_capacity_parameter_cp_w_prime_curve=work_capacity_cp_w_prime,

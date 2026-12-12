@@ -9,7 +9,7 @@ class FatigueCurveFitItem:
     rider_name: str = ""
     p_max_watts: float = 0.0
     p_vo2max_watts: float = 0.0
-    fatigue_time_constant_seconds: float = 0.0
+    tau_seconds: float = 0.0
     r2: float = 0.0
     rmse_exponential: float = 0.0
 
@@ -22,7 +22,7 @@ class FatigueCurveFitItem:
             rider_name=item.rider_name,
             p_max_watts=item.p_max_watts,
             p_vo2max_watts=item.p_vo2max_watts,
-            fatigue_time_constant_seconds=item.fatigue_time_constant_seconds,
+            tau_seconds=item.tau_seconds,
             r2=item.r2,
             rmse_exponential=item.rmse_exponential,
         )
@@ -36,7 +36,7 @@ class FatigueCurveFitItem:
             rider_name=dto.rider_name,
             p_max_watts=dto.p_max_watts,
             p_vo2max_watts=dto.p_vo2max_watts,
-            fatigue_time_constant_seconds=dto.fatigue_time_constant_seconds,
+            tau_seconds=dto.tau_seconds,
             r2=dto.r2,
             rmse_exponential=dto.rmse_exponential,
         )

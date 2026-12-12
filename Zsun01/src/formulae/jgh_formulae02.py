@@ -4,7 +4,7 @@ from constants import AERO_POSITION_FACTOR_DEFAULT
 from jgh_formulae01 import calculate_rider_kph_from_watts
 from jgh_list import JghList
 from jgh_number import safe_divide
-from jgh_power_curve_fit_models import decay_model
+from jgh_power_curve_formulae import decay_formula
 from rider_compute_item import RiderComputeItem
 from route_item import RouteItem
 from slope_bucket_item import SlopeBucketItem
@@ -228,7 +228,7 @@ def solve_for_route_duration_based_on_n_second_power_using_binary_search(
                 bucket.calculated_bucket_duration_sec for bucket in simulated_route.route_slope_buckets
             )
             best_90_day_power_for_duration = float(
-                decay_model(
+                decay_formula(
                     np.array([simulated_total_duration_sec]),
                     rider.jgh_decay_curve_coefficient,
                     rider.jgh_decay_curve_exponent,
@@ -268,7 +268,7 @@ def solve_for_route_duration_based_on_n_second_power_using_binary_search(
             )
             best_90_day_power_for_duration = float(
                 rider.get_n_second_curvefit_y_ordinate_watts(simulated_total_duration_sec)
-                # decay_model(
+                # decay_formula(
                 #     np.array([simulated_total_duration_sec]),
                 #     rider.jgh_decay_curve_coefficient,
                 #     rider.jgh_decay_curve_exponent,

@@ -7,7 +7,7 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "rider_name": AliasChoices("rider_name", "rider", "rider-name"),
     "p_max_watts": AliasChoices("p_max_watts", "pmax_watts"),
     "p_vo2max_watts": AliasChoices("p_vo2max_watts", "pvo2max_watts"),
-    "fatigue_time_constant_seconds": AliasChoices("fatigue_time_constant_seconds", "tau_seconds"),
+    "tau_seconds": AliasChoices("tau_seconds", "tau_seconds"),
     "rmse_exponential": AliasChoices("rmse_exponential", "rmse"),
 }
 
@@ -26,7 +26,7 @@ class FatigueCurveFitDTO(BaseModel):
     rider_name: str = ""
     p_max_watts: float = 0.0
     p_vo2max_watts: float = 0.0
-    fatigue_time_constant_seconds: float = 0.0
+    tau_seconds: float = 0.0
     r2: float = 0.0
     rmse_exponential: float = 0.0
 

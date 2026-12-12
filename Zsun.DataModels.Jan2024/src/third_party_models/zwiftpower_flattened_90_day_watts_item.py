@@ -378,7 +378,7 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
 
         return answer
 
-    def export_x_y_ordinates_for_exponential_fatigue_modelling(self) -> dict[int, float]:
+    def export_x_y_ordinates_for_exponential_fatigue_formulaling(self) -> dict[int, float]:
         """
         Is this case we will do a model to individually determine the
         peak limit for sprinting.

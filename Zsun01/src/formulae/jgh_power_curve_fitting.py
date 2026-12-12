@@ -3,22 +3,22 @@ from numpy.typing import NDArray
 from scipy.optimize import curve_fit
 from sklearn.metrics import mean_squared_error, r2_score
 
-from jgh_power_curve_fit_models import (
-    critical_power_model,
-    decay_model,
-    exponential_fatigue_model,
+from jgh_power_curve_formulae import (
+    critical_power_formula,
+    decay_formula,
+    exponential_fatigue_formula,
 )
 
 # Published tau is about 50 s (k = 0.020 / s; Sundberg et al. 2017, Bundle et al. 2003). The published subjects were
 # younger and fitter than the recreational adults in their fifties this model serves, who cannot hold VO2max for
 # long, so tau is pinned a little lower. This is a judgement, not a published value. Bounded free-tau fits to
-# synthetic 50+ recreational curves gave about 47 - 57 s.
-PINNED_FATIGUE_TIME_CONSTANT_SECONDS = 45.0
+# all ZSUN riders were determined to be common in the range of 15 - 65 s, with a mode of 40 s
+PINNED_FATIGUE_TIME_CONSTANT_SECONDS = 40.0
 
 
-def do_curve_fit_with_exponential_fatigue_model(
+def do_curve_fit_with_exponential_fatigue_formula(
     raw_xy_data: dict[int, float],
-    fatigue_time_constant_seconds: float = PINNED_FATIGUE_TIME_CONSTANT_SECONDS,
+    tau_seconds: float = PINNED_FATIGUE_TIME_CONSTANT_SECONDS,
 ) -> tuple[float, float, float, float, float, dict[int, tuple[float, float]]]:
     """
     Fit the exponential fatigue model P(t) = (P_max - P_vo2max) * exp(-t / tau) + P_vo2max to duration and power
@@ -32,7 +32,7 @@ def do_curve_fit_with_exponential_fatigue_model(
 
     Args:
         raw_xy_data (dict[int, float]): Dictionary where keys are durations (seconds) and values are power (watts).
-        fatigue_time_constant_seconds (float): The pinned fatigue time constant tau in seconds. Must be > 0.
+        tau_seconds (float): The pinned fatigue time constant tau in seconds. Must be > 0.
 
     Returns:
         tuple[float, float, float, float, float, dict[int, tuple[float, float]]]: The values of P_max (watts),
@@ -43,7 +43,7 @@ def do_curve_fit_with_exponential_fatigue_model(
         ValueError: If fewer than 3 data points remain after removing zero powers and zero durations, or if tau
         is not positive.
     """
-    if fatigue_time_constant_seconds <= 0.0:
+    if tau_seconds <= 0.0:
         raise ValueError("The fatigue time constant must be greater than zero.")
 
     # Keep only elements with a non-zero duration and a non-zero power
@@ -57,7 +57,7 @@ def do_curve_fit_with_exponential_fatigue_model(
     power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()), dtype=float)
 
     def pinned_tau_model(t: NDArray[np.float64], p_max: float, p_vo2max: float) -> NDArray[np.float64]:
-        return exponential_fatigue_model(t, p_max, p_vo2max, fatigue_time_constant_seconds)
+        return exponential_fatigue_formula(t, p_max, p_vo2max, tau_seconds)
 
     # Starting guesses: P_max above the best power, P_vo2max below the weakest
     initial_guess = [float(np.max(power_watts)) * 1.1, float(np.min(power_watts)) * 0.8]
@@ -75,11 +75,11 @@ def do_curve_fit_with_exponential_fatigue_model(
     p_max_watts: float = float(popt[0])
     p_vo2max_watts: float = float(popt[1])
 
-    predicted_power_watts: NDArray[np.float64] = exponential_fatigue_model(
+    predicted_power_watts: NDArray[np.float64] = exponential_fatigue_formula(
         duration_seconds,
         p_max_watts,
         p_vo2max_watts,
-        fatigue_time_constant_seconds,
+        tau_seconds,
     )
 
     r2: float = float(r2_score(power_watts, predicted_power_watts))
@@ -94,14 +94,14 @@ def do_curve_fit_with_exponential_fatigue_model(
     return (
         p_max_watts,
         p_vo2max_watts,
-        fatigue_time_constant_seconds,
+        tau_seconds,
         r2,
         rmse,
         answer,
     )
 
 
-def do_curve_fit_with_critical_power_model(
+def do_curve_fit_with_critical_power_formula(
     raw_xy_data: dict[int, float],
 ) -> tuple[float, float, float, float, dict[int, tuple[float, float]]]:
     """
@@ -132,13 +132,13 @@ def do_curve_fit_with_critical_power_model(
     power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()), dtype=float)
 
     # Fit power = cp_watts + w' / duration; p0 is needed because cp_watts (~hundreds) and w' (~thousands) differ greatly in scale
-    popt, _ = curve_fit(critical_power_model, duration_seconds, power_watts, p0=[250, 10_000])
+    popt, _ = curve_fit(critical_power_formula, duration_seconds, power_watts, p0=[250, 10_000])
 
     critical_power_parameter_watts: float = float(popt[0])
     work_capacity_parameter_joules: float = float(popt[1])
 
     # Use the cp_w_prime_model to calculate predicted y values based on the fitted parameters
-    predicted_power_watts: NDArray[np.float64] = critical_power_model(
+    predicted_power_watts: NDArray[np.float64] = critical_power_formula(
         duration_seconds, critical_power_parameter_watts, work_capacity_parameter_joules
     )
 
@@ -185,13 +185,13 @@ def do_curve_fit_with_decay_model(
     power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()))
 
     # Perform curve fitting using the decay model
-    popt, _ = curve_fit(decay_model, duration_seconds, power_watts)
+    popt, _ = curve_fit(decay_formula, duration_seconds, power_watts)
 
     decay_curve_coefficient: float = float(popt[0])
     decay_curve_exponent: float = float(popt[1])
 
     # Calculate the predicted y values based on the fitted parameters
-    predicted_power_watts: NDArray[np.float64] = decay_model(
+    predicted_power_watts: NDArray[np.float64] = decay_formula(
         duration_seconds, decay_curve_coefficient, decay_curve_exponent
     )
 

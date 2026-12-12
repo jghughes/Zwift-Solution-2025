@@ -17,12 +17,12 @@ from jgh_exceptions import AlertMessageError
 from jgh_formatting import get_current_utc_iso8601_timestamp
 from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
-from jgh_power_curve_fit_models import critical_power_model, decay_model, exponential_fatigue_model
 from jgh_power_curve_fitting import (
-    do_curve_fit_with_critical_power_model,
+    do_curve_fit_with_critical_power_formula,
     do_curve_fit_with_decay_model,
-    do_curve_fit_with_exponential_fatigue_model,
+    do_curve_fit_with_exponential_fatigue_formula,
 )
+from jgh_power_curve_formulae import critical_power_formula, decay_formula, exponential_fatigue_formula
 from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_x_axis_units_ticks, set_y_axis_units_ticks
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_compute_item import RiderComputeItem
@@ -136,20 +136,20 @@ def fit_curves_for_rider(
     """Fit the three curves for a rider once, and gather the raw coordinates and summaries for plotting."""
     # sprint
     x_y_coords_exponential_fatigue = (
-        rider_flattened_watts_graph.export_x_y_ordinates_for_exponential_fatigue_modelling()
+        rider_flattened_watts_graph.export_x_y_ordinates_for_exponential_fatigue_formulaling()
     )
     (
         p_max_watts,
         p_vo2max_watts,
-        fatigue_time_constant_seconds,
+        tau_seconds,
         _r2,
         _rmse_exponential,
         _,
-    ) = do_curve_fit_with_exponential_fatigue_model(x_y_coords_exponential_fatigue, 35)
+    ) = do_curve_fit_with_exponential_fatigue_formula(x_y_coords_exponential_fatigue, 35)
 
     # cp-w'
     x_y_coords_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
-    critical_power_cp_w_prime, work_capacity_cp_w_prime, _, _, _ = do_curve_fit_with_critical_power_model(
+    critical_power_cp_w_prime, work_capacity_cp_w_prime, _, _, _ = do_curve_fit_with_critical_power_formula(
         x_y_coords_cp_w_prime
     )
 
@@ -164,7 +164,7 @@ def fit_curves_for_rider(
         name=nick_name,
         jgh_exponential_fatigue_curve_p_max_watts=p_max_watts,
         jgh_exponential_fatigue_curve_p_vo2max_watts=p_vo2max_watts,
-        jgh_exponential_fatigue_curve_fatigue_time_constant_seconds=fatigue_time_constant_seconds,
+        jgh_exponential_fatigue_curve_fatigue_time_constant_seconds=tau_seconds,
         jgh_cp_w_prime_curve_critical_power_parameter=critical_power_cp_w_prime,
         jgh_cp_w_prime_curve_work_capacity_parameter=work_capacity_cp_w_prime,
         jgh_decay_curve_coefficient=coefficient_decay,
@@ -215,7 +215,7 @@ def evaluate_curves_for_rider(
             label=fit_result.summary_exponential_fatigue,
             colour=exponential_fatigue_curve_colour,
             x_ordinates=x_ordinates_exponential_fatigue,
-            y_ordinates=exponential_fatigue_model(
+            y_ordinates=exponential_fatigue_formula(
                 x_ordinates_exponential_fatigue,
                 rider.jgh_exponential_fatigue_curve_p_max_watts,
                 rider.jgh_exponential_fatigue_curve_p_vo2max_watts,
@@ -227,7 +227,7 @@ def evaluate_curves_for_rider(
             label=fit_result.summary_cp_w_prime,
             colour=cp_w_prime_curve_colour,
             x_ordinates=x_ordinates_cp_w_prime,
-            y_ordinates=critical_power_model(
+            y_ordinates=critical_power_formula(
                 x_ordinates_cp_w_prime,
                 rider.jgh_cp_w_prime_curve_critical_power_parameter,
                 rider.jgh_cp_w_prime_curve_work_capacity_parameter,
@@ -238,7 +238,7 @@ def evaluate_curves_for_rider(
             label=fit_result.summary_decay,
             colour=decay_curve_colour,
             x_ordinates=x_ordinates_decay,
-            y_ordinates=decay_model(
+            y_ordinates=decay_formula(
                 x_ordinates_decay, rider.jgh_decay_curve_coefficient, rider.jgh_decay_curve_exponent
             ),
         ),

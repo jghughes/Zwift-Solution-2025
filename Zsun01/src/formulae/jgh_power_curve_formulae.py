@@ -2,11 +2,11 @@ import numpy as np
 from numpy.typing import NDArray
 
 
-def exponential_fatigue_model(
+def exponential_fatigue_formula(
     duration_seconds: NDArray[np.float64],
     p_max_watts: float,
     p_vo2max_watts: float,
-    fatigue_time_constant_seconds: float,
+    tau_seconds: float,
 ) -> NDArray[np.float64]:
     """
     Three-parameter exponential fatigue model (shifted exponential decay to an asymptote):
@@ -40,12 +40,12 @@ def exponential_fatigue_model(
     t = np.array(duration_seconds, dtype=float)
     p_max = p_max_watts
     p_vo2max = p_vo2max_watts
-    tau = fatigue_time_constant_seconds
+    tau = tau_seconds
     answer_watts: NDArray[np.float64] = (p_max - p_vo2max) * np.exp(-t / tau) + p_vo2max
     return answer_watts
 
 
-def critical_power_model(
+def critical_power_formula(
     duration_seconds: NDArray[np.float64],
     critical_power_parameter_watts: float,
     work_parameter_joules: float,
@@ -67,14 +67,14 @@ def critical_power_model(
         asymptote CP as t grows. It never drops below CP. The same relationship is often written
         t = W' / (P - CP).
 
-    How this differs from decay_model (power = coefficient / t^exponent):
-        - decay_model is a power law (not strictly an exponential: an exponential would be
+    How this differs from decay_formula (power = coefficient / t^exponent):
+        - decay_formula is a power law (not strictly an exponential: an exponential would be
           coefficient * exp(-exponent * t)).
           It is a straight line on log-log axes, ln(power) = ln(coefficient) - exponent * ln(t), and it keeps
           falling towards zero as t grows. It has no floor.
         - This model has a floor, CP, and is a straight line against 1/t, not against ln(t).
         - The parameters of this model have physical units and meaning (CP in watts, W' in joules).
-          In decay_model, the coefficient is simply the power at t = 1 s (watts * seconds^exponent) and
+          In decay_formula, the coefficient is simply the power at t = 1 s (watts * seconds^exponent) and
           the exponent is dimensionless; neither has a physiological meaning.
 
     Args:
@@ -99,7 +99,7 @@ def critical_power_model(
     return answer_watts
 
 
-def decay_model(
+def decay_formula(
     duration_seconds: NDArray[np.float64],
     graph_coefficient_parameter: float,
     graph_exponent_parameter: float,
@@ -109,7 +109,7 @@ def decay_model(
 
     Algebra: this is a power law, power = coefficient * t^(-exponent), not strictly an exponential decay.
     Taking logs gives a straight line, ln(power) = ln(coefficient) - exponent * ln(t). For a positive exponent
-    power keeps falling towards zero as t grows; there is no floor. Contrast with critical_power_model,
+    power keeps falling towards zero as t grows; there is no floor. Contrast with critical_power_formula,
     power = CP + W' / t, which levels off at CP.
 
     This function models an inverse power-law decay relationship between duration (seconds) and power
@@ -136,23 +136,23 @@ def decay_model(
     return answer_watts
 
 
-def solve_exponential_fatigue_model_for_duration_seconds(
+def solve_exponential_fatigue_formula_for_duration_seconds(
     p_max_watts: float,
     p_vo2max_watts: float,
-    fatigue_time_constant_seconds: float,
+    tau_seconds: float,
     power_watts: NDArray[np.float64],
 ) -> NDArray[np.float64]:
     """
-    Inverse of exponential_fatigue_model: t = -tau * ln((P - P_vo2max) / (P_max - P_vo2max)).
+    Inverse of exponential_fatigue_formula: t = -tau * ln((P - P_vo2max) / (P_max - P_vo2max)).
     Valid for P_vo2max < P <= P_max; outside that range the logarithm is undefined (NaN) or t is negative.
     """
-    duration_seconds: NDArray[np.float64] = -fatigue_time_constant_seconds * np.log(
+    duration_seconds: NDArray[np.float64] = -tau_seconds * np.log(
         (power_watts - p_vo2max_watts) / (p_max_watts - p_vo2max_watts)
     )
     return duration_seconds
 
 
-def solve_critical_power_model_for_duration_seconds(
+def solve_critical_power_formula_for_duration_seconds(
     critical_power_parameter_watts: float,
     work_parameter_joules: float,
     power_watts: NDArray[np.float64],

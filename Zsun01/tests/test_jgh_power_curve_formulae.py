@@ -2,13 +2,13 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
-from jgh_power_curve_fit_models import (
-    critical_power_model,
-    decay_model,
-    exponential_fatigue_model,
-    solve_critical_power_model_for_duration_seconds,
+from jgh_power_curve_formulae import (
+    critical_power_formula,
+    decay_formula,
+    exponential_fatigue_formula,
+    solve_critical_power_formula_for_duration_seconds,
     solve_decay_model_for_duration_seconds,
-    solve_exponential_fatigue_model_for_duration_seconds,
+    solve_exponential_fatigue_formula_for_duration_seconds,
 )
 
 CP_WATTS = 300.0
@@ -20,23 +20,23 @@ TAU_SECONDS = 12.0
 
 def test_critical_power_solver_is_inverse_of_model() -> None:
     durations: NDArray[np.float64] = np.array([5.0, 20.0, 60.0, 120.0, 180.0])
-    power = critical_power_model(durations, CP_WATTS, W_PRIME_JOULES)
+    power = critical_power_formula(durations, CP_WATTS, W_PRIME_JOULES)
 
-    recovered = solve_critical_power_model_for_duration_seconds(CP_WATTS, W_PRIME_JOULES, power)
+    recovered = solve_critical_power_formula_for_duration_seconds(CP_WATTS, W_PRIME_JOULES, power)
 
     np.testing.assert_allclose(recovered, durations)
 
 
 def test_critical_power_solver_known_value() -> None:
     # 15 kJ above CP at 100 W above CP lasts 150 s
-    recovered = solve_critical_power_model_for_duration_seconds(CP_WATTS, W_PRIME_JOULES, np.array([400.0]))
+    recovered = solve_critical_power_formula_for_duration_seconds(CP_WATTS, W_PRIME_JOULES, np.array([400.0]))
 
     np.testing.assert_allclose(recovered, [150.0])
 
 
 def test_power_law_solver_is_inverse_of_model() -> None:
     durations: NDArray[np.float64] = np.array([5.0, 60.0, 600.0])
-    power = decay_model(durations, 900.0, 0.12)
+    power = decay_formula(durations, 900.0, 0.12)
 
     recovered = solve_decay_model_for_duration_seconds(900.0, 0.12, power)
 
@@ -46,7 +46,7 @@ def test_power_law_solver_is_inverse_of_model() -> None:
 def test_exponential_fatigue_model_known_values() -> None:
     durations: NDArray[np.float64] = np.array([1.0, TAU_SECONDS, 1000.0])
 
-    power = exponential_fatigue_model(durations, P_MAX_WATTS, P_VO2MAX_WATTS, TAU_SECONDS)
+    power = exponential_fatigue_formula(durations, P_MAX_WATTS, P_VO2MAX_WATTS, TAU_SECONDS)
 
     # At t = tau the fatigable part (P_max - P_vo2max) has fallen to 1/e; for large t power reaches P_vo2max
     expected = [
@@ -60,23 +60,23 @@ def test_exponential_fatigue_model_known_values() -> None:
 def test_exponential_fatigue_half_life_is_tau_ln2() -> None:
     half_life: NDArray[np.float64] = np.array([TAU_SECONDS * np.log(2)])
 
-    power = exponential_fatigue_model(half_life, P_MAX_WATTS, P_VO2MAX_WATTS, TAU_SECONDS)
+    power = exponential_fatigue_formula(half_life, P_MAX_WATTS, P_VO2MAX_WATTS, TAU_SECONDS)
 
     np.testing.assert_allclose(power, [P_VO2MAX_WATTS + (P_MAX_WATTS - P_VO2MAX_WATTS) / 2])
 
 
 def test_exponential_fatigue_solver_is_inverse_of_model() -> None:
     durations: NDArray[np.float64] = np.array([1.0, 2.0, 5.0, 10.0, 15.0, 20.0, 30.0, 90.0])
-    power = exponential_fatigue_model(durations, P_MAX_WATTS, P_VO2MAX_WATTS, TAU_SECONDS)
+    power = exponential_fatigue_formula(durations, P_MAX_WATTS, P_VO2MAX_WATTS, TAU_SECONDS)
 
-    recovered = solve_exponential_fatigue_model_for_duration_seconds(P_MAX_WATTS, P_VO2MAX_WATTS, TAU_SECONDS, power)
+    recovered = solve_exponential_fatigue_formula_for_duration_seconds(P_MAX_WATTS, P_VO2MAX_WATTS, TAU_SECONDS, power)
 
     np.testing.assert_allclose(recovered, durations)
 
 
 def test_exponential_fatigue_solver_known_value() -> None:
     # Power halfway between P_vo2max and P_max is reached at tau * ln(2)
-    recovered = solve_exponential_fatigue_model_for_duration_seconds(
+    recovered = solve_exponential_fatigue_formula_for_duration_seconds(
         P_MAX_WATTS, P_VO2MAX_WATTS, TAU_SECONDS, np.array([800.0])
     )
 
@@ -85,7 +85,7 @@ def test_exponential_fatigue_solver_known_value() -> None:
 
 def test_exponential_fatigue_solver_is_nan_below_asymptote() -> None:
     with np.errstate(invalid="ignore"):
-        recovered = solve_exponential_fatigue_model_for_duration_seconds(
+        recovered = solve_exponential_fatigue_formula_for_duration_seconds(
             P_MAX_WATTS, P_VO2MAX_WATTS, TAU_SECONDS, np.array([300.0])
         )
 
@@ -94,4 +94,4 @@ def test_exponential_fatigue_solver_is_nan_below_asymptote() -> None:
 
 def test_exponential_fatigue_model_rejects_durations_below_one_second() -> None:
     with pytest.raises(ValueError, match="less than 1"):
-        exponential_fatigue_model(np.array([0.5, 10.0]), P_MAX_WATTS, P_VO2MAX_WATTS, TAU_SECONDS)
+        exponential_fatigue_formula(np.array([0.5, 10.0]), P_MAX_WATTS, P_VO2MAX_WATTS, TAU_SECONDS)
