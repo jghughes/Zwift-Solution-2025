@@ -227,20 +227,9 @@ class RepositoryOfRiders:
                 continue
 
             try:
-                coefficient_decay_curve, exponent_decay_curve, r_squared_decay_curve, _, _ = (
-                    do_curve_fit_with_decay_model(raw_xy_data_one_hour)
-                )
-                (
-                    p_max_watts,
-                    p_vo2max_watts,
-                    tau_seconds,
-                    r_squared_exponential_fatigue,
-                    _,
-                    _,
-                ) = do_curve_fit_with_exponential_fatigue_formula(raw_xy_data_sprint)
-                critical_power_cp_w_prime, work_capacity_cp_w_prime, r_squared_cp_w_prime, _, _ = (
-                    do_curve_fit_with_critical_power_formula(raw_xy_data_cp_w_prime)
-                )
+                decay_fit = do_curve_fit_with_decay_model(raw_xy_data_one_hour)
+                exponential_fatigue_fit = do_curve_fit_with_exponential_fatigue_formula(raw_xy_data_sprint)
+                critical_power_fit = do_curve_fit_with_critical_power_formula(raw_xy_data_cp_w_prime)
             except (ValueError, RuntimeError):
                 # ValueError: too few non-zero points for a model. RuntimeError: scipy curve_fit did not converge.
                 # print(f"Repository message: ZwiftID={item.zwift_id} curve fit failed. Skipped.")
@@ -249,16 +238,16 @@ class RepositoryOfRiders:
 
             answer[zwift_id] = build_CurveFittingResultItem(
                 zwift_id=zwift_id,
-                p_max_watts_exponential_fatigue_curve=p_max_watts,
-                p_vo2max_watts_exponential_fatigue_curve=p_vo2max_watts,
-                fatigue_time_constant_seconds_exponential_fatigue_curve=tau_seconds,
-                r_squared_exponential_fatigue_best_fit=r_squared_exponential_fatigue,
-                critical_power_parameter_cp_w_prime_curve=critical_power_cp_w_prime,
-                work_capacity_parameter_cp_w_prime_curve=work_capacity_cp_w_prime,
-                r_squared_cp_w_prime_best_fit=r_squared_cp_w_prime,
-                coefficient_decay_curve=coefficient_decay_curve,
-                exponent_decay_curve=exponent_decay_curve,
-                r_squared_decay_curve_best_fit=r_squared_decay_curve,
+                p_max_watts_exponential_fatigue_curve=exponential_fatigue_fit.p_max_watts,
+                p_vo2max_watts_exponential_fatigue_curve=exponential_fatigue_fit.p_vo2max_watts,
+                fatigue_time_constant_seconds_exponential_fatigue_curve=exponential_fatigue_fit.tau_seconds,
+                r_squared_exponential_fatigue_best_fit=exponential_fatigue_fit.r2,
+                critical_power_parameter_cp_w_prime_curve=critical_power_fit.critical_power_watts,
+                work_capacity_parameter_cp_w_prime_curve=critical_power_fit.work_capacity_joules,
+                r_squared_cp_w_prime_best_fit=critical_power_fit.r2,
+                coefficient_decay_curve=decay_fit.coefficient,
+                exponent_decay_curve=decay_fit.exponent,
+                r_squared_decay_curve_best_fit=decay_fit.r2,
             )
         print(
             f"Repository message: curve fitting completed. Total riders processed: {len(dict_of_90dayWattsItem)}. Riders skipped due to insufficient data: {skipped_count}. Riders with curve fits: {len(answer)}."

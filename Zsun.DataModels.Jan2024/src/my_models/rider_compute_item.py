@@ -1,5 +1,6 @@
 import math
 import warnings
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -120,6 +121,12 @@ class RiderComputeItem(FrozenZwiftIdBase):
         )
 
     @staticmethod
+    def to_dataTransferObjects(items: Sequence["RiderComputeItem | None"] | None) -> list[RiderComputeDTO]:
+        if items is None:
+            return []
+        return [RiderComputeItem.to_dataTransferObject(item) for item in items if item is not None]
+
+    @staticmethod
     def from_dataTransferObject(dto: RiderComputeDTO | None) -> "RiderComputeItem":
         if dto is None:
             return RiderComputeItem()
@@ -152,6 +159,12 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_decay_curve_fit_r_squared=dto.jgh_decay_curve_fit_r_squared or 0.0,
             jgh_when_curves_fitted=dto.jgh_when_curves_fitted or "",
         )
+
+    @staticmethod
+    def from_dataTransferObjects(dtos: Sequence[RiderComputeDTO | None] | None) -> list["RiderComputeItem"]:
+        if dtos is None:
+            return []
+        return [RiderComputeItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
 
     def get_velo_zwiftpower_zFTP_wkg(self) -> float:
         if self.weight_kg == 0:

@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from slope_bucket_dto import SlopeBucketDTO
@@ -14,7 +15,9 @@ class SlopeBucketItem:
     calculated_bucket_duration_sec: float = float("inf")
 
     @staticmethod
-    def from_dataTransferObject(dto: SlopeBucketDTO) -> "SlopeBucketItem":
+    def from_dataTransferObject(dto: SlopeBucketDTO | None) -> "SlopeBucketItem":
+        if dto is None:
+            return SlopeBucketItem()
         return SlopeBucketItem(
             bucket_description=dto.bucket_description,
             bucket_length_km=dto.bucket_length_km,
@@ -26,11 +29,9 @@ class SlopeBucketItem:
         )
 
     @staticmethod
-    def from_dataTransferObjectList(dto_list: list[SlopeBucketDTO]) -> list["SlopeBucketItem"]:
-        return [SlopeBucketItem.from_dataTransferObject(dto) for dto in dto_list]
-
-    @staticmethod
-    def to_dataTransferObject(item: "SlopeBucketItem") -> SlopeBucketDTO:
+    def to_dataTransferObject(item: "SlopeBucketItem | None") -> SlopeBucketDTO:
+        if item is None:
+            return SlopeBucketDTO()
         return SlopeBucketDTO(
             bucket_description=item.bucket_description,
             bucket_length_km=item.bucket_length_km,
@@ -42,5 +43,13 @@ class SlopeBucketItem:
         )
 
     @staticmethod
-    def to_dataTransferObjectList(item_list: list["SlopeBucketItem"]) -> list[SlopeBucketDTO]:
-        return [SlopeBucketItem.to_dataTransferObject(item) for item in item_list]
+    def to_dataTransferObjects(items: Sequence["SlopeBucketItem | None"] | None) -> list[SlopeBucketDTO]:
+        if items is None:
+            return []
+        return [SlopeBucketItem.to_dataTransferObject(item) for item in items if item is not None]
+
+    @staticmethod
+    def from_dataTransferObjects(dtos: Sequence[SlopeBucketDTO | None] | None) -> list["SlopeBucketItem"]:
+        if dtos is None:
+            return []
+        return [SlopeBucketItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]

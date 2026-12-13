@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from rider_stats_item import RiderStatsItem
@@ -16,7 +17,9 @@ class RouteItem:
     route_slope_buckets: list[SlopeBucketItem] = field(default_factory=list)
 
     @staticmethod
-    def from_dataTransferObject(dto: RouteDTO) -> "RouteItem":
+    def from_dataTransferObject(dto: RouteDTO | None) -> "RouteItem":
+        if dto is None:
+            return RouteItem()
         return RouteItem(
             route_name=dto.route_name,
             zwift_world_name=dto.zwift_world_name,
@@ -24,17 +27,13 @@ class RouteItem:
             route_lead_in_km=dto.route_lead_in_km,
             route_length_km=dto.route_length_km,
             route_elevation_m=dto.route_elevation_m,
-            route_slope_buckets=[
-                SlopeBucketItem.from_dataTransferObject(segment_dto) for segment_dto in dto.route_slope_buckets
-            ],
+            route_slope_buckets=SlopeBucketItem.from_dataTransferObjects(dto.route_slope_buckets),
         )
 
     @staticmethod
-    def from_dataTransferObjectList(dto_list: list[RouteDTO]) -> list["RouteItem"]:
-        return [RouteItem.from_dataTransferObject(dto) for dto in dto_list]
-
-    @staticmethod
-    def to_dataTransferObject(item: "RouteItem") -> RouteDTO:
+    def to_dataTransferObject(item: "RouteItem | None") -> RouteDTO:
+        if item is None:
+            return RouteDTO()
         return RouteDTO(
             route_name=item.route_name,
             zwift_world_name=item.zwift_world_name,
@@ -42,14 +41,20 @@ class RouteItem:
             route_lead_in_km=item.route_lead_in_km,
             route_length_km=item.route_length_km,
             route_elevation_m=item.route_elevation_m,
-            route_slope_buckets=[
-                SlopeBucketItem.to_dataTransferObject(segment_item) for segment_item in item.route_slope_buckets
-            ],
+            route_slope_buckets=SlopeBucketItem.to_dataTransferObjects(item.route_slope_buckets),
         )
 
     @staticmethod
-    def to_dataTransferObjectList(item_list: list["RouteItem"]) -> list[RouteDTO]:
-        return [RouteItem.to_dataTransferObject(item) for item in item_list]
+    def to_dataTransferObjects(items: Sequence["RouteItem | None"] | None) -> list[RouteDTO]:
+        if items is None:
+            return []
+        return [RouteItem.to_dataTransferObject(item) for item in items if item is not None]
+
+    @staticmethod
+    def from_dataTransferObjects(dtos: Sequence[RouteDTO | None] | None) -> list["RouteItem"]:
+        if dtos is None:
+            return []
+        return [RouteItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
 
     @staticmethod
     def populate_riderStatsItem_with_routeItem(

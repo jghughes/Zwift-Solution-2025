@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from rider_aliases_dto import RiderAliasesDTO
@@ -30,6 +31,12 @@ class RiderAliasesItem(ZwiftIdBase):
         )
 
     @staticmethod
+    def to_dataTransferObjects(items: Sequence["RiderAliasesItem | None"] | None) -> list[RiderAliasesDTO]:
+        if items is None:
+            return []
+        return [RiderAliasesItem.to_dataTransferObject(item) for item in items if item is not None]
+
+    @staticmethod
     def from_dataTransferObject(dto: "RiderAliasesDTO | None") -> "RiderAliasesItem":
         if dto is None:
             return RiderAliasesItem()
@@ -43,3 +50,9 @@ class RiderAliasesItem(ZwiftIdBase):
         item.alias_zwiftpower = dto.alias_zwiftpower
         item.alias_zwiftracing_app = dto.alias_zwiftracing_app
         return item
+
+    @staticmethod
+    def from_dataTransferObjects(dtos: Sequence[RiderAliasesDTO | None] | None) -> list["RiderAliasesItem"]:
+        if dtos is None:
+            return []
+        return [RiderAliasesItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]

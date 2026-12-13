@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from rider_stats_item import RiderStatsItem
@@ -34,6 +35,18 @@ class EffortItem:
             x_ordinate_seconds=item.x_ordinate_seconds,
             y_ordinate_watts=int(item.y_ordinate_watts),  # Cast y_ordinate_watts back to int
         )
+
+    @staticmethod
+    def to_dataTransferObjects(items: Sequence["EffortItem | None"] | None) -> list[EffortDTO]:
+        if items is None:
+            return []
+        return [EffortItem.to_dataTransferObject(item) for item in items if item is not None]
+
+    @staticmethod
+    def from_dataTransferObjects(dtos: Sequence[EffortDTO | None] | None) -> list["EffortItem"]:
+        if dtos is None:
+            return []
+        return [EffortItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
 
 
 @dataclass
@@ -1025,6 +1038,14 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
         )
 
     @staticmethod
+    def to_dataTransferObjects(
+        items: Sequence["ZwiftPowerFlattened90dayWattsItem | None"] | None,
+    ) -> list[ZwiftPowerFlattened90DayWattsDTO]:
+        if items is None:
+            return []
+        return [ZwiftPowerFlattened90dayWattsItem.to_dataTransferObject(item) for item in items if item is not None]
+
+    @staticmethod
     def from_dataTransferObject(dto: ZwiftPowerFlattened90DayWattsDTO | None) -> "ZwiftPowerFlattened90dayWattsItem":
         if dto is None:
             return ZwiftPowerFlattened90dayWattsItem()
@@ -1132,13 +1153,21 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
         )
 
     @staticmethod
+    def from_dataTransferObjects(
+        dtos: Sequence[ZwiftPowerFlattened90DayWattsDTO | None] | None,
+    ) -> list["ZwiftPowerFlattened90dayWattsItem"]:
+        if dtos is None:
+            return []
+        return [ZwiftPowerFlattened90dayWattsItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+
+    @staticmethod
     def from_ZwiftPowerWattsDTO(dto: ZwiftPowerGraphWattsDTO | None) -> "ZwiftPowerFlattened90dayWattsItem":
         if dto is None:
             return ZwiftPowerFlattened90dayWattsItem()
 
         xx = dto.efforts_obj.get(ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW, []) if dto.efforts_obj else []
 
-        effortItems = [EffortItem.from_dataTransferObject(effort) for effort in xx]
+        effortItems = EffortItem.from_dataTransferObjects(xx)
 
         bestpower_ordinates = {
             effort.x_ordinate_seconds: float(effort.y_ordinate_watts)

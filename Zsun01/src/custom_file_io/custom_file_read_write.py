@@ -53,17 +53,17 @@ def read_rider_compute_dict_from_json(dirpath: Path, filename: str) -> dict[str,
     return defaultdict(RiderComputeItem, JghDictionary(answer).map_values(RiderComputeItem.from_dataTransferObject))
 
 
-def read_rider_compute_list_from_json(dirpath: Path, filename: str) -> JghList[RiderComputeItem]:
+def read_rider_compute_list_from_json(dirpath: Path, filename: str) -> list[RiderComputeItem]:
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=True, validate_dir_and_extension_only=False
     )
     text = read_text(dirpath, filename)
     something = json.loads(text)
     answer = RiderComputeDtoListModel.model_validate(something, strict=True).root
-    return JghList(answer).map(RiderComputeItem.from_dataTransferObject)
+    return RiderComputeItem.from_dataTransferObjects(answer)
 
 
-def read_rider_stats_list_from_json(dirpath: Path, filename: str) -> JghList[RiderStatsItem]:
+def read_rider_stats_list_from_json(dirpath: Path, filename: str) -> list[RiderStatsItem]:
     """
     Reads a JSON file and deserializes its contents into a list of RiderStatsItem domain objects.
 
@@ -83,17 +83,17 @@ def read_rider_stats_list_from_json(dirpath: Path, filename: str) -> JghList[Rid
     text = read_text(dirpath, filename)
     something = json.loads(text)
     answer = RiderStatsDtoListModel.model_validate(something, strict=True).root
-    return JghList(answer).map(RiderStatsItem.from_dataTransferObject)
+    return RiderStatsItem.from_dataTransferObjects(answer)
 
 
-def read_team_member_list_from_json(dirpath: Path, filename: str) -> JghList[TeamMemberItem]:
+def read_team_member_list_from_json(dirpath: Path, filename: str) -> list[TeamMemberItem]:
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=True, validate_dir_and_extension_only=False
     )
     text = read_text(dirpath, filename)
     something = json.loads(text)
     answer = TeamMemberDtoListModel.model_validate(something, strict=True).root
-    return JghList(answer).map(TeamMemberItem.from_dataTransferObject)
+    return TeamMemberItem.from_dataTransferObjects(answer)
 
 
 def read_team_member_list_todict_from_json(dirpath: Path, filename: str) -> dict[str, TeamMemberItem]:
@@ -238,7 +238,7 @@ def write_rider_stats_list_to_json(dirpath: Path, filename: str, data: list[Ride
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    dataAsListDTO = JghList(data).map(RiderStatsItem.to_dataTransferObject)
+    dataAsListDTO = RiderStatsItem.to_dataTransferObjects(data)
     myObj = RiderStatsDtoListModel(dataAsListDTO)
     text = myObj.model_dump_json(exclude_none=False)
     write_text_with_json_file_extension(dirpath, filename, text)
@@ -262,13 +262,13 @@ def write_team_member_list_to_json(dirpath: Path, filename: str, data: list[Team
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    dataAsListDTO = JghList(data).map(TeamMemberItem.to_dataTransferObject)
+    dataAsListDTO = TeamMemberItem.to_dataTransferObjects(data)
     myObj = TeamMemberDtoListModel(dataAsListDTO)
     text = myObj.model_dump_json(exclude_none=False)
     write_text_with_json_file_extension(dirpath, filename, text)
 
 
-def read_rider_list_from_single_event(dirpath: Path, filename: str) -> JghList[TeamMemberItem]:
+def read_rider_list_from_single_event(dirpath: Path, filename: str) -> list[TeamMemberItem]:
     """
     Reads a JSON file and deserializes its contents into a list of TeamMemberItem domain objects.
 
@@ -288,8 +288,7 @@ def read_rider_list_from_single_event(dirpath: Path, filename: str) -> JghList[T
     text = read_text(dirpath, filename)
     something = json.loads(text)
     answer_as_dto = TeamMemberDtoListModel.model_validate(something, strict=True).root
-    answer_as_item = JghList(answer_as_dto).map(TeamMemberItem.from_dataTransferObject)
-    return answer_as_item
+    return TeamMemberItem.from_dataTransferObjects(answer_as_dto)
 
 
 def read_universe_of_riders_from_multiple_events_by_zwift_id(dirpath: Path) -> JghMultimap[str, TeamMemberItem]:

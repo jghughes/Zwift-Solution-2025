@@ -170,7 +170,7 @@ def save_as_excel_file(
         output_dirPath: Directory where the Excel file will be saved.
         output_filename: Name of the Excel file to be saved.
     """
-    dto_list = [TeamMemberItem.to_dataTransferObject(rider) for rider in team_member_items]
+    dto_list = TeamMemberItem.to_dataTransferObjects(team_member_items)
     dto_list_dataframe_column_order = list(
         dto_list[0].model_fields.keys()
     )  # print all columns in the order they are defined in the DTO

@@ -13,7 +13,7 @@ from jgh_list import JghList
 from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from jgh_power_curve_fitting import (
-    do_curve_fit_with_exponential_fatigue_formula,
+    optimise_in_sprint_zone_for_single_rider,
 )
 from jgh_read_write import write_dataframe_as_xlsx_file
 from jgh_string import format_seconds_to_hh_mm_ss
@@ -132,42 +132,42 @@ def plot_histogram_of_tau(all_riders: JghList[FatigueCurveFitItem], pdf_filepath
     plt.show()
 
 
-def optimise_in_sprint_zone_for_single_rider(
-    zwiftID: str, rider_name: str, watts_graph: ZwiftPowerFlattened90dayWattsItem
-) -> FatigueCurveFitItem | None:
-    """
-    Returns the curve fit with the lowest RMSE across the range of time constants, or None if the rider's data
-    cannot be fitted (too few non-zero points, or no convergence).
-    """
+# def optimise_in_sprint_zone_for_single_rider(
+#     zwiftID: str, rider_name: str, watts_graph: ZwiftPowerFlattened90dayWattsItem
+# ) -> FatigueCurveFitItem | None:
+#     """
+#     Returns the curve fit with the lowest RMSE across the range of time constants, or None if the rider's data
+#     cannot be fitted (too few non-zero points, or no convergence).
+#     """
 
-    curve_fits_across_range: JghList[FatigueCurveFitItem] = JghList[FatigueCurveFitItem]()
+#     curve_fits_across_range: JghList[FatigueCurveFitItem] = JghList[FatigueCurveFitItem]()
 
-    x_y_coords_exponential_fatigue = watts_graph.export_x_y_ordinates_for_exponential_fatigue_modelling()
+#     x_y_coords_exponential_fatigue = watts_graph.export_x_y_ordinates_for_exponential_fatigue_modelling()
 
-    for tau in RANGE_OF_TAU_TO_EXPLORE:
-        try:
-            p_max_watts, p_vo2max_watts, tau_seconds, r2, rmse, _ = do_curve_fit_with_exponential_fatigue_formula(
-                x_y_coords_exponential_fatigue, tau
-            )
-        except (ValueError, RuntimeError):
-            continue
+#     for tau in RANGE_OF_TAU_TO_EXPLORE:
+#         try:
+#             p_max_watts, p_vo2max_watts, tau_seconds, r2, rmse, _ = do_curve_fit_with_exponential_fatigue_formula(
+#                 x_y_coords_exponential_fatigue, tau
+#             )
+#         except (ValueError, RuntimeError):
+#             continue
 
-        curve_fits_across_range.append(
-            FatigueCurveFitItem(
-                zwiftID=zwiftID,
-                rider_name=rider_name,
-                p_max_watts=p_max_watts,
-                p_vo2max_watts=p_vo2max_watts,
-                tau_seconds=tau_seconds,
-                r2=r2,
-                rmse_exponential=rmse,
-            )
-        )
+#         curve_fits_across_range.append(
+#             FatigueCurveFitItem(
+#                 zwiftID=zwiftID,
+#                 rider_name=rider_name,
+#                 p_max_watts=p_max_watts,
+#                 p_vo2max_watts=p_vo2max_watts,
+#                 tau_seconds=tau_seconds,
+#                 r2=r2,
+#                 rmse_exponential=rmse,
+#             )
+#         )
 
-    if not curve_fits_across_range:
-        return None
+#     if not curve_fits_across_range:
+#         return None
 
-    return curve_fits_across_range.min_by(lambda result: result.rmse_exponential)
+#     return curve_fits_across_range.min_by(lambda result: result.rmse_exponential)
 
 
 def do_curve_optimisation_in_sprint_zone_for_all_riders() -> None:
@@ -178,7 +178,9 @@ def do_curve_optimisation_in_sprint_zone_for_all_riders() -> None:
     zwiftpower_90_day_watts_dict, names_by_zwiftID = load_90day_best_graphs_and_names_of_members_who_are_active_racers()
 
     curve_fit_items: list[FatigueCurveFitItem | None] = [
-        optimise_in_sprint_zone_for_single_rider(zwiftID, names_by_zwiftID.get(zwiftID, ""), watts_graph)
+        optimise_in_sprint_zone_for_single_rider(
+            zwiftID, names_by_zwiftID.get(zwiftID, ""), watts_graph, RANGE_OF_TAU_TO_EXPLORE
+        )
         for zwiftID, watts_graph in zwiftpower_90_day_watts_dict.items()
     ]
     successful_curve_fit_items = [fit for fit in curve_fit_items if fit is not None]
@@ -220,7 +222,7 @@ def do_curve_optimisation_in_sprint_zone_for_all_riders() -> None:
         f"Rider with Largest Tau: {rider_with_largest_tau.tau_seconds:.2f} s, Rider: {rider_with_largest_tau.rider_name}, ZwiftID: {rider_with_largest_tau.zwiftID}"
     )
 
-    dto_list = [FatigueCurveFitItem.to_dataTransferObject(rider) for rider in all_riders]
+    dto_list = FatigueCurveFitItem.to_dataTransferObjects(all_riders)
     dto_list_dataframe_column_order = list(FatigueCurveFitDTO.model_fields.keys())
     dto_list_dataframe_rows = [dto.model_dump(exclude_none=False) for dto in dto_list]
     dto_list_as_dataframe = pd.DataFrame(dto_list_dataframe_rows, columns=dto_list_dataframe_column_order)

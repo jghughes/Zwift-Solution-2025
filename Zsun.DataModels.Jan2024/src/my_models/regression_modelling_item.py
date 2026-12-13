@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from regression_modelling_dto import RegressionModellingDTO
@@ -70,6 +71,14 @@ class RegressionModellingItem(ZwiftIdBase):
         )
 
     @staticmethod
+    def from_dataTransferObjects(
+        dtos: Sequence[RegressionModellingDTO | None] | None,
+    ) -> list["RegressionModellingItem"]:
+        if dtos is None:
+            return []
+        return [RegressionModellingItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+
+    @staticmethod
     def to_dataTransferObject(item: "RegressionModellingItem") -> RegressionModellingDTO:
         return RegressionModellingDTO(
             zwift_id=item.zwift_id,
@@ -102,3 +111,11 @@ class RegressionModellingItem(ZwiftIdBase):
             jgh_decay_curve_coefficient=item.jgh_decay_curve_coefficient,
             jgh_decay_curve_exponent=item.jgh_decay_curve_exponent,
         )
+
+    @staticmethod
+    def to_dataTransferObjects(
+        items: Sequence["RegressionModellingItem | None"] | None,
+    ) -> list[RegressionModellingDTO]:
+        if items is None:
+            return []
+        return [RegressionModellingItem.to_dataTransferObject(item) for item in items if item is not None]

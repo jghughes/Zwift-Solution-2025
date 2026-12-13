@@ -5,10 +5,11 @@ from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, RootMo
 validation_alias_choices_map: dict[str, AliasChoices] = {
     "zwift_id": AliasChoices("zwift_id", "zwiftID", "zwiftId"),
     "rider_name": AliasChoices("rider_name", "rider", "rider-name"),
-    "p_max_watts": AliasChoices("p_max_watts", "pmax_watts"),
-    "p_vo2max_watts": AliasChoices("p_vo2max_watts", "pvo2max_watts"),
-    "tau_seconds": AliasChoices("tau_seconds", "tau_seconds"),
-    "rmse_exponential": AliasChoices("rmse_exponential", "rmse"),
+    "p_max_watts": AliasChoices("p_max_watts"),
+    "p_vo2max_watts": AliasChoices("p_vo2max_watts"),
+    "tau_seconds": AliasChoices("tau_seconds"),
+    "r2": AliasChoices("r2"),
+    "rmse_exponential": AliasChoices("rmse_exponential"),
 }
 
 configdictV1 = ConfigDict(

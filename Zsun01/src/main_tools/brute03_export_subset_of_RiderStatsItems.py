@@ -72,7 +72,7 @@ def save_as_excel_file(
         output_dirPath: Directory where the Excel file will be saved.
         output_filename: Name of the Excel file to be saved.
     """
-    dto_list = [RiderStatsItem.to_dataTransferObject(rider) for rider in rider_stats_items]
+    dto_list = RiderStatsItem.to_dataTransferObjects(rider_stats_items)
     dto_list_dataframe_column_order: list[str] = [
         "row",
         "full_name",

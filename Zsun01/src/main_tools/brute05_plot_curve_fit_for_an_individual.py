@@ -138,37 +138,28 @@ def fit_curves_for_rider(
     x_y_coords_exponential_fatigue = (
         rider_flattened_watts_graph.export_x_y_ordinates_for_exponential_fatigue_modelling()
     )
-    (
-        p_max_watts,
-        p_vo2max_watts,
-        tau_seconds,
-        _r2,
-        _rmse_exponential,
-        _,
-    ) = do_curve_fit_with_exponential_fatigue_formula(x_y_coords_exponential_fatigue)
+    exponential_fatigue_fit = do_curve_fit_with_exponential_fatigue_formula(x_y_coords_exponential_fatigue)
 
     # cp-w'
     x_y_coords_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
-    critical_power_cp_w_prime, work_capacity_cp_w_prime, _, _, _ = do_curve_fit_with_critical_power_formula(
-        x_y_coords_cp_w_prime
-    )
+    critical_power_fit = do_curve_fit_with_critical_power_formula(x_y_coords_cp_w_prime)
 
     # decay (one hour - ftp)
     x_y_coords_decay = rider_flattened_watts_graph.export_x_y_ordinates_for_decay_modelling()
-    coefficient_decay, exponent_decay, _, _, _ = do_curve_fit_with_decay_model(x_y_coords_decay)
+    decay_fit = do_curve_fit_with_decay_model(x_y_coords_decay)
 
     print("\nModelling completed. Thank you.\n")
 
     rider = RiderComputeItem(
         zwift_id=zwiftID,
         name=nick_name,
-        jgh_exponential_fatigue_curve_p_max_watts=p_max_watts,
-        jgh_exponential_fatigue_curve_p_vo2max_watts=p_vo2max_watts,
-        jgh_exponential_fatigue_curve_tau_seconds=tau_seconds,
-        jgh_cp_w_prime_curve_critical_power_watts=critical_power_cp_w_prime,
-        jgh_cp_w_prime_curve_work_capacity_joules=work_capacity_cp_w_prime,
-        jgh_decay_curve_coefficient=coefficient_decay,
-        jgh_decay_curve_exponent=exponent_decay,
+        jgh_exponential_fatigue_curve_p_max_watts=exponential_fatigue_fit.p_max_watts,
+        jgh_exponential_fatigue_curve_p_vo2max_watts=exponential_fatigue_fit.p_vo2max_watts,
+        jgh_exponential_fatigue_curve_tau_seconds=exponential_fatigue_fit.tau_seconds,
+        jgh_cp_w_prime_curve_critical_power_watts=critical_power_fit.critical_power_watts,
+        jgh_cp_w_prime_curve_work_capacity_joules=critical_power_fit.work_capacity_joules,
+        jgh_decay_curve_coefficient=decay_fit.coefficient,
+        jgh_decay_curve_exponent=decay_fit.exponent,
         jgh_when_curves_fitted=get_current_utc_iso8601_timestamp(),
     )
 

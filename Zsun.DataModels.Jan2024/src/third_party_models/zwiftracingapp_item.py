@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from zwift_id_base import ZwiftIdBase
@@ -27,6 +28,18 @@ class MixedThingsItem:
             velo_cat_num=item.velo_cat_num,
         )
 
+    @staticmethod
+    def to_dataTransferObjects(items: Sequence["MixedThingsItem | None"] | None) -> list[MixedThingsDTO]:
+        if items is None:
+            return []
+        return [MixedThingsItem.to_dataTransferObject(item) for item in items if item is not None]
+
+    @staticmethod
+    def from_dataTransferObjects(dtos: Sequence[MixedThingsDTO | None] | None) -> list["MixedThingsItem"]:
+        if dtos is None:
+            return []
+        return [MixedThingsItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+
 
 @dataclass
 class RacingScoreItem:
@@ -51,6 +64,18 @@ class RacingScoreItem:
             mixed_things_obj=MixedThingsItem.to_dataTransferObject(item.mixed_things_obj),
         )
 
+    @staticmethod
+    def to_dataTransferObjects(items: Sequence["RacingScoreItem | None"] | None) -> list[RatingScoreDTO]:
+        if items is None:
+            return []
+        return [RacingScoreItem.to_dataTransferObject(item) for item in items if item is not None]
+
+    @staticmethod
+    def from_dataTransferObjects(dtos: Sequence[RatingScoreDTO | None] | None) -> list["RacingScoreItem"]:
+        if dtos is None:
+            return []
+        return [RacingScoreItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+
 
 @dataclass
 class RaceItem:
@@ -74,6 +99,18 @@ class RaceItem:
             racing_score_max30_obj=RacingScoreItem.to_dataTransferObject(item.racing_score_max30_obj),
             racing_score_max90_obj=RacingScoreItem.to_dataTransferObject(item.racing_score_max90_obj),
         )
+
+    @staticmethod
+    def to_dataTransferObjects(items: Sequence["RaceItem | None"] | None) -> list[RaceDTO]:
+        if items is None:
+            return []
+        return [RaceItem.to_dataTransferObject(item) for item in items if item is not None]
+
+    @staticmethod
+    def from_dataTransferObjects(dtos: Sequence[RaceDTO | None] | None) -> list["RaceItem"]:
+        if dtos is None:
+            return []
+        return [RaceItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
 
 
 @dataclass
@@ -141,6 +178,18 @@ class PowerItem:
             kJ_AWC=item.kJ_AWC,
         )
 
+    @staticmethod
+    def to_dataTransferObjects(items: Sequence["PowerItem | None"] | None) -> list[PowerDTO]:
+        if items is None:
+            return []
+        return [PowerItem.to_dataTransferObject(item) for item in items if item is not None]
+
+    @staticmethod
+    def from_dataTransferObjects(dtos: Sequence[PowerDTO | None] | None) -> list["PowerItem"]:
+        if dtos is None:
+            return []
+        return [PowerItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+
 
 @dataclass
 class ZwiftRacingAppItem(ZwiftIdBase):
@@ -193,3 +242,15 @@ class ZwiftRacingAppItem(ZwiftIdBase):
             race_obj=RaceItem.to_dataTransferObject(item.raceitem),
             velo_obj=RaceItem.to_dataTransferObject(item.veloitem),
         )
+
+    @staticmethod
+    def to_dataTransferObjects(items: Sequence["ZwiftRacingAppItem | None"] | None) -> list[ZwiftRacingAppDTO]:
+        if items is None:
+            return []
+        return [ZwiftRacingAppItem.to_dataTransferObject(item) for item in items if item is not None]
+
+    @staticmethod
+    def from_dataTransferObjects(dtos: Sequence[ZwiftRacingAppDTO | None] | None) -> list["ZwiftRacingAppItem"]:
+        if dtos is None:
+            return []
+        return [ZwiftRacingAppItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]

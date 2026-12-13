@@ -1,4 +1,5 @@
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 
 from fatigue_curve_fit_dto import FatigueCurveFitDTO
 
@@ -12,6 +13,7 @@ class FatigueCurveFitItem:
     tau_seconds: float = 0.0
     r2: float = 0.0
     rmse_exponential: float = 0.0
+    actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
     @staticmethod
     def to_dataTransferObject(item: "FatigueCurveFitItem | None") -> FatigueCurveFitDTO:
@@ -28,6 +30,12 @@ class FatigueCurveFitItem:
         )
 
     @staticmethod
+    def to_dataTransferObjects(items: Sequence["FatigueCurveFitItem | None"] | None) -> list[FatigueCurveFitDTO]:
+        if items is None:
+            return []
+        return [FatigueCurveFitItem.to_dataTransferObject(item) for item in items if item is not None]
+
+    @staticmethod
     def from_dataTransferObject(dto: "FatigueCurveFitDTO | None") -> "FatigueCurveFitItem":
         if dto is None:
             return FatigueCurveFitItem()
@@ -40,3 +48,9 @@ class FatigueCurveFitItem:
             r2=dto.r2,
             rmse_exponential=dto.rmse_exponential,
         )
+
+    @staticmethod
+    def from_dataTransferObjects(dtos: Sequence[FatigueCurveFitDTO | None] | None) -> list["FatigueCurveFitItem"]:
+        if dtos is None:
+            return []
+        return [FatigueCurveFitItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]

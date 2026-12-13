@@ -123,9 +123,7 @@ async def generate_ttt_scenarios_with_brute(codeNameOfTeam: str) -> None:
         blob_as_text = blob_as_bytes.decode("utf-8")
         something = json.loads(blob_as_text)
         list_of_RiderDTO: list[RiderComputeDTO] = RiderComputeDtoListModel.model_validate(something, strict=True).root
-        list_of_RiderItem: list[RiderComputeItem] = [
-            RiderComputeItem.from_dataTransferObject(rider_compute_dto) for rider_compute_dto in list_of_RiderDTO
-        ]
+        list_of_RiderItem: list[RiderComputeItem] = RiderComputeItem.from_dataTransferObjects(list_of_RiderDTO)
 
         dict_of_RiderItem: dict[str, RiderComputeItem] = {
             rider_dataclasses.zwift_id: rider_dataclasses for rider_dataclasses in list_of_RiderItem
