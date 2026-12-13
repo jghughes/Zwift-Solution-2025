@@ -34,23 +34,23 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
         "jgh_exponential_fatigue_curve_p_vo2max_watts",
         "exponentialFatigueCurvePVo2maxWatts",
     ),
-    "jgh_exponential_fatigue_curve_fatigue_time_constant_seconds": AliasChoices(
-        "jgh_exponential_fatigue_curve_fatigue_time_constant_seconds",
+    "jgh_exponential_fatigue_curve_tau_seconds": AliasChoices(
+        "jgh_exponential_fatigue_curve_tau_seconds",
         "exponentialFatigueCurveFatigueTimeConstantSeconds",
     ),
     "jgh_exponential_fatigue_curve_fit_r_squared": AliasChoices(
         "jgh_exponential_fatigue_curve_fit_r_squared", "exponentialFatigueCurveFitRSquared"
     ),
-    "jgh_cp_w_prime_curve_critical_power_parameter": AliasChoices(
-        "jgh_cp_w_prime_curve_critical_power_parameter", "cpWorkCurveCriticalPowerParameter"
+    "jgh_cp_w_prime_curve_critical_power_watts": AliasChoices(
+        "jgh_cp_w_prime_curve_critical_power_watts", "cpWorkCurveCriticalPowerParameter"
     ),
-    "jgh_cp_w_prime_curve_work_capacity_parameter": AliasChoices(
-        "jgh_cp_w_prime_curve_work_capacity_parameter", "cpWorkCurveWorkCapacityParameter"
+    "jgh_cp_w_prime_curve_work_capacity_joules": AliasChoices(
+        "jgh_cp_w_prime_curve_work_capacity_joules", "cpWorkCurveWorkCapacityParameter"
     ),
     "jgh_cp_w_prime_curve_fit_r_squared": AliasChoices("jgh_cp_w_prime_curve_fit_r_squared", "cpWorkCurveFitRSquared"),
     "jgh_decay_curve_coefficient": AliasChoices("jgh_decay_curve_coefficient", "decayCurveCoefficient"),
     "jgh_decay_curve_exponent": AliasChoices("jgh_decay_curve_exponent", "decayCurveExponent"),
-    "jgh_decay_curve_r_squared": AliasChoices("jgh_decay_curve_r_squared", "decayCurveRSquared"),
+    "jgh_decay_curve_fit_r_squared": AliasChoices("jgh_decay_curve_fit_r_squared", "decayCurveRSquared"),
     "jgh_when_curves_fitted": AliasChoices("jgh_when_curves_fitted", "jghWhenCurvesFitted"),
 }
 
@@ -89,14 +89,14 @@ class RiderComputeDTO(BaseModel):
     jgh_60_min_km_8pc_slope: float = 0.0
     jgh_exponential_fatigue_curve_p_max_watts: float = 0.0
     jgh_exponential_fatigue_curve_p_vo2max_watts: float = 0.0
-    jgh_exponential_fatigue_curve_fatigue_time_constant_seconds: float = 0.0
+    jgh_exponential_fatigue_curve_tau_seconds: float = 0.0
     jgh_exponential_fatigue_curve_fit_r_squared: float = 0.0
-    jgh_cp_w_prime_curve_critical_power_parameter: float = 0.0  # CP in watts
-    jgh_cp_w_prime_curve_work_capacity_parameter: float = 0.0  # W' in joules (not kilojoules)
+    jgh_cp_w_prime_curve_critical_power_watts: float = 0.0  # CP in watts
+    jgh_cp_w_prime_curve_work_capacity_joules: float = 0.0  # W' in joules (not kilojoules)
     jgh_cp_w_prime_curve_fit_r_squared: float = 0.0
     jgh_decay_curve_coefficient: float = 0.0
     jgh_decay_curve_exponent: float = 0.0
-    jgh_decay_curve_r_squared: float = 0.0
+    jgh_decay_curve_fit_r_squared: float = 0.0
     jgh_when_curves_fitted: str = ""
 
     # Validator for zwift_id to convert int to string

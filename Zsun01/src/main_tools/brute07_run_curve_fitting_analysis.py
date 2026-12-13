@@ -142,7 +142,7 @@ def optimise_in_sprint_zone_for_single_rider(
 
     curve_fits_across_range: JghList[FatigueCurveFitItem] = JghList[FatigueCurveFitItem]()
 
-    x_y_coords_exponential_fatigue = watts_graph.export_x_y_ordinates_for_exponential_fatigue_formulaling()
+    x_y_coords_exponential_fatigue = watts_graph.export_x_y_ordinates_for_exponential_fatigue_modelling()
 
     for tau in RANGE_OF_TAU_TO_EXPLORE:
         try:

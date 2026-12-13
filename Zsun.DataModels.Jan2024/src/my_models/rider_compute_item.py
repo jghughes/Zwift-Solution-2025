@@ -13,9 +13,9 @@ from zwift_id_base import FrozenZwiftIdBase
 
 # this domain model is instantiated in model_builders.py
 
-CLAMPED_POWER_APPLICABLE = 6.0
-SPRINT_CURVE_APPLICABLE = 60.0  # sprint curve applies below this; this is where the cp/w' fit window starts
-PULL_CURVE_APPLICABLE = 900.0  # pull curve applies below this
+MAX_POWER_DURATION_CAP_SECONDS = 5.0
+SPRINT_CURVE_LIMIT_SECONDS = 30.0  # sprint curve applies below this; this is where the cp/w' fit window starts
+CP_CURVE_ZONE_LIMIT_SECONDS = 900.0  # pull curve applies below this
 
 
 def _round_or_zero(value: float, ndigits: int = 0) -> float:
@@ -49,14 +49,14 @@ class RiderComputeItem(FrozenZwiftIdBase):
     velo_cat_name_30_days: str = ""  # Copper, Silver, Gold etc
     jgh_exponential_fatigue_curve_p_max_watts: float = 0.0
     jgh_exponential_fatigue_curve_p_vo2max_watts: float = 0.0
-    jgh_exponential_fatigue_curve_fatigue_time_constant_seconds: float = 0.0
+    jgh_exponential_fatigue_curve_tau_seconds: float = 0.0
     jgh_exponential_fatigue_curve_fit_r_squared: float = 0.0
-    jgh_cp_w_prime_curve_critical_power_parameter: float = 0.0  # CP in watts
-    jgh_cp_w_prime_curve_work_capacity_parameter: float = 0.0  # W' in joules (not kilojoules)
+    jgh_cp_w_prime_curve_critical_power_watts: float = 0.0  # CP in watts
+    jgh_cp_w_prime_curve_work_capacity_joules: float = 0.0  # W' in joules (not kilojoules)
     jgh_cp_w_prime_curve_fit_r_squared: float = 0.0
     jgh_decay_curve_coefficient: float = 0.0
     jgh_decay_curve_exponent: float = 0.0
-    jgh_decay_curve_r_squared: float = 0.0
+    jgh_decay_curve_fit_r_squared: float = 0.0
     jgh_when_curves_fitted: str = (
         ""  # Timestamp indicating when the models were fitted, must be ISO 8601 format YYYY-MM-DDTHH:mm:ss.sssZ
     )
@@ -108,14 +108,14 @@ class RiderComputeItem(FrozenZwiftIdBase):
             velo_cat_name_30_days=item.velo_cat_name_30_days,
             jgh_exponential_fatigue_curve_p_max_watts=item.jgh_exponential_fatigue_curve_p_max_watts,
             jgh_exponential_fatigue_curve_p_vo2max_watts=item.jgh_exponential_fatigue_curve_p_vo2max_watts,
-            jgh_exponential_fatigue_curve_fatigue_time_constant_seconds=item.jgh_exponential_fatigue_curve_fatigue_time_constant_seconds,
+            jgh_exponential_fatigue_curve_tau_seconds=item.jgh_exponential_fatigue_curve_tau_seconds,
             jgh_exponential_fatigue_curve_fit_r_squared=item.jgh_exponential_fatigue_curve_fit_r_squared,
-            jgh_cp_w_prime_curve_critical_power_parameter=item.jgh_cp_w_prime_curve_critical_power_parameter,
-            jgh_cp_w_prime_curve_work_capacity_parameter=item.jgh_cp_w_prime_curve_work_capacity_parameter,
+            jgh_cp_w_prime_curve_critical_power_watts=item.jgh_cp_w_prime_curve_critical_power_watts,
+            jgh_cp_w_prime_curve_work_capacity_joules=item.jgh_cp_w_prime_curve_work_capacity_joules,
             jgh_cp_w_prime_curve_fit_r_squared=item.jgh_cp_w_prime_curve_fit_r_squared,
             jgh_decay_curve_coefficient=item.jgh_decay_curve_coefficient,
             jgh_decay_curve_exponent=item.jgh_decay_curve_exponent,
-            jgh_decay_curve_r_squared=item.jgh_decay_curve_r_squared,
+            jgh_decay_curve_fit_r_squared=item.jgh_decay_curve_fit_r_squared,
             jgh_when_curves_fitted=item.jgh_when_curves_fitted,
         )
 
@@ -142,15 +142,14 @@ class RiderComputeItem(FrozenZwiftIdBase):
             velo_cat_name_30_days=dto.velo_cat_name_30_days or "",
             jgh_exponential_fatigue_curve_p_max_watts=dto.jgh_exponential_fatigue_curve_p_max_watts or 0.0,
             jgh_exponential_fatigue_curve_p_vo2max_watts=dto.jgh_exponential_fatigue_curve_p_vo2max_watts or 0.0,
-            jgh_exponential_fatigue_curve_fatigue_time_constant_seconds=dto.jgh_exponential_fatigue_curve_fatigue_time_constant_seconds
-            or 0.0,
+            jgh_exponential_fatigue_curve_tau_seconds=dto.jgh_exponential_fatigue_curve_tau_seconds or 0.0,
             jgh_exponential_fatigue_curve_fit_r_squared=dto.jgh_exponential_fatigue_curve_fit_r_squared or 0.0,
-            jgh_cp_w_prime_curve_critical_power_parameter=dto.jgh_cp_w_prime_curve_critical_power_parameter or 0.0,
-            jgh_cp_w_prime_curve_work_capacity_parameter=dto.jgh_cp_w_prime_curve_work_capacity_parameter or 0.0,
+            jgh_cp_w_prime_curve_critical_power_watts=dto.jgh_cp_w_prime_curve_critical_power_watts or 0.0,
+            jgh_cp_w_prime_curve_work_capacity_joules=dto.jgh_cp_w_prime_curve_work_capacity_joules or 0.0,
             jgh_cp_w_prime_curve_fit_r_squared=dto.jgh_cp_w_prime_curve_fit_r_squared or 0.0,
             jgh_decay_curve_coefficient=dto.jgh_decay_curve_coefficient or 0.0,
             jgh_decay_curve_exponent=dto.jgh_decay_curve_exponent or 0.0,
-            jgh_decay_curve_r_squared=dto.jgh_decay_curve_r_squared or 0.0,
+            jgh_decay_curve_fit_r_squared=dto.jgh_decay_curve_fit_r_squared or 0.0,
             jgh_when_curves_fitted=dto.jgh_when_curves_fitted or "",
         )
 
@@ -205,68 +204,82 @@ class RiderComputeItem(FrozenZwiftIdBase):
     def get_proxy_30sec_pull_watts(self) -> float:
         # apply 3.5 minute watts
         proxy_sec = 210
-        pull_short = critical_power_formula(
+        cp_answer = critical_power_formula(
             np.array([proxy_sec]),
-            self.jgh_cp_w_prime_curve_critical_power_parameter,
-            self.jgh_cp_w_prime_curve_work_capacity_parameter,
+            self.jgh_cp_w_prime_curve_critical_power_watts,
+            self.jgh_cp_w_prime_curve_work_capacity_joules,
         )
-        one_hour = decay_formula(np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent)
-        answer = max(pull_short[0], one_hour[0])
+        decay_answer = decay_formula(
+            np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
+        )
+        answer = max(cp_answer[0], decay_answer[0])
         return float(answer)
 
     def get_proxy_1_minute_pull_watts(self) -> float:
         # apply 5 minute watts
         proxy_sec = 300
-        pull_medium = critical_power_formula(
+        cp_answer = critical_power_formula(
             np.array([proxy_sec]),
-            self.jgh_cp_w_prime_curve_critical_power_parameter,
-            self.jgh_cp_w_prime_curve_work_capacity_parameter,
+            self.jgh_cp_w_prime_curve_critical_power_watts,
+            self.jgh_cp_w_prime_curve_work_capacity_joules,
         )
-        one_hour = decay_formula(np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent)
-        answer = max(pull_medium[0], one_hour[0])
+        decay_answer = decay_formula(
+            np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
+        )
+        answer = max(cp_answer[0], decay_answer[0])
         return float(answer)
 
     def get_proxy_2_minute_pull_watts(self) -> float:
         # # apply 12 minute watts
         proxy_sec = 720
-        pull_long = critical_power_formula(
+        cp_answer = critical_power_formula(
             np.array([proxy_sec]),
-            self.jgh_cp_w_prime_curve_critical_power_parameter,
-            self.jgh_cp_w_prime_curve_work_capacity_parameter,
+            self.jgh_cp_w_prime_curve_critical_power_watts,
+            self.jgh_cp_w_prime_curve_work_capacity_joules,
         )
-        one_hour = decay_formula(np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent)
-        answer = max(pull_long[0], one_hour[0])
+        decay_answer = decay_formula(
+            np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
+        )
+        answer = max(cp_answer[0], decay_answer[0])
         return float(answer)
 
     def get_proxy_3_minute_pull_watts(self) -> float:
         # apply 15 minute watts
         proxy_sec = 900
-        pull_long = critical_power_formula(
+        cp_answer = critical_power_formula(
             np.array([proxy_sec]),
-            self.jgh_cp_w_prime_curve_critical_power_parameter,
-            self.jgh_cp_w_prime_curve_work_capacity_parameter,
+            self.jgh_cp_w_prime_curve_critical_power_watts,
+            self.jgh_cp_w_prime_curve_work_capacity_joules,
         )
-        one_hour = decay_formula(np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent)
-        answer = max(pull_long[0], one_hour[0])
+        decay_answer = decay_formula(
+            np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
+        )
+        answer = max(cp_answer[0], decay_answer[0])
         return float(answer)
 
     def get_proxy_4_minute_pull_watts(self) -> float:
         # apply 18 minute watts
         proxy_sec = 1_080
-        one_hour = decay_formula(np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent)
-        answer = one_hour[0]
+        decay_answer = decay_formula(
+            np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
+        )
+        answer = decay_answer[0]
         return float(answer)
 
     def get_40_minute_curvefit_watts(self) -> float:
         proxy_sec = 2_400
-        one_hour = decay_formula(np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent)
-        answer = one_hour[0]
+        decay_answer = decay_formula(
+            np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
+        )
+        answer = decay_answer[0]
         return float(answer)
 
     def get_1_hour_curvefit_watts(self) -> float:
         proxy_sec = 3_600
-        ftp = decay_formula(np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent)
-        answer = ftp[0]
+        decay_answer = decay_formula(
+            np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
+        )
+        answer = decay_answer[0]
         return float(answer)
 
     def get_1_hour_curvefit_wkg(self) -> float:
@@ -340,27 +353,20 @@ class RiderComputeItem(FrozenZwiftIdBase):
     def get_n_second_curvefit_y_ordinate_watts(self, seconds: float) -> float:
         if seconds <= 0:
             return 0.0
-        clamped_power_watts = float(
-            exponential_fatigue_formula(
-                np.array([CLAMPED_POWER_APPLICABLE]),
-                self.jgh_exponential_fatigue_curve_p_max_watts,
-                self.jgh_exponential_fatigue_curve_p_vo2max_watts,
-                self.jgh_exponential_fatigue_curve_fatigue_time_constant_seconds,
-            )[0]
-        )
+        seconds = max(MAX_POWER_DURATION_CAP_SECONDS, seconds)
         exponential_fatigue_watts = float(
             exponential_fatigue_formula(
                 np.array([seconds]),
                 self.jgh_exponential_fatigue_curve_p_max_watts,
                 self.jgh_exponential_fatigue_curve_p_vo2max_watts,
-                self.jgh_exponential_fatigue_curve_fatigue_time_constant_seconds,
+                self.jgh_exponential_fatigue_curve_tau_seconds,
             )[0]
         )
         cp_w_watts = float(
             critical_power_formula(
                 np.array([seconds]),
-                self.jgh_cp_w_prime_curve_critical_power_parameter,
-                self.jgh_cp_w_prime_curve_work_capacity_parameter,
+                self.jgh_cp_w_prime_curve_critical_power_watts,
+                self.jgh_cp_w_prime_curve_work_capacity_joules,
             )[0]
         )
         decay_watts = float(
@@ -369,11 +375,9 @@ class RiderComputeItem(FrozenZwiftIdBase):
 
         answer = 0.0
 
-        if seconds < CLAMPED_POWER_APPLICABLE:
-            answer = clamped_power_watts
-        elif seconds < SPRINT_CURVE_APPLICABLE:
+        if seconds <= SPRINT_CURVE_LIMIT_SECONDS:
             answer = exponential_fatigue_watts
-        elif seconds < PULL_CURVE_APPLICABLE:
+        elif seconds <= CP_CURVE_ZONE_LIMIT_SECONDS:
             answer = cp_w_watts
         else:
             answer = decay_watts

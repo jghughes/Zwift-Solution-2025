@@ -136,7 +136,7 @@ def fit_curves_for_rider(
     """Fit the three curves for a rider once, and gather the raw coordinates and summaries for plotting."""
     # sprint
     x_y_coords_exponential_fatigue = (
-        rider_flattened_watts_graph.export_x_y_ordinates_for_exponential_fatigue_formulaling()
+        rider_flattened_watts_graph.export_x_y_ordinates_for_exponential_fatigue_modelling()
     )
     (
         p_max_watts,
@@ -145,7 +145,7 @@ def fit_curves_for_rider(
         _r2,
         _rmse_exponential,
         _,
-    ) = do_curve_fit_with_exponential_fatigue_formula(x_y_coords_exponential_fatigue, 35)
+    ) = do_curve_fit_with_exponential_fatigue_formula(x_y_coords_exponential_fatigue)
 
     # cp-w'
     x_y_coords_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
@@ -164,9 +164,9 @@ def fit_curves_for_rider(
         name=nick_name,
         jgh_exponential_fatigue_curve_p_max_watts=p_max_watts,
         jgh_exponential_fatigue_curve_p_vo2max_watts=p_vo2max_watts,
-        jgh_exponential_fatigue_curve_fatigue_time_constant_seconds=tau_seconds,
-        jgh_cp_w_prime_curve_critical_power_parameter=critical_power_cp_w_prime,
-        jgh_cp_w_prime_curve_work_capacity_parameter=work_capacity_cp_w_prime,
+        jgh_exponential_fatigue_curve_tau_seconds=tau_seconds,
+        jgh_cp_w_prime_curve_critical_power_watts=critical_power_cp_w_prime,
+        jgh_cp_w_prime_curve_work_capacity_joules=work_capacity_cp_w_prime,
         jgh_decay_curve_coefficient=coefficient_decay,
         jgh_decay_curve_exponent=exponent_decay,
         jgh_when_curves_fitted=get_current_utc_iso8601_timestamp(),
@@ -174,8 +174,8 @@ def fit_curves_for_rider(
 
     summary_exponential_fatigue = f"sprint: {round(rider.get_n_second_curvefit_y_ordinate_watts(15))}w (15s)"
     summary_cp_w_prime = (
-        f"critical (cp): {round(rider.jgh_cp_w_prime_curve_critical_power_parameter)}w, "
-        f"work capacity: {round(rider.jgh_cp_w_prime_curve_work_capacity_parameter)} joules (w')"
+        f"critical (cp): {round(rider.jgh_cp_w_prime_curve_critical_power_watts)}w, "
+        f"work capacity: {round(rider.jgh_cp_w_prime_curve_work_capacity_joules)} joules (w')"
     )
     summary_decay = f"one hour power: {round(rider.get_1_hour_curvefit_watts())}w"
     blurb_tt_pull_scatterplot = (
@@ -219,7 +219,7 @@ def evaluate_curves_for_rider(
                 x_ordinates_exponential_fatigue,
                 rider.jgh_exponential_fatigue_curve_p_max_watts,
                 rider.jgh_exponential_fatigue_curve_p_vo2max_watts,
-                rider.jgh_exponential_fatigue_curve_fatigue_time_constant_seconds,
+                rider.jgh_exponential_fatigue_curve_tau_seconds,
             ),
         ),
         CurveToPlot(
@@ -229,8 +229,8 @@ def evaluate_curves_for_rider(
             x_ordinates=x_ordinates_cp_w_prime,
             y_ordinates=critical_power_formula(
                 x_ordinates_cp_w_prime,
-                rider.jgh_cp_w_prime_curve_critical_power_parameter,
-                rider.jgh_cp_w_prime_curve_work_capacity_parameter,
+                rider.jgh_cp_w_prime_curve_critical_power_watts,
+                rider.jgh_cp_w_prime_curve_work_capacity_joules,
             ),
         ),
         CurveToPlot(
@@ -302,7 +302,7 @@ def build_combined_curve_for_rider(fit_result: RiderCurveFitResult) -> list[Curv
     combined_summary = (
         f"Combined curve: {round(rider.get_n_second_curvefit_y_ordinate_watts(15))} "
         f"{round(rider.get_n_second_curvefit_y_ordinate_watts(300))} "
-        f"{round(rider.get_n_second_curvefit_y_ordinate_watts(3600))}w (sprint-map-ftp)"
+        f"{round(rider.get_n_second_curvefit_y_ordinate_watts(3600))}w (15s-5min-60min)"
     )
 
     answer = [
@@ -589,21 +589,21 @@ if __name__ == "__main__":
         tom_bick = "11741"
         tony_chang = "7460730"
 
-        _team_name = "rangers"
+        _team_name = "scratchpad"
         _zwiftIDs_of_riders_to_model: list[str] = [
-            brent_huser,
-            josh_neil,
-            curtis_repen,
-            david_evanetich,
+            # brent_huser,
+            # josh_neil,
+            # curtis_repen,
+            # david_evanetich,
             kent_johnson,
             bill_henson,
             # dave_k,
             # mark_b,
-            henry_llamas_iv,
-            tony_chang,
+            # henry_llamas_iv,
+            # tony_chang,
             john_hughes,
         ]
-        _zwiftID_of_rider_to_plot_individually: str = bill_henson
+        _zwiftID_of_rider_to_plot_individually: str = dave_k
 
         start_time = time.time()
         main(_team_name, _zwiftIDs_of_riders_to_model, _zwiftID_of_rider_to_plot_individually)

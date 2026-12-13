@@ -9,7 +9,7 @@ def exponential_fatigue_formula(
     tau_seconds: float,
 ) -> NDArray[np.float64]:
     """
-    Three-parameter exponential fatigue model (shifted exponential decay to an asymptote):
+    Three-parameter exponential fatigue model (shifted exponential decay to an asymptote) for sprinting:
 
         P(t) = (P_max - P_vo2max) * exp(-t / tau) + P_vo2max
 
@@ -29,14 +29,12 @@ def exponential_fatigue_formula(
                   fitted parameter, so it is only as well determined as the data beyond 30 s allow.
         tau       Time constant, in seconds: the time for the fatigable part of power, (P - P_vo2max), to fall to
                   1/e (about 36.8%) of its initial size, (P_max - P_vo2max). The half-life is tau * ln(2).
-
-    Considered reasonably accurate in the range of 10 - 90 seconds for elite athletes.
-
-    use best power at 1,2,5,10,15,20,30 sec
     """
     if np.any(duration_seconds < 1):
         raise ValueError("Jgh error message: input duration_seconds must not contain values less than 1.")
 
+    if tau_seconds <= 0:
+        tau_seconds = 15  # Typically the smallest amount seen in ZSUN riders
     t = np.array(duration_seconds, dtype=float)
     p_max = p_max_watts
     p_vo2max = p_vo2max_watts

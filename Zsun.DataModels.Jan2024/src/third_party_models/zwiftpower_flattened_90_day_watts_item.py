@@ -378,7 +378,7 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
 
         return answer
 
-    def export_x_y_ordinates_for_exponential_fatigue_formulaling(self) -> dict[int, float]:
+    def export_x_y_ordinates_for_exponential_fatigue_modelling(self) -> dict[int, float]:
         """
         Is this case we will do a model to individually determine the
         peak limit for sprinting.
@@ -399,7 +399,7 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             # 2: self.bp_2,
             # 3: self.bp_3,
             # 4: self.bp_4,
-            5: self.bp_5,
+            5: self.bp_5,  # cut off here
             # 6: self.bp_6,
             # 7: self.bp_7,
             # 8: self.bp_8,
@@ -442,28 +442,28 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             # 210: self.bp_210,
             240: self.bp_240,
             # 270: self.bp_270,
-            # 300: self.bp_300,
+            300: self.bp_300,
             # 330: self.bp_330,
-            # 360: self.bp_360,
+            360: self.bp_360,
             # 390: self.bp_390,
-            # 420: self.bp_420,
-            # 450: self.bp_450,  # new new limit
-            # 480: self.bp_480,
+            420: self.bp_420,
+            # 450: self.bp_450,
+            480: self.bp_480,
             # 510: self.bp_510,
-            # 540: self.bp_540,
+            540: self.bp_540,
             # 570: self.bp_570,
-            # 600: self.bp_600,  # new new limit
+            600: self.bp_600,
             # 660: self.bp_660,
-            # 720: self.bp_720,
-            # 780: self.bp_780,
-            # 840: self.bp_840,
-            # 900: self.bp_900,
-            # 960: self.bp_960,  # new limit
+            720: self.bp_720,
+            780: self.bp_780,
+            840: self.bp_840,
+            900: self.bp_900,
+            960: self.bp_960,  # cut off here
             # 1020: self.bp_1020,
             # 1080: self.bp_1080,
             # 1140: self.bp_1140,
             # 1200: self.bp_1200,
-            # 1320: self.bp_1320, # old limit
+            # 1320: self.bp_1320,
             # 1440: self.bp_1440,
             # 1560: self.bp_1560,
             # 1680: self.bp_1680,
@@ -561,10 +561,10 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             # 60: self.bp_60,
             # 70: self.bp_70,
             # 80: self.bp_80,
-            # 90: self.bp_90,
-            # 100: self.bp_100,
-            # 110: self.bp_110,
-            # 120: self.bp_120,
+            90: self.bp_90,  # cut off here
+            100: self.bp_100,
+            110: self.bp_110,
+            120: self.bp_120,
             150: self.bp_150,
             180: self.bp_180,
             210: self.bp_210,
@@ -580,16 +580,16 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             510: self.bp_510,
             540: self.bp_540,
             570: self.bp_570,
-            600: self.bp_600,
-            660: self.bp_660,
-            720: self.bp_720,
+            600: self.bp_600,  # cut off here
+            # 660: self.bp_660,
+            # 720: self.bp_720,
             # 780: self.bp_780,
             # 840: self.bp_840,
             # 900: self.bp_900,
             # 960: self.bp_960,
             # 1020: self.bp_1020,
             # 1080: self.bp_1080,
-            # 1140: self.bp_1140,# previous limit
+            # 1140: self.bp_1140,
             # 1200: self.bp_1200,
             # 1320: self.bp_1320,
             # 1440: self.bp_1440,
@@ -699,16 +699,16 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             # 210: self.bp_210,
             # 240: self.bp_240,
             # 270: self.bp_270,
-            # 300: self.bp_300,
-            # 330: self.bp_330,
-            # 360: self.bp_360,
-            # 390: self.bp_390,
-            # 420: self.bp_420, # new cut off here
-            # 450: self.bp_450,
-            # 480: self.bp_480,
-            # 510: self.bp_510,
-            # 540: self.bp_540,
-            # 570: self.bp_570,  # previous cut off here
+            300: self.bp_300,  # cut off here
+            330: self.bp_330,
+            360: self.bp_360,
+            390: self.bp_390,
+            420: self.bp_420,
+            450: self.bp_450,
+            480: self.bp_480,
+            510: self.bp_510,
+            540: self.bp_540,
+            570: self.bp_570,
             600: self.bp_600,
             660: self.bp_660,
             720: self.bp_720,
@@ -729,7 +729,7 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             2040: self.bp_2040,
             2160: self.bp_2160,
             2280: self.bp_2280,
-            2400: self.bp_2400,  # previously here
+            2400: self.bp_2400,  # cut off here
             # 2520: self.bp_2520,
             # 2640: self.bp_2640,
             # 2760: self.bp_2760,

@@ -213,7 +213,7 @@ class RepositoryOfRiders:
                 skipped_count += 1
                 continue
 
-            raw_xy_data_sprint = item.export_x_y_ordinates_for_exponential_fatigue_formulaling()
+            raw_xy_data_sprint = item.export_x_y_ordinates_for_exponential_fatigue_modelling()
             raw_xy_data_cp_w_prime = item.export_x_y_ordinates_for_cp_w_prime_modelling()
             raw_xy_data_one_hour = item.export_x_y_ordinates_for_decay_modelling()
 

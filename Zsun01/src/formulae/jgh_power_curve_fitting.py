@@ -12,8 +12,8 @@ from jgh_power_curve_formulae import (
 # Published tau is about 50 s (k = 0.020 / s; Sundberg et al. 2017, Bundle et al. 2003). The published subjects were
 # younger and fitter than the recreational adults in their fifties this model serves, who cannot hold VO2max for
 # long, so tau is pinned a little lower. This is a judgement, not a published value. Bounded free-tau fits to
-# all ZSUN riders were determined to be common in the range of 15 - 65 s, with a mode of 40 s
-PINNED_FATIGUE_TIME_CONSTANT_SECONDS = 40.0
+# all ZSUN riders were determined to be common in the range of 15 - 65 s, with a mode of 45 s
+PINNED_FATIGUE_TIME_CONSTANT_SECONDS = 45.0
 
 
 def do_curve_fit_with_exponential_fatigue_formula(
