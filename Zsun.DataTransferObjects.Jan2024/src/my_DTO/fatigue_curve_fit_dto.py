@@ -9,7 +9,7 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "p_vo2max_watts": AliasChoices("p_vo2max_watts"),
     "tau_seconds": AliasChoices("tau_seconds"),
     "r2": AliasChoices("r2"),
-    "rmse_exponential": AliasChoices("rmse_exponential"),
+    "rmse": AliasChoices("rmse"),
 }
 
 configdictV1 = ConfigDict(
@@ -29,7 +29,7 @@ class FatigueCurveFitDTO(BaseModel):
     p_vo2max_watts: float = 0.0
     tau_seconds: float = 0.0
     r2: float = 0.0
-    rmse_exponential: float = 0.0
+    rmse: float = 0.0
 
     # Validator for zwift_id to convert int to string
     @field_validator("zwift_id", mode="before")

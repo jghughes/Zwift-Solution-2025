@@ -3,6 +3,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from curve_fitting_result_item import CurveFittingResultItem
 from custom_file_read_write import (
     read_team_member_list_todict_from_json,
 )
@@ -14,7 +15,6 @@ from jgh_power_curve_fitting import (
     do_curve_fit_with_exponential_fatigue_formula,
 )
 from model_builders import build_CurveFittingResultItem, build_RiderComputeItem, build_RiderStatsItem
-from paceline_modelling_items import CurveFittingResultItem
 from rider_aliases_item import RiderAliasesItem
 from rider_compute_item import RiderComputeItem
 from rider_stats_item import RiderStatsItem
@@ -238,16 +238,9 @@ class RepositoryOfRiders:
 
             answer[zwift_id] = build_CurveFittingResultItem(
                 zwift_id=zwift_id,
-                p_max_watts_exponential_fatigue_curve=exponential_fatigue_fit.p_max_watts,
-                p_vo2max_watts_exponential_fatigue_curve=exponential_fatigue_fit.p_vo2max_watts,
-                fatigue_time_constant_seconds_exponential_fatigue_curve=exponential_fatigue_fit.tau_seconds,
-                r_squared_exponential_fatigue_best_fit=exponential_fatigue_fit.r2,
-                critical_power_parameter_cp_w_prime_curve=critical_power_fit.critical_power_watts,
-                work_capacity_parameter_cp_w_prime_curve=critical_power_fit.work_capacity_joules,
-                r_squared_cp_w_prime_best_fit=critical_power_fit.r2,
-                coefficient_decay_curve=decay_fit.coefficient,
-                exponent_decay_curve=decay_fit.exponent,
-                r_squared_decay_curve_best_fit=decay_fit.r2,
+                exponential_fatigue_curve_fit=exponential_fatigue_fit,
+                cp_w_prime_curve_fit=critical_power_fit,
+                decay_curve_fit=decay_fit,
             )
         print(
             f"Repository message: curve fitting completed. Total riders processed: {len(dict_of_90dayWattsItem)}. Riders skipped due to insufficient data: {skipped_count}. Riders with curve fits: {len(answer)}."

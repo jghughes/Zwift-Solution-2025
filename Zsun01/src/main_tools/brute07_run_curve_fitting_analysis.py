@@ -160,14 +160,14 @@ def plot_histogram_of_tau(all_riders: JghList[FatigueCurveFitItem], pdf_filepath
 #                 p_vo2max_watts=p_vo2max_watts,
 #                 tau_seconds=tau_seconds,
 #                 r2=r2,
-#                 rmse_exponential=rmse,
+#                 rmse=rmse,
 #             )
 #         )
 
 #     if not curve_fits_across_range:
 #         return None
 
-#     return curve_fits_across_range.min_by(lambda result: result.rmse_exponential)
+#     return curve_fits_across_range.min_by(lambda result: result.rmse)
 
 
 def do_curve_optimisation_in_sprint_zone_for_all_riders() -> None:

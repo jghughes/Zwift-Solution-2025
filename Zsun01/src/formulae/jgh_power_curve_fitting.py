@@ -92,7 +92,7 @@ def do_curve_fit_with_exponential_fatigue_formula(
             candidate_fit = _fit_exponential_fatigue_with_pinned_tau(raw_xy_data, float(tau))
         except (ValueError, RuntimeError):
             continue
-        if best_fit is None or candidate_fit.rmse_exponential < best_fit.rmse_exponential:
+        if best_fit is None or candidate_fit.rmse < best_fit.rmse:
             best_fit = candidate_fit
 
     if best_fit is None:
@@ -152,7 +152,7 @@ def _fit_exponential_fatigue_with_pinned_tau(
         p_vo2max_watts=p_vo2max_watts,
         tau_seconds=tau_seconds,
         r2=r2,
-        rmse_exponential=rmse,
+        rmse=rmse,
         actual_and_predicted_watts=answer,
     )
 

@@ -7,22 +7,6 @@ from jgh_enums import PacelinePlanTypeEnum
 from rider_compute_item import RiderComputeItem
 
 
-@dataclass
-class CurveFittingResultItem:
-    zwift_id: str = ""  # Zwift ID of the rider
-    exponential_fatigue_curve_p_max_watts: float = 0.0  # P_max in watts
-    exponential_fatigue_curve_p_vo2max_watts: float = 0.0  # P_vo2max in watts
-    exponential_fatigue_curve_fatigue_time_constant_seconds: float = 0.0  # tau in seconds
-    exponential_fatigue_curve_r_squared: float = 0.0  # R-squared value for exponential fatigue curve fitting
-    cp_w_prime_curve_critical_power_parameter: float = 0.0  # CP in watts, from the cp-w' model fit
-    cp_w_prime_curve_work_capacity_parameter: float = 0.0  # W' in joules, from the cp-w' model fit
-    cp_w_prime_curve_r_squared: float = 0.0  # R-squared value for cp-w' curve fitting
-    decay_curve_coefficient: float = 0.0  # Coefficient of the power-law decay model
-    decay_curve_exponent: float = 0.0  # Exponent of the power-law decay model
-    decay_curve_r_squared: float = 0.0  # R-squared value for decay curve fitting
-    when_curves_fitted: str = ""  # Timestamp indicating when the models were fitted
-
-
 @dataclass(frozen=True, eq=True)
 class RiderWorkAssignmentItem:
     position: int = 1

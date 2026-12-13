@@ -31,7 +31,7 @@ def test_exponential_fatigue_fit_recovers_parameters_from_exact_data() -> None:
     assert fit.p_vo2max_watts == pytest.approx(P_VO2MAX_WATTS, rel=1e-3)
     assert fit.tau_seconds == pytest.approx(TAU_SECONDS, rel=1e-3)
     assert fit.r2 == pytest.approx(1.0, abs=1e-6)
-    assert fit.rmse_exponential == pytest.approx(0.0, abs=1e-2)
+    assert fit.rmse == pytest.approx(0.0, abs=1e-2)
 
 
 def test_exponential_fatigue_fit_tolerates_noise() -> None:
@@ -41,7 +41,7 @@ def test_exponential_fatigue_fit_tolerates_noise() -> None:
     assert fit.p_vo2max_watts == pytest.approx(P_VO2MAX_WATTS, rel=0.1)
     assert fit.tau_seconds == TAU_SECONDS
     assert fit.r2 > 0.999
-    assert fit.rmse_exponential < 10.0
+    assert fit.rmse < 10.0
 
 
 def test_exponential_fatigue_fit_result_pairs_actual_and_predicted_power() -> None:

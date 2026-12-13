@@ -12,7 +12,7 @@ class FatigueCurveFitItem:
     p_vo2max_watts: float = 0.0
     tau_seconds: float = 0.0
     r2: float = 0.0
-    rmse_exponential: float = 0.0
+    rmse: float = 0.0
     actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
     @staticmethod
@@ -26,7 +26,7 @@ class FatigueCurveFitItem:
             p_vo2max_watts=item.p_vo2max_watts,
             tau_seconds=item.tau_seconds,
             r2=item.r2,
-            rmse_exponential=item.rmse_exponential,
+            rmse=item.rmse,
         )
 
     @staticmethod
@@ -46,7 +46,7 @@ class FatigueCurveFitItem:
             p_vo2max_watts=dto.p_vo2max_watts,
             tau_seconds=dto.tau_seconds,
             r2=dto.r2,
-            rmse_exponential=dto.rmse_exponential,
+            rmse=dto.rmse,
         )
 
     @staticmethod
