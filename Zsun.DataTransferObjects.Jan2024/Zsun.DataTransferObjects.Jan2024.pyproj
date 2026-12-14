@@ -29,7 +29,7 @@
   <ItemGroup>
     <Compile Include="src\my_DTO\critical_power_curve_fit_dto.py" />
     <Compile Include="src\my_DTO\decay_curve_fit_dto.py" />
-    <Compile Include="src\my_DTO\fatigue_curve_fit_dto.py" />
+    <Compile Include="src\my_DTO\sprint_fatigue_curve_fit_dto.py" />
     <Compile Include="src\my_DTO\regression_modelling_dto.py" />
     <Compile Include="src\my_DTO\rider_aliases_dto.py" />
     <Compile Include="src\my_DTO\team_member_dto.py" />

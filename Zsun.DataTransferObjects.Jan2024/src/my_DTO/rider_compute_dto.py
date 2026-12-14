@@ -25,10 +25,10 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "jgh_60_min_km_2pc_slope": AliasChoices("jgh_60_min_km_2pc_slope"),
     "jgh_60_min_km_4pc_slope": AliasChoices("jgh_60_min_km_4pc_slope"),
     "jgh_60_min_km_8pc_slope": AliasChoices("jgh_60_min_km_8pc_slope"),
-    "jgh_fatigue_curve_p_max_watts": AliasChoices("jgh_fatigue_curve_p_max_watts"),
-    "jgh_fatigue_curve_p_vo2max_watts": AliasChoices("jgh_fatigue_curve_p_vo2max_watts"),
-    "jgh_fatigue_curve_tau_seconds": AliasChoices("jgh_fatigue_curve_tau_seconds"),
-    "jgh_fatigue_curve_fit_r_squared": AliasChoices("jgh_fatigue_curve_fit_r_squared"),
+    "jgh_sprint_curve_p_max_watts": AliasChoices("jgh_sprint_curve_p_max_watts"),
+    "jgh_sprint_curve_p_vo2max_watts": AliasChoices("jgh_sprint_curve_p_vo2max_watts"),
+    "jgh_sprint_curve_tau_seconds": AliasChoices("jgh_sprint_curve_tau_seconds"),
+    "jgh_sprint_curve_fit_r_squared": AliasChoices("jgh_sprint_curve_fit_r_squared"),
     "jgh_cp_w_prime_curve_cp_watts": AliasChoices("jgh_cp_w_prime_curve_cp_watts"),
     "jgh_cp_w_prime_curve_w_joules": AliasChoices("jgh_cp_w_prime_curve_w_joules"),
     "jgh_cp_w_prime_curve_fit_r_squared": AliasChoices("jgh_cp_w_prime_curve_fit_r_squared"),
@@ -71,10 +71,10 @@ class RiderComputeDTO(BaseModel):
     jgh_60_min_km_2pc_slope: float = 0.0
     jgh_60_min_km_4pc_slope: float = 0.0
     jgh_60_min_km_8pc_slope: float = 0.0
-    jgh_fatigue_curve_p_max_watts: float = 0.0
-    jgh_fatigue_curve_p_vo2max_watts: float = 0.0
-    jgh_fatigue_curve_tau_seconds: float = 0.0
-    jgh_fatigue_curve_fit_r_squared: float = 0.0
+    jgh_sprint_curve_p_max_watts: float = 0.0
+    jgh_sprint_curve_p_vo2max_watts: float = 0.0
+    jgh_sprint_curve_tau_seconds: float = 0.0
+    jgh_sprint_curve_fit_r_squared: float = 0.0
     jgh_cp_w_prime_curve_cp_watts: float = 0.0  # CP in watts
     jgh_cp_w_prime_curve_w_joules: float = 0.0  # W' in joules (not kilojoules)
     jgh_cp_w_prime_curve_fit_r_squared: float = 0.0

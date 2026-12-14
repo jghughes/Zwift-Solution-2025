@@ -1,6 +1,8 @@
 from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field, RootModel
 
 validation_alias_choices_map: dict[str, AliasChoices] = {
+    "zwiftID": AliasChoices("zwiftID"),
+    "rider_name": AliasChoices("rider_name"),
     "critical_power_watts": AliasChoices("critical_power_watts"),
     "work_capacity_joules": AliasChoices("work_capacity_joules"),
     "r2": AliasChoices("r2"),
@@ -20,6 +22,8 @@ preferred_config_dict = configdictV1
 
 class CriticalPowerCurveFitDTO(BaseModel):
     model_config = preferred_config_dict
+    zwiftID: str = ""
+    rider_name: str = ""
     critical_power_watts: float = 0.0
     work_capacity_joules: float = 0.0
     r2: float = 0.0

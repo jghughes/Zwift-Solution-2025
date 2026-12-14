@@ -12,7 +12,7 @@ from jgh_list import JghList
 from jgh_power_curve_fitting import (
     do_curve_fit_with_critical_power_formula,
     do_curve_fit_with_decay_model,
-    do_curve_fit_with_exponential_fatigue_formula,
+    do_curve_fit_with_sprint_fatigue_formula,
 )
 from model_builders import build_CurveFittingResultItem, build_RiderComputeItem, build_RiderStatsItem
 from rider_aliases_item import RiderAliasesItem
@@ -213,12 +213,12 @@ class RepositoryOfRiders:
                 skipped_count += 1
                 continue
 
-            raw_xy_data_sprint = item.export_x_y_ordinates_for_exponential_fatigue_modelling()
+            raw_xy_data_exponential_fatigue = item.export_x_y_ordinates_for_exponential_fatigue_modelling()
             raw_xy_data_cp_w_prime = item.export_x_y_ordinates_for_cp_w_prime_modelling()
             raw_xy_data_one_hour = item.export_x_y_ordinates_for_decay_modelling()
 
             if (
-                len(raw_xy_data_sprint) < 4
+                len(raw_xy_data_exponential_fatigue) < 4
                 or len(raw_xy_data_cp_w_prime) < min_coordinates
                 or len(raw_xy_data_one_hour) < min_coordinates
             ):
@@ -228,7 +228,7 @@ class RepositoryOfRiders:
 
             try:
                 decay_fit = do_curve_fit_with_decay_model(raw_xy_data_one_hour)
-                exponential_fatigue_fit = do_curve_fit_with_exponential_fatigue_formula(raw_xy_data_sprint)
+                sprint_fatigue_fit = do_curve_fit_with_sprint_fatigue_formula(raw_xy_data_exponential_fatigue)
                 critical_power_fit = do_curve_fit_with_critical_power_formula(raw_xy_data_cp_w_prime)
             except (ValueError, RuntimeError):
                 # ValueError: too few non-zero points for a model. RuntimeError: scipy curve_fit did not converge.
@@ -238,7 +238,7 @@ class RepositoryOfRiders:
 
             answer[zwift_id] = build_CurveFittingResultItem(
                 zwift_id=zwift_id,
-                exponential_fatigue_curve_fit=exponential_fatigue_fit,
+                sprint_fatigue_curve_fit=sprint_fatigue_fit,
                 cp_w_prime_curve_fit=critical_power_fit,
                 decay_curve_fit=decay_fit,
             )

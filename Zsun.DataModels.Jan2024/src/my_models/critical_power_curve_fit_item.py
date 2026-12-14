@@ -6,6 +6,8 @@ from critical_power_curve_fit_dto import CriticalPowerCurveFitDTO
 
 @dataclass
 class CriticalPowerCurveFitItem:
+    zwiftID: str = ""
+    rider_name: str = ""
     critical_power_watts: float = 0.0
     work_capacity_joules: float = 0.0
     r2: float = 0.0
@@ -17,6 +19,8 @@ class CriticalPowerCurveFitItem:
         if item is None:
             return CriticalPowerCurveFitDTO()
         return CriticalPowerCurveFitDTO(
+            zwiftID=item.zwiftID,
+            rider_name=item.rider_name,
             critical_power_watts=item.critical_power_watts,
             work_capacity_joules=item.work_capacity_joules,
             r2=item.r2,
@@ -37,6 +41,8 @@ class CriticalPowerCurveFitItem:
         if dto is None:
             return CriticalPowerCurveFitItem()
         return CriticalPowerCurveFitItem(
+            zwiftID=dto.zwiftID,
+            rider_name=dto.rider_name,
             critical_power_watts=dto.critical_power_watts,
             work_capacity_joules=dto.work_capacity_joules,
             r2=dto.r2,

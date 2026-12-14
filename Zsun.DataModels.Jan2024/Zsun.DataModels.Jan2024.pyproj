@@ -30,7 +30,7 @@
     <Compile Include="src\my_models\critical_power_curve_fit_item.py" />
     <Compile Include="src\my_models\curve_fitting_result_item.py" />
     <Compile Include="src\my_models\decay_curve_fit_item.py" />
-    <Compile Include="src\my_models\fatigue_curve_fit_item.py" />
+    <Compile Include="src\my_models\sprint_fatigue_curve_fit_item.py" />
     <Compile Include="src\my_models\paceline_modelling_items.py" />
     <Compile Include="src\my_models\regression_modelling_item.py" />
     <Compile Include="src\my_models\rider_aliases_item.py" />

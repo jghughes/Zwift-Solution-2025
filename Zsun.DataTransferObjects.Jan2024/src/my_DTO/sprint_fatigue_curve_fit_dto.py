@@ -23,7 +23,7 @@ configdictV1 = ConfigDict(
 preferred_config_dict = configdictV1
 
 
-class FatigueCurveFitDTO(BaseModel):
+class SprintFatigueCurveFitDTO(BaseModel):
     model_config = preferred_config_dict
     zwift_id: str = ""
     rider_name: str = ""
@@ -43,9 +43,9 @@ class FatigueCurveFitDTO(BaseModel):
         return cast(str, value)
 
 
-class FatigueCurveFitDtoDictModel(RootModel[dict[str, FatigueCurveFitDTO]]):
+class SprintFatigueCurveFitDtoDictModel(RootModel[dict[str, SprintFatigueCurveFitDTO]]):
     pass
 
 
-class FatigueCurveFitDtoListModel(RootModel[list[FatigueCurveFitDTO]]):
+class SprintFatigueCurveFitDtoListModel(RootModel[list[SprintFatigueCurveFitDTO]]):
     pass

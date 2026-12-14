@@ -5,7 +5,6 @@ from constants import DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS
 from critical_power_curve_fit_item import CriticalPowerCurveFitItem
 from curve_fitting_result_item import CurveFittingResultItem
 from decay_curve_fit_item import DecayCurveFitItem
-from fatigue_curve_fit_item import FatigueCurveFitItem
 from jgh_formatting import (
     format_number_0dp_padded1,
     format_number_0dp_padded3,
@@ -19,6 +18,7 @@ from jgh_string import cleanup_name_string, format_seconds_to_hh_mm_ss
 from rider_compute_item import RiderComputeItem
 from rider_stats_item import RiderStatsItem
 from route_item import RouteItem
+from sprint_fatigue_curve_fit_item import SprintFatigueCurveFitItem
 from team_member_item import TeamMemberItem
 from zwift_item import ZwiftItem
 from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
@@ -27,14 +27,14 @@ from zwiftracingapp_item import ZwiftRacingAppItem
 
 def build_CurveFittingResultItem(
     zwift_id: str,
-    exponential_fatigue_curve_fit: FatigueCurveFitItem,
+    sprint_fatigue_curve_fit: SprintFatigueCurveFitItem,
     cp_w_prime_curve_fit: CriticalPowerCurveFitItem,
     decay_curve_fit: DecayCurveFitItem,
 ) -> CurveFittingResultItem:
 
     answer = CurveFittingResultItem(
         zwift_id=zwift_id,
-        fatigue_curve_fit=exponential_fatigue_curve_fit,
+        sprint_fatigue_curve_fit=sprint_fatigue_curve_fit,
         cp_w_prime_curve_fit=cp_w_prime_curve_fit,
         decay_curve_fit=decay_curve_fit,
         when_curves_fitted=get_current_utc_iso8601_timestamp(),
@@ -93,10 +93,10 @@ def build_RiderComputeItem(
         velo_rating_30_days=round(zwiftracingappItem.veloitem.racing_score_max30_obj.velo_rating, 0),
         velo_cat_num_30_days=zwiftracingappItem.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_num,
         velo_cat_name_30_days=zwiftracingappItem.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_name,
-        jgh_fatigue_curve_p_max_watts=jghcurveItem.fatigue_curve_fit.p_max_watts,
-        jgh_fatigue_curve_p_vo2max_watts=jghcurveItem.fatigue_curve_fit.p_vo2max_watts,
-        jgh_fatigue_curve_tau_seconds=jghcurveItem.fatigue_curve_fit.tau_seconds,
-        jgh_fatigue_curve_fit_r_squared=jghcurveItem.fatigue_curve_fit.r2,
+        jgh_sprint_curve_p_max_watts=jghcurveItem.sprint_fatigue_curve_fit.p_max_watts,
+        jgh_sprint_curve_p_vo2max_watts=jghcurveItem.sprint_fatigue_curve_fit.p_vo2max_watts,
+        jgh_sprint_curve_tau_seconds=jghcurveItem.sprint_fatigue_curve_fit.tau_seconds,
+        jgh_sprint_curve_fit_r_squared=jghcurveItem.sprint_fatigue_curve_fit.r2,
         jgh_cp_w_prime_curve_cp_watts=jghcurveItem.cp_w_prime_curve_fit.critical_power_watts,
         jgh_cp_w_prime_curve_w_joules=jghcurveItem.cp_w_prime_curve_fit.work_capacity_joules,
         jgh_cp_w_prime_curve_fit_r_squared=jghcurveItem.cp_w_prime_curve_fit.r2,

@@ -8,12 +8,12 @@ from sklearn.metrics import mean_squared_error, r2_score
 
 from critical_power_curve_fit_item import CriticalPowerCurveFitItem
 from decay_curve_fit_item import DecayCurveFitItem
-from fatigue_curve_fit_item import FatigueCurveFitItem
 from jgh_power_curve_formulae import (
     critical_power_formula,
     decay_formula,
     exponential_fatigue_formula,
 )
+from sprint_fatigue_curve_fit_item import SprintFatigueCurveFitItem
 from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
 
 # Published tau is about 50 s (k = 0.020 / s; Sundberg et al. 2017, Bundle et al. 2003). The published subjects were
@@ -29,7 +29,7 @@ def optimise_in_sprint_zone_for_single_rider(
     rider_name: str,
     watts_graph: ZwiftPowerFlattened90dayWattsItem,
     taus_to_explore: Sequence[float] = RANGE_OF_TAU_TO_EXPLORE,
-) -> FatigueCurveFitItem | None:
+) -> SprintFatigueCurveFitItem | None:
     """
     Returns the curve fit with the lowest RMSE across the range of time constants, or None if the rider's data
     cannot be fitted (too few non-zero points, or no convergence).
@@ -37,17 +37,17 @@ def optimise_in_sprint_zone_for_single_rider(
     x_y_coords_exponential_fatigue = watts_graph.export_x_y_ordinates_for_exponential_fatigue_modelling()
 
     try:
-        fit = do_curve_fit_with_exponential_fatigue_formula(x_y_coords_exponential_fatigue, taus_to_explore)
+        fit = do_curve_fit_with_sprint_fatigue_formula(x_y_coords_exponential_fatigue, taus_to_explore)
     except (ValueError, RuntimeError):
         return None
 
     return replace(fit, zwiftID=zwiftID, rider_name=rider_name)
 
 
-def do_curve_fit_with_exponential_fatigue_formula(
+def do_curve_fit_with_sprint_fatigue_formula(
     raw_xy_data: dict[int, float],
     taus_to_explore: Sequence[float] = RANGE_OF_TAU_TO_EXPLORE,
-) -> FatigueCurveFitItem:
+) -> SprintFatigueCurveFitItem:
     """
     Fit the exponential fatigue model P(t) = (P_max - P_vo2max) * exp(-t / tau) + P_vo2max to duration and power
     data. The x axis is time in seconds and the y axis is power in watts.
@@ -86,7 +86,7 @@ def do_curve_fit_with_exponential_fatigue_formula(
     if len(raw_xy_data) < 3:
         raise ValueError("The input dictionary must contain at least 3 elements.")
 
-    best_fit: FatigueCurveFitItem | None = None
+    best_fit: SprintFatigueCurveFitItem | None = None
     for tau in taus_to_explore:
         try:
             candidate_fit = _fit_exponential_fatigue_with_pinned_tau(raw_xy_data, float(tau))
@@ -104,7 +104,7 @@ def do_curve_fit_with_exponential_fatigue_formula(
 def _fit_exponential_fatigue_with_pinned_tau(
     raw_xy_data: dict[int, float],
     tau_seconds: float,
-) -> FatigueCurveFitItem:
+) -> SprintFatigueCurveFitItem:
     """
     Fit only P_max and P_vo2max of the exponential fatigue model, with tau pinned to tau_seconds.
     The data must already be free of zero durations and zero powers and hold at least 3 points.
@@ -147,7 +147,7 @@ def _fit_exponential_fatigue_with_pinned_tau(
         int(duration_seconds[i]): (power_watts[i], predicted_power_watts[i]) for i in range(len(duration_seconds))
     }
 
-    return FatigueCurveFitItem(
+    return SprintFatigueCurveFitItem(
         p_max_watts=p_max_watts,
         p_vo2max_watts=p_vo2max_watts,
         tau_seconds=tau_seconds,

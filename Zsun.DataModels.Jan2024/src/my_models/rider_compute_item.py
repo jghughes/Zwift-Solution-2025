@@ -48,10 +48,10 @@ class RiderComputeItem(FrozenZwiftIdBase):
     velo_rating_30_days: float = 0.0
     velo_cat_num_30_days: int = 0  # Velo category 1 to 10
     velo_cat_name_30_days: str = ""  # Copper, Silver, Gold etc
-    jgh_fatigue_curve_p_max_watts: float = 0.0
-    jgh_fatigue_curve_p_vo2max_watts: float = 0.0
-    jgh_fatigue_curve_tau_seconds: float = 0.0
-    jgh_fatigue_curve_fit_r_squared: float = 0.0
+    jgh_sprint_curve_p_max_watts: float = 0.0
+    jgh_sprint_curve_p_vo2max_watts: float = 0.0
+    jgh_sprint_curve_tau_seconds: float = 0.0
+    jgh_sprint_curve_fit_r_squared: float = 0.0
     jgh_cp_w_prime_curve_cp_watts: float = 0.0  # CP in watts
     jgh_cp_w_prime_curve_w_joules: float = 0.0  # W' in joules (not kilojoules)
     jgh_cp_w_prime_curve_fit_r_squared: float = 0.0
@@ -107,10 +107,10 @@ class RiderComputeItem(FrozenZwiftIdBase):
             velo_rating_30_days=item.velo_rating_30_days,
             velo_cat_num_30_days=item.velo_cat_num_30_days,
             velo_cat_name_30_days=item.velo_cat_name_30_days,
-            jgh_fatigue_curve_p_max_watts=item.jgh_fatigue_curve_p_max_watts,
-            jgh_fatigue_curve_p_vo2max_watts=item.jgh_fatigue_curve_p_vo2max_watts,
-            jgh_fatigue_curve_tau_seconds=item.jgh_fatigue_curve_tau_seconds,
-            jgh_fatigue_curve_fit_r_squared=item.jgh_fatigue_curve_fit_r_squared,
+            jgh_sprint_curve_p_max_watts=item.jgh_sprint_curve_p_max_watts,
+            jgh_sprint_curve_p_vo2max_watts=item.jgh_sprint_curve_p_vo2max_watts,
+            jgh_sprint_curve_tau_seconds=item.jgh_sprint_curve_tau_seconds,
+            jgh_sprint_curve_fit_r_squared=item.jgh_sprint_curve_fit_r_squared,
             jgh_cp_w_prime_curve_cp_watts=item.jgh_cp_w_prime_curve_cp_watts,
             jgh_cp_w_prime_curve_w_joules=item.jgh_cp_w_prime_curve_w_joules,
             jgh_cp_w_prime_curve_fit_r_squared=item.jgh_cp_w_prime_curve_fit_r_squared,
@@ -147,10 +147,10 @@ class RiderComputeItem(FrozenZwiftIdBase):
             velo_rating_30_days=dto.velo_rating_30_days or 0.0,
             velo_cat_num_30_days=dto.velo_cat_num_30_days or 0,
             velo_cat_name_30_days=dto.velo_cat_name_30_days or "",
-            jgh_fatigue_curve_p_max_watts=dto.jgh_fatigue_curve_p_max_watts or 0.0,
-            jgh_fatigue_curve_p_vo2max_watts=dto.jgh_fatigue_curve_p_vo2max_watts or 0.0,
-            jgh_fatigue_curve_tau_seconds=dto.jgh_fatigue_curve_tau_seconds or 0.0,
-            jgh_fatigue_curve_fit_r_squared=dto.jgh_fatigue_curve_fit_r_squared or 0.0,
+            jgh_sprint_curve_p_max_watts=dto.jgh_sprint_curve_p_max_watts or 0.0,
+            jgh_sprint_curve_p_vo2max_watts=dto.jgh_sprint_curve_p_vo2max_watts or 0.0,
+            jgh_sprint_curve_tau_seconds=dto.jgh_sprint_curve_tau_seconds or 0.0,
+            jgh_sprint_curve_fit_r_squared=dto.jgh_sprint_curve_fit_r_squared or 0.0,
             jgh_cp_w_prime_curve_cp_watts=dto.jgh_cp_w_prime_curve_cp_watts or 0.0,
             jgh_cp_w_prime_curve_w_joules=dto.jgh_cp_w_prime_curve_w_joules or 0.0,
             jgh_cp_w_prime_curve_fit_r_squared=dto.jgh_cp_w_prime_curve_fit_r_squared or 0.0,
@@ -370,9 +370,9 @@ class RiderComputeItem(FrozenZwiftIdBase):
         exponential_fatigue_watts = float(
             exponential_fatigue_formula(
                 np.array([seconds]),
-                self.jgh_fatigue_curve_p_max_watts,
-                self.jgh_fatigue_curve_p_vo2max_watts,
-                self.jgh_fatigue_curve_tau_seconds,
+                self.jgh_sprint_curve_p_max_watts,
+                self.jgh_sprint_curve_p_vo2max_watts,
+                self.jgh_sprint_curve_tau_seconds,
             )[0]
         )
         cp_w_watts = float(

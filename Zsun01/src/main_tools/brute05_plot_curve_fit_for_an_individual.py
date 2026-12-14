@@ -20,7 +20,7 @@ from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_i
 from jgh_power_curve_fitting import (
     do_curve_fit_with_critical_power_formula,
     do_curve_fit_with_decay_model,
-    do_curve_fit_with_exponential_fatigue_formula,
+    do_curve_fit_with_sprint_fatigue_formula,
 )
 from jgh_power_curve_formulae import critical_power_formula, decay_formula, exponential_fatigue_formula
 from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_x_axis_units_ticks, set_y_axis_units_ticks
@@ -138,7 +138,7 @@ def fit_curves_for_rider(
     x_y_coords_exponential_fatigue = (
         rider_flattened_watts_graph.export_x_y_ordinates_for_exponential_fatigue_modelling()
     )
-    exponential_fatigue_fit = do_curve_fit_with_exponential_fatigue_formula(x_y_coords_exponential_fatigue)
+    exponential_fatigue_fit = do_curve_fit_with_sprint_fatigue_formula(x_y_coords_exponential_fatigue)
 
     # cp-w'
     x_y_coords_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
@@ -153,13 +153,14 @@ def fit_curves_for_rider(
     rider = RiderComputeItem(
         zwift_id=zwiftID,
         name=nick_name,
-        jgh_fatigue_curve_p_max_watts=exponential_fatigue_fit.p_max_watts,
-        jgh_fatigue_curve_p_vo2max_watts=exponential_fatigue_fit.p_vo2max_watts,
-        jgh_fatigue_curve_tau_seconds=exponential_fatigue_fit.tau_seconds,
+        jgh_sprint_curve_p_max_watts=exponential_fatigue_fit.p_max_watts,
+        jgh_sprint_curve_p_vo2max_watts=exponential_fatigue_fit.p_vo2max_watts,
+        jgh_sprint_curve_tau_seconds=exponential_fatigue_fit.tau_seconds,
         jgh_cp_w_prime_curve_cp_watts=critical_power_fit.critical_power_watts,
         jgh_cp_w_prime_curve_w_joules=critical_power_fit.work_capacity_joules,
         jgh_decay_curve_coefficient=decay_fit.coefficient,
         jgh_decay_curve_exponent=decay_fit.exponent,
+        jgh_decay_curve_fit_r_squared=decay_fit.r2,
         jgh_when_curves_fitted=get_current_utc_iso8601_timestamp(),
     )
 
@@ -208,9 +209,9 @@ def evaluate_curves_for_rider(
             x_ordinates=x_ordinates_exponential_fatigue,
             y_ordinates=exponential_fatigue_formula(
                 x_ordinates_exponential_fatigue,
-                rider.jgh_fatigue_curve_p_max_watts,
-                rider.jgh_fatigue_curve_p_vo2max_watts,
-                rider.jgh_fatigue_curve_tau_seconds,
+                rider.jgh_sprint_curve_p_max_watts,
+                rider.jgh_sprint_curve_p_vo2max_watts,
+                rider.jgh_sprint_curve_tau_seconds,
             ),
         ),
         CurveToPlot(
