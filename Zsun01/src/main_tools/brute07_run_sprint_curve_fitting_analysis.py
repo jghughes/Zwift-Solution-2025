@@ -133,10 +133,17 @@ def print_tau_summary(all_riders: list[FatigueCurveFitItem]) -> None:
     rider_with_median_tau = sorted(all_riders, key=lambda fit: fit.tau_seconds)[len(all_riders) // 2]
     rider_with_mean_tau = min(all_riders, key=lambda fit: abs(fit.tau_seconds - mean_tau_seconds))
     rider_with_largest_tau = max(all_riders, key=lambda fit: fit.tau_seconds)
-    print(f"Smallest Tau: {rider_with_smallest_tau.tau_seconds:.2f} s {rider_with_smallest_tau.rider_name}")
-    print(f"Median Tau: {rider_with_median_tau.tau_seconds:.2f} s {rider_with_median_tau.rider_name}")
-    print(f"Mean Tau: {rider_with_mean_tau.tau_seconds:.2f} s {rider_with_mean_tau.rider_name}")
-    print(f"Largest Tau: {rider_with_largest_tau.tau_seconds:.2f} s {rider_with_largest_tau.rider_name}")
+    table: list[list[object]] = [
+        [label, f"{fit.tau_seconds:.2f}", fit.rider_name]
+        for label, fit in (
+            ("Smallest", rider_with_smallest_tau),
+            ("Median", rider_with_median_tau),
+            ("Mean", rider_with_mean_tau),
+            ("Largest", rider_with_largest_tau),
+        )
+    ]
+    headers = ["Tau statistic", "Tau (s)", "Rider"]
+    print(tabulate(table, headers=headers, tablefmt="plain", disable_numparse=True, colalign=("left", "right", "left")))
 
 
 def print_poor_fit_riders(poor_fit_riders: list[FatigueCurveFitItem]) -> None:
@@ -199,11 +206,19 @@ def print_rmse_summary(all_riders: list[FatigueCurveFitItem]) -> None:
     best_fit = min(all_riders, key=lambda r: r.rmse)
     worst_fit = max(all_riders, key=lambda r: r.rmse)
 
-    print(f"Smallest (best) RMSE: {best_fit.rmse:.1f} W {best_fit.rider_name}")
-    print(f"Median RMSE: {np.median(rmse_watts):.1f} W ({np.median(rmse_percent):.1f}% of Pmax)")
-    print(f"Mean RMSE: {np.mean(rmse_watts):.1f} W ({np.mean(rmse_percent):.1f}% of Pmax)")
-    print(f"90th percentile RMSE: {np.percentile(rmse_watts, 90):.1f} W")
-    print(f"Largest (worst) RMSE: {worst_fit.rmse:.1f} W {worst_fit.rider_name}")
+    table: list[list[object]] = [
+        ["Smallest (best)", f"{best_fit.rmse:.1f}", f"{best_fit.rmse_percent_of_p_max:.1f}", best_fit.rider_name],
+        ["Median", f"{np.median(rmse_watts):.1f}", f"{np.median(rmse_percent):.1f}", ""],
+        ["Mean", f"{np.mean(rmse_watts):.1f}", f"{np.mean(rmse_percent):.1f}", ""],
+        ["90th percentile", f"{np.percentile(rmse_watts, 90):.1f}", f"{np.percentile(rmse_percent, 90):.1f}", ""],
+        ["Largest (worst)", f"{worst_fit.rmse:.1f}", f"{worst_fit.rmse_percent_of_p_max:.1f}", worst_fit.rider_name],
+    ]
+    headers = ["RMSE statistic", "RMSE (w)", "RMSE (% Pmax)", "Rider"]
+    print(
+        tabulate(
+            table, headers=headers, tablefmt="plain", disable_numparse=True, colalign=("left", "right", "right", "left")
+        )
+    )
 
     print_poor_fit_riders(find_poor_fit_riders(all_riders))
     print_best_fit_riders(find_best_fit_riders(all_riders))
@@ -284,6 +299,75 @@ def plot_rmse_versus_tau(all_riders: list[FatigueCurveFitItem]) -> Figure:
     return fig
 
 
+def plot_p_max_versus_tau(all_riders: list[FatigueCurveFitItem]) -> Figure:
+    """
+    Scatter plot of Pmax in watts against tau, one dot per rider.
+
+    Shows whether riders with a higher sprint power also sustain it for longer. Tau takes only the explored discrete
+    values, so the dots are jittered sideways a little to keep overlapping riders visible.
+    """
+    explored_taus = sorted(RANGE_OF_TAU_TO_EXPLORE)
+    tau_step = explored_taus[1] - explored_taus[0]
+    upper_limit = explored_taus[-1]
+    jitter = np.random.default_rng(0).uniform(-tau_step / 3, tau_step / 3, size=len(all_riders))
+
+    tau_seconds = np.array([rider.tau_seconds for rider in all_riders], dtype=float)
+    p_max_watts = np.array([rider.p_max_watts for rider in all_riders], dtype=float)
+    at_limit = tau_seconds >= upper_limit
+
+    fig, ax = plt.subplots(figsize=(10, 6))
+    ax.scatter(tau_seconds[~at_limit] + jitter[~at_limit], p_max_watts[~at_limit], alpha=0.7, label="Tau within range")
+    if at_limit.any():
+        ax.scatter(
+            tau_seconds[at_limit] + jitter[at_limit],
+            p_max_watts[at_limit],
+            alpha=0.7,
+            color="red",
+            label=f"Tau at search limit ({upper_limit:.0f} s or more)",
+        )
+    ax.set_title("Maximum Sprint Power (Pmax) versus Fatigue Time Constant (Tau)")
+    ax.set_xlabel("Tau (seconds)")
+    ax.set_ylabel("Pmax (watts)")
+    ax.set_ylim(bottom=0)
+    ax.grid(alpha=0.5)
+    ax.legend()
+    return fig
+
+
+def plot_p_max_versus_rmse_percent(all_riders: list[FatigueCurveFitItem]) -> Figure:
+    """
+    Scatter plot of Pmax in watts against RMSE as a percentage of Pmax, one dot per rider.
+
+    Shows whether the relative curve fit error depends on the rider's sprint power. Riders whose tau is at the search
+    limit are drawn in red, because their fit is the least trustworthy.
+    """
+    upper_limit = max(RANGE_OF_TAU_TO_EXPLORE)
+
+    tau_seconds = np.array([rider.tau_seconds for rider in all_riders], dtype=float)
+    p_max_watts = np.array([rider.p_max_watts for rider in all_riders], dtype=float)
+    rmse_percent = np.array([rider.rmse_percent_of_p_max for rider in all_riders], dtype=float)
+    at_limit = tau_seconds >= upper_limit
+
+    fig, ax = plt.subplots(figsize=(10, 6))
+    ax.scatter(rmse_percent[~at_limit], p_max_watts[~at_limit], alpha=0.7, label="Tau within range")
+    if at_limit.any():
+        ax.scatter(
+            rmse_percent[at_limit],
+            p_max_watts[at_limit],
+            alpha=0.7,
+            color="red",
+            label=f"Tau at search limit ({upper_limit:.0f} s or more)",
+        )
+    ax.set_title("Maximum Sprint Power (Pmax) versus Curve fit Error (RMSE % of Pmax)")
+    ax.set_xlabel("RMSE (% of Pmax)")
+    ax.set_ylabel("Pmax (watts)")
+    ax.set_xlim(left=0)
+    ax.set_ylim(bottom=0)
+    ax.grid(alpha=0.5)
+    ax.legend()
+    return fig
+
+
 def save_figures_as_pdf_and_show(figures: list[Figure], pdf_filepath: Path) -> None:
     """Save the figures as the pages of one PDF, then show them."""
     # Save before show(): a blocking show() destroys the figure when its window is closed
@@ -313,28 +397,35 @@ def save_results_and_display_plots(all_riders: list[FatigueCurveFitItem]) -> Non
 
     filename_pdf = Path(SAVE_FILENAME_STEM).with_suffix(".pdf").name
     save_figures_as_pdf_and_show(
-        [plot_histogram_of_tau(all_riders), plot_histogram_of_rmse(all_riders), plot_rmse_versus_tau(all_riders)],
+        [
+            plot_histogram_of_tau(all_riders),
+            plot_histogram_of_rmse(all_riders),
+            plot_rmse_versus_tau(all_riders),
+            plot_p_max_versus_tau(all_riders),
+            plot_p_max_versus_rmse_percent(all_riders),
+        ],
         Path(DIRPATH_RUBBISH_SCRATCHPAD, filename_pdf),
     )
     print(f"\nSaved .pdf file: {filename_pdf}")
 
 
-def run_sprint_zone_curve_fit_analysis_for_all_riders() -> None:
+def run_sprint_zone_curve_fit_analysis_for_all_riders(
+    watts_graphs_by_zwiftID: dict[str, ZwiftPowerFlattened90dayWattsItem], names_by_zwiftID: dict[str, str]
+) -> list[FatigueCurveFitItem]:
     """
-    Run the fatigue time constant optimisation in the sprint zone, then report, save and plot the results.
+    Run the fatigue time constant optimisation in the sprint zone and return the successful curve fits.
     """
-    watts_graphs_by_zwiftID, names_by_zwiftID = load_90day_watts_graphs_and_names_of_active_racers()
 
     print(
         f"\nWorking. Doing curve optimisation for {len(watts_graphs_by_zwiftID)} riders. This will take several minutes..."
     )
 
-    curve_fits: list[FatigueCurveFitItem | None] = [
-        optimise_in_sprint_zone_for_single_rider(
-            zwiftID, names_by_zwiftID.get(zwiftID, ""), watts_graph, RANGE_OF_TAU_TO_EXPLORE
-        )
-        for zwiftID, watts_graph in watts_graphs_by_zwiftID.items()
-    ]
+    curve_fits: list[FatigueCurveFitItem | None] = []
+    for zwiftID, watts_graph in watts_graphs_by_zwiftID.items():
+        rider_name = names_by_zwiftID.get(zwiftID, "")
+        curve_fit = optimise_in_sprint_zone_for_single_rider(zwiftID, rider_name, watts_graph, RANGE_OF_TAU_TO_EXPLORE)
+        curve_fits.append(curve_fit)
+
     successful_fits = [fit for fit in curve_fits if fit is not None]
     skipped_count = len(curve_fits) - len(successful_fits)
     if skipped_count:
@@ -342,7 +433,7 @@ def run_sprint_zone_curve_fit_analysis_for_all_riders() -> None:
 
     if not successful_fits:
         print("\nNo rider could be fitted, so there is nothing to report.")
-        return
+        return []
 
     upper_limit = max(RANGE_OF_TAU_TO_EXPLORE)
     count_at_upper_limit = sum(1 for fit in successful_fits if fit.tau_seconds >= upper_limit)
@@ -351,18 +442,21 @@ def run_sprint_zone_curve_fit_analysis_for_all_riders() -> None:
             f"\n{count_at_upper_limit} rider(s) have a best fatigue time constant at the search limit of "
             f"{upper_limit:.0f} s, so their true value is {upper_limit:.0f} s or more."
         )
-
-    print_all_curve_fits_in_name_order(successful_fits)
-    print_tau_summary(successful_fits)
-    print_rmse_summary(successful_fits)
-    save_results_and_display_plots(successful_fits)
+    return successful_fits
 
 
 def main() -> None:
     """
     Main function to run the fatigue time constant optimisation in the sprint zone for all riders.
     """
-    run_sprint_zone_curve_fit_analysis_for_all_riders()
+    watts_graphs_by_zwiftID, names_by_zwiftID = load_90day_watts_graphs_and_names_of_active_racers()
+    successful_fits = run_sprint_zone_curve_fit_analysis_for_all_riders(watts_graphs_by_zwiftID, names_by_zwiftID)
+    if not successful_fits:
+        return
+    print_all_curve_fits_in_name_order(successful_fits)
+    print_tau_summary(successful_fits)
+    print_rmse_summary(successful_fits)
+    save_results_and_display_plots(successful_fits)
 
 
 # main runner
