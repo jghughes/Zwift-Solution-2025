@@ -348,15 +348,17 @@ def plot_three_in_one_chart_for_rider(
         x_ordinates_exponential,
         y_ordinates_exponential,
         color=exponential_fatigue_curve_colour,
-        label="sprint coordinates",
+        label="sprint coordinates (exponential fatigue curve)",
     )
     plt.scatter(
         x_ordinates_cp_w_prime,
         y_ordinates_cp_w_prime,
         color=cp_w_prime_curve_colour,
-        label="critical power coordinates",
+        label="critical power coordinates (cp_w' curve)",
     )
-    plt.scatter(x_ordinates_decay, y_ordinates_decay, color=decay_curve_colour, label="one hour coordinates")
+    plt.scatter(
+        x_ordinates_decay, y_ordinates_decay, color=decay_curve_colour, label="one hour coordinates (decay curve)"
+    )
     plt.scatter(
         x_ordinates_ttt_proxies, y_ordinates_ttt_proxies, color=ttt_pull_dots_colour, label="TTT-pull coordinates"
     )
@@ -420,7 +422,7 @@ def plot_comparative_chart_of_curves_for_riders(
     ax.set_ylim(0, max_y * 1.05)
 
     if x_axis_in_seconds:
-        set_x_axis_units_ticks(ax, int(max_x), interval_units=5)
+        set_x_axis_units_ticks(ax, int(max_x), interval_units=30)
         ax.set_xlabel("Duration (seconds)")
     else:
         set_x_axis_seconds_in_minute_ticks(ax, int(max_x))
@@ -448,7 +450,7 @@ def plot_three_comparative_charts_for_riders(
         for nick_name, fit_result in fit_results_by_nick_name.items()
     }
     plot_comparative_chart_of_curves_for_riders(
-        "Comparative curve fits: exponential fatigue formula (sprint)",
+        "Comparatives: exponential fatigue formula (sprint)",
         {
             nick_name: [curve for curve in curves if curve.key == exponential_fatigue_curve_key]
             for nick_name, curves in zone_curves_by_nick_name.items()
@@ -456,14 +458,14 @@ def plot_three_comparative_charts_for_riders(
         x_axis_in_seconds=True,
     )
     plot_comparative_chart_of_curves_for_riders(
-        "Comparative curve fits: decay formula (one-hour power) and cp-w' formula (critical power)",
+        "Comparatives: decay formula (one-hour power) and cp-w' formula (critical power)",
         {
             nick_name: [curve for curve in curves if curve.key in (decay_curve_key, cp_w_prime_curve_key)]
             for nick_name, curves in zone_curves_by_nick_name.items()
         },
     )
     plot_comparative_chart_of_curves_for_riders(
-        "Comparative curve fits: synthetic combined",
+        "Comparatives: final three curves stitched together",
         {
             nick_name: build_combined_curve_for_rider(fit_result)
             for nick_name, fit_result in fit_results_by_nick_name.items()
@@ -594,7 +596,7 @@ if __name__ == "__main__":
             # tony_chang,
             john_hughes,
         ]
-        _zwiftID_of_rider_to_plot_individually: str = kent_johnson
+        _zwiftID_of_rider_to_plot_individually: str = john_hughes
 
         start_time = time.time()
         main(_team_name, _zwiftIDs_of_riders_to_model, _zwiftID_of_rider_to_plot_individually)
