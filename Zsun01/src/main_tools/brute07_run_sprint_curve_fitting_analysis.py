@@ -93,19 +93,30 @@ def load_90day_watts_graphs_and_names_of_active_racers() -> tuple[
 
 
 def find_poor_fit_riders(all_riders: list[FatigueCurveFitItem]) -> list[FatigueCurveFitItem]:
-    """The riders whose RMSE exceeds POOR_FIT_RMSE_MULTIPLE_OF_MEDIAN times the median RMSE, worst first."""
+    """The riders whose RMSE% exceeds POOR_FIT_RMSE_MULTIPLE_OF_MEDIAN times the median RMSE, worst first."""
     if not all_riders:
         return []
-    threshold = POOR_FIT_RMSE_MULTIPLE_OF_MEDIAN * float(np.median([rider.rmse for rider in all_riders]))
-    return sorted((rider for rider in all_riders if rider.rmse > threshold), key=lambda r: r.rmse, reverse=True)
+    threshold = POOR_FIT_RMSE_MULTIPLE_OF_MEDIAN * float(
+        np.median([rider.rmse_percent_of_p_max for rider in all_riders])
+    )
+    return sorted(
+        (rider for rider in all_riders if rider.rmse_percent_of_p_max > threshold),
+        key=lambda r: r.rmse_percent_of_p_max,
+        reverse=True,
+    )
 
 
 def find_best_fit_riders(all_riders: list[FatigueCurveFitItem]) -> list[FatigueCurveFitItem]:
-    """The riders whose RMSE is below BEST_FIT_RMSE_MULTIPLE_OF_MEDIAN times the median RMSE, best first."""
+    """The riders whose RMSE% is below BEST_FIT_RMSE_MULTIPLE_OF_MEDIAN times the median RMSE, best first."""
     if not all_riders:
         return []
-    threshold = BEST_FIT_RMSE_MULTIPLE_OF_MEDIAN * float(np.median([rider.rmse for rider in all_riders]))
-    return sorted((rider for rider in all_riders if rider.rmse <= threshold), key=lambda r: r.rmse)
+    threshold = BEST_FIT_RMSE_MULTIPLE_OF_MEDIAN * float(
+        np.median([rider.rmse_percent_of_p_max for rider in all_riders])
+    )
+    return sorted(
+        (rider for rider in all_riders if rider.rmse_percent_of_p_max <= threshold),
+        key=lambda r: r.rmse_percent_of_p_max,
+    )
 
 
 def print_all_curve_fits_in_name_order(all_riders: list[FatigueCurveFitItem]) -> None:
@@ -475,7 +486,6 @@ if __name__ == "__main__":
         validate_dirpaths_and_filenames()
         main()
         end_time = time.time()
-
         success_msg = f"Success: main execution completed successfully in {end_time - start_time:.2f} seconds."
         log_event(logger, message=success_msg, level=logging.INFO)
         print(f"\n{success_msg}\n")
