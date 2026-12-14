@@ -158,7 +158,7 @@ def plot_histogram_of_rmse(all_riders: JghList[FatigueCurveFitItem]) -> Figure:
     ax.hist(rmse_watts, bins="auto", edgecolor="black")
     ax.axvline(float(np.median(rmse_watts)), color="green", linestyle="--", label="Median")
     ax.axvline(float(np.percentile(rmse_watts, 90)), color="red", linestyle="--", label="90th percentile")
-    ax.set_title("Histogram of Fit Error (RMSE) at the Best Fatigue Time Constant")
+    ax.set_title("Histogram of Curve fit Error (RMSE) at each rider's optimal Fatigue Time Constant (Tau)")
     ax.set_xlabel("RMSE (watts)")
     ax.set_ylabel("Number of Riders")
     ax.yaxis.set_major_locator(MaxNLocator(integer=True))
@@ -193,7 +193,7 @@ def plot_rmse_versus_tau(all_riders: JghList[FatigueCurveFitItem]) -> Figure:
             color="red",
             label=f"Tau at search limit ({upper_limit:.0f} s or more)",
         )
-    ax.set_title("Fit Error (RMSE) versus Fatigue Time Constant")
+    ax.set_title("Curve fit Error (RMSE) versus Fatigue Time Constant (Tau)")
     ax.set_xlabel("Tau (seconds)")
     ax.set_ylabel("RMSE (watts)")
     ax.set_ylim(bottom=0)
@@ -216,7 +216,7 @@ def plot_histogram_of_tau(all_riders: JghList[FatigueCurveFitItem]) -> Figure:
 
     fig, ax = plt.subplots(figsize=(10, 6))
     ax.hist(list_of_tau, bins=bin_edges, edgecolor="black")
-    ax.set_title("Histogram of Fatigue Time Constants")
+    ax.set_title("Histogram of Fatigue Time Constants (Tau)")
     ax.set_xlabel("Tau (seconds)")
     ax.set_ylabel("Number of Riders")
     ax.set_xticks(explored[::5])
@@ -273,23 +273,17 @@ def do_curve_optimisation_in_sprint_zone_for_all_riders() -> None:
     rider_with_median_tau = all_riders.median_by(lambda result: result.tau_seconds)
     rider_with_mean_tau = all_riders.mean_by(lambda result: result.tau_seconds)
     rider_with_largest_tau = all_riders.max_by(lambda result: result.tau_seconds)
-    print(
-        f"Rider with Smallest Tau: {rider_with_smallest_tau.tau_seconds:.2f} s, Rider: {rider_with_smallest_tau.rider_name}, ZwiftID: {rider_with_smallest_tau.zwiftID}"
-    )
-    print(
-        f"Rider with Median Tau: {rider_with_median_tau.tau_seconds:.2f} s, Rider: {rider_with_median_tau.rider_name}, ZwiftID: {rider_with_median_tau.zwiftID}"
-    )
-    print(
-        f"Rider with Mean Tau: {rider_with_mean_tau.tau_seconds:.2f} s, Rider: {rider_with_mean_tau.rider_name}, ZwiftID: {rider_with_mean_tau.zwiftID}"
-    )
-    print(
-        f"Rider with Largest Tau: {rider_with_largest_tau.tau_seconds:.2f} s, Rider: {rider_with_largest_tau.rider_name}, ZwiftID: {rider_with_largest_tau.zwiftID}"
-    )
+    print(f"Smallest Tau: {rider_with_smallest_tau.tau_seconds:.2f} s, Rider: {rider_with_smallest_tau.rider_name}")
+    print(f"Median Tau: {rider_with_median_tau.tau_seconds:.2f} s, Rider: {rider_with_median_tau.rider_name}")
+    print(f"Mean Tau: {rider_with_mean_tau.tau_seconds:.2f} s, Rider: {rider_with_mean_tau.rider_name}")
+    print(f"Largest Tau: {rider_with_largest_tau.tau_seconds:.2f} s, Rider: {rider_with_largest_tau.rider_name}")
 
     print_rmse_summary(all_riders)
 
     dto_list = FatigueCurveFitItem.to_dataTransferObjects(all_riders)
-    dto_list_dataframe_column_order = list(FatigueCurveFitDTO.model_fields.keys())
+    dto_list_dataframe_column_order = [
+        name for name in FatigueCurveFitDTO.model_fields if name != "actual_and_predicted_watts"
+    ]
     dto_list_dataframe_rows = [dto.model_dump(exclude_none=False) for dto in dto_list]
     dto_list_as_dataframe = pd.DataFrame(dto_list_dataframe_rows, columns=dto_list_dataframe_column_order)
 

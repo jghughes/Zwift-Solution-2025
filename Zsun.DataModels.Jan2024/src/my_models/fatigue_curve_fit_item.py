@@ -35,6 +35,7 @@ class FatigueCurveFitItem:
             r2=item.r2,
             rmse=item.rmse,
             rmse_percent_of_p_max=item.rmse_percent_of_p_max,
+            actual_and_predicted_watts=dict(item.actual_and_predicted_watts),
         )
 
     @staticmethod
@@ -55,6 +56,7 @@ class FatigueCurveFitItem:
             tau_seconds=dto.tau_seconds,
             r2=dto.r2,
             rmse=dto.rmse,
+            actual_and_predicted_watts=dict(dto.actual_and_predicted_watts),
         )
 
     @staticmethod

@@ -1,0 +1,34 @@
+from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field, RootModel
+
+validation_alias_choices_map: dict[str, AliasChoices] = {
+    "critical_power_watts": AliasChoices("critical_power_watts"),
+    "work_capacity_joules": AliasChoices("work_capacity_joules"),
+    "r2": AliasChoices("r2"),
+    "rmse": AliasChoices("rmse"),
+    "actual_and_predicted_watts": AliasChoices("actual_and_predicted_watts"),
+}
+
+configdictV1 = ConfigDict(
+    alias_generator=AliasGenerator(
+        alias=None, validation_alias=lambda field_name: validation_alias_choices_map.get(field_name, field_name)
+    )
+)
+
+preferred_config_dict = configdictV1
+
+
+class CriticalPowerCurveFitDTO(BaseModel):
+    model_config = preferred_config_dict
+    critical_power_watts: float = 0.0
+    work_capacity_joules: float = 0.0
+    r2: float = 0.0
+    rmse: float = 0.0
+    actual_and_predicted_watts: dict[int, tuple[float, float]] = Field(default_factory=dict)
+
+
+class CriticalPowerCurveFitDtoDictModel(RootModel[dict[str, CriticalPowerCurveFitDTO]]):
+    pass
+
+
+class CriticalPowerCurveFitDtoListModel(RootModel[list[CriticalPowerCurveFitDTO]]):
+    pass

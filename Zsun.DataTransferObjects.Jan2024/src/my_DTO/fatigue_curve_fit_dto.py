@@ -1,6 +1,6 @@
 from typing import Any, cast
 
-from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, RootModel, field_validator
+from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field, RootModel, field_validator
 
 validation_alias_choices_map: dict[str, AliasChoices] = {
     "zwift_id": AliasChoices("zwift_id", "zwiftID", "zwiftId"),
@@ -11,6 +11,7 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "r2": AliasChoices("r2"),
     "rmse": AliasChoices("rmse"),
     "rmse_percent_of_p_max": AliasChoices("rmse_percent_of_p_max"),
+    "actual_and_predicted_watts": AliasChoices("actual_and_predicted_watts"),
 }
 
 configdictV1 = ConfigDict(
@@ -32,6 +33,7 @@ class FatigueCurveFitDTO(BaseModel):
     r2: float = 0.0
     rmse: float = 0.0
     rmse_percent_of_p_max: float = 0.0
+    actual_and_predicted_watts: dict[int, tuple[float, float]] = Field(default_factory=dict)
 
     # Validator for zwift_id to convert int to string
     @field_validator("zwift_id", mode="before")
