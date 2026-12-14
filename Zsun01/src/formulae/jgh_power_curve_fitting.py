@@ -188,7 +188,7 @@ def do_curve_fit_with_critical_power_formula(
     power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()), dtype=float)
 
     # Fit power = cp_watts + w' / duration; p0 is needed because cp_watts (~hundreds) and w' (~thousands) differ greatly in scale
-    popt, _ = curve_fit(critical_power_formula, duration_seconds, power_watts, p0=[250, 10_000])
+    popt, _ = curve_fit(critical_power_formula, duration_seconds, power_watts, p0=[250.0, 10_000.0])
 
     critical_power_parameter_watts: float = float(popt[0])
     work_capacity_parameter_joules: float = float(popt[1])
@@ -242,9 +242,9 @@ def do_curve_fit_with_decay_model(
     if len(raw_xy_data) < 2:
         raise ValueError("The input dictionary must contain at least 2 elements.")
 
-    # Convert keys and values of raw_xy_data_cp to NumPy arrays (intrinsically floats)
-    duration_seconds: NDArray[np.float64] = np.array(list(raw_xy_data.keys()))
-    power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()))
+    # Convert keys and values of raw_xy_data_cp to float NumPy arrays (the keys are ints)
+    duration_seconds: NDArray[np.float64] = np.array(list(raw_xy_data.keys()), dtype=float)
+    power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()), dtype=float)
 
     # Perform curve fitting using the decay model
     popt, _ = curve_fit(decay_formula, duration_seconds, power_watts)

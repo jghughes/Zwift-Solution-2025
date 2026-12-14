@@ -1,9 +1,10 @@
 from datetime import UTC, datetime
+from decimal import ROUND_DOWN, Decimal
 
 
 def truncate(f: float, n: int) -> float:
-    factor = 10.0**n
-    return int(f * factor) / factor
+    # Decimal on the shortest repr avoids binary float noise: int(0.29 * 100) is 28, not 29
+    return float(Decimal(repr(float(f))).quantize(Decimal(1).scaleb(-n), rounding=ROUND_DOWN))
 
 
 def round_to_nearest_10(x: float) -> int:

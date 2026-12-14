@@ -149,7 +149,7 @@ def calculate_overall_normalized_watts(efforts: list[RiderExertionItem]) -> floa
 
     instantaneous_wattages: list[float] = []
     for item in efforts:
-        instantaneous_wattages.extend([item.wattage] * int(item.duration))
+        instantaneous_wattages.extend([item.wattage] * round(item.duration))
 
     # Calculate rolling average power - TrainingPeaks uses a 30-second rolling average
     # Our pulls are 30, 60, and 120 seconds long, so we'll use a (arbitrary) 5-second rolling average

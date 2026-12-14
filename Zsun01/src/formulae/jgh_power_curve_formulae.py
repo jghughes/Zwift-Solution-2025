@@ -35,7 +35,7 @@ def exponential_fatigue_formula(
         raise ValueError("Jgh error message: input duration_seconds must not contain values less than 1.")
 
     if tau_seconds <= 0:
-        tau_seconds = 15  # Typically the smallest amount seen in ZSUN riders
+        tau_seconds = 15.0  # Typically the smallest amount seen in ZSUN riders
     t = np.array(duration_seconds, dtype=float)
     p_max = p_max_watts
     p_vo2max = p_vo2max_watts
@@ -46,8 +46,8 @@ def exponential_fatigue_formula(
 
 def critical_power_formula(
     duration_seconds: NDArray[np.float64],
-    critical_power_parameter_watts: float,
-    work_parameter_joules: float,
+    critical_power_watts: float,
+    work_capacity_joules: float,
 ) -> NDArray[np.float64]:
     """
     Two-parameter critical power model: power = CP + W' / duration.
@@ -78,8 +78,8 @@ def critical_power_formula(
 
     Args:
         duration_seconds (NDArray[np.float64]): Duration t in seconds. All values must be >= 1.
-        critical_power_parameter_watts (float): Critical power (CP), the power asymptote, in watts.
-        work_parameter_joules (float): W' (work doable above CP), in joules (not kilojoules).
+        critical_power_watts (float): Critical power (CP), the power asymptote, in watts.
+        work_capacity_joules (float): W' (work doable above CP), in joules (not kilojoules).
 
     Returns:
         NDArray[np.float64]: Predicted power in watts for each duration in duration_seconds.
@@ -92,7 +92,7 @@ def critical_power_formula(
         raise ValueError("Jgh error message: input duration_seconds must not contain values less than 1.")
 
     answer_watts: NDArray[np.float64] = (
-        critical_power_parameter_watts * duration_seconds + work_parameter_joules
+        critical_power_watts * duration_seconds + work_capacity_joules
     ) / duration_seconds
 
     return answer_watts
@@ -100,8 +100,8 @@ def critical_power_formula(
 
 def decay_formula(
     duration_seconds: NDArray[np.float64],
-    graph_coefficient_parameter: float,
-    graph_exponent_parameter: float,
+    curve_coefficient: float,
+    curve_exponent: float,
 ) -> NDArray[np.float64]:
     """
     Computes a decay function using the formula: coefficient * (1 / (duration_seconds ** exponent)).
@@ -117,8 +117,8 @@ def decay_formula(
 
     Args:
         duration_seconds (NDArray[np.float64]): Duration t in seconds. All values must be >= 1.
-        graph_coefficient_parameter (float): Scaling coefficient. Numerically it is the predicted power at t = 1 s.
-        graph_exponent_parameter (float): Dimensionless exponent that controls the rate of decay.
+        curve_coefficient (float): Scaling coefficient. Numerically it is the predicted power at t = 1 s.
+        curve_exponent (float): Dimensionless exponent that controls the rate of decay.
 
     Returns:
         NDArray[np.float64]: Predicted power in watts for each duration in `duration_seconds`.
@@ -130,7 +130,9 @@ def decay_formula(
     if np.any(duration_seconds < 1):
         raise ValueError("Jgh error message: input duration_seconds must not contain values less than 1.")
 
-    answer_watts: NDArray[np.float64] = graph_coefficient_parameter * (1 / (duration_seconds**graph_exponent_parameter))
+    # Callers often pass integer arrays; an integer array raised to a negative integer exponent raises an error
+    t = np.asarray(duration_seconds, dtype=float)
+    answer_watts: NDArray[np.float64] = curve_coefficient * (1 / (t**curve_exponent))
 
     return answer_watts
 
@@ -139,29 +141,55 @@ def solve_exponential_fatigue_formula_for_duration_seconds(
     p_max_watts: float,
     p_vo2max_watts: float,
     tau_seconds: float,
-    power_watts: NDArray[np.float64],
+    specified_power_watts: NDArray[np.float64],
 ) -> NDArray[np.float64]:
     """
     Inverse of exponential_fatigue_formula: t = -tau * ln((P - P_vo2max) / (P_max - P_vo2max)).
-    Valid for P_vo2max < P <= P_max; outside that range the logarithm is undefined (NaN) or t is negative.
+    Valid for P between P_vo2max (exclusive) and P_max (inclusive); outside that range the logarithm is
+    undefined (NaN) or t is negative. If P_max == P_vo2max the model is degenerate and NaN is returned.
     """
+    if p_max_watts == p_vo2max_watts:
+        return np.full(specified_power_watts.shape, np.nan, dtype=float)
+
+    if tau_seconds <= 0:
+        tau_seconds = 15.0  # Same fallback as exponential_fatigue_formula, so the two remain inverses
     duration_seconds: NDArray[np.float64] = -tau_seconds * np.log(
-        (power_watts - p_vo2max_watts) / (p_max_watts - p_vo2max_watts)
+        (specified_power_watts - p_vo2max_watts) / (p_max_watts - p_vo2max_watts)
     )
     return duration_seconds
 
 
 def solve_critical_power_formula_for_duration_seconds(
-    critical_power_parameter_watts: float,
-    work_parameter_joules: float,
-    power_watts: NDArray[np.float64],
+    critical_power_watts: float,
+    work_capacity_joules: float,
+    specified_power_watts: NDArray[np.float64],
 ) -> NDArray[np.float64]:
-    return work_parameter_joules / (power_watts - critical_power_parameter_watts)
+    """
+    Inverse of critical_power_formula: t = W' / (P - CP).
+    Valid for P > CP; for P <= CP the duration is unbounded or undefined, so NaN is returned.
+    """
+    power_above_cp = specified_power_watts - critical_power_watts
+    duration_seconds: NDArray[np.float64] = np.full(power_above_cp.shape, np.nan, dtype=float)
+    np.divide(work_capacity_joules, power_above_cp, out=duration_seconds, where=power_above_cp > 0)
+    return duration_seconds
 
 
 def solve_decay_model_for_duration_seconds(
-    graph_coefficient_parameter: float,
-    graph_exponent_parameter: float,
-    power_watts: NDArray[np.float64],
+    curve_coefficient: float,
+    curve_exponent: float,
+    specified_power_watts: NDArray[np.float64],
 ) -> NDArray[np.float64]:
-    return (graph_coefficient_parameter / power_watts) ** (1 / graph_exponent_parameter)
+    """
+    Inverse of decay_formula: t = (coefficient / P) ** (1 / exponent).
+    Valid for P > 0; for P <= 0 the duration is undefined, so NaN is returned.
+
+    Raises:
+        ValueError: If curve_exponent is zero, as the model is then constant and cannot be inverted.
+    """
+    if curve_exponent == 0:
+        raise ValueError("Jgh error message: curve_exponent must not be zero.")
+
+    duration_seconds: NDArray[np.float64] = np.full(specified_power_watts.shape, np.nan, dtype=float)
+    valid = specified_power_watts > 0
+    duration_seconds[valid] = (curve_coefficient / specified_power_watts[valid]) ** (1 / curve_exponent)
+    return duration_seconds

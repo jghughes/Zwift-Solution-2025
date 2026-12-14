@@ -33,7 +33,7 @@ class EffortItem:
             return EffortDTO()
         return EffortDTO(
             x_ordinate_seconds=item.x_ordinate_seconds,
-            y_ordinate_watts=int(item.y_ordinate_watts),  # Cast y_ordinate_watts back to int
+            y_ordinate_watts=round(item.y_ordinate_watts),  # Round y_ordinate_watts back to int
         )
 
     @staticmethod
