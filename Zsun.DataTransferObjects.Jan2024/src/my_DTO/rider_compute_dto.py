@@ -5,53 +5,37 @@ from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, RootMo
 validation_alias_choices_map: dict[str, AliasChoices] = {
     "row": AliasChoices("row"),
     "zwift_id": AliasChoices("zwift_id", "zwiftId"),
-    "zwift_country_code3": AliasChoices("zwift_country_code3", "zwiftCountry3"),
-    "name_racingapp": AliasChoices("name_racingapp", "veloName"),
-    "zwift_age_years": AliasChoices("zwift_age_years", "zwiftAgeYears"),
-    "zwift_height_cm": AliasChoices("zwift_height_cm", "zwiftHeightCm"),
-    "zwift_weight_kg": AliasChoices("zwift_weight_kg", "zwiftWeightKg"),
-    "zwift_gender": AliasChoices("zwift_gender", "zwiftGenderCode"),
-    "zwift_cat_open": AliasChoices("zwift_cat_open", "zwiftCatOpen"),
-    "zwift_cat_women": AliasChoices("zwift_cat_women", "zwiftCatWomen"),
-    "zwift_racing_score": AliasChoices("zwift_racing_score", "zwiftRacingScore"),
-    "zwift_FTP_watts": AliasChoices("zwift_FTP_watts", "zwiftFTPWatts"),
-    "velo_zwiftpower_zFTP_watts": AliasChoices("velo_zwiftpower_zFTP_watts", "veloZwiftpowerZFTPWatts"),
-    "velo_cat_num_30_days": AliasChoices("velo_cat_num_30_days", "veloCatNum30Days"),
-    "velo_rating_30_days": AliasChoices("velo_rating_30_days", "veloRating30Days"),
-    "velo_cat_name_30_days": AliasChoices("velo_cat_name_30_days", "veloCatName30Days"),
-    "velo_age_group": AliasChoices("velo_age_group", "veloAgeGroup"),
-    "jgh_60_min_watts": AliasChoices("jgh_60_min_watts", "60minWattsCurveFit"),
-    "jgh_60_min_km_0pc_slope": AliasChoices("jgh_60_min_km_0pc_slope", "60minKmCurveFitSlope0pc"),
-    "jgh_60_min_km_2pc_slope": AliasChoices("jgh_60_min_km_2pc_slope", "60minKmCurveFitSlope2pc"),
-    "jgh_60_min_km_4pc_slope": AliasChoices("jgh_60_min_km_4pc_slope", "60minKmCurveFitSlope4pc"),
-    "jgh_60_min_km_8pc_slope": AliasChoices("jgh_60_min_km_8pc_slope", "60minKmCurveFitSlope8pc"),
-    # the former names (P0 and P_inf) are kept as aliases so previously saved files still load
-    "jgh_exponential_fatigue_curve_p_max_watts": AliasChoices(
-        "jgh_exponential_fatigue_curve_p_max_watts",
-        "exponentialFatigueCurvePMaxWatts",
-    ),
-    "jgh_exponential_fatigue_curve_p_vo2max_watts": AliasChoices(
-        "jgh_exponential_fatigue_curve_p_vo2max_watts",
-        "exponentialFatigueCurvePVo2maxWatts",
-    ),
-    "jgh_exponential_fatigue_curve_tau_seconds": AliasChoices(
-        "jgh_exponential_fatigue_curve_tau_seconds",
-        "exponentialFatigueCurveFatigueTimeConstantSeconds",
-    ),
-    "jgh_exponential_fatigue_curve_fit_r_squared": AliasChoices(
-        "jgh_exponential_fatigue_curve_fit_r_squared", "exponentialFatigueCurveFitRSquared"
-    ),
-    "jgh_cp_w_prime_curve_critical_power_watts": AliasChoices(
-        "jgh_cp_w_prime_curve_critical_power_watts", "cpWorkCurveCriticalPowerParameter"
-    ),
-    "jgh_cp_w_prime_curve_work_capacity_joules": AliasChoices(
-        "jgh_cp_w_prime_curve_work_capacity_joules", "cpWorkCurveWorkCapacityParameter"
-    ),
-    "jgh_cp_w_prime_curve_fit_r_squared": AliasChoices("jgh_cp_w_prime_curve_fit_r_squared", "cpWorkCurveFitRSquared"),
-    "jgh_decay_curve_coefficient": AliasChoices("jgh_decay_curve_coefficient", "decayCurveCoefficient"),
-    "jgh_decay_curve_exponent": AliasChoices("jgh_decay_curve_exponent", "decayCurveExponent"),
-    "jgh_decay_curve_fit_r_squared": AliasChoices("jgh_decay_curve_fit_r_squared", "decayCurveRSquared"),
-    "jgh_when_curves_fitted": AliasChoices("jgh_when_curves_fitted", "jghWhenCurvesFitted"),
+    "zwift_country_code3": AliasChoices("zwift_country_code3"),
+    "name_racingapp": AliasChoices("name_racingapp"),
+    "zwift_age_years": AliasChoices("zwift_age_years"),
+    "zwift_height_cm": AliasChoices("zwift_height_cm"),
+    "zwift_weight_kg": AliasChoices("zwift_weight_kg"),
+    "zwift_gender": AliasChoices("zwift_gender"),
+    "zwift_cat_open": AliasChoices("zwift_cat_open"),
+    "zwift_cat_women": AliasChoices("zwift_cat_women"),
+    "zwift_racing_score": AliasChoices("zwift_racing_score"),
+    "zwift_FTP_watts": AliasChoices("zwift_FTP_watts"),
+    "velo_zwiftpower_zFTP_watts": AliasChoices("velo_zwiftpower_zFTP_watts"),
+    "velo_cat_num_30_days": AliasChoices("velo_cat_num_30_days"),
+    "velo_rating_30_days": AliasChoices("velo_rating_30_days"),
+    "velo_cat_name_30_days": AliasChoices("velo_cat_name_30_days"),
+    "velo_age_group": AliasChoices("velo_age_group"),
+    "jgh_60_min_watts": AliasChoices("jgh_60_min_watts"),
+    "jgh_60_min_km_0pc_slope": AliasChoices("jgh_60_min_km_0pc_slope"),
+    "jgh_60_min_km_2pc_slope": AliasChoices("jgh_60_min_km_2pc_slope"),
+    "jgh_60_min_km_4pc_slope": AliasChoices("jgh_60_min_km_4pc_slope"),
+    "jgh_60_min_km_8pc_slope": AliasChoices("jgh_60_min_km_8pc_slope"),
+    "jgh_fatigue_curve_p_max_watts": AliasChoices("jgh_fatigue_curve_p_max_watts"),
+    "jgh_fatigue_curve_p_vo2max_watts": AliasChoices("jgh_fatigue_curve_p_vo2max_watts"),
+    "jgh_fatigue_curve_tau_seconds": AliasChoices("jgh_fatigue_curve_tau_seconds"),
+    "jgh_fatigue_curve_fit_r_squared": AliasChoices("jgh_fatigue_curve_fit_r_squared"),
+    "jgh_cp_w_prime_curve_cp_watts": AliasChoices("jgh_cp_w_prime_curve_cp_watts"),
+    "jgh_cp_w_prime_curve_w_joules": AliasChoices("jgh_cp_w_prime_curve_w_joules"),
+    "jgh_cp_w_prime_curve_fit_r_squared": AliasChoices("jgh_cp_w_prime_curve_fit_r_squared"),
+    "jgh_decay_curve_coefficient": AliasChoices("jgh_decay_curve_coefficient"),
+    "jgh_decay_curve_exponent": AliasChoices("jgh_decay_curve_exponent"),
+    "jgh_decay_curve_fit_r_squared": AliasChoices("jgh_decay_curve_fit_r_squared"),
+    "jgh_when_curves_fitted": AliasChoices("jgh_when_curves_fitted"),
 }
 
 configdictV1 = ConfigDict(
@@ -87,12 +71,12 @@ class RiderComputeDTO(BaseModel):
     jgh_60_min_km_2pc_slope: float = 0.0
     jgh_60_min_km_4pc_slope: float = 0.0
     jgh_60_min_km_8pc_slope: float = 0.0
-    jgh_exponential_fatigue_curve_p_max_watts: float = 0.0
-    jgh_exponential_fatigue_curve_p_vo2max_watts: float = 0.0
-    jgh_exponential_fatigue_curve_tau_seconds: float = 0.0
-    jgh_exponential_fatigue_curve_fit_r_squared: float = 0.0
-    jgh_cp_w_prime_curve_critical_power_watts: float = 0.0  # CP in watts
-    jgh_cp_w_prime_curve_work_capacity_joules: float = 0.0  # W' in joules (not kilojoules)
+    jgh_fatigue_curve_p_max_watts: float = 0.0
+    jgh_fatigue_curve_p_vo2max_watts: float = 0.0
+    jgh_fatigue_curve_tau_seconds: float = 0.0
+    jgh_fatigue_curve_fit_r_squared: float = 0.0
+    jgh_cp_w_prime_curve_cp_watts: float = 0.0  # CP in watts
+    jgh_cp_w_prime_curve_w_joules: float = 0.0  # W' in joules (not kilojoules)
     jgh_cp_w_prime_curve_fit_r_squared: float = 0.0
     jgh_decay_curve_coefficient: float = 0.0
     jgh_decay_curve_exponent: float = 0.0

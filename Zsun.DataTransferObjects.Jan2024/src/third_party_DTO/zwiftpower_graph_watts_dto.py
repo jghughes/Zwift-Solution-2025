@@ -3,7 +3,7 @@ from typing import Any, cast
 from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field, field_validator
 
 validation_alias_choices_map_ZwiftPowerGraphWattsDTO: dict[str, AliasChoices] = {
-    "zwift_id": AliasChoices("zwift_id", "zwift_id"),
+    "zwift_id": AliasChoices("zwift_id", "zwiftId"),
     "efforts_obj": AliasChoices("efforts_obj", "efforts"),
 }
 

@@ -153,11 +153,11 @@ def fit_curves_for_rider(
     rider = RiderComputeItem(
         zwift_id=zwiftID,
         name=nick_name,
-        jgh_exponential_fatigue_curve_p_max_watts=exponential_fatigue_fit.p_max_watts,
-        jgh_exponential_fatigue_curve_p_vo2max_watts=exponential_fatigue_fit.p_vo2max_watts,
-        jgh_exponential_fatigue_curve_tau_seconds=exponential_fatigue_fit.tau_seconds,
-        jgh_cp_w_prime_curve_critical_power_watts=critical_power_fit.critical_power_watts,
-        jgh_cp_w_prime_curve_work_capacity_joules=critical_power_fit.work_capacity_joules,
+        jgh_fatigue_curve_p_max_watts=exponential_fatigue_fit.p_max_watts,
+        jgh_fatigue_curve_p_vo2max_watts=exponential_fatigue_fit.p_vo2max_watts,
+        jgh_fatigue_curve_tau_seconds=exponential_fatigue_fit.tau_seconds,
+        jgh_cp_w_prime_curve_cp_watts=critical_power_fit.critical_power_watts,
+        jgh_cp_w_prime_curve_w_joules=critical_power_fit.work_capacity_joules,
         jgh_decay_curve_coefficient=decay_fit.coefficient,
         jgh_decay_curve_exponent=decay_fit.exponent,
         jgh_when_curves_fitted=get_current_utc_iso8601_timestamp(),
@@ -165,8 +165,8 @@ def fit_curves_for_rider(
 
     summary_exponential_fatigue = f"sprint: {round(rider.get_n_second_curvefit_y_ordinate_watts(15))}w (15s)"
     summary_cp_w_prime = (
-        f"critical (cp): {round(rider.jgh_cp_w_prime_curve_critical_power_watts)}w, "
-        f"work capacity: {round(rider.jgh_cp_w_prime_curve_work_capacity_joules)} joules (w')"
+        f"critical (cp): {round(rider.jgh_cp_w_prime_curve_cp_watts)}w, "
+        f"work capacity: {round(rider.jgh_cp_w_prime_curve_w_joules)} joules (w')"
     )
     summary_decay = f"one hour power: {round(rider.get_1_hour_curvefit_watts())}w"
     blurb_tt_pull_scatterplot = (
@@ -208,9 +208,9 @@ def evaluate_curves_for_rider(
             x_ordinates=x_ordinates_exponential_fatigue,
             y_ordinates=exponential_fatigue_formula(
                 x_ordinates_exponential_fatigue,
-                rider.jgh_exponential_fatigue_curve_p_max_watts,
-                rider.jgh_exponential_fatigue_curve_p_vo2max_watts,
-                rider.jgh_exponential_fatigue_curve_tau_seconds,
+                rider.jgh_fatigue_curve_p_max_watts,
+                rider.jgh_fatigue_curve_p_vo2max_watts,
+                rider.jgh_fatigue_curve_tau_seconds,
             ),
         ),
         CurveToPlot(
@@ -220,8 +220,8 @@ def evaluate_curves_for_rider(
             x_ordinates=x_ordinates_cp_w_prime,
             y_ordinates=critical_power_formula(
                 x_ordinates_cp_w_prime,
-                rider.jgh_cp_w_prime_curve_critical_power_watts,
-                rider.jgh_cp_w_prime_curve_work_capacity_joules,
+                rider.jgh_cp_w_prime_curve_cp_watts,
+                rider.jgh_cp_w_prime_curve_w_joules,
             ),
         ),
         CurveToPlot(

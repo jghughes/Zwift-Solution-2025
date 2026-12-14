@@ -5,13 +5,13 @@ from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, RootMo
 validation_alias_choices_map: dict[str, AliasChoices] = {
     "row": AliasChoices("row"),
     "zwift_id": AliasChoices("zwift_id", "zwiftId"),
-    "alias_rider_stats_item": AliasChoices("alias_rider_stats_item", "full_name"),
-    "alias_rider_compute_item": AliasChoices("alias_rider_compute_item", "name_racingapp"),
-    "zwift_country_code3": AliasChoices("zwift_country_code3", "zwiftCountryCode3"),
-    "alias_zwift_first_name": AliasChoices("alias_zwift_first_name", "firstName"),
-    "alias_zwift_last_name": AliasChoices("alias_zwift_last_name", "lastName"),
-    "alias_zwiftpower": AliasChoices("alias_zwiftpower", "name"),
-    "alias_zwiftracing_app": AliasChoices("alias_zwiftracing_app", "name"),
+    "alias_rider_stats_item": AliasChoices("alias_rider_stats_item"),
+    "alias_rider_compute_item": AliasChoices("alias_rider_compute_item"),
+    "zwift_country_code3": AliasChoices("zwift_country_code3"),
+    "alias_zwift_first_name": AliasChoices("alias_zwift_first_name"),
+    "alias_zwift_last_name": AliasChoices("alias_zwift_last_name"),
+    "alias_zwiftpower": AliasChoices("alias_zwiftpower"),
+    "alias_zwiftracing_app": AliasChoices("alias_zwiftracing_app"),
 }
 
 configdictV1 = ConfigDict(

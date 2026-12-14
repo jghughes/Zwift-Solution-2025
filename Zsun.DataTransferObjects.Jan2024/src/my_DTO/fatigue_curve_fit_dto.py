@@ -4,7 +4,7 @@ from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field,
 
 validation_alias_choices_map: dict[str, AliasChoices] = {
     "zwift_id": AliasChoices("zwift_id", "zwiftID", "zwiftId"),
-    "rider_name": AliasChoices("rider_name", "rider", "rider-name"),
+    "rider_name": AliasChoices("rider_name"),
     "p_max_watts": AliasChoices("p_max_watts"),
     "p_vo2max_watts": AliasChoices("p_vo2max_watts"),
     "tau_seconds": AliasChoices("tau_seconds"),
