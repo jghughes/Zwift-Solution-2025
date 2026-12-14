@@ -10,6 +10,7 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "tau_seconds": AliasChoices("tau_seconds"),
     "r2": AliasChoices("r2"),
     "rmse": AliasChoices("rmse"),
+    "rmse_percent_of_p_max": AliasChoices("rmse_percent_of_p_max"),
 }
 
 configdictV1 = ConfigDict(
@@ -30,6 +31,7 @@ class FatigueCurveFitDTO(BaseModel):
     tau_seconds: float = 0.0
     r2: float = 0.0
     rmse: float = 0.0
+    rmse_percent_of_p_max: float = 0.0
 
     # Validator for zwift_id to convert int to string
     @field_validator("zwift_id", mode="before")

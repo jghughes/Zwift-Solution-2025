@@ -15,6 +15,13 @@ class FatigueCurveFitItem:
     rmse: float = 0.0
     actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
+    @property
+    def rmse_percent_of_p_max(self) -> float:
+        """The RMSE as a percentage of P_max, so fits of riders with very different powers can be compared."""
+        if self.p_max_watts <= 0.0:
+            return 0.0
+        return self.rmse / self.p_max_watts * 100.0
+
     @staticmethod
     def to_dataTransferObject(item: "FatigueCurveFitItem | None") -> FatigueCurveFitDTO:
         if item is None:
@@ -27,6 +34,7 @@ class FatigueCurveFitItem:
             tau_seconds=item.tau_seconds,
             r2=item.r2,
             rmse=item.rmse,
+            rmse_percent_of_p_max=item.rmse_percent_of_p_max,
         )
 
     @staticmethod

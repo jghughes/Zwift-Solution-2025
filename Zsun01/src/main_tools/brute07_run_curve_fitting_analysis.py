@@ -3,7 +3,10 @@ import time
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
+from matplotlib.backends.backend_pdf import PdfPages
+from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 
 from fatigue_curve_fit_dto import FatigueCurveFitDTO
@@ -38,6 +41,9 @@ FILENAME_FATIGUE_CURVE_FIT_XLSX = "fatigue_curve_fit_time_constant_analysis.xlsx
 # The upper end must sit well beyond the bulk of the riders, or the riders whose best tau lies past it all pile up
 # in the last bin. Those who still land on the upper end have a best tau at or beyond it.
 RANGE_OF_TAU_TO_EXPLORE: list[float] = [float(tau) for tau in range(10, 305, 5)]
+
+# A rider whose RMSE is more than this multiple of the median RMSE is flagged as a poor fit
+POOR_FIT_RMSE_MULTIPLE_OF_MEDIAN = 2.0
 
 
 def validate_dirpaths_and_filenames() -> None:
@@ -96,30 +102,119 @@ def tabulate_and_print_curve_fits(all_riders: JghList[FatigueCurveFitItem]) -> N
             f"{rider.p_max_watts:.0f}",
             f"{rider.p_vo2max_watts:.0f}",
             f"{rider.tau_seconds:.0f}",
+            f"{rider.rmse:.1f}",
+            f"{rider.rmse_percent_of_p_max:.1f}",
         ]
         for rider in all_riders
     ]
     table_description = "Determine the fatigue time constant in the sprint zone for all riders"
-    headers = ["Rider", "ZwiftID", "Pmax (w)", "Pvo2max (w)", "Tau (s)"]
+    headers = ["Rider", "ZwiftID", "Pmax (w)", "Pvo2max (w)", "Tau (s)", "RMSE (w)", "RMSE (% Pmax)"]
     print(f"{table_description}:\n" + tabulate(table, headers=headers, tablefmt="plain", disable_numparse=True))
 
 
-def plot_histogram_of_tau(all_riders: JghList[FatigueCurveFitItem], pdf_filepath: Path) -> None:
+def find_poor_fit_riders(all_riders: JghList[FatigueCurveFitItem]) -> list[FatigueCurveFitItem]:
+    """The riders whose RMSE exceeds POOR_FIT_RMSE_MULTIPLE_OF_MEDIAN times the median RMSE, worst first."""
+    if not all_riders:
+        return []
+    threshold = POOR_FIT_RMSE_MULTIPLE_OF_MEDIAN * float(np.median([rider.rmse for rider in all_riders]))
+    return sorted((rider for rider in all_riders if rider.rmse > threshold), key=lambda r: r.rmse, reverse=True)
+
+
+def print_rmse_summary(all_riders: JghList[FatigueCurveFitItem]) -> None:
+    """Print the distribution of the RMSE in watts, and list the riders whose fit is poor."""
+    if not all_riders:
+        return
+
+    rmse_watts = np.array([rider.rmse for rider in all_riders], dtype=float)
+    rmse_percent = np.array([rider.rmse_percent_of_p_max for rider in all_riders], dtype=float)
+    best_fit = min(all_riders, key=lambda r: r.rmse)
+    worst_fit = max(all_riders, key=lambda r: r.rmse)
+
+    print("\nRMSE of the best-tau fit (the residual error in watts)\n")
+    print(f"Smallest RMSE: {best_fit.rmse:.1f} W, Rider: {best_fit.rider_name}, ZwiftID: {best_fit.zwiftID}")
+    print(f"Median RMSE: {np.median(rmse_watts):.1f} W ({np.median(rmse_percent):.1f}% of Pmax)")
+    print(f"Mean RMSE: {np.mean(rmse_watts):.1f} W ({np.mean(rmse_percent):.1f}% of Pmax)")
+    print(f"90th percentile RMSE: {np.percentile(rmse_watts, 90):.1f} W")
+    print(f"Largest RMSE: {worst_fit.rmse:.1f} W, Rider: {worst_fit.rider_name}, ZwiftID: {worst_fit.zwiftID}")
+
+    poor_fit_riders = find_poor_fit_riders(all_riders)
+    if poor_fit_riders:
+        print(
+            f"\n{len(poor_fit_riders)} rider(s) have an RMSE above {POOR_FIT_RMSE_MULTIPLE_OF_MEDIAN:.0f}x the median, "
+            "so the model suits them poorly and their tau is unreliable:"
+        )
+        for rider in poor_fit_riders:
+            print(
+                f"  {rider.rider_name} ({rider.zwiftID}): RMSE {rider.rmse:.1f} W, "
+                f"{rider.rmse_percent_of_p_max:.1f}% of Pmax, tau {rider.tau_seconds:.0f} s"
+            )
+
+
+def plot_histogram_of_rmse(all_riders: JghList[FatigueCurveFitItem]) -> Figure:
+    """Plot a histogram of the RMSE in watts for all riders, marking the median and the 90th percentile."""
+    rmse_watts = [rider.rmse for rider in all_riders]
+
+    fig, ax = plt.subplots(figsize=(10, 6))
+    ax.hist(rmse_watts, bins="auto", edgecolor="black")
+    ax.axvline(float(np.median(rmse_watts)), color="green", linestyle="--", label="Median")
+    ax.axvline(float(np.percentile(rmse_watts, 90)), color="red", linestyle="--", label="90th percentile")
+    ax.set_title("Histogram of Fit Error (RMSE) at the Best Fatigue Time Constant")
+    ax.set_xlabel("RMSE (watts)")
+    ax.set_ylabel("Number of Riders")
+    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+    ax.grid(axis="y", alpha=0.75)
+    ax.legend()
+    return fig
+
+
+def plot_rmse_versus_tau(all_riders: JghList[FatigueCurveFitItem]) -> Figure:
     """
-    Plot a histogram of the fatigue time constants for all riders, and save it as a PDF to pdf_filepath.
+    Scatter plot of RMSE in watts against tau, one dot per rider.
+
+    Poor fits clustered at one tau, or at the search limit, show where the tau is not trustworthy. Tau takes only the
+    explored discrete values, so the dots are jittered sideways a little to keep overlapping riders visible.
+    """
+    explored = sorted(RANGE_OF_TAU_TO_EXPLORE)
+    step = explored[1] - explored[0]
+    upper_limit = explored[-1]
+    jitter = np.random.default_rng(0).uniform(-step / 3, step / 3, size=len(all_riders))
+
+    tau = np.array([rider.tau_seconds for rider in all_riders], dtype=float)
+    rmse_watts = np.array([rider.rmse for rider in all_riders], dtype=float)
+    at_limit = tau >= upper_limit
+
+    fig, ax = plt.subplots(figsize=(10, 6))
+    ax.scatter(tau[~at_limit] + jitter[~at_limit], rmse_watts[~at_limit], alpha=0.7, label="Tau within range")
+    if at_limit.any():
+        ax.scatter(
+            tau[at_limit] + jitter[at_limit],
+            rmse_watts[at_limit],
+            alpha=0.7,
+            color="red",
+            label=f"Tau at search limit ({upper_limit:.0f} s or more)",
+        )
+    ax.set_title("Fit Error (RMSE) versus Fatigue Time Constant")
+    ax.set_xlabel("Tau (seconds)")
+    ax.set_ylabel("RMSE (watts)")
+    ax.set_ylim(bottom=0)
+    ax.grid(alpha=0.5)
+    ax.legend()
+    return fig
+
+
+def plot_histogram_of_tau(all_riders: JghList[FatigueCurveFitItem]) -> Figure:
+    """
+    Plot a histogram of the fatigue time constants for all riders.
 
     Each rider's time constant is one of the discrete values explored by the optimiser, so there is exactly one bin
     per explored value, centred on it. Arbitrary bin edges would leave some bins empty and double up others.
     """
-    if not all_riders:
-        return
-
     list_of_tau = [rider.tau_seconds for rider in all_riders]
     explored = sorted(RANGE_OF_TAU_TO_EXPLORE)
     step = explored[1] - explored[0]
     bin_edges = [value - step / 2 for value in explored] + [explored[-1] + step / 2]
 
-    _, ax = plt.subplots(figsize=(10, 6))
+    fig, ax = plt.subplots(figsize=(10, 6))
     ax.hist(list_of_tau, bins=bin_edges, edgecolor="black")
     ax.set_title("Histogram of Fatigue Time Constants")
     ax.set_xlabel("Tau (seconds)")
@@ -127,47 +222,16 @@ def plot_histogram_of_tau(all_riders: JghList[FatigueCurveFitItem], pdf_filepath
     ax.set_xticks(explored[::5])
     ax.yaxis.set_major_locator(MaxNLocator(integer=True))
     ax.grid(axis="y", alpha=0.75)
+    return fig
+
+
+def save_figures_as_pdf_and_show(figures: list[Figure], pdf_filepath: Path) -> None:
+    """Save the figures as the pages of one PDF, then show them."""
     # Save before show(): a blocking show() destroys the figure when its window is closed
-    plt.savefig(pdf_filepath, format="pdf", bbox_inches="tight")
+    with PdfPages(pdf_filepath) as pdf:
+        for fig in figures:
+            pdf.savefig(fig, bbox_inches="tight")
     plt.show()
-
-
-# def optimise_in_sprint_zone_for_single_rider(
-#     zwiftID: str, rider_name: str, watts_graph: ZwiftPowerFlattened90dayWattsItem
-# ) -> FatigueCurveFitItem | None:
-#     """
-#     Returns the curve fit with the lowest RMSE across the range of time constants, or None if the rider's data
-#     cannot be fitted (too few non-zero points, or no convergence).
-#     """
-
-#     curve_fits_across_range: JghList[FatigueCurveFitItem] = JghList[FatigueCurveFitItem]()
-
-#     x_y_coords_exponential_fatigue = watts_graph.export_x_y_ordinates_for_exponential_fatigue_modelling()
-
-#     for tau in RANGE_OF_TAU_TO_EXPLORE:
-#         try:
-#             p_max_watts, p_vo2max_watts, tau_seconds, r2, rmse, _ = do_curve_fit_with_exponential_fatigue_formula(
-#                 x_y_coords_exponential_fatigue, tau
-#             )
-#         except (ValueError, RuntimeError):
-#             continue
-
-#         curve_fits_across_range.append(
-#             FatigueCurveFitItem(
-#                 zwiftID=zwiftID,
-#                 rider_name=rider_name,
-#                 p_max_watts=p_max_watts,
-#                 p_vo2max_watts=p_vo2max_watts,
-#                 tau_seconds=tau_seconds,
-#                 r2=r2,
-#                 rmse=rmse,
-#             )
-#         )
-
-#     if not curve_fits_across_range:
-#         return None
-
-#     return curve_fits_across_range.min_by(lambda result: result.rmse)
 
 
 def do_curve_optimisation_in_sprint_zone_for_all_riders() -> None:
@@ -222,6 +286,8 @@ def do_curve_optimisation_in_sprint_zone_for_all_riders() -> None:
         f"Rider with Largest Tau: {rider_with_largest_tau.tau_seconds:.2f} s, Rider: {rider_with_largest_tau.rider_name}, ZwiftID: {rider_with_largest_tau.zwiftID}"
     )
 
+    print_rmse_summary(all_riders)
+
     dto_list = FatigueCurveFitItem.to_dataTransferObjects(all_riders)
     dto_list_dataframe_column_order = list(FatigueCurveFitDTO.model_fields.keys())
     dto_list_dataframe_rows = [dto.model_dump(exclude_none=False) for dto in dto_list]
@@ -239,7 +305,10 @@ def do_curve_optimisation_in_sprint_zone_for_all_riders() -> None:
         raise
 
     filename_pdf = Path(FILENAME_FATIGUE_CURVE_FIT_XLSX).with_suffix(".pdf").name
-    plot_histogram_of_tau(all_riders, Path(DIRPATH_RUBBISH_SCRATCHPAD) / filename_pdf)
+    save_figures_as_pdf_and_show(
+        [plot_histogram_of_tau(all_riders), plot_histogram_of_rmse(all_riders), plot_rmse_versus_tau(all_riders)],
+        Path(DIRPATH_RUBBISH_SCRATCHPAD) / filename_pdf,
+    )
     print(f"\nSaved .pdf file: {filename_pdf}")
 
 
