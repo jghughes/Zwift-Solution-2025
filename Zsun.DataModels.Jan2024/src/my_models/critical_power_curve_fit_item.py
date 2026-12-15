@@ -14,6 +14,13 @@ class CriticalPowerCurveFitItem:
     rmse: float = 0.0
     actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
+    @property
+    def rmse_percent_of_cp(self) -> float:
+        """The RMSE as a percentage of critical_power_watts, so fits of riders with very different powers can be compared."""
+        if self.critical_power_watts <= 0.0:
+            return 0.0
+        return self.rmse / self.critical_power_watts * 100.0
+
     @staticmethod
     def to_dataTransferObject(item: "CriticalPowerCurveFitItem | None") -> CriticalPowerCurveFitDTO:
         if item is None:
@@ -25,6 +32,7 @@ class CriticalPowerCurveFitItem:
             work_capacity_joules=item.work_capacity_joules,
             r2=item.r2,
             rmse=item.rmse,
+            rmse_percent_of_cp_watts=item.rmse_percent_of_cp,
             actual_and_predicted_watts=dict(item.actual_and_predicted_watts),
         )
 

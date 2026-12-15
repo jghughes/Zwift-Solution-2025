@@ -12,6 +12,14 @@ class DecayCurveFitItem:
     rmse: float = 0.0
     actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
+    # @property
+    # def rmse_percent_of_one_hour_power(self) -> float:
+    #     """The RMSE as a percentage of one_hour_power, so fits of riders with very different powers can be compared."""
+    #     one_hour_power =
+    #     if one_hour_power <= 0.0:
+    #         return 0.0
+    #     return self.rmse / self.one_hour_power * 100.0
+
     @staticmethod
     def to_dataTransferObject(item: "DecayCurveFitItem | None") -> DecayCurveFitDTO:
         if item is None:
@@ -21,6 +29,7 @@ class DecayCurveFitItem:
             exponent=item.exponent,
             r2=item.r2,
             rmse=item.rmse,
+            # rmse_percent_of_one_hour_watts=
             actual_and_predicted_watts=dict(item.actual_and_predicted_watts),
         )
 

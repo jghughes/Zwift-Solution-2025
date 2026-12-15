@@ -187,7 +187,7 @@ def print_best_fit_riders(best_fit_riders: list[SprintFatigueCurveFitItem]) -> N
 
 
 def print_rmse_summary(all_riders: list[SprintFatigueCurveFitItem]) -> None:
-    """Print the distribution of the RMSE in watts, and list the riders whose fit is poor."""
+    """Print the distribution of the RMSE in watts."""
     if not all_riders:
         return
 
@@ -213,9 +213,6 @@ def print_rmse_summary(all_riders: list[SprintFatigueCurveFitItem]) -> None:
             table, headers=headers, tablefmt="plain", disable_numparse=True, colalign=("left", "right", "right", "left")
         )
     )
-
-    print_poorest_fit_riders(find_poorest_fit_riders(all_riders))
-    print_best_fit_riders(find_best_fit_riders(all_riders))
 
 
 def plot_histogram_of_tau(all_riders: list[SprintFatigueCurveFitItem]) -> Figure:
@@ -258,7 +255,33 @@ def plot_histogram_of_rmse(all_riders: list[SprintFatigueCurveFitItem]) -> Figur
     return fig
 
 
-def plot_rmse_versus_tau(all_riders: list[SprintFatigueCurveFitItem]) -> Figure:
+def plot_histogram_of_p_max(all_riders: list[SprintFatigueCurveFitItem]) -> Figure:
+    """Plot a histogram of the Pmax in watts for all riders."""
+    p_max_watts = [rider.p_max_watts for rider in all_riders]
+    fig, ax = plt.subplots(figsize=(10, 6))
+    ax.hist(p_max_watts, bins="auto", edgecolor="black")
+    ax.set_title("Histogram of Maximum Sprint Power (Pmax)")
+    ax.set_xlabel("Pmax (watts)")
+    ax.set_ylabel("Number of Riders")
+    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+    ax.grid(axis="y", alpha=0.75)
+    return fig
+
+
+def plot_histogram_of_p_vo2max(all_riders: list[SprintFatigueCurveFitItem]) -> Figure:
+    """Plot a histogram of the Pvo2max in watts for all riders."""
+    p_vo2max_watts = [rider.p_vo2max_watts for rider in all_riders]
+    fig, ax = plt.subplots(figsize=(10, 6))
+    ax.hist(p_vo2max_watts, bins="auto", edgecolor="black")
+    ax.set_title("Histogram of VO2max (Pvo2max)")
+    ax.set_xlabel("Pvo2max (watts)")
+    ax.set_ylabel("Number of Riders")
+    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+    ax.grid(axis="y", alpha=0.75)
+    return fig
+
+
+def plot_scatter_of_rmse_versus_tau(all_riders: list[SprintFatigueCurveFitItem]) -> Figure:
     """
     Scatter plot of RMSE in watts against tau, one dot per rider.
 
@@ -293,7 +316,7 @@ def plot_rmse_versus_tau(all_riders: list[SprintFatigueCurveFitItem]) -> Figure:
     return fig
 
 
-def plot_p_max_versus_tau(all_riders: list[SprintFatigueCurveFitItem]) -> Figure:
+def plot_scatter_of_p_max_versus_tau(all_riders: list[SprintFatigueCurveFitItem]) -> Figure:
     """
     Scatter plot of Pmax in watts against tau, one dot per rider.
 
@@ -328,7 +351,7 @@ def plot_p_max_versus_tau(all_riders: list[SprintFatigueCurveFitItem]) -> Figure
     return fig
 
 
-def plot_p_max_versus_rmse_percent(all_riders: list[SprintFatigueCurveFitItem]) -> Figure:
+def plot_scatter_of_p_max_versus_rmse_percent(all_riders: list[SprintFatigueCurveFitItem]) -> Figure:
     """
     Scatter plot of Pmax in watts against RMSE as a percentage of Pmax, one dot per rider.
 
@@ -392,15 +415,17 @@ def save_results_and_display_plots(all_riders: list[SprintFatigueCurveFitItem]) 
     filename_pdf = Path(SAVE_FILENAME_STEM).with_suffix(".pdf").name
     save_figures_as_pdf_and_show(
         [
-            plot_histogram_of_tau(all_riders),
             plot_histogram_of_rmse(all_riders),
-            plot_rmse_versus_tau(all_riders),
-            plot_p_max_versus_tau(all_riders),
-            plot_p_max_versus_rmse_percent(all_riders),
+            plot_scatter_of_rmse_versus_tau(all_riders),
+            plot_scatter_of_p_max_versus_tau(all_riders),
+            plot_scatter_of_p_max_versus_rmse_percent(all_riders),
+            plot_histogram_of_p_max(all_riders),
+            plot_histogram_of_p_vo2max(all_riders),
+            plot_histogram_of_tau(all_riders),
         ],
         Path(DIRPATH_RUBBISH_SCRATCHPAD, filename_pdf),
     )
-    print(f"\nSaved .pdf file: {filename_pdf}")
+    print(f"\nSaved .pdf file: {filename_pdf}\n\n")
 
 
 def run_sprint_zone_curve_fit_analysis_for_all_riders(
@@ -451,6 +476,8 @@ def main() -> None:
     print_all_curve_fits_in_name_order(successful_fits)
     print_tau_summary(successful_fits)
     print_rmse_summary(successful_fits)
+    print_poorest_fit_riders(find_poorest_fit_riders(successful_fits))
+    print_best_fit_riders(find_best_fit_riders(successful_fits))
     save_results_and_display_plots(successful_fits)
 
 
