@@ -7,7 +7,7 @@ from jgh_power_curve_formulae import (
     decay_formula,
     exponential_fatigue_formula,
     solve_critical_power_formula_for_duration_seconds,
-    solve_decay_model_for_duration_seconds,
+    solve_decay_formula_for_duration_seconds,
     solve_exponential_fatigue_formula_for_duration_seconds,
 )
 
@@ -44,7 +44,7 @@ def test_power_law_solver_is_inverse_of_model() -> None:
     durations: NDArray[np.float64] = np.array([5.0, 60.0, 600.0])
     power = decay_formula(durations, 900.0, 0.12)
 
-    recovered = solve_decay_model_for_duration_seconds(900.0, 0.12, power)
+    recovered = solve_decay_formula_for_duration_seconds(900.0, 0.12, power)
 
     np.testing.assert_allclose(recovered, durations)
 
@@ -58,14 +58,14 @@ def test_decay_formula_accepts_integer_durations_with_negative_integer_exponent(
 
 
 def test_power_law_solver_is_nan_for_non_positive_power() -> None:
-    recovered = solve_decay_model_for_duration_seconds(900.0, 0.12, np.array([0.0, -5.0]))
+    recovered = solve_decay_formula_for_duration_seconds(900.0, 0.12, np.array([0.0, -5.0]))
 
     assert np.isnan(recovered).all()
 
 
 def test_power_law_solver_rejects_zero_exponent() -> None:
     with pytest.raises(ValueError, match="must not be zero"):
-        solve_decay_model_for_duration_seconds(900.0, 0.0, np.array([300.0]))
+        solve_decay_formula_for_duration_seconds(900.0, 0.0, np.array([300.0]))
 
 
 def test_exponential_fatigue_model_known_values() -> None:

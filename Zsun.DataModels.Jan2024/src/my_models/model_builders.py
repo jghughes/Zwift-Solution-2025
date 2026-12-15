@@ -4,7 +4,7 @@ import math
 from constants import DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS
 from critical_power_curve_fit_item import CriticalPowerCurveFitItem
 from curve_fitting_result_item import CurveFittingResultItem
-from decay_curve_fit_item import DecayCurveFitItem
+from endurance_decay_curve_fit_item import EnduranceDecayCurveFitItem
 from jgh_formatting import (
     format_number_0dp_padded1,
     format_number_0dp_padded3,
@@ -29,7 +29,7 @@ def build_CurveFittingResultItem(
     zwift_id: str,
     sprint_fatigue_curve_fit: SprintFatigueCurveFitItem,
     cp_w_prime_curve_fit: CriticalPowerCurveFitItem,
-    decay_curve_fit: DecayCurveFitItem,
+    decay_curve_fit: EnduranceDecayCurveFitItem,
 ) -> CurveFittingResultItem:
 
     answer = CurveFittingResultItem(

@@ -18,7 +18,7 @@ from critical_power_curve_fit_dto import CriticalPowerCurveFitDTO
 from critical_power_curve_fit_item import CriticalPowerCurveFitItem
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
-from jgh_power_curve_fitting import do_curve_fit_with_critical_power_formula
+from jgh_power_curve_fitting import do_curve_fit_using_critical_power_formula
 from jgh_read_write import write_dataframe_as_xlsx_file
 from storage_config import (
     DIRPATH_LOGGING,
@@ -30,62 +30,50 @@ from zwiftpower_flattened_90_day_watts_item import (
 
 SAVE_FILENAME_STEM = "cp_w_curve_fit_analysis"
 
+FIT_TABLE_HEADERS = ["Rider", "CP (w)", "W' (J)", "RMSE (w)", "RMSE (% CP)"]
+
 
 def find_poorest_fit_riders(all_riders: list[CriticalPowerCurveFitItem]) -> list[CriticalPowerCurveFitItem]:
-    """The bottom 20, worst first."""
-    all_riders.sort(key=lambda r: r.rmse_percent_of_cp, reverse=True)
-    if not all_riders:
-        return []
-    return all_riders[:20]
+    """The bottom 20, worst first. Does not alter the order of the input list."""
+    return sorted(all_riders, key=lambda r: r.rmse_percent_of_cp, reverse=True)[:20]
 
 
 def find_best_fit_riders(all_riders: list[CriticalPowerCurveFitItem]) -> list[CriticalPowerCurveFitItem]:
-    """The top 20, best first."""
-    all_riders.sort(key=lambda r: r.rmse_percent_of_cp, reverse=False)
-    if not all_riders:
-        return []
-    return all_riders[:20]
+    """The top 20, best first. Does not alter the order of the input list."""
+    return sorted(all_riders, key=lambda r: r.rmse_percent_of_cp)[:20]
+
+
+def format_fit_table(riders: list[CriticalPowerCurveFitItem]) -> str:
+    """Tabulate the riders in the order given."""
+    table: list[list[object]] = [
+        [
+            rider.rider_name,
+            f"{rider.critical_power_watts:.0f}",
+            f"{rider.work_capacity_joules:.0f}",
+            f"{rider.rmse:.0f}",
+            f"{rider.rmse_percent_of_cp:.1f}",
+        ]
+        for rider in riders
+    ]
+    return tabulate(table, headers=FIT_TABLE_HEADERS, tablefmt="plain", disable_numparse=True)
 
 
 def print_poorest_fit_riders(poor_fit_riders: list[CriticalPowerCurveFitItem]) -> None:
     if not poor_fit_riders:
         print("\nNo riders have a poor fit.")
         return
-    poor_fit_riders.sort(key=lambda r: r.rmse_percent_of_cp, reverse=True)
-
-    table: list[list[object]] = [
-        [
-            rider.rider_name,
-            f"{rider.critical_power_watts:.0f}",
-            f"{rider.work_capacity_joules:.0f}",
-            f"{rider.rmse:.0f}",
-            f"{rider.rmse_percent_of_cp:.1f}",
-        ]
-        for rider in poor_fit_riders
-    ]
-    table_description = "Riders whose quality of fit is at the poorer end of the spectrum (measured by RMSE (% CP)"
-    headers = ["Rider", "CP (w)", "W' (J)", "RMSE (w)", "RMSE (% CP)"]
-    print(f"\n{table_description}:\n" + tabulate(table, headers=headers, tablefmt="plain", disable_numparse=True))
+    ordered = sorted(poor_fit_riders, key=lambda r: r.rmse_percent_of_cp, reverse=True)
+    table_description = "Riders whose quality of fit is at the poorer end of the spectrum (measured by RMSE (% CP))"
+    print(f"\n{table_description}:\n" + format_fit_table(ordered))
 
 
 def print_best_fit_riders(best_fit_riders: list[CriticalPowerCurveFitItem]) -> None:
     if not best_fit_riders:
         print("\nNo riders have a best fit.")
         return
-    best_fit_riders.sort(key=lambda r: r.rmse_percent_of_cp, reverse=False)
-    table: list[list[object]] = [
-        [
-            rider.rider_name,
-            f"{rider.critical_power_watts:.0f}",
-            f"{rider.work_capacity_joules:.0f}",
-            f"{rider.rmse:.0f}",
-            f"{rider.rmse_percent_of_cp:.1f}",
-        ]
-        for rider in best_fit_riders
-    ]
-    table_description = "Riders whose quality of fit is at the good end of the spectrum (measured by RMSE (% CP)"
-    headers = ["Rider", "CP (w)", "W' (J)", "RMSE (w)", "RMSE (% CP)"]
-    print(f"\n{table_description}:\n" + tabulate(table, headers=headers, tablefmt="plain", disable_numparse=True))
+    ordered = sorted(best_fit_riders, key=lambda r: r.rmse_percent_of_cp)
+    table_description = "Riders whose quality of fit is at the good end of the spectrum (measured by RMSE (% CP))"
+    print(f"\n{table_description}:\n" + format_fit_table(ordered))
 
 
 def print_rmse_summary(all_riders: list[CriticalPowerCurveFitItem]) -> None:
@@ -199,20 +187,8 @@ def plot_scatter_of_cp_versus_wprime(all_riders: list[CriticalPowerCurveFitItem]
 
 
 def print_all_curve_fits_in_name_order(all_riders: list[CriticalPowerCurveFitItem]) -> None:
-    all_riders.sort(key=lambda r: r.rider_name, reverse=False)
-    table: list[list[object]] = [
-        [
-            rider.rider_name,
-            f"{rider.critical_power_watts:.0f}",
-            f"{rider.work_capacity_joules:.0f}",
-            f"{rider.rmse:.0f}",
-            f"{rider.rmse_percent_of_cp:.1f}",
-        ]
-        for rider in all_riders
-    ]
     table_description = "Critical power (CP) and work capacity (W') for all riders"
-    headers = ["Rider", "Critical Power (w)", "W' (J)", "RMSE (w)", "RMSE (% CP)"]
-    print(f"{table_description}:\n" + tabulate(table, headers=headers, tablefmt="plain", disable_numparse=True))
+    print(f"{table_description}:\n" + format_fit_table(sorted(all_riders, key=lambda r: r.rider_name)))
 
 
 def save_results_and_display_plots(all_riders: list[CriticalPowerCurveFitItem]) -> None:
@@ -252,18 +228,27 @@ def run_cp_w_zone_curve_fit_analysis_for_all_riders(
 ) -> list[CriticalPowerCurveFitItem]:
     """
     Run the critical power curve fitting and return the successful curve fits.
+    Riders whose data cannot be fitted (too few non-zero points, or no convergence) are skipped.
     """
 
-    curve_fits: list[CriticalPowerCurveFitItem | None] = []
+    logger = logging.getLogger()
+    successful_fits: list[CriticalPowerCurveFitItem] = []
+    skipped_count = 0
     for zwiftID, flattened_90_day_watts_item in riders_by_zwiftID.items():
-        raw_x_y_data = flattened_90_day_watts_item.export_x_y_ordinates_for_cp_w_prime_modelling()
-        curve_fit = do_curve_fit_with_critical_power_formula(raw_x_y_data)
-        if curve_fit is not None:
-            curve_fit.rider_name = names_by_zwiftID.get(zwiftID, "unknown rider")
-        curve_fits.append(curve_fit)
+        rider_name = names_by_zwiftID.get(zwiftID, "unknown rider")
+        try:
+            curve_fit = do_curve_fit_using_critical_power_formula(
+                flattened_90_day_watts_item.export_x_y_ordinates_for_cp_w_prime_modelling()
+            )
+        except (ValueError, RuntimeError) as ex:
+            skipped_count += 1
+            logger.warning(f"Skipped rider {rider_name} ({zwiftID}): curve fit failed: {ex}")
+            continue
 
-    successful_fits = [fit for fit in curve_fits if fit is not None]
-    skipped_count = len(curve_fits) - len(successful_fits)
+        curve_fit.zwiftID = zwiftID
+        curve_fit.rider_name = rider_name
+        successful_fits.append(curve_fit)
+
     if skipped_count:
         print(f"\nSkipped {skipped_count} rider(s) whose data could not be fitted.")
 

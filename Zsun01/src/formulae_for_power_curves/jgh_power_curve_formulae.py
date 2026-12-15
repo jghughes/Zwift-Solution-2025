@@ -174,7 +174,7 @@ def solve_critical_power_formula_for_duration_seconds(
     return duration_seconds
 
 
-def solve_decay_model_for_duration_seconds(
+def solve_decay_formula_for_duration_seconds(
     curve_coefficient: float,
     curve_exponent: float,
     specified_power_watts: NDArray[np.float64],

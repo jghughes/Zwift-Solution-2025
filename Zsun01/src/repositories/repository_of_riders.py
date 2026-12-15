@@ -10,9 +10,9 @@ from custom_file_read_write import (
 from jgh_dictionary import JghDictionary
 from jgh_list import JghList
 from jgh_power_curve_fitting import (
-    do_curve_fit_with_critical_power_formula,
-    do_curve_fit_with_decay_model,
-    do_curve_fit_with_sprint_fatigue_formula,
+    do_curve_fit_using_critical_power_formula,
+    do_curve_fit_using_endurance_decay_formula,
+    do_curve_fit_using_sprint_fatigue_formula,
 )
 from model_builders import build_CurveFittingResultItem, build_RiderComputeItem, build_RiderStatsItem
 from rider_aliases_item import RiderAliasesItem
@@ -227,9 +227,9 @@ class RepositoryOfRiders:
                 continue
 
             try:
-                decay_fit = do_curve_fit_with_decay_model(raw_xy_data_one_hour)
-                sprint_fatigue_fit = do_curve_fit_with_sprint_fatigue_formula(raw_xy_data_exponential_fatigue)
-                critical_power_fit = do_curve_fit_with_critical_power_formula(raw_xy_data_cp_w_prime)
+                decay_fit = do_curve_fit_using_endurance_decay_formula(raw_xy_data_one_hour)
+                sprint_fatigue_fit = do_curve_fit_using_sprint_fatigue_formula(raw_xy_data_exponential_fatigue)
+                critical_power_fit = do_curve_fit_using_critical_power_formula(raw_xy_data_cp_w_prime)
             except (ValueError, RuntimeError):
                 # ValueError: too few non-zero points for a model. RuntimeError: scipy curve_fit did not converge.
                 # print(f"Repository message: ZwiftID={item.zwift_id} curve fit failed. Skipped.")

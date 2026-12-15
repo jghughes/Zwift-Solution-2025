@@ -18,9 +18,9 @@ from jgh_formatting import get_current_utc_iso8601_timestamp
 from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from jgh_power_curve_fitting import (
-    do_curve_fit_with_critical_power_formula,
-    do_curve_fit_with_decay_model,
-    do_curve_fit_with_sprint_fatigue_formula,
+    do_curve_fit_using_critical_power_formula,
+    do_curve_fit_using_endurance_decay_formula,
+    do_curve_fit_using_sprint_fatigue_formula,
 )
 from jgh_power_curve_formulae import critical_power_formula, decay_formula, exponential_fatigue_formula
 from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_x_axis_units_ticks, set_y_axis_units_ticks
@@ -138,15 +138,15 @@ def fit_curves_for_rider(
     x_y_coords_exponential_fatigue = (
         rider_flattened_watts_graph.export_x_y_ordinates_for_exponential_fatigue_modelling()
     )
-    exponential_fatigue_fit = do_curve_fit_with_sprint_fatigue_formula(x_y_coords_exponential_fatigue)
+    exponential_fatigue_fit = do_curve_fit_using_sprint_fatigue_formula(x_y_coords_exponential_fatigue)
 
     # cp-w'
     x_y_coords_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
-    critical_power_fit = do_curve_fit_with_critical_power_formula(x_y_coords_cp_w_prime)
+    critical_power_fit = do_curve_fit_using_critical_power_formula(x_y_coords_cp_w_prime)
 
     # decay (one hour - ftp)
     x_y_coords_decay = rider_flattened_watts_graph.export_x_y_ordinates_for_decay_modelling()
-    decay_fit = do_curve_fit_with_decay_model(x_y_coords_decay)
+    decay_fit = do_curve_fit_using_endurance_decay_formula(x_y_coords_decay)
 
     print("\nModelling completed. Thank you.\n")
 
