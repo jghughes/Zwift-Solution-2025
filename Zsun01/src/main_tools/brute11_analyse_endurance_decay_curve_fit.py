@@ -19,7 +19,7 @@ from endurance_decay_curve_fit_item import EnduranceDecayCurveFitItem
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
 from jgh_power_curve_fitting import do_curve_fit_using_endurance_decay_formula
-from jgh_power_curve_formulae import decay_formula
+from jgh_power_curve_formulae import endurance_decay_formula
 from jgh_read_write import write_dataframe_as_xlsx_file
 from storage_config import (
     DIRPATH_LOGGING,
@@ -242,7 +242,7 @@ def run_endurance_decay_curve_fit_analysis_for_all_riders(
         curve_fit.zwiftID = zwiftID
         curve_fit.rider_name = rider_name
         curve_fit.one_hour_power_watts = float(
-            decay_formula(np.array([3600.0]), curve_fit.coefficient, curve_fit.exponent)[0]
+            endurance_decay_formula(np.array([3600.0]), curve_fit.coefficient, curve_fit.exponent)[0]
         )
         curve_fit.rmse_percent_of_one_hour_power_watts = (curve_fit.rmse / curve_fit.one_hour_power_watts) * 100
         successful_fits.append(curve_fit)

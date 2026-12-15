@@ -8,7 +8,7 @@ from jgh_power_curve_fitting import (
     do_curve_fit_using_endurance_decay_formula,
     do_curve_fit_using_sprint_fatigue_formula,
 )
-from jgh_power_curve_formulae import critical_power_formula, decay_formula, exponential_fatigue_formula
+from jgh_power_curve_formulae import critical_power_formula, endurance_decay_formula, sprint_fatigue_formula
 
 P_MAX_WATTS = 1200.0
 P_VO2MAX_WATTS = 300.0
@@ -18,7 +18,7 @@ DURATIONS: list[int] = [2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240]
 
 def _model_data(noise_watts: float = 0.0, tau_seconds: float = TAU_SECONDS) -> dict[int, float]:
     durations: NDArray[np.float64] = np.array(DURATIONS, dtype=float)
-    power = exponential_fatigue_formula(durations, P_MAX_WATTS, P_VO2MAX_WATTS, tau_seconds)
+    power = sprint_fatigue_formula(durations, P_MAX_WATTS, P_VO2MAX_WATTS, tau_seconds)
     noise = np.random.default_rng(seed=1).normal(0.0, noise_watts, size=len(DURATIONS)) if noise_watts else 0.0
     return {d: float(p) for d, p in zip(DURATIONS, power + noise, strict=True)}
 
@@ -140,7 +140,7 @@ def test_critical_power_fit_returns_an_item_that_recovers_parameters() -> None:
 
 def test_decay_fit_returns_an_item_that_recovers_parameters() -> None:
     durations = np.array([60, 120, 300, 600, 1200, 3600], dtype=float)
-    power = decay_formula(durations, 900.0, 0.2)
+    power = endurance_decay_formula(durations, 900.0, 0.2)
     data = {int(d): float(p) for d, p in zip(durations, power, strict=True)}
 
     fit = do_curve_fit_using_endurance_decay_formula(data)

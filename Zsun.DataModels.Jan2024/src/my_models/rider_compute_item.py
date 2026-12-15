@@ -8,7 +8,7 @@ import numpy as np
 from constants import AERO_POSITION_FACTOR_DEFAULT
 from jgh_formulae01 import calculate_rider_kph_from_watts
 from jgh_number import safe_divide
-from jgh_power_curve_formulae import critical_power_formula, decay_formula, exponential_fatigue_formula
+from jgh_power_curve_formulae import critical_power_formula, endurance_decay_formula, sprint_fatigue_formula
 from rider_compute_dto import RiderComputeDTO
 from zwift_id_base import FrozenZwiftIdBase
 
@@ -222,7 +222,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
             self.jgh_cp_w_prime_curve_cp_watts,
             self.jgh_cp_w_prime_curve_w_joules,
         )
-        decay_answer = decay_formula(
+        decay_answer = endurance_decay_formula(
             np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
         )
         answer = max(cp_answer[0], decay_answer[0])
@@ -236,7 +236,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
             self.jgh_cp_w_prime_curve_cp_watts,
             self.jgh_cp_w_prime_curve_w_joules,
         )
-        decay_answer = decay_formula(
+        decay_answer = endurance_decay_formula(
             np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
         )
         answer = max(cp_answer[0], decay_answer[0])
@@ -250,7 +250,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
             self.jgh_cp_w_prime_curve_cp_watts,
             self.jgh_cp_w_prime_curve_w_joules,
         )
-        decay_answer = decay_formula(
+        decay_answer = endurance_decay_formula(
             np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
         )
         answer = max(cp_answer[0], decay_answer[0])
@@ -264,7 +264,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
             self.jgh_cp_w_prime_curve_cp_watts,
             self.jgh_cp_w_prime_curve_w_joules,
         )
-        decay_answer = decay_formula(
+        decay_answer = endurance_decay_formula(
             np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
         )
         answer = max(cp_answer[0], decay_answer[0])
@@ -273,7 +273,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
     def get_proxy_4_minute_pull_watts(self) -> float:
         # apply 18 minute watts
         proxy_sec = 1_080
-        decay_answer = decay_formula(
+        decay_answer = endurance_decay_formula(
             np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
         )
         answer = decay_answer[0]
@@ -281,7 +281,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
 
     def get_40_minute_curvefit_watts(self) -> float:
         proxy_sec = 2_400
-        decay_answer = decay_formula(
+        decay_answer = endurance_decay_formula(
             np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
         )
         answer = decay_answer[0]
@@ -289,7 +289,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
 
     def get_1_hour_curvefit_watts(self) -> float:
         proxy_sec = 3_600
-        decay_answer = decay_formula(
+        decay_answer = endurance_decay_formula(
             np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
         )
         answer = decay_answer[0]
@@ -368,7 +368,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
             return 0.0
         seconds = max(MAX_POWER_DURATION_CAP_SECONDS, seconds)
         exponential_fatigue_watts = float(
-            exponential_fatigue_formula(
+            sprint_fatigue_formula(
                 np.array([seconds]),
                 self.jgh_sprint_curve_p_max_watts,
                 self.jgh_sprint_curve_p_vo2max_watts,
@@ -383,7 +383,9 @@ class RiderComputeItem(FrozenZwiftIdBase):
             )[0]
         )
         decay_watts = float(
-            decay_formula(np.array([seconds]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent)[0]
+            endurance_decay_formula(
+                np.array([seconds]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
+            )[0]
         )
 
         answer = 0.0

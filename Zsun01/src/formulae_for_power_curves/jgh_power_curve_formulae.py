@@ -2,7 +2,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 
-def exponential_fatigue_formula(
+def sprint_fatigue_formula(
     duration_seconds: NDArray[np.float64],
     p_max_watts: float,
     p_vo2max_watts: float,
@@ -98,7 +98,7 @@ def critical_power_formula(
     return answer_watts
 
 
-def decay_formula(
+def endurance_decay_formula(
     duration_seconds: NDArray[np.float64],
     curve_coefficient: float,
     curve_exponent: float,
@@ -137,7 +137,7 @@ def decay_formula(
     return answer_watts
 
 
-def solve_exponential_fatigue_formula_for_duration_seconds(
+def solve_sprint_fatigue_formula_for_duration_seconds(
     p_max_watts: float,
     p_vo2max_watts: float,
     tau_seconds: float,
@@ -174,7 +174,7 @@ def solve_critical_power_formula_for_duration_seconds(
     return duration_seconds
 
 
-def solve_decay_formula_for_duration_seconds(
+def solve_endurance_decay_formula_for_duration_seconds(
     curve_coefficient: float,
     curve_exponent: float,
     specified_power_watts: NDArray[np.float64],

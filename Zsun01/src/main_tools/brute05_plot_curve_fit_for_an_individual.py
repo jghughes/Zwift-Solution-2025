@@ -22,7 +22,7 @@ from jgh_power_curve_fitting import (
     do_curve_fit_using_endurance_decay_formula,
     do_curve_fit_using_sprint_fatigue_formula,
 )
-from jgh_power_curve_formulae import critical_power_formula, decay_formula, exponential_fatigue_formula
+from jgh_power_curve_formulae import critical_power_formula, endurance_decay_formula, sprint_fatigue_formula
 from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_x_axis_units_ticks, set_y_axis_units_ticks
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_compute_item import RiderComputeItem
@@ -207,7 +207,7 @@ def evaluate_curves_for_rider(
             label=fit_result.summary_exponential_fatigue,
             colour=exponential_fatigue_curve_colour,
             x_ordinates=x_ordinates_exponential_fatigue,
-            y_ordinates=exponential_fatigue_formula(
+            y_ordinates=sprint_fatigue_formula(
                 x_ordinates_exponential_fatigue,
                 rider.jgh_sprint_curve_p_max_watts,
                 rider.jgh_sprint_curve_p_vo2max_watts,
@@ -230,7 +230,7 @@ def evaluate_curves_for_rider(
             label=fit_result.summary_decay,
             colour=decay_curve_colour,
             x_ordinates=x_ordinates_decay,
-            y_ordinates=decay_formula(
+            y_ordinates=endurance_decay_formula(
                 x_ordinates_decay, rider.jgh_decay_curve_coefficient, rider.jgh_decay_curve_exponent
             ),
         ),
