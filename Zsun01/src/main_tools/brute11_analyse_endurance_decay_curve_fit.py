@@ -31,15 +31,12 @@ from zwiftpower_flattened_90_day_watts_item import (
 
 SAVE_FILENAME_STEM = "decay_curve_fit_analysis"
 
-P60_EXTRAPOLATION_NOTE = (
-    "P60 is extrapolated: the curve is fitted to 5 to 40 minute power only, "
-    "so P60 is the model's estimate and not an observed value."
-)
+FOOTNOTE_ON_UNITS_OF_MEASURE = "Note A) P60 (w): The extrapolated one hour power derived from 5 to 40 minute datapoints on ZwiftPower. Note B) P0 (w): The coefficient of the decay curve, where the curve cuts the y-axis. Power at t=1 second. Note C) Exponent: The dimensionless exponent of the decay curve."
 FIT_TABLE_HEADERS = [
     "Rider",
-    "P60 extrapolated (w)",
-    "Coefficient: power at t=1s (w)",
-    "Exponent (dimensionless)",
+    "P60 (w)",
+    "P0 (w)",
+    "Exponent",
     "RMSE (w)",
     "RMSE (% P60)",
 ]
@@ -61,9 +58,9 @@ def format_fit_table(riders: list[EnduranceDecayCurveFitItem]) -> str:
         [
             rider.rider_name,
             f"{rider.one_hour_power_watts:.0f}",
-            f"{rider.coefficient:.3f}",
+            f"{rider.coefficient:.0f}",
             f"{rider.exponent:.3f}",
-            f"{rider.rmse:.0f}",
+            f"{rider.rmse:.1f}",
             f"{rider.rmse_percent_of_one_hour_power_watts:.1f}",
         ]
         for rider in riders
@@ -74,7 +71,7 @@ def format_fit_table(riders: list[EnduranceDecayCurveFitItem]) -> str:
 def print_all_curve_fits_in_name_order(all_riders: list[EnduranceDecayCurveFitItem]) -> None:
     table_description = "Decay curve coefficient, exponent, and RMSE for all riders"
     print(f"{table_description}:\n" + format_fit_table(sorted(all_riders, key=lambda r: r.rider_name)))
-    print(f"\nNote: {P60_EXTRAPOLATION_NOTE}")
+    print(f"\n{FOOTNOTE_ON_UNITS_OF_MEASURE}")
 
 
 def print_poorest_fit_riders(poor_fit_riders: list[EnduranceDecayCurveFitItem]) -> None:
@@ -84,6 +81,7 @@ def print_poorest_fit_riders(poor_fit_riders: list[EnduranceDecayCurveFitItem]) 
     ordered = sorted(poor_fit_riders, key=lambda r: r.rmse_percent_of_one_hour_power_watts, reverse=True)
     table_description = "Riders whose quality of fit is at the poorer end of the spectrum (measured by RMSE (% P60))"
     print(f"\n{table_description}:\n" + format_fit_table(ordered))
+    print(f"\n{FOOTNOTE_ON_UNITS_OF_MEASURE}")
 
 
 def print_best_fit_riders(best_fit_riders: list[EnduranceDecayCurveFitItem]) -> None:
@@ -93,6 +91,7 @@ def print_best_fit_riders(best_fit_riders: list[EnduranceDecayCurveFitItem]) -> 
     ordered = sorted(best_fit_riders, key=lambda r: r.rmse_percent_of_one_hour_power_watts)
     table_description = "Riders whose quality of fit is at the good end of the spectrum (measured by RMSE (% P60))"
     print(f"\n{table_description}:\n" + format_fit_table(ordered))
+    print(f"\n{FOOTNOTE_ON_UNITS_OF_MEASURE}")
 
 
 def print_rmse_summary(all_riders: list[EnduranceDecayCurveFitItem]) -> None:
@@ -124,7 +123,7 @@ def print_rmse_summary(all_riders: list[EnduranceDecayCurveFitItem]) -> None:
     ]
     print(
         "\nSummary: the smaller the RMSE the better the curve fit, and the smaller the RMSE (% P60) the relatively "
-        f"superior the curve fit. {P60_EXTRAPOLATION_NOTE}"
+        f"superior the curve fit. {FOOTNOTE_ON_UNITS_OF_MEASURE}"
     )
 
     headers = ["RMSE statistic", "RMSE (w)", "RMSE (% P60)", "Rider"]
