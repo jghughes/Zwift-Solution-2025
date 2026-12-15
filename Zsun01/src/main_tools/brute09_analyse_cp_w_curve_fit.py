@@ -9,7 +9,7 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 from tabulate import tabulate
 
-from brute07_run_sprint_curve_fitting_analysis import (
+from brute07_analyse_sprint_curve_fit import (
     load_90day_watts_graphs_and_names_of_active_racers,
     save_figures_as_pdf_and_show,
     validate_dirpaths_and_filenames,
