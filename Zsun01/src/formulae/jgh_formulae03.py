@@ -469,13 +469,13 @@ def generate_all_suitable_paceline_rotation_sequences_in_the_solution_space(
 
     # Error handling: fn to check for non-unique riders. Riders are compared by value, as they are dictionary keys downstream.
     # A rider legitimately filling more than one slot must have been given distinct ttt_paceline_slot values beforehand
-    # by RiderComputeItem.with_slots_assigned_to_repeated_riders
+    # by RiderComputeItem.with_ttt_paceline_slots_assigned_to_repeated_riders
     def has_duplicates(riders_list: list[RiderComputeItem]) -> bool:
         return len(riders_list) != len(set(riders_list))
 
     if has_duplicates(paceline_ingredients.riders_list):
         raise ValueError(
-            "Duplicate riders found in paceline_ingredients.riders_list. Repeated riders must be given distinct ttt_paceline_slot values, see RiderComputeItem.with_slots_assigned_to_repeated_riders."
+            "Duplicate riders found in paceline_ingredients.riders_list. Repeated riders must be given distinct ttt_paceline_slot values, see RiderComputeItem.with_ttt_paceline_slots_assigned_to_repeated_riders."
         )
 
     # Build up the universe of all sets of pulls, only including non-increasing sequences.

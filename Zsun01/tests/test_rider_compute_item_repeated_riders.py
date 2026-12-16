@@ -49,14 +49,14 @@ def test_ttt_paceline_slot_defaults_to_zero() -> None:
 def test_with_slots_assigned_leaves_riders_without_repeats_unchanged() -> None:
     riders = [TONY, BOB, AL]
 
-    result = RiderComputeItem.with_slots_assigned_to_repeated_riders(riders)
+    result = RiderComputeItem.with_ttt_paceline_slots_assigned_to_repeated_riders(riders)
 
     assert result == riders
     assert all(rider.ttt_paceline_slot == 0 for rider in result)
 
 
 def test_with_slots_assigned_numbers_repeats_and_preserves_order() -> None:
-    result = RiderComputeItem.with_slots_assigned_to_repeated_riders([TONY, BOB, TONY, AL, TONY, BOB])
+    result = RiderComputeItem.with_ttt_paceline_slots_assigned_to_repeated_riders([TONY, BOB, TONY, AL, TONY, BOB])
 
     assert [rider.zwift_id for rider in result] == ["1", "2", "1", "3", "1", "2"]
     assert [rider.ttt_paceline_slot for rider in result] == [0, 0, 1, 0, 2, 1]
@@ -64,25 +64,25 @@ def test_with_slots_assigned_numbers_repeats_and_preserves_order() -> None:
 
 
 def test_with_slots_assigned_makes_every_repeat_a_distinct_key() -> None:
-    result = RiderComputeItem.with_slots_assigned_to_repeated_riders([TONY, TONY, TONY])
+    result = RiderComputeItem.with_ttt_paceline_slots_assigned_to_repeated_riders([TONY, TONY, TONY])
 
     assert len(set(result)) == 3
     assert len(dict.fromkeys(result)) == 3
 
 
 def test_with_slots_assigned_does_not_modify_the_input_riders() -> None:
-    RiderComputeItem.with_slots_assigned_to_repeated_riders([TONY, TONY])
+    RiderComputeItem.with_ttt_paceline_slots_assigned_to_repeated_riders([TONY, TONY])
 
     assert TONY.ttt_paceline_slot == 0
     assert TONY.name == "tony"
 
 
 def test_with_slots_assigned_handles_empty_list() -> None:
-    assert RiderComputeItem.with_slots_assigned_to_repeated_riders([]) == []
+    assert RiderComputeItem.with_ttt_paceline_slots_assigned_to_repeated_riders([]) == []
 
 
 def test_slot_is_persisted_in_data_transfer_object() -> None:
-    repeat = RiderComputeItem.with_slots_assigned_to_repeated_riders([TONY, TONY])[1]
+    repeat = RiderComputeItem.with_ttt_paceline_slots_assigned_to_repeated_riders([TONY, TONY])[1]
 
     round_tripped = RiderComputeItem.from_dataTransferObject(RiderComputeItem.to_dataTransferObject(repeat))
 
@@ -105,7 +105,7 @@ def test_lookup_skips_unknown_ids() -> None:
 
 
 def test_ordering_and_top_n_selection_keep_all_repeats() -> None:
-    team = RiderComputeItem.with_slots_assigned_to_repeated_riders([TONY, BOB, TONY, AL, TONY, BOB])
+    team = RiderComputeItem.with_ttt_paceline_slots_assigned_to_repeated_riders([TONY, BOB, TONY, AL, TONY, BOB])
 
     ordered = order_paceline_by_desired_order_of_riders(team)
     top_five = select_n_riders_at_the_top_of_the_list(ordered, 5)
@@ -116,7 +116,7 @@ def test_ordering_and_top_n_selection_keep_all_repeats() -> None:
 
 
 def test_rotation_sequences_accept_repeats_that_have_slots() -> None:
-    team = RiderComputeItem.with_slots_assigned_to_repeated_riders([TONY, TONY, BOB])
+    team = RiderComputeItem.with_ttt_paceline_slots_assigned_to_repeated_riders([TONY, TONY, BOB])
 
     sequences = generate_all_suitable_paceline_rotation_sequences_in_the_solution_space(_make_ingredients(team))
 

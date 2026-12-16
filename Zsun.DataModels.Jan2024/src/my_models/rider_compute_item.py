@@ -63,7 +63,9 @@ class RiderComputeItem(FrozenZwiftIdBase):
     )
 
     @staticmethod
-    def with_slots_assigned_to_repeated_riders(riders: list["RiderComputeItem"]) -> list["RiderComputeItem"]:
+    def with_ttt_paceline_slots_assigned_to_repeated_riders(
+        riders: list["RiderComputeItem"],
+    ) -> list["RiderComputeItem"]:
         """
         Returns the riders in the same order, with each repeat of a rider given a distinct ttt_paceline_slot
         (1, 2, ...) and a display name suffix, e.g. 'tony_chang (2)'. A rider's first entry is
@@ -228,53 +230,6 @@ class RiderComputeItem(FrozenZwiftIdBase):
         proxy_sec = 3_600
         return self.get_n_second_curvefit_watts(proxy_sec)
 
-    def _effective_weight_kg(self) -> float:
-        """The rider's weight, or DEFAULT_RIDER_MASS_KG when the weight is missing (not positive or not finite)."""
-        if math.isfinite(self.weight_kg) and self.weight_kg > 0:
-            return self.weight_kg
-        return DEFAULT_RIDER_MASS_KG
-
-    def get_velo_zwiftpower_zFTP_wkg(self) -> float:
-        return safe_divide(self.velo_zwiftpower_zFTP_watts, self._effective_weight_kg())
-
-    def get_proxy_1_minute_wkg(self) -> float:
-        return safe_divide(self.get_proxy_1_minute_pull_watts(), self._effective_weight_kg())
-
-    def get_1_hour_curvefit_wkg(self) -> float:
-        return safe_divide(self.get_1_hour_curvefit_watts(), self._effective_weight_kg())
-
-    def _kph_from_watts_or_zero(self, watts: float, slope_pc: float, caller_name: str) -> float:
-        """Speed in km/h for the given watts, or 0.0 (with a warning) if the physics solver cannot produce one."""
-        try:
-            kph = calculate_rider_kph_from_watts(
-                watts, self._effective_weight_kg(), self.height_cm, slope_pc, AERO_POSITION_FACTOR_DEFAULT
-            )
-        except (RuntimeError, ValueError) as e:
-            warnings.warn(
-                f"Error computing {caller_name} for rider {self.zwift_id} {self.name}: calculate_rider_kph_from_watts failed: {e}. defaulting to 0.0",
-                stacklevel=3,
-            )
-            return 0.0
-        return kph if math.isfinite(kph) else 0.0
-
-    def get_proxy_30sec_pull_kph(self, slope_pc: float) -> float:
-        # apply 3.5 minute watts
-        return self._kph_from_watts_or_zero(self.get_proxy_30sec_pull_watts(), slope_pc, "get_proxy_30sec_pull_kph")
-
-    def get_proxy_1_minute_pull_kph(self, slope_pc: float) -> float:
-        # apply 5 minute watts
-        return self._kph_from_watts_or_zero(
-            self.get_proxy_1_minute_pull_watts(), slope_pc, "get_proxy_1_minute_pull_kph"
-        )
-
-    def get_1_hour_distance_km_on_slope(self, slope_pc: float) -> float:
-        return self._kph_from_watts_or_zero(
-            self.get_1_hour_curvefit_watts(), slope_pc, "get_1_hour_distance_km_on_slope"
-        )
-
-    def get_watts_per_kg(self, wattage: float) -> float:
-        return safe_divide(wattage, self._effective_weight_kg())
-
     def get_n_second_curvefit_watts(self, seconds: float) -> float:
         """Curve-fitted watts for the duration; 0.0 if the duration is not positive or the fit yields a non-finite value."""
         if seconds <= 0:
@@ -308,11 +263,58 @@ class RiderComputeItem(FrozenZwiftIdBase):
 
         return answer if math.isfinite(answer) else 0.0
 
+    def get_watts_per_kg(self, wattage: float) -> float:
+        return safe_divide(wattage, self._effective_weight_kg())
+
+    def get_velo_zwiftpower_zFTP_wkg(self) -> float:
+        return safe_divide(self.velo_zwiftpower_zFTP_watts, self._effective_weight_kg())
+
+    def get_proxy_1_minute_wkg(self) -> float:
+        return safe_divide(self.get_proxy_1_minute_pull_watts(), self._effective_weight_kg())
+
+    def get_1_hour_curvefit_wkg(self) -> float:
+        return safe_divide(self.get_1_hour_curvefit_watts(), self._effective_weight_kg())
+
+    def get_proxy_30sec_pull_kph(self, slope_pc: float) -> float:
+        # apply 3.5 minute watts
+        return self._kph_from_watts_or_zero(self.get_proxy_30sec_pull_watts(), slope_pc, "get_proxy_30sec_pull_kph")
+
+    def get_proxy_1_minute_pull_kph(self, slope_pc: float) -> float:
+        # apply 5 minute watts
+        return self._kph_from_watts_or_zero(
+            self.get_proxy_1_minute_pull_watts(), slope_pc, "get_proxy_1_minute_pull_kph"
+        )
+
+    def get_1_hour_distance_km_on_slope(self, slope_pc: float) -> float:
+        return self._kph_from_watts_or_zero(
+            self.get_1_hour_curvefit_watts(), slope_pc, "get_1_hour_distance_km_on_slope"
+        )
+
+    def get_when_curvefit_done(self) -> str:
+        return self.when_curves_fitted
+
+    def _effective_weight_kg(self) -> float:
+        """The rider's weight, or DEFAULT_RIDER_MASS_KG when the weight is missing (not positive or not finite)."""
+        if math.isfinite(self.weight_kg) and self.weight_kg > 0:
+            return self.weight_kg
+        return DEFAULT_RIDER_MASS_KG
+
+    def _kph_from_watts_or_zero(self, watts: float, slope_pc: float, caller_name: str) -> float:
+        """Speed in km/h for the given watts, or 0.0 (with a warning) if the physics solver cannot produce one."""
+        try:
+            kph = calculate_rider_kph_from_watts(
+                watts, self._effective_weight_kg(), self.height_cm, slope_pc, AERO_POSITION_FACTOR_DEFAULT
+            )
+        except (RuntimeError, ValueError) as e:
+            warnings.warn(
+                f"Error computing {caller_name} for rider {self.zwift_id} {self.name}: calculate_rider_kph_from_watts failed: {e}. defaulting to 0.0",
+                stacklevel=3,
+            )
+            return 0.0
+        return kph if math.isfinite(kph) else 0.0
+
     @staticmethod  # unused for now, but might be useful in future if we want to do linear interpolation between transitions on the n_second curve.
     def _linear_transition(x: float, x_start: float, x_end: float, y_start: float, y_end: float) -> float:
         """Linearly interpolates from y_start at x_start to y_end at x_end."""
         t = (x - x_start) / (x_end - x_start)
         return (1 - t) * y_start + t * y_end
-
-    def get_when_curvefit_done(self) -> str:
-        return self.when_curves_fitted

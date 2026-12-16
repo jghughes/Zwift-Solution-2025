@@ -5,8 +5,8 @@ from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, RootMo
 validation_alias_choices_map: dict[str, AliasChoices] = {
     "row": AliasChoices("row"),
     "zwift_id": AliasChoices("zwift_id", "zwiftId"),
-    "zwift_country_code3": AliasChoices("zwift_country_code3"),
     "name_racingapp": AliasChoices("name_racingapp"),
+    "zwift_country_code3": AliasChoices("zwift_country_code3"),
     "zwift_age_years": AliasChoices("zwift_age_years"),
     "zwift_height_cm": AliasChoices("zwift_height_cm"),
     "zwift_weight_kg": AliasChoices("zwift_weight_kg"),
@@ -35,6 +35,7 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "jgh_decay_curve_coefficient": AliasChoices("jgh_decay_curve_coefficient"),
     "jgh_decay_curve_exponent": AliasChoices("jgh_decay_curve_exponent"),
     "jgh_decay_curve_fit_r_squared": AliasChoices("jgh_decay_curve_fit_r_squared"),
+    "ttt_paceline_slot": AliasChoices("ttt_paceline_slot"),
     "when_curves_fitted": AliasChoices("when_curves_fitted"),
 }
 

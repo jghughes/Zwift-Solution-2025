@@ -137,7 +137,7 @@ async def generate_ttt_scenarios_with_brute(codeNameOfTeam: str) -> None:
         full_team_of_riders: list[RiderComputeItem] = lookup_Items_by_ZwiftID(
             _riderIDs, dict_of_RiderItem, RiderComputeItem
         )
-        full_team_of_riders = RiderComputeItem.with_slots_assigned_to_repeated_riders(full_team_of_riders)
+        full_team_of_riders = RiderComputeItem.with_ttt_paceline_slots_assigned_to_repeated_riders(full_team_of_riders)
     except Exception as e:
         print(f"Team '{codeNameOfTeam}' not found:\n - Error message:\n - {e}")
         return
