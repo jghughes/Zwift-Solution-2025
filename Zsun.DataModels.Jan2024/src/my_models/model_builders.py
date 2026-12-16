@@ -209,11 +209,11 @@ def build_RiderStatsItem(
 
     # print(f"Lead-in length={routeItem.route_lead_in_km}km")
     riderStatsItem = RouteItem.populate_riderStatsItem_with_routeItem(routeItem, riderStatsItem)
-    # the solver mutates the buckets in place, so give each rider a private copy of the shared route
+    # the solver mutates the segments in place, so give each rider a private copy of the shared route
     routeItem = solve_for_route_duration_based_on_n_second_power_using_binary_search(
         jghRiderComputeItem, copy.deepcopy(routeItem), DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS
     )
-    route_time_sec = sum(bucket.calculated_bucket_duration_sec for bucket in routeItem.route_slope_buckets)
+    route_time_sec = sum(segment.calculated_segment_duration_sec for segment in routeItem.route_segments)
 
     if not math.isfinite(route_time_sec):
         riderStatsItem.route_sec = 0.0
@@ -222,9 +222,7 @@ def build_RiderStatsItem(
         riderStatsItem.route_sec = round(route_time_sec, 1)
         riderStatsItem.route_hh_mm_ss = format_seconds_to_hh_mm_ss(route_time_sec)
 
-    route_watts = (
-        routeItem.route_slope_buckets[0].calculated_bucket_watts if len(routeItem.route_slope_buckets) > 0 else 0.0
-    )
+    route_watts = routeItem.route_segments[0].calculated_segment_watts if len(routeItem.route_segments) > 0 else 0.0
     route_wkg = safe_divide(route_watts, riderStatsItem.weight_kg)
     route_kph = safe_divide(routeItem.route_lead_in_km + routeItem.route_length_km, route_time_sec / 3600.0)
 

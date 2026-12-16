@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 
 from rider_stats_item import RiderStatsItem
 from route_dto import RouteDTO
-from slope_bucket_item import SlopeBucketItem
+from route_segment_item import RouteSegmentItem
 
 
 @dataclass()
@@ -14,7 +14,7 @@ class RouteItem:
     route_lead_in_km: float = 0.0
     route_length_km: float = 0.0
     route_elevation_m: float = 0.0
-    route_slope_buckets: list[SlopeBucketItem] = field(default_factory=list)
+    route_segments: list[RouteSegmentItem] = field(default_factory=list)
 
     @staticmethod
     def from_dataTransferObject(dto: RouteDTO | None) -> "RouteItem":
@@ -27,7 +27,7 @@ class RouteItem:
             route_lead_in_km=dto.route_lead_in_km,
             route_length_km=dto.route_length_km,
             route_elevation_m=dto.route_elevation_m,
-            route_slope_buckets=SlopeBucketItem.from_dataTransferObjects(dto.route_slope_buckets),
+            route_segments=RouteSegmentItem.from_dataTransferObjects(dto.route_segments),
         )
 
     @staticmethod
@@ -41,7 +41,7 @@ class RouteItem:
             route_lead_in_km=item.route_lead_in_km,
             route_length_km=item.route_length_km,
             route_elevation_m=item.route_elevation_m,
-            route_slope_buckets=SlopeBucketItem.to_dataTransferObjects(item.route_slope_buckets),
+            route_segments=RouteSegmentItem.to_dataTransferObjects(item.route_segments),
         )
 
     @staticmethod

@@ -19,7 +19,7 @@ from rider_aliases_item import RiderAliasesItem
 from rider_compute_item import RiderComputeItem
 from rider_stats_item import RiderStatsItem
 from route_item import RouteItem
-from slope_bucket_item import SlopeBucketItem
+from route_segment_item import RouteSegmentItem
 from team_member_item import TeamMemberItem
 from zwift_item import ZwiftItem
 from zwiftid_named_file_reader import (
@@ -44,7 +44,7 @@ class RepositoryOfRiders:
     _computed_dict_of_riderAliasesItem: dict[str, RiderAliasesItem] = field(default_factory=dict)
     _computed_dict_of_teamMemberItem: dict[str, TeamMemberItem] = field(default_factory=dict)
 
-    _singleSegment: SlopeBucketItem = field(default_factory=SlopeBucketItem)
+    _singleSegment: RouteSegmentItem = field(default_factory=RouteSegmentItem)
 
     _routeItem: RouteItem | None = field(default_factory=RouteItem)
 
