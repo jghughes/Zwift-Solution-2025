@@ -9,18 +9,18 @@ COEFFICIENT_bike_weight_kg: float = 8.0  # The standard weight of the bike in ki
 # The above coefficients are based on the physics of cycling and take into account various factors such as air resistance, rolling resistance, and gravitational forces. The values are typical for a road cyclist on flat terrain, and they are used in the calculations to estimate the power required to maintain a certain speed. See jgh_formulae00.py, test01() for details of the speeds measured by ZwiftInsider in August 2023 at 300W and 400W. He is 183cm, and 75kg.
 
 
-AERO_POSITION_FACTOR_HOODS = 1.7  # all these aero parameters come from ChatGPT, but i feel this one ties back to what ZwiftInsider used in his individual road tests
-AERO_POSITION_FACTOR_TT = 1.05
-AERO_POSITION_FACTOR_SUPERTUCK = 0.75
-AERO_POSITION_FACTOR_FULLTUCK = 0.55
-AERO_POSITION_FACTOR_DEFAULT = (
+AERO_POSITION_FACTOR_HOODS: float = 1.7  # all these aero parameters come from ChatGPT, but i feel this one ties back to what ZwiftInsider used in his individual road tests
+AERO_POSITION_FACTOR_TT: float = 1.05
+AERO_POSITION_FACTOR_SUPERTUCK: float = 0.75
+AERO_POSITION_FACTOR_FULLTUCK: float = 0.55
+AERO_POSITION_FACTOR_DEFAULT: float = (
     AERO_POSITION_FACTOR_HOODS  # for Brute, this seems to produce the most sensible results that pass the smell-test.
 )
 # AERO_POSITION_FACTOR_DEFAULT = AERO_POSITION_FACTOR_TT # no idea if this is better or worse for iTT since we do not have any benchmarks.
 
-DEFAULT_EXERTION_INTENSITY_FACTOR_LIMIT = 1.0  # each TTT team has its own factor depending on the calibre of the team. see class RepositoryOfTeamRosters in Zsun01/src/data_repositories/repository_of_team_rosters.py for details. This is the default factor used in the unliely event that a team does not have a specific factor defined.
+DEFAULT_EXERTION_INTENSITY_FACTOR_LIMIT: float = 1.0  # each TTT team has its own factor depending on the calibre of the team. see class RepositoryOfTeamRosters in Zsun01/src/data_repositories/repository_of_team_rosters.py for details. This is the default factor used in the unliely event that a team does not have a specific factor defined.
 
-DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS = 1.0  # This is the default intensity factor used for single-rider routes when no specific factor is defined. 1.0 means a 90-day best. 0.9 is practically achievable.
+DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS: float = 1.0  # This is the default intensity factor used for single-rider routes when no specific factor is defined. 1.0 means a 90-day best. 0.9 is practically achievable.
 
 
 DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC: float = 0.0

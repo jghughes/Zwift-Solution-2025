@@ -411,7 +411,7 @@ if __name__ == "__main__":
     try:
         throw_if_no_internet_connection()
 
-        this_route_name = "jwb_sprint"
+        this_route_name = "castle_park_sprint"
 
         start_time = time.time()
         asyncio.run(main(this_route_name))
