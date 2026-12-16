@@ -174,12 +174,32 @@ def solve_for_velocity_from_power_using_binary_search(
         float: Steady-state velocity in kilometres per hour (km/h).
 
     Raises:
-        ValueError: If Phase 1 fails to find an upper bound within
+        ValueError: If total_mass_kg is not a positive finite number, or if the CdA
+            derived from height_cm and aero_factor is not a positive finite number
+            (no aerodynamic drag means power never rises with speed, so there is
+            no solution), or if Phase 1 fails to find an upper bound within
             SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND steps.
     """
 
     if power_watts <= 0.0:
         return 0.0
+
+    if not math.isfinite(total_mass_kg) or total_mass_kg <= 0.0:
+        raise ValueError(
+            f"solve_for_velocity_from_power_using_binary_search in jgh_formulae00.py cannot solve for velocity: "
+            f"total_mass_kg must be a positive finite number but is {total_mass_kg}. "
+            f"\nInputs:  (1) power {power_watts:.1f} W, (2) rider height_cm {height_cm}, (3) total_mass_kg {total_mass_kg}, and (4) slope {slope_pc}%."
+        )
+
+    CdA: float = calculate_CdA(height_cm, aero_factor)
+    if not math.isfinite(CdA) or CdA <= 0.0:
+        raise ValueError(
+            f"solve_for_velocity_from_power_using_binary_search in jgh_formulae00.py cannot solve for velocity: "
+            f"CdA is {CdA} (from height_cm {height_cm} and aero_factor {aero_factor}) but must be positive. "
+            f"With no aerodynamic drag, power never rises with speed, so no steady-state speed exists. "
+            f"Check that the rider's height_cm is present and greater than zero."
+            f"\nInputs:  (1) power {power_watts:.1f} W, (2) rider height_cm {height_cm}, (3) total_mass_kg {total_mass_kg}, and (4) slope {slope_pc}%."
+        )
 
     CHUNK_OF_KPH_PER_ITERATION = 20.0
     SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND = 30
@@ -208,10 +228,9 @@ def solve_for_velocity_from_power_using_binary_search(
 
     if bounds is None:
         raise ValueError(
-            f"solve_for_velocity_from_power_using_binary_search failed to find an upper bound "
-            f"after {SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND} iterations "
-            f"at {power_watts:.1f} W. Maximum speed scanned: "
-            f"{CHUNK_OF_KPH_PER_ITERATION * SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND:.1f} kph."
+            f"solve_for_velocity_from_power_using_binary_search in jgh_formulae00.py failed to find an upper bound after {SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND} iterations. "
+            f"\nInputs:  (1) power {power_watts:.1f} W, (2) rider height_cm {height_cm}, (3) total_mass_kg {total_mass_kg}, and (4) slope {slope_pc}%."
+            f"\nMaximum speed scanned: {CHUNK_OF_KPH_PER_ITERATION * SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND:.1f} kph."
         )
 
     lower_bound_kph, upper_bound_kph = bounds

@@ -100,7 +100,9 @@ def show_table_of_standard_proxy_speeds_for_all_riders(riders: list[RiderCompute
         f"\nILLUSTRATIVE RIDER CAPABILITIES : (gradient = {DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC}%) : Intensity Factor = 1.0\n"
     )
     names: list[str] = [rider.name for rider in riders]
-    zFTPs: list[float] = [round(safe_divide(rider.velo_zwiftpower_zFTP_watts, rider.weight_kg), 1) for rider in riders]
+    zFTPs: list[float] = [
+        round(safe_divide(rider.velo_zwiftpower_zFTP_watts, rider.get_effective_weight_kg()), 1) for rider in riders
+    ]
     proxy_standard_30sec_pull_speeds_dict = solve_for_proxy_30sec_pull_speed_for_all_riders(
         riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC
     )

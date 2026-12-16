@@ -6,6 +6,9 @@ COEFFICIENT_Cd: float = 0.63  # typical for road cyclist - highly debateable - b
 COEFFICIENT_Crr: float = 0.004  # typical for road tires
 COEFFICIENT_bike_weight_kg: float = 8.0  # The standard weight of the bike in kilograms.
 
+DEFAULT_RIDER_MASS_KG: float = 80.0  # Used solution-wide when a rider's weight is missing, not positive or not finite.
+DEFAULT_RIDER_HEIGHT_CM: float = 120.0  # Used solution-wide when a rider's height is missing, not positive or not finite. Deliberately low: women and kids are small.
+
 # The above coefficients are based on the physics of cycling and take into account various factors such as air resistance, rolling resistance, and gravitational forces. The values are typical for a road cyclist on flat terrain, and they are used in the calculations to estimate the power required to maintain a certain speed. See jgh_formulae00.py, test01() for details of the speeds measured by ZwiftInsider in August 2023 at 300W and 400W. He is 183cm, and 75kg.
 
 

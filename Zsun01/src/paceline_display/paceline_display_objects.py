@@ -72,7 +72,7 @@ class RiderContributionDisplayObject:
 
     @staticmethod
     def calculate_zwiftracingapp_zpFTP_wkg(rider: RiderComputeItem) -> float:
-        return safe_divide(rider.velo_zwiftpower_zFTP_watts, rider.weight_kg)
+        return safe_divide(rider.velo_zwiftpower_zFTP_watts, rider.get_effective_weight_kg())
 
     @staticmethod
     def make_pretty_zwiftracingapp_cat(rider: RiderComputeItem) -> str:
@@ -144,7 +144,7 @@ class RiderContributionDisplayObject:
             zwiftracingapp_zpFTP_wkg=RiderContributionDisplayObject.calculate_zwiftracingapp_zpFTP_wkg(rider),
             pretty_zwiftracingapp_zpFTP_wkg=RiderContributionDisplayObject.make_pretty_zwiftracingapp_zpFTP_wkg(rider),
             p1_duration=contribution.p1_duration,
-            p1_wkg=safe_divide(contribution.p1_w, rider.weight_kg),
+            p1_wkg=safe_divide(contribution.p1_w, rider.get_effective_weight_kg()),
             pretty_pull=RiderContributionDisplayObject.make_pretty_pull(rider, contribution),
             pretty_pull_comparison=RiderContributionDisplayObject.make_pretty_pull_comparison(rider, contribution),
             p1_ratio_to_1hr_w=safe_divide(contribution.p1_w, rider.get_1_hour_curvefit_watts()),
@@ -158,7 +158,7 @@ class RiderContributionDisplayObject:
             ),
             jgh_60_min_watts=rider.get_1_hour_curvefit_watts(),
             average_watts=contribution.average_watts,
-            average_wkg=safe_divide(contribution.average_watts, rider.weight_kg),
+            average_wkg=safe_divide(contribution.average_watts, rider.get_effective_weight_kg()),
             pretty_average_watts=RiderContributionDisplayObject.make_pretty_average_watts(rider, contribution),
             normalised_power_watts=contribution.normalized_watts,
             pretty_normalised_power_watts=f"{round(contribution.normalized_watts)}w",

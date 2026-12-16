@@ -47,7 +47,11 @@ def calculate_power_riding_in_the_paceline(
     paceline.
     """
     base_power = calculate_rider_watts_from_kph(
-        speed, rider.weight_kg, rider.height_cm, slope_pc, AERO_POSITION_FACTOR_DEFAULT
+        speed,
+        rider.get_effective_weight_kg(),
+        rider.get_effective_height_cm(),
+        slope_pc,
+        AERO_POSITION_FACTOR_DEFAULT,
     )
     power_factor = calculate_drag_ratio_in_paceline(position)
     adjusted_power = base_power * power_factor
@@ -65,7 +69,11 @@ def solve_for_speed_riding_in_the_paceline(
     power_factor = calculate_drag_ratio_in_paceline(position)
     adjusted_watts = safe_divide(power, power_factor)
     speed_kph = calculate_rider_kph_from_watts(
-        adjusted_watts, rider.weight_kg, rider.height_cm, slope_pc, AERO_POSITION_FACTOR_DEFAULT
+        adjusted_watts,
+        rider.get_effective_weight_kg(),
+        rider.get_effective_height_cm(),
+        slope_pc,
+        AERO_POSITION_FACTOR_DEFAULT,
     )
 
     return speed_kph

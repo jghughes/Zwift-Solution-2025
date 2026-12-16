@@ -92,7 +92,7 @@ async def generate_team_targets() -> None:
 
     for r in riders:
         watts = r.get_n_second_curvefit_watts(960)
-        wkg = watts / r.weight_kg if r.weight_kg > 0 else 0.0
+        wkg = r.get_watts_per_kg(watts)
         print(f" - {r.name:20} {r.velo_cat_name_30_days:10} {watts:3.0f}w {wkg:4.1f}w/kg")
 
     print("\nwork complete.\n")

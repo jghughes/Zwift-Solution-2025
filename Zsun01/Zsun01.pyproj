@@ -77,7 +77,9 @@
     <Compile Include="src\formulae\jgh_formulae08.py" />
     <Compile Include="src\storage_config.py" />
     <Compile Include="src\repositories\repository_of_team_rosters.py" />
+    <Compile Include="tests\test_jgh_formulae00.py" />
     <Compile Include="tests\test_jgh_power_curve_fitting.py" />
+    <Compile Include="tests\test_rider_compute_item_effective_values.py" />
     <Compile Include="tests\test_rider_compute_item_repeated_riders.py" />
     <Content Include="docs\zwiftinsider_stuff.txt" />
     <Compile Include="src\repositories\repository_of_riders.py" />

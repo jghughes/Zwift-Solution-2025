@@ -5,14 +5,18 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from constants import AERO_POSITION_FACTOR_DEFAULT, PULL_DURATION_OPTIONS_SEC
+from constants import (
+    AERO_POSITION_FACTOR_DEFAULT,
+    DEFAULT_RIDER_HEIGHT_CM,
+    DEFAULT_RIDER_MASS_KG,
+    PULL_DURATION_OPTIONS_SEC,
+)
 from jgh_formulae01 import calculate_rider_kph_from_watts
 from jgh_number import safe_divide
 from jgh_power_curve_formulae import critical_power_formula, endurance_decay_formula, sprint_fatigue_formula
 from rider_compute_dto import RiderComputeDTO
 from zwift_id_base import FrozenZwiftIdBase
 
-DEFAULT_RIDER_MASS_KG = 80.0
 MIN_ZONE_SECONDS = 5.0
 SPRINT_UPPER_LIMIT_SECONDS = 30.0
 CP_WPRIME_UPPER_LIMIT_SECONDS = 900.0
@@ -264,16 +268,16 @@ class RiderComputeItem(FrozenZwiftIdBase):
         return answer if math.isfinite(answer) else 0.0
 
     def get_watts_per_kg(self, wattage: float) -> float:
-        return safe_divide(wattage, self._effective_weight_kg())
+        return safe_divide(wattage, self.get_effective_weight_kg())
 
     def get_velo_zwiftpower_zFTP_wkg(self) -> float:
-        return safe_divide(self.velo_zwiftpower_zFTP_watts, self._effective_weight_kg())
+        return safe_divide(self.velo_zwiftpower_zFTP_watts, self.get_effective_weight_kg())
 
     def get_proxy_1_minute_wkg(self) -> float:
-        return safe_divide(self.get_proxy_1_minute_pull_watts(), self._effective_weight_kg())
+        return safe_divide(self.get_proxy_1_minute_pull_watts(), self.get_effective_weight_kg())
 
     def get_1_hour_curvefit_wkg(self) -> float:
-        return safe_divide(self.get_1_hour_curvefit_watts(), self._effective_weight_kg())
+        return safe_divide(self.get_1_hour_curvefit_watts(), self.get_effective_weight_kg())
 
     def get_proxy_30sec_pull_kph(self, slope_pc: float) -> float:
         # apply 3.5 minute watts
@@ -293,17 +297,27 @@ class RiderComputeItem(FrozenZwiftIdBase):
     def get_when_curvefit_done(self) -> str:
         return self.when_curves_fitted
 
-    def _effective_weight_kg(self) -> float:
+    def get_effective_weight_kg(self) -> float:
         """The rider's weight, or DEFAULT_RIDER_MASS_KG when the weight is missing (not positive or not finite)."""
         if math.isfinite(self.weight_kg) and self.weight_kg > 0:
             return self.weight_kg
         return DEFAULT_RIDER_MASS_KG
 
+    def get_effective_height_cm(self) -> float:
+        """The rider's height, or DEFAULT_RIDER_HEIGHT_CM when the height is missing (not positive or not finite)."""
+        if math.isfinite(self.height_cm) and self.height_cm > 0:
+            return self.height_cm
+        return DEFAULT_RIDER_HEIGHT_CM
+
     def _kph_from_watts_or_zero(self, watts: float, slope_pc: float, caller_name: str) -> float:
         """Speed in km/h for the given watts, or 0.0 (with a warning) if the physics solver cannot produce one."""
         try:
             kph = calculate_rider_kph_from_watts(
-                watts, self._effective_weight_kg(), self.height_cm, slope_pc, AERO_POSITION_FACTOR_DEFAULT
+                watts,
+                self.get_effective_weight_kg(),
+                self.get_effective_height_cm(),
+                slope_pc,
+                AERO_POSITION_FACTOR_DEFAULT,
             )
         except (RuntimeError, ValueError) as e:
             warnings.warn(

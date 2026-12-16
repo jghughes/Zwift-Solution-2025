@@ -17,8 +17,8 @@ def solve_for_speed_at_proxy_30sec_pull_watts(rider: RiderComputeItem, slope_pc:
     """
     speed_kph = calculate_rider_kph_from_watts(
         rider.get_proxy_30sec_pull_watts(),
-        rider.weight_kg,
-        rider.height_cm,
+        rider.get_effective_weight_kg(),
+        rider.get_effective_height_cm(),
         slope_pc,
         AERO_POSITION_FACTOR_DEFAULT,
     )
@@ -31,8 +31,8 @@ def solve_for_speed_at_proxy_1_minute_pull_watts(rider: RiderComputeItem, slope_
     """
     speed_kph = calculate_rider_kph_from_watts(
         rider.get_proxy_1_minute_pull_watts(),
-        rider.weight_kg,
-        rider.height_cm,
+        rider.get_effective_weight_kg(),
+        rider.get_effective_height_cm(),
         slope_pc,
         AERO_POSITION_FACTOR_DEFAULT,
     )
@@ -45,8 +45,8 @@ def solve_for_speed_at_proxy_2_minute_pull_watts(rider: RiderComputeItem, slope_
     """
     speed_kph = calculate_rider_kph_from_watts(
         rider.get_proxy_2_minute_pull_watts(),
-        rider.weight_kg,
-        rider.height_cm,
+        rider.get_effective_weight_kg(),
+        rider.get_effective_height_cm(),
         slope_pc,
         AERO_POSITION_FACTOR_DEFAULT,
     )
@@ -59,8 +59,8 @@ def solve_for_speed_at_proxy_3_minute_pull_watts(rider: RiderComputeItem, slope_
     """
     speed_kph = calculate_rider_kph_from_watts(
         rider.get_proxy_3_minute_pull_watts(),
-        rider.weight_kg,
-        rider.height_cm,
+        rider.get_effective_weight_kg(),
+        rider.get_effective_height_cm(),
         slope_pc,
         AERO_POSITION_FACTOR_DEFAULT,
     )
@@ -73,8 +73,8 @@ def solve_for_speed_at_proxy_4_minute_pull_watts(rider: RiderComputeItem, slope_
     """
     speed_kph = calculate_rider_kph_from_watts(
         rider.get_proxy_4_minute_pull_watts(),
-        rider.weight_kg,
-        rider.height_cm,
+        rider.get_effective_weight_kg(),
+        rider.get_effective_height_cm(),
         slope_pc,
         AERO_POSITION_FACTOR_DEFAULT,
     )
@@ -88,8 +88,8 @@ def solve_for_speed_at_n_second_watts(rider: RiderComputeItem, seconds: float, s
     """
     speed_kph = calculate_rider_kph_from_watts(
         rider.get_n_second_curvefit_watts(seconds),
-        rider.weight_kg,
-        rider.height_cm,
+        rider.get_effective_weight_kg(),
+        rider.get_effective_height_cm(),
         slope_pc,
         AERO_POSITION_FACTOR_DEFAULT,
     )
@@ -102,8 +102,8 @@ def solve_for_speed_at_one_hour_watts(rider: RiderComputeItem, slope_pc: float =
     """
     speed_kph = calculate_rider_kph_from_watts(
         rider.get_1_hour_curvefit_watts(),
-        rider.weight_kg,
-        rider.height_cm,
+        rider.get_effective_weight_kg(),
+        rider.get_effective_height_cm(),
         slope_pc,
         AERO_POSITION_FACTOR_DEFAULT,
     )
@@ -164,7 +164,7 @@ def solve_for_route_duration_at_constant_tt_power_throughout(
 
     def simulate_route_duration_sec(power_watts: float) -> float:
         # Note: This mutates routeItem in-place.
-        simulated_route = _calculate_route_duration_at_a_specific_power_throughout(rider, routeItem, power_watts)
+        simulated_route = _calculate_route_duration_at_constant_watts(rider, routeItem, power_watts)
         if any(segment.calculated_segment_duration_sec == float("inf") for segment in simulated_route.route_segments):
             return float("inf")  # stalled: power too low to overcome gravity on at least one segment
         return sum(segment.calculated_segment_duration_sec for segment in simulated_route.route_segments)
@@ -261,8 +261,8 @@ def _solve_for_single_segment_duration_based_on_n_second_power_using_binary_sear
     def simulate_duration_sec(power_watts: float) -> float:
         speed_kph = calculate_rider_kph_from_watts(
             power_watts,
-            rider.weight_kg,
-            rider.height_cm,
+            rider.get_effective_weight_kg(),
+            rider.get_effective_height_cm(),
             segmentItem.segment_slope_pc,
             AERO_POSITION_FACTOR_DEFAULT,
         )
@@ -338,8 +338,8 @@ def _populate_segment_at_watts(rider: RiderComputeItem, segment: RouteSegmentIte
     """
     speed_kph: float = calculate_rider_kph_from_watts(
         power_watts,
-        rider.weight_kg,
-        rider.height_cm,
+        rider.get_effective_weight_kg(),
+        rider.get_effective_height_cm(),
         segment.segment_slope_pc,
         AERO_POSITION_FACTOR_DEFAULT,
     )
@@ -376,9 +376,7 @@ def _add_residual_distance_to_route_segments(route: RouteItem) -> None:
             )
 
 
-def _calculate_route_duration_at_a_specific_power_throughout(
-    rider: RiderComputeItem, route: RouteItem, power: float
-) -> RouteItem:
+def _calculate_route_duration_at_constant_watts(rider: RiderComputeItem, route: RouteItem, power: float) -> RouteItem:
     """
     Rides every segment at the same power, writing watts, speed and duration into each segment
     unrounded. If any segment stalls (speed <= 0) its duration is set to inf and the function returns
@@ -387,8 +385,8 @@ def _calculate_route_duration_at_a_specific_power_throughout(
     for segment in route.route_segments:
         speed_kph: float = calculate_rider_kph_from_watts(
             power,
-            rider.weight_kg,
-            rider.height_cm,
+            rider.get_effective_weight_kg(),
+            rider.get_effective_height_cm(),
             segment.segment_slope_pc,
             AERO_POSITION_FACTOR_DEFAULT,
         )
