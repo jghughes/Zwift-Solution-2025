@@ -57,34 +57,39 @@ class RiderComputeItem(FrozenZwiftIdBase):
     jgh_decay_curve_coefficient: float = 0.0
     jgh_decay_curve_exponent: float = 0.0
     jgh_decay_curve_fit_r_squared: float = 0.0
-    jgh_when_curves_fitted: str = (
+    ttt_paceline_slot: int = 0  # Distinguishes repeat entries of the same rider filling more than one slot in a TTT paceline. 0 for a rider's first entry
+    when_curves_fitted: str = (
         ""  # Timestamp indicating when the models were fitted, must be ISO 8601 format YYYY-MM-DDTHH:mm:ss.sssZ
     )
-    slot: int = 0  # Distinguishes repeat entries of the same rider filling more than one slot in a paceline. 0 for a rider's first entry
 
     @staticmethod
     def with_slots_assigned_to_repeated_riders(riders: list["RiderComputeItem"]) -> list["RiderComputeItem"]:
         """
-        Returns the riders in the same order, with each repeat of a rider given a distinct slot
+        Returns the riders in the same order, with each repeat of a rider given a distinct ttt_paceline_slot
         (1, 2, ...) and a display name suffix, e.g. 'tony_chang (2)'. A rider's first entry is
         returned unchanged. This makes each repeat a distinct dictionary key.
         """
         entries_seen_per_zwift_id: dict[str, int] = {}
         answer: list[RiderComputeItem] = []
         for rider in riders:
-            slot = entries_seen_per_zwift_id.get(rider.zwift_id, 0)
-            entries_seen_per_zwift_id[rider.zwift_id] = slot + 1
-            if slot == 0:
+            ttt_paceline_slot = entries_seen_per_zwift_id.get(rider.zwift_id, 0)
+            entries_seen_per_zwift_id[rider.zwift_id] = ttt_paceline_slot + 1
+            if ttt_paceline_slot == 0:
                 answer.append(rider)
             else:
-                answer.append(replace(rider, slot=slot, name=f"{rider.name} ({slot + 1})"))
+                answer.append(
+                    replace(
+                        rider,
+                        ttt_paceline_slot=ttt_paceline_slot,
+                        name=f"{rider.name} ({ttt_paceline_slot + 1})",
+                    )
+                )
         return answer
 
     @staticmethod
     def to_dataTransferObject(item: "RiderComputeItem | None") -> RiderComputeDTO:
         if item is None:
             return RiderComputeDTO()
-        # slot is deliberately not persisted; a repeat rider's slot lives only in the name suffix
         return RiderComputeDTO(
             zwift_id=item.zwift_id,
             name_racingapp=item.name,
@@ -117,7 +122,8 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_decay_curve_coefficient=item.jgh_decay_curve_coefficient,
             jgh_decay_curve_exponent=item.jgh_decay_curve_exponent,
             jgh_decay_curve_fit_r_squared=item.jgh_decay_curve_fit_r_squared,
-            jgh_when_curves_fitted=item.jgh_when_curves_fitted,
+            ttt_paceline_slot=item.ttt_paceline_slot,
+            when_curves_fitted=item.when_curves_fitted,
         )
 
     @staticmethod
@@ -157,7 +163,8 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_decay_curve_coefficient=dto.jgh_decay_curve_coefficient or 0.0,
             jgh_decay_curve_exponent=dto.jgh_decay_curve_exponent or 0.0,
             jgh_decay_curve_fit_r_squared=dto.jgh_decay_curve_fit_r_squared or 0.0,
-            jgh_when_curves_fitted=dto.jgh_when_curves_fitted or "",
+            ttt_paceline_slot=dto.ttt_paceline_slot or 0,
+            when_curves_fitted=dto.when_curves_fitted or "",
         )
 
     @staticmethod
@@ -308,4 +315,4 @@ class RiderComputeItem(FrozenZwiftIdBase):
         return (1 - t) * y_start + t * y_end
 
     def get_when_curvefit_done(self) -> str:
-        return self.jgh_when_curves_fitted
+        return self.when_curves_fitted

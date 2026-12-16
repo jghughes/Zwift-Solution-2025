@@ -103,7 +103,7 @@ def build_RiderComputeItem(
         jgh_decay_curve_coefficient=jghcurveItem.decay_curve_fit.coefficient,
         jgh_decay_curve_exponent=jghcurveItem.decay_curve_fit.exponent,
         jgh_decay_curve_fit_r_squared=jghcurveItem.decay_curve_fit.r2,
-        jgh_when_curves_fitted=jghcurveItem.when_curves_fitted,
+        when_curves_fitted=jghcurveItem.when_curves_fitted,
     )
 
 

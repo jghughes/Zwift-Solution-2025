@@ -161,7 +161,7 @@ def fit_curves_for_rider(
         jgh_decay_curve_coefficient=decay_fit.coefficient,
         jgh_decay_curve_exponent=decay_fit.exponent,
         jgh_decay_curve_fit_r_squared=decay_fit.r2,
-        jgh_when_curves_fitted=get_current_utc_iso8601_timestamp(),
+        when_curves_fitted=get_current_utc_iso8601_timestamp(),
     )
 
     summary_exponential_fatigue = f"sprint: {round(rider.get_n_second_curvefit_watts(15))}w (15s)"

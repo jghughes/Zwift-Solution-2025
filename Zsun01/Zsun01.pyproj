@@ -4,7 +4,7 @@
     <SchemaVersion>2.0</SchemaVersion>
     <ProjectGuid>3f670ad8-602c-4e11-aebe-3d1b70b55de2</ProjectGuid>
     <ProjectHome>.</ProjectHome>
-    <StartupFile>src\main_tools\brute09_analyse_cp_w_curve_fit.py</StartupFile>
+    <StartupFile>src\main_production_pipeline\brute16_generate_ttt_scenarios.py</StartupFile>
     <SearchPath>src;src\custom_file_io;src\formulae;src\formulae_for_power_curves;src\main_little_utilities;src\main_production_pipeline;src\main_tools;src\matplot;src\paceline_display;src\repositories;tests;..\Thon.Azure.Oct2026\src;..\Thon.Goodies.Jan2025\src;..\Thon.Goodies.Jan2025\tests;..\Thon.SolutionTools.Nov2026\src;..\Zsun.DataModels.Jan2024\src\my_models;..\Zsun.DataModels.Jan2024\src\third_party_models;..\Zsun.DataTransferObjects.Jan2024\src\my_DTO;..\Zsun.DataTransferObjects.Jan2024\src\third_party_DTO</SearchPath>
     <InterpreterId>MSBuild|.venv|$(MSBuildProjectFullPath)</InterpreterId>
     <WorkingDirectory>.</WorkingDirectory>
@@ -78,6 +78,7 @@
     <Compile Include="src\storage_config.py" />
     <Compile Include="src\repositories\repository_of_team_rosters.py" />
     <Compile Include="tests\test_jgh_power_curve_fitting.py" />
+    <Compile Include="tests\test_rider_compute_item_repeated_riders.py" />
     <Content Include="docs\zwiftinsider_stuff.txt" />
     <Compile Include="src\repositories\repository_of_riders.py" />
     <Compile Include="src\matplot\matplot_utilities.py" />

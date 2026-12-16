@@ -21,8 +21,10 @@ def lookup_Items_by_ZwiftID[T: HasZwiftID](
     list_of_zwiftID: list[str], mapping_of_ZwiftIdBaseItem: Mapping[str, T], item_type: type[T]
 ) -> list[T]:
     """
-    Returns a list of items of concrete type T (subclass of ZwiftIdBase) whose zwift_id is in list_of_zwiftID.
-    Skips missing IDs and logs duplicates.
+    Returns the items of concrete type T found in the mapping for each zwift_id in list_of_zwiftID,
+    in the same order as list_of_zwiftID. An ID that appears more than once yields the same item more
+    than once; duplicates are deliberately preserved (a rider may fill several paceline slots).
+    IDs missing from the mapping, or mapped to an item that is not a T, are skipped with a printed message.
     """
     items: list[T] = []
     for zwift_id in list_of_zwiftID:

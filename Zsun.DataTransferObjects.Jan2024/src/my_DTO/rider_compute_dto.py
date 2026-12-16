@@ -35,7 +35,7 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "jgh_decay_curve_coefficient": AliasChoices("jgh_decay_curve_coefficient"),
     "jgh_decay_curve_exponent": AliasChoices("jgh_decay_curve_exponent"),
     "jgh_decay_curve_fit_r_squared": AliasChoices("jgh_decay_curve_fit_r_squared"),
-    "jgh_when_curves_fitted": AliasChoices("jgh_when_curves_fitted"),
+    "when_curves_fitted": AliasChoices("when_curves_fitted"),
 }
 
 configdictV1 = ConfigDict(
@@ -81,7 +81,8 @@ class RiderComputeDTO(BaseModel):
     jgh_decay_curve_coefficient: float = 0.0
     jgh_decay_curve_exponent: float = 0.0
     jgh_decay_curve_fit_r_squared: float = 0.0
-    jgh_when_curves_fitted: str = ""
+    ttt_paceline_slot: int = 0  # Distinguishes repeat entries of the same rider filling more than one slot in a TTT paceline. 0 for a rider's first entry
+    when_curves_fitted: str = ""
 
     # Validator for zwift_id to convert int to string
     @field_validator("zwift_id", mode="before")
