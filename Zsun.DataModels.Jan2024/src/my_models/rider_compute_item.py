@@ -84,6 +84,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
     def to_dataTransferObject(item: "RiderComputeItem | None") -> RiderComputeDTO:
         if item is None:
             return RiderComputeDTO()
+        # slot is deliberately not persisted; a repeat rider's slot lives only in the name suffix
         return RiderComputeDTO(
             zwift_id=item.zwift_id,
             name_racingapp=item.name,
@@ -165,23 +166,15 @@ class RiderComputeItem(FrozenZwiftIdBase):
             return []
         return [RiderComputeItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
 
-    def get_velo_zwiftpower_zFTP_wkg(self) -> float:
-        if self.weight_kg == 0:
-            return safe_divide(self.velo_zwiftpower_zFTP_watts, DEFAULT_RIDER_MASS_KG)  # arbitrary default 80kg
-        return safe_divide(self.velo_zwiftpower_zFTP_watts, self.weight_kg)
-
-    def get_proxy_1_minute_wkg(self) -> float:
-        if self.weight_kg == 0:
-            return safe_divide(self.get_proxy_1_minute_pull_watts(), DEFAULT_RIDER_MASS_KG)  # arbitrary default 80kg
-        return safe_divide(self.get_proxy_1_minute_pull_watts(), self.weight_kg)
-
     def get_proxy_pull_watts(self, seconds: float) -> float:
 
         if seconds not in PULL_DURATION_OPTIONS_SEC:
             raise ValueError(
                 f"Error calculating proxy_pull_watts: Invalid value. {seconds} seconds is not one of the permissable values {PULL_DURATION_OPTIONS_SEC} seconds."
             )
-        if seconds == 30:
+        if seconds == 0:
+            permissable_watts = 0.0  # a rider who takes no pull
+        elif seconds == 30:
             permissable_watts = self.get_proxy_30sec_pull_watts()
         elif seconds == 60:
             permissable_watts = self.get_proxy_1_minute_pull_watts()
@@ -192,108 +185,96 @@ class RiderComputeItem(FrozenZwiftIdBase):
         elif seconds == 240:
             permissable_watts = self.get_proxy_4_minute_pull_watts()
         else:
-            permissable_watts = (
-                self.get_1_hour_curvefit_watts()
-            )  # belt and braces. we should never get here because of the check above
+            raise ValueError(
+                f"Error calculating proxy_pull_watts: no proxy is defined for {seconds} seconds. "
+                "Add a branch here when adding a value to PULL_DURATION_OPTIONS_SEC."
+            )
 
         return permissable_watts
 
     def get_proxy_30sec_pull_watts(self) -> float:
         # apply 3.5 minute watts
         proxy_sec = 210
-        answer = self.get_n_second_curvefit_watts(proxy_sec)
-        return float(answer)
+        return self.get_n_second_curvefit_watts(proxy_sec)
 
     def get_proxy_1_minute_pull_watts(self) -> float:
         # apply 5 minute watts
         proxy_sec = 300
-        answer = self.get_n_second_curvefit_watts(proxy_sec)
-        return float(answer)
+        return self.get_n_second_curvefit_watts(proxy_sec)
 
     def get_proxy_2_minute_pull_watts(self) -> float:
-        # # apply 12 minute watts
+        # apply 12 minute watts
         proxy_sec = 720
-        answer = self.get_n_second_curvefit_watts(proxy_sec)
-        return float(answer)
+        return self.get_n_second_curvefit_watts(proxy_sec)
 
     def get_proxy_3_minute_pull_watts(self) -> float:
         # apply 15 minute watts
         proxy_sec = 900
-        answer = self.get_n_second_curvefit_watts(proxy_sec)
-        return float(answer)
+        return self.get_n_second_curvefit_watts(proxy_sec)
 
     def get_proxy_4_minute_pull_watts(self) -> float:
         # apply 18 minute watts
         proxy_sec = 1_080
-        answer = self.get_n_second_curvefit_watts(proxy_sec)
-        return float(answer)
+        return self.get_n_second_curvefit_watts(proxy_sec)
 
     def get_1_hour_curvefit_watts(self) -> float:
         proxy_sec = 3_600
-        answer = self.get_n_second_curvefit_watts(proxy_sec)
-        return float(answer)
+        return self.get_n_second_curvefit_watts(proxy_sec)
+
+    def _effective_weight_kg(self) -> float:
+        """The rider's weight, or DEFAULT_RIDER_MASS_KG when the weight is missing (not positive or not finite)."""
+        if math.isfinite(self.weight_kg) and self.weight_kg > 0:
+            return self.weight_kg
+        return DEFAULT_RIDER_MASS_KG
+
+    def get_velo_zwiftpower_zFTP_wkg(self) -> float:
+        return safe_divide(self.velo_zwiftpower_zFTP_watts, self._effective_weight_kg())
+
+    def get_proxy_1_minute_wkg(self) -> float:
+        return safe_divide(self.get_proxy_1_minute_pull_watts(), self._effective_weight_kg())
 
     def get_1_hour_curvefit_wkg(self) -> float:
-        if self.weight_kg == 0:
-            return safe_divide(self.get_1_hour_curvefit_watts(), DEFAULT_RIDER_MASS_KG)
-        return safe_divide(self.get_1_hour_curvefit_watts(), self.weight_kg)
+        return safe_divide(self.get_1_hour_curvefit_watts(), self._effective_weight_kg())
+
+    def _kph_from_watts_or_zero(self, watts: float, slope_pc: float, caller_name: str) -> float:
+        """Speed in km/h for the given watts, or 0.0 (with a warning) if the physics solver cannot produce one."""
+        try:
+            kph = calculate_rider_kph_from_watts(
+                watts, self._effective_weight_kg(), self.height_cm, slope_pc, AERO_POSITION_FACTOR_DEFAULT
+            )
+        except (RuntimeError, ValueError) as e:
+            warnings.warn(
+                f"Error computing {caller_name} for rider {self.zwift_id} {self.name}: calculate_rider_kph_from_watts failed: {e}. defaulting to 0.0",
+                stacklevel=3,
+            )
+            return 0.0
+        return kph if math.isfinite(kph) else 0.0
 
     def get_proxy_30sec_pull_kph(self, slope_pc: float) -> float:
         # apply 3.5 minute watts
-        watts = self.get_proxy_30sec_pull_watts()
-        try:
-            kph = calculate_rider_kph_from_watts(
-                watts, self.weight_kg, self.height_cm, slope_pc, AERO_POSITION_FACTOR_DEFAULT
-            )
-        except RuntimeError as e:
-            warnings.warn(
-                f"Error computing get_proxy_30sec_pull_kph for rider {self.zwift_id} {self.name}: calculate_rider_kph_from_watts failed to converge: {e}. defaulting to 0.0",
-                stacklevel=2,
-            )
-            kph = 0.0
-        return kph
+        return self._kph_from_watts_or_zero(self.get_proxy_30sec_pull_watts(), slope_pc, "get_proxy_30sec_pull_kph")
 
     def get_proxy_1_minute_pull_kph(self, slope_pc: float) -> float:
         # apply 5 minute watts
-        watts = self.get_proxy_1_minute_pull_watts()
-        try:
-            kph = calculate_rider_kph_from_watts(
-                watts, self.weight_kg, self.height_cm, slope_pc, AERO_POSITION_FACTOR_DEFAULT
-            )
-        except RuntimeError as e:
-            warnings.warn(
-                f"Error computing get_proxy_1_minute_pull_kph for rider {self.zwift_id} {self.name}: calculate_rider_kph_from_watts failed to converge: {e}. defaulting to 0.0",
-                stacklevel=2,
-            )
-            kph = 0.0
-        return kph
+        return self._kph_from_watts_or_zero(
+            self.get_proxy_1_minute_pull_watts(), slope_pc, "get_proxy_1_minute_pull_kph"
+        )
 
     def get_1_hour_distance_km_on_slope(self, slope_pc: float) -> float:
-        try:
-            speed_kmh: float = calculate_rider_kph_from_watts(
-                self.get_1_hour_curvefit_watts(), self.weight_kg, self.height_cm, slope_pc, AERO_POSITION_FACTOR_DEFAULT
-            )
-        except RuntimeError as e:
-            warnings.warn(
-                f"Error computing get_1_hour_distance_km_on_slope for rider {self.zwift_id} {self.name}: calculate_rider_kph_from_watts failed to converge: {e}. defaulting to 0.0",
-                stacklevel=2,
-            )
-            speed_kmh = 0.0
-
-        return speed_kmh
+        return self._kph_from_watts_or_zero(
+            self.get_1_hour_curvefit_watts(), slope_pc, "get_1_hour_distance_km_on_slope"
+        )
 
     def get_watts_per_kg(self, wattage: float) -> float:
-        if self.weight_kg == 0:
-            return 0.0
-        return safe_divide(wattage, self.weight_kg)
+        return safe_divide(wattage, self._effective_weight_kg())
 
     def get_n_second_curvefit_watts(self, seconds: float) -> float:
+        """Curve-fitted watts for the duration; 0.0 if the duration is not positive or the fit yields a non-finite value."""
         if seconds <= 0:
             return 0.0
         seconds = max(
             MIN_ZONE_SECONDS, seconds
         )  # seconds less than 5 seconds are not supported by the curve-fitting formulae, so we use 5 seconds as a minimum.
-        answer: float = 0.0
         if seconds <= SPRINT_UPPER_LIMIT_SECONDS:
             answer = float(
                 sprint_fatigue_formula(
@@ -318,7 +299,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
                 )[0]
             )
 
-        return answer
+        return answer if math.isfinite(answer) else 0.0
 
     @staticmethod  # unused for now, but might be useful in future if we want to do linear interpolation between transitions on the n_second curve.
     def _linear_transition(x: float, x_start: float, x_end: float, y_start: float, y_end: float) -> float:

@@ -583,7 +583,7 @@ if __name__ == "__main__":
         tom_bick = "11741"
         tony_chang = "7460730"
 
-        _team_name = "scratchpad"
+        _team_name = "rangers"
         _zwiftIDs_of_riders_to_model: list[str] = [
             # brent_huser,
             # josh_neil,

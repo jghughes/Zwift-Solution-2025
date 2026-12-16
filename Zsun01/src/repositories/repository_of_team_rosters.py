@@ -32,7 +32,6 @@ class RepositoryOfTeamRosters:
         lambda: DEFAULT_EXERTION_INTENSITY_FACTOR_LIMIT,
         {
             "everybody": 1.0,
-            "scratchpad": 1.0,
             "test": 1.0,
             "giants": 1.0,
             "fire": 1.0,
