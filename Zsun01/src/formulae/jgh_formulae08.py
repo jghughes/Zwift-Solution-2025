@@ -70,7 +70,7 @@ from jgh_formulae03 import (
     # solve_for_upper_bound_paceline_speed,
     # solve_for_upper_bound_paceline_speed_at_one_hour_watts,
     generate_all_suitable_paceline_rotation_sequences_in_the_solution_space,
-    solve_for_proxy_standard_30sec_pull_speed_for_all_riders,
+    solve_for_proxy_30sec_pull_speed_for_all_riders,
     solve_for_speed_at_one_hour_watts_for_all_riders,
 )
 from jgh_formulae04 import populate_rider_work_assignments
@@ -101,7 +101,7 @@ def show_table_of_standard_proxy_speeds_for_all_riders(riders: list[RiderCompute
     )
     names: list[str] = [rider.name for rider in riders]
     zFTPs: list[float] = [round(safe_divide(rider.velo_zwiftpower_zFTP_watts, rider.weight_kg), 1) for rider in riders]
-    proxy_standard_30sec_pull_speeds_dict = solve_for_proxy_standard_30sec_pull_speed_for_all_riders(
+    proxy_standard_30sec_pull_speeds_dict = solve_for_proxy_30sec_pull_speed_for_all_riders(
         riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC
     )
     proxy_standard_30sec_pull_speed_values: list[float] = [

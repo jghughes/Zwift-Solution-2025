@@ -5,18 +5,17 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from constants import AERO_POSITION_FACTOR_DEFAULT
+from constants import AERO_POSITION_FACTOR_DEFAULT, PULL_DURATION_OPTIONS_SEC
 from jgh_formulae01 import calculate_rider_kph_from_watts
 from jgh_number import safe_divide
 from jgh_power_curve_formulae import critical_power_formula, endurance_decay_formula, sprint_fatigue_formula
 from rider_compute_dto import RiderComputeDTO
 from zwift_id_base import FrozenZwiftIdBase
 
-# this domain model is instantiated in model_builders.py
-
-MAX_POWER_DURATION_CAP_SECONDS = 5.0
-SPRINT_CURVE_LIMIT_SECONDS = 30.0  # sprint curve applies below this; this is where the cp/w' fit window starts
-CP_CURVE_ZONE_LIMIT_SECONDS = 900.0  # pull curve applies below this
+DEFAULT_RIDER_MASS_KG = 80.0
+MIN_ZONE_SECONDS = 5.0
+SPRINT_UPPER_LIMIT_SECONDS = 30.0
+CP_WPRIME_UPPER_LIMIT_SECONDS = 900.0
 
 
 def _round_or_zero(value: float, ndigits: int = 0) -> float:
@@ -168,136 +167,75 @@ class RiderComputeItem(FrozenZwiftIdBase):
 
     def get_velo_zwiftpower_zFTP_wkg(self) -> float:
         if self.weight_kg == 0:
-            return safe_divide(self.velo_zwiftpower_zFTP_watts, 80.0)  # arbitrary default 80kg
+            return safe_divide(self.velo_zwiftpower_zFTP_watts, DEFAULT_RIDER_MASS_KG)  # arbitrary default 80kg
         return safe_divide(self.velo_zwiftpower_zFTP_watts, self.weight_kg)
-
-    def get_proxy_30sec_wkg(self) -> float:
-        if self.weight_kg == 0:
-            return safe_divide(self.get_proxy_30sec_pull_watts(), 80.0)  # arbitrary default 80kg
-        return safe_divide(self.get_proxy_30sec_pull_watts(), self.weight_kg)
 
     def get_proxy_1_minute_wkg(self) -> float:
         if self.weight_kg == 0:
-            return safe_divide(self.get_proxy_1_minute_pull_watts(), 80.0)  # arbitrary default 80kg
+            return safe_divide(self.get_proxy_1_minute_pull_watts(), DEFAULT_RIDER_MASS_KG)  # arbitrary default 80kg
         return safe_divide(self.get_proxy_1_minute_pull_watts(), self.weight_kg)
 
-    def get_proxy_40_minute_wkg(self) -> float:
-        if self.weight_kg == 0:
-            return safe_divide(self.get_40_minute_curvefit_watts(), 80.0)  # arbitrary default 80kg
-        return safe_divide(self.get_40_minute_curvefit_watts(), self.weight_kg)
-
-    def get_1_hour_curve_fit_wkg(self) -> float:
-        if self.weight_kg == 0:
-            return safe_divide(self.get_1_hour_curvefit_watts(), 80.0)  # arbitrary default 80kg
-        return safe_divide(self.get_1_hour_curvefit_watts(), self.weight_kg)
-
-    def get_zwiftracingapp_zpFTP_wkg(self) -> float:
-        if self.weight_kg == 0:
-            return safe_divide(self.velo_zwiftpower_zFTP_watts, 80.0)  # arbitrary default 80kg
-        return safe_divide(self.velo_zwiftpower_zFTP_watts, self.weight_kg)
-
     def get_proxy_pull_watts(self, seconds: float) -> float:
-        permissable_watts = self.get_1_hour_curvefit_watts()  # default
 
-        if seconds == 0:
-            permissable_watts = self.get_proxy_30sec_pull_watts()  # kludge
+        if seconds not in PULL_DURATION_OPTIONS_SEC:
+            raise ValueError(
+                f"Error calculating proxy_pull_watts: Invalid value. {seconds} seconds is not one of the permissable values {PULL_DURATION_OPTIONS_SEC} seconds."
+            )
         if seconds == 30:
             permissable_watts = self.get_proxy_30sec_pull_watts()
-        if seconds == 60:
+        elif seconds == 60:
             permissable_watts = self.get_proxy_1_minute_pull_watts()
-        if seconds == 120:
+        elif seconds == 120:
             permissable_watts = self.get_proxy_2_minute_pull_watts()
-        if seconds == 180:
+        elif seconds == 180:
             permissable_watts = self.get_proxy_3_minute_pull_watts()
-        if seconds == 240:
+        elif seconds == 240:
             permissable_watts = self.get_proxy_4_minute_pull_watts()
+        else:
+            permissable_watts = (
+                self.get_1_hour_curvefit_watts()
+            )  # belt and braces. we should never get here because of the check above
 
         return permissable_watts
 
     def get_proxy_30sec_pull_watts(self) -> float:
         # apply 3.5 minute watts
         proxy_sec = 210
-        cp_answer = critical_power_formula(
-            np.array([proxy_sec]),
-            self.jgh_cp_w_prime_curve_cp_watts,
-            self.jgh_cp_w_prime_curve_w_joules,
-        )
-        decay_answer = endurance_decay_formula(
-            np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
-        )
-        answer = max(cp_answer[0], decay_answer[0])
+        answer = self.get_n_second_curvefit_watts(proxy_sec)
         return float(answer)
 
     def get_proxy_1_minute_pull_watts(self) -> float:
         # apply 5 minute watts
         proxy_sec = 300
-        cp_answer = critical_power_formula(
-            np.array([proxy_sec]),
-            self.jgh_cp_w_prime_curve_cp_watts,
-            self.jgh_cp_w_prime_curve_w_joules,
-        )
-        decay_answer = endurance_decay_formula(
-            np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
-        )
-        answer = max(cp_answer[0], decay_answer[0])
+        answer = self.get_n_second_curvefit_watts(proxy_sec)
         return float(answer)
 
     def get_proxy_2_minute_pull_watts(self) -> float:
         # # apply 12 minute watts
         proxy_sec = 720
-        cp_answer = critical_power_formula(
-            np.array([proxy_sec]),
-            self.jgh_cp_w_prime_curve_cp_watts,
-            self.jgh_cp_w_prime_curve_w_joules,
-        )
-        decay_answer = endurance_decay_formula(
-            np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
-        )
-        answer = max(cp_answer[0], decay_answer[0])
+        answer = self.get_n_second_curvefit_watts(proxy_sec)
         return float(answer)
 
     def get_proxy_3_minute_pull_watts(self) -> float:
         # apply 15 minute watts
         proxy_sec = 900
-        cp_answer = critical_power_formula(
-            np.array([proxy_sec]),
-            self.jgh_cp_w_prime_curve_cp_watts,
-            self.jgh_cp_w_prime_curve_w_joules,
-        )
-        decay_answer = endurance_decay_formula(
-            np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
-        )
-        answer = max(cp_answer[0], decay_answer[0])
+        answer = self.get_n_second_curvefit_watts(proxy_sec)
         return float(answer)
 
     def get_proxy_4_minute_pull_watts(self) -> float:
         # apply 18 minute watts
         proxy_sec = 1_080
-        decay_answer = endurance_decay_formula(
-            np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
-        )
-        answer = decay_answer[0]
-        return float(answer)
-
-    def get_40_minute_curvefit_watts(self) -> float:
-        proxy_sec = 2_400
-        decay_answer = endurance_decay_formula(
-            np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
-        )
-        answer = decay_answer[0]
+        answer = self.get_n_second_curvefit_watts(proxy_sec)
         return float(answer)
 
     def get_1_hour_curvefit_watts(self) -> float:
         proxy_sec = 3_600
-        decay_answer = endurance_decay_formula(
-            np.array([proxy_sec]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
-        )
-        answer = decay_answer[0]
+        answer = self.get_n_second_curvefit_watts(proxy_sec)
         return float(answer)
 
     def get_1_hour_curvefit_wkg(self) -> float:
         if self.weight_kg == 0:
-            return 0.0
+            return safe_divide(self.get_1_hour_curvefit_watts(), DEFAULT_RIDER_MASS_KG)
         return safe_divide(self.get_1_hour_curvefit_watts(), self.weight_kg)
 
     def get_proxy_30sec_pull_kph(self, slope_pc: float) -> float:
@@ -330,20 +268,6 @@ class RiderComputeItem(FrozenZwiftIdBase):
             kph = 0.0
         return kph
 
-    def get_proxy_40_minute_curve_fit_kph(self, slope_pc: float) -> float:
-        watts = self.get_40_minute_curvefit_watts()
-        try:
-            kph = calculate_rider_kph_from_watts(
-                watts, self.weight_kg, self.height_cm, slope_pc, AERO_POSITION_FACTOR_DEFAULT
-            )
-        except RuntimeError as e:
-            warnings.warn(
-                f"Error computing get_proxy_40_minute_curve_fit_kph for rider {self.zwift_id} {self.name}: calculate_rider_kph_from_watts failed to converge: {e}. defaulting to 0.0",
-                stacklevel=2,
-            )
-            kph = 0.0
-        return kph
-
     def get_1_hour_distance_km_on_slope(self, slope_pc: float) -> float:
         try:
             speed_kmh: float = calculate_rider_kph_from_watts(
@@ -363,43 +287,40 @@ class RiderComputeItem(FrozenZwiftIdBase):
             return 0.0
         return safe_divide(wattage, self.weight_kg)
 
-    def get_n_second_curvefit_y_ordinate_watts(self, seconds: float) -> float:
+    def get_n_second_curvefit_watts(self, seconds: float) -> float:
         if seconds <= 0:
             return 0.0
-        seconds = max(MAX_POWER_DURATION_CAP_SECONDS, seconds)
-        exponential_fatigue_watts = float(
-            sprint_fatigue_formula(
-                np.array([seconds]),
-                self.jgh_sprint_curve_p_max_watts,
-                self.jgh_sprint_curve_p_vo2max_watts,
-                self.jgh_sprint_curve_tau_seconds,
-            )[0]
-        )
-        cp_w_watts = float(
-            critical_power_formula(
-                np.array([seconds]),
-                self.jgh_cp_w_prime_curve_cp_watts,
-                self.jgh_cp_w_prime_curve_w_joules,
-            )[0]
-        )
-        decay_watts = float(
-            endurance_decay_formula(
-                np.array([seconds]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
-            )[0]
-        )
-
-        answer = 0.0
-
-        if seconds <= SPRINT_CURVE_LIMIT_SECONDS:
-            answer = exponential_fatigue_watts
-        elif seconds <= CP_CURVE_ZONE_LIMIT_SECONDS:
-            answer = cp_w_watts
+        seconds = max(
+            MIN_ZONE_SECONDS, seconds
+        )  # seconds less than 5 seconds are not supported by the curve-fitting formulae, so we use 5 seconds as a minimum.
+        answer: float = 0.0
+        if seconds <= SPRINT_UPPER_LIMIT_SECONDS:
+            answer = float(
+                sprint_fatigue_formula(
+                    np.array([seconds]),
+                    self.jgh_sprint_curve_p_max_watts,
+                    self.jgh_sprint_curve_p_vo2max_watts,
+                    self.jgh_sprint_curve_tau_seconds,
+                )[0]
+            )
+        elif seconds <= CP_WPRIME_UPPER_LIMIT_SECONDS:
+            answer = float(
+                critical_power_formula(
+                    np.array([seconds]),
+                    self.jgh_cp_w_prime_curve_cp_watts,
+                    self.jgh_cp_w_prime_curve_w_joules,
+                )[0]
+            )
         else:
-            answer = decay_watts
+            answer = float(
+                endurance_decay_formula(
+                    np.array([seconds]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
+                )[0]
+            )
 
         return answer
 
-    @staticmethod
+    @staticmethod  # unused for now, but might be useful in future if we want to do linear interpolation between transitions on the n_second curve.
     def _linear_transition(x: float, x_start: float, x_end: float, y_start: float, y_end: float) -> float:
         """Linearly interpolates from y_start at x_start to y_end at x_end."""
         t = (x - x_start) / (x_end - x_start)

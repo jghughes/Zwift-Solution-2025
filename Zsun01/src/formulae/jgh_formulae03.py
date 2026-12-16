@@ -7,7 +7,7 @@ from constants import (
     ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL,
 )
 from jgh_formulae01 import calculate_rider_kph_from_watts, calculate_rider_watts_from_kph
-from jgh_formulae02 import solve_for_speed_at_one_hour_watts, solve_for_speed_at_standard_30sec_pull_watts
+from jgh_formulae02 import solve_for_speed_at_one_hour_watts, solve_for_speed_at_proxy_30sec_pull_watts
 from jgh_list import JghList
 from jgh_number import safe_divide
 from paceline_modelling_items import PacelineIngredientsItem, RiderContributionItem, RiderExertionItem
@@ -207,12 +207,12 @@ def calculate_overall_intensity_factor_of_rider_contribution(
     return safe_divide(rider_contribution.normalized_watts, rider.get_1_hour_curvefit_watts())
 
 
-def solve_for_proxy_standard_30sec_pull_speed_for_all_riders(
+def solve_for_proxy_30sec_pull_speed_for_all_riders(
     riders: list[RiderComputeItem], slope_pc: float = 0.0
 ) -> dict[RiderComputeItem, float]:
     speeds: dict[RiderComputeItem, float] = {}
     for rider in riders:
-        speeds[rider] = solve_for_speed_at_standard_30sec_pull_watts(rider, slope_pc)
+        speeds[rider] = solve_for_speed_at_proxy_30sec_pull_watts(rider, slope_pc)
     return speeds
 
 
@@ -266,7 +266,7 @@ def order_paceline_by_desired_order_of_riders(riders: list[RiderComputeItem]) ->
 def _arrange_riders_by_zwiftracingapp_zpFTP_strength(riders: list[RiderComputeItem]) -> JghList[RiderComputeItem]:
     sorted_riders = (
         JghList(riders)
-        .order_by(lambda rider: rider.get_zwiftracingapp_zpFTP_wkg(), descending=True)
+        .order_by(lambda rider: rider.get_velo_zwiftpower_zFTP_wkg(), descending=True)
         .then_by(lambda rider: rider.get_proxy_1_minute_wkg(), descending=True)
         .then_by(lambda rider: rider.name.casefold())
     )
@@ -279,7 +279,7 @@ def _arrange_riders_by_1_minute_strength(
     sorted_riders = (
         JghList(riders)
         .order_by(lambda rider: rider.get_proxy_1_minute_wkg(), descending=True)
-        .then_by(lambda rider: rider.get_zwiftracingapp_zpFTP_wkg(), descending=True)
+        .then_by(lambda rider: rider.get_velo_zwiftpower_zFTP_wkg(), descending=True)
         .then_by(lambda rider: rider.name.casefold())
     )
     return sorted_riders
@@ -310,7 +310,7 @@ def _arrange_riders_by_1_minute_strength_interleaved(
     sorted_riders = (
         JghList(riders)
         .order_by(lambda rider: rider.get_proxy_1_minute_wkg(), descending=True)
-        .then_by(lambda rider: rider.get_zwiftracingapp_zpFTP_wkg(), descending=True)
+        .then_by(lambda rider: rider.get_velo_zwiftpower_zFTP_wkg(), descending=True)
         .then_by(lambda rider: rider.name.casefold())
     )
 

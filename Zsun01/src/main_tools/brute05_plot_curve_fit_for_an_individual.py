@@ -164,7 +164,7 @@ def fit_curves_for_rider(
         jgh_when_curves_fitted=get_current_utc_iso8601_timestamp(),
     )
 
-    summary_exponential_fatigue = f"sprint: {round(rider.get_n_second_curvefit_y_ordinate_watts(15))}w (15s)"
+    summary_exponential_fatigue = f"sprint: {round(rider.get_n_second_curvefit_watts(15))}w (15s)"
     summary_cp_w_prime = (
         f"critical (cp): {round(rider.jgh_cp_w_prime_curve_cp_watts)}w, "
         f"work capacity: {round(rider.jgh_cp_w_prime_curve_w_joules)} joules (w')"
@@ -282,7 +282,7 @@ def build_zone_curves_for_rider(
 def build_combined_curve_for_rider(fit_result: RiderCurveFitResult) -> list[CurveToPlot]:
     """
     Build a single combined curve spanning the x_ordinates of the zone curves.
-    Generate power ordinates using the method get_n_second_curvefit_y_ordinate_watts(..)
+    Generate power ordinates using the method get_n_second_curvefit_watts(..)
     of class RiderComputeItem(FrozenZwiftIdBase).
     """
     rider = fit_result.rider
@@ -290,11 +290,11 @@ def build_combined_curve_for_rider(fit_result: RiderCurveFitResult) -> list[Curv
     all_x = np.concatenate([curve.x_ordinates for curve in zone_curves])
     # the models reject durations below 1 second
     x_axis_points = np.linspace(max(1, all_x.min()), all_x.max(), 500)
-    y_axis_data = np.array([rider.get_n_second_curvefit_y_ordinate_watts(x) for x in x_axis_points], dtype=float)
+    y_axis_data = np.array([rider.get_n_second_curvefit_watts(x) for x in x_axis_points], dtype=float)
     combined_summary = (
-        f"Combined curve: {round(rider.get_n_second_curvefit_y_ordinate_watts(15))} "
-        f"{round(rider.get_n_second_curvefit_y_ordinate_watts(300))} "
-        f"{round(rider.get_n_second_curvefit_y_ordinate_watts(3600))}w (15s-5min-60min)"
+        f"Combined curve: {round(rider.get_n_second_curvefit_watts(15))} "
+        f"{round(rider.get_n_second_curvefit_watts(300))} "
+        f"{round(rider.get_n_second_curvefit_watts(3600))}w (15s-5min-60min)"
     )
 
     answer = [

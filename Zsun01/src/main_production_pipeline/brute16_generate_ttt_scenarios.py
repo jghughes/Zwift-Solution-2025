@@ -391,7 +391,7 @@ if __name__ == "__main__":
     logger = logging.getLogger()
 
     try:
-        codeNameOfTeam = "test"
+        codeNameOfTeam = "rangers"
 
         start_time = time.time()
         throw_if_no_internet_connection()

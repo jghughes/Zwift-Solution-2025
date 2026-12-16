@@ -12,7 +12,7 @@ from slope_bucket_item import SlopeBucketItem
 # All of the following functions are called during parallel processing. Logging forbidden
 
 
-def solve_for_speed_at_standard_30sec_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
+def solve_for_speed_at_proxy_30sec_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
     """
     Calculate the speed (km/h) for a rider given their 30-second pull power output (watts).
     """
@@ -26,7 +26,7 @@ def solve_for_speed_at_standard_30sec_pull_watts(rider: RiderComputeItem, slope_
     return speed_kph
 
 
-def solve_for_speed_at_standard_1_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
+def solve_for_speed_at_proxy_1_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
     """
     Calculate the speed (km/h) for a rider given their 1-minute pull power output (watts).
     """
@@ -40,7 +40,7 @@ def solve_for_speed_at_standard_1_minute_pull_watts(rider: RiderComputeItem, slo
     return speed_kph
 
 
-def solve_for_speed_at_standard_2_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
+def solve_for_speed_at_proxy_2_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
     """
     Calculate the speed (km/h) for a rider given their 2-minute pull power output (watts).
     """
@@ -54,7 +54,7 @@ def solve_for_speed_at_standard_2_minute_pull_watts(rider: RiderComputeItem, slo
     return speed_kph
 
 
-def solve_for_speed_at_standard_3_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
+def solve_for_speed_at_proxy_3_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
     """
     Calculate the speed (km/h) for a rider given their 3-minute pull power output (watts).
     """
@@ -68,7 +68,7 @@ def solve_for_speed_at_standard_3_minute_pull_watts(rider: RiderComputeItem, slo
     return speed_kph
 
 
-def solve_for_speed_at_standard_4_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
+def solve_for_speed_at_proxy_4_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
     """
     Calculate the speed (km/h) for a rider given their 4-minute pull power output (watts).
     """
@@ -88,7 +88,7 @@ def solve_for_speed_at_n_second_watts(rider: RiderComputeItem, seconds: float, s
     for a specific duration in seconds.
     """
     speed_kph = calculate_rider_kph_from_watts(
-        rider.get_n_second_curvefit_y_ordinate_watts(seconds),
+        rider.get_n_second_curvefit_watts(seconds),
         rider.weight_kg,
         rider.height_cm,
         slope_pc,
@@ -267,7 +267,7 @@ def solve_for_route_duration_based_on_n_second_power_using_binary_search(
                 bucket.calculated_bucket_duration_sec for bucket in simulated_route.route_slope_buckets
             )
             best_90_day_power_for_duration = float(
-                rider.get_n_second_curvefit_y_ordinate_watts(simulated_total_duration_sec)
+                rider.get_n_second_curvefit_watts(simulated_total_duration_sec)
                 # decay_formula(
                 #     np.array([simulated_total_duration_sec]),
                 #     rider.jgh_decay_curve_coefficient,
