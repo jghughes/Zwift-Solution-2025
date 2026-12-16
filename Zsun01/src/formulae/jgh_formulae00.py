@@ -46,6 +46,7 @@ literature. The physics is well-established and widely accepted.
 
 import math
 import warnings
+from collections.abc import Callable
 
 from constants import (
     AERO_POSITION_FACTOR_DEFAULT,
@@ -180,61 +181,40 @@ def solve_for_velocity_from_power_using_binary_search(
     if power_watts <= 0.0:
         return 0.0
 
-    # 1. Find safe upper bound for binary search
-
     CHUNK_OF_KPH_PER_ITERATION = 20.0
     SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND = 30
-
-    lower_bound_kph: float = 0.0
-    upper_bound_kph: float = 0.0
-
-    for _ in range(SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND):
-        upper_bound_kph += CHUNK_OF_KPH_PER_ITERATION
-        if (
-            calculate_power_from_velocity(
-                upper_bound_kph,
-                height_cm=height_cm,
-                total_mass_kg=total_mass_kg,
-                slope_pc=slope_pc,
-                aero_factor=aero_factor,
-            )
-            > power_watts
-        ):
-            break
-        lower_bound_kph = upper_bound_kph
-    else:
-        raise ValueError(
-            f"solve_for_velocity_from_power_using_binary_search failed to find an upper bound "
-            f"after {SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND} iterations "
-            f"at {power_watts:.1f} W. Maximum speed scanned: {upper_bound_kph:.1f} kph."
-        )
-
-    # 2. Binary search
-
     REQUIRED_PRECISION_OF_SPEED_KPH = 0.001
     MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION = 100
 
-    binary_search_iterations: int = 0
-
-    while (
-        (upper_bound_kph - lower_bound_kph) > REQUIRED_PRECISION_OF_SPEED_KPH
-        and binary_search_iterations < MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION
-    ):
-        mid_point_kph: float = (lower_bound_kph + upper_bound_kph) / 2.0
-        binary_search_iterations += 1
-        if (
+    def is_too_fast(velocity_kph: float) -> bool:
+        return (
             calculate_power_from_velocity(
-                mid_point_kph,
+                velocity_kph,
                 height_cm=height_cm,
                 total_mass_kg=total_mass_kg,
                 slope_pc=slope_pc,
                 aero_factor=aero_factor,
             )
             > power_watts
-        ):
-            upper_bound_kph = mid_point_kph
-        else:
-            lower_bound_kph = mid_point_kph
+        )
+
+    bounds = find_highest_value_that_is_not_too_high_using_binary_search(
+        is_too_fast,
+        CHUNK_OF_KPH_PER_ITERATION,
+        SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND,
+        REQUIRED_PRECISION_OF_SPEED_KPH,
+        MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION,
+    )
+
+    if bounds is None:
+        raise ValueError(
+            f"solve_for_velocity_from_power_using_binary_search failed to find an upper bound "
+            f"after {SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND} iterations "
+            f"at {power_watts:.1f} W. Maximum speed scanned: "
+            f"{CHUNK_OF_KPH_PER_ITERATION * SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND:.1f} kph."
+        )
+
+    lower_bound_kph, upper_bound_kph = bounds
 
     if (upper_bound_kph - lower_bound_kph) > REQUIRED_PRECISION_OF_SPEED_KPH:
         warnings.warn(
@@ -249,3 +229,50 @@ def solve_for_velocity_from_power_using_binary_search(
 
     # Return lower_bound: the highest speed provably achievable at power_watts.
     return lower_bound_kph
+
+
+def find_highest_value_that_is_not_too_high_using_binary_search(
+    is_too_high: Callable[[float], bool],
+    scan_step: float,
+    max_scan_steps: int,
+    required_precision: float,
+    max_bisection_iterations: int,
+) -> tuple[float, float] | None:
+    """
+    Generic bracket-and-bisect search for the boundary of a monotonic predicate over x >= 0:
+    is_too_high(x) is False for small x and True for large x.
+
+    Phase 1 - Upper bound scan:
+        Test x = scan_step, 2*scan_step, ... for up to max_scan_steps steps. The first x for which
+        is_too_high is True becomes the upper bound; the last x before it (or 0) becomes the lower bound.
+
+    Phase 2 - Binary search:
+        Bisect [lower, upper] until its width is within required_precision or
+        max_bisection_iterations is reached.
+
+    Returns:
+        (lower_bound, upper_bound), where lower_bound is the highest x known not to be too high,
+        or None if no upper bound is found within max_scan_steps. The caller can compare the
+        interval width with required_precision to detect that the iteration cap was hit.
+    """
+    lower_bound: float = 0.0
+    upper_bound: float = 0.0
+
+    for _ in range(max_scan_steps):
+        upper_bound += scan_step
+        if is_too_high(upper_bound):
+            break
+        lower_bound = upper_bound
+    else:
+        return None
+
+    iterations: int = 0
+    while (upper_bound - lower_bound) > required_precision and iterations < max_bisection_iterations:
+        mid_point: float = (lower_bound + upper_bound) / 2.0
+        iterations += 1
+        if is_too_high(mid_point):
+            upper_bound = mid_point
+        else:
+            lower_bound = mid_point
+
+    return lower_bound, upper_bound

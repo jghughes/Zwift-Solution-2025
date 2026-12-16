@@ -1,9 +1,9 @@
 from collections.abc import Callable
 
 from constants import AERO_POSITION_FACTOR_DEFAULT
+from jgh_formulae00 import find_highest_value_that_is_not_too_high_using_binary_search
 from jgh_formulae01 import calculate_rider_kph_from_watts
 from jgh_list import JghList
-from jgh_number import safe_divide
 from rider_compute_item import RiderComputeItem
 from route_item import RouteItem
 from route_segment_item import RouteSegmentItem
@@ -298,58 +298,33 @@ def _find_max_sustainable_watts_using_binary_search(
     Returns the lower bound, the highest power known to be sustainable (within 1 W), or None if no
     upper bound is found within 300 steps (6000 W).
     """
-    # Get ready
-    lower_bound_watts = 0.0
-    upper_bound_watts = lower_bound_watts
-
-    # 1. Find Safe Upper Bound for binary-search
-
     CHUNK_OF_WATTS_PER_ITERATION = 20.0  # arbitrary
     SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND = 300  # 6000 W conservative!
-
-    for _ in range(SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND):
-        simulated_duration_sec = simulate_duration_sec(upper_bound_watts)
-
-        # A stalled rider means the test power is simply too low. Keep increasing watts.
-        if simulated_duration_sec != float("inf"):
-            best_90_day_power_for_duration = float(rider.get_n_second_curvefit_watts(simulated_duration_sec))
-
-            # Did we push the guess power past what the rider is physically capable of for this duration?
-            if upper_bound_watts > best_90_day_power_for_duration * intensity_factor:
-                break
-
-        upper_bound_watts += CHUNK_OF_WATTS_PER_ITERATION
-    else:
-        return None
-
-    # 2. Do binary-search.
-
     REQUIRED_PRECISION_OF_WATTS = 1.0
     MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION = 40  # conservative?
 
-    binary_search_iterations = 0
+    def is_beyond_rider_capability(power_watts: float) -> bool:
+        simulated_duration_sec = simulate_duration_sec(power_watts)
 
-    while (
-        (upper_bound_watts - lower_bound_watts) > REQUIRED_PRECISION_OF_WATTS
-        and binary_search_iterations < MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION
-    ):
-        mid_point_watts = safe_divide((lower_bound_watts + upper_bound_watts), 2)
-        simulated_duration_sec = simulate_duration_sec(mid_point_watts)
-
+        # A stalled rider means the test power is simply too low, not too high.
         if simulated_duration_sec == float("inf"):
-            # Power is too low to overcome gravity. Raise the lower bound to search higher.
-            lower_bound_watts = mid_point_watts
-        else:
-            best_90_day_power_for_duration = float(rider.get_n_second_curvefit_watts(simulated_duration_sec))
-            target_power_for_duration = best_90_day_power_for_duration * intensity_factor
-            if mid_point_watts > target_power_for_duration:
-                upper_bound_watts = mid_point_watts
-            else:
-                lower_bound_watts = mid_point_watts
+            return False
 
-        binary_search_iterations += 1
+        best_90_day_power_for_duration = float(rider.get_n_second_curvefit_watts(simulated_duration_sec))
+        return power_watts > best_90_day_power_for_duration * intensity_factor
+
+    bounds = find_highest_value_that_is_not_too_high_using_binary_search(
+        is_beyond_rider_capability,
+        CHUNK_OF_WATTS_PER_ITERATION,
+        SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND,
+        REQUIRED_PRECISION_OF_WATTS,
+        MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION,
+    )
+    if bounds is None:
+        return None
 
     # We must return the LOWER bound, representing a power output the rider can actually achieve.
+    lower_bound_watts, _ = bounds
     return lower_bound_watts
 
 
