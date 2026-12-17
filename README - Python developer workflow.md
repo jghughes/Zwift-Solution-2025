@@ -18,7 +18,8 @@ All commands are PowerShell, run from the **solution root** (the folder containi
    ```powershell
    .\Rebuild-Venv.ps1 -PythonPath C:\ProgramData\Anaconda3\python.exe
    ```
-5. Enable the commit and push hooks once per clone (this installs both the `pre-commit` and `pre-push` hooks; git
+5. Enable the commit, commit-message and push hooks once per clone (this installs the `pre-commit`, `commit-msg` and
+   `pre-push` hooks; git
    does not copy hooks when you clone, so every new clone needs it):
    ```powershell
    .venv\Scripts\pre-commit install
@@ -42,10 +43,11 @@ definition of "the checks". To run them by hand:
 
 | Stage | When it runs | Hooks |
 |---|---|---|
-| `pre-commit` | every `git commit`, staged files only | private-key, merge-marker and large-file (over 1000 KB) guards, import roots, `ruff check --fix`, `ruff format` |
+| `pre-commit` | every `git commit`, staged files only | private-key, merge-marker and large-file (over 1000 KB) guards, line-ending, final-newline and trailing-whitespace checks (`.py`, `.yml`, `.toml`, `.md`), YAML and TOML syntax, import roots, `ruff check --fix`, `ruff format` |
 | `pre-push` | every `git push`, whole project | `mypy`, `pyright`, `pytest` |
+| `commit-msg` | every `git commit`, after you write the message | first line must start with a capitalised word and a space (for example `Update ...`); CI does not run this one |
 
-Note that the ruff hooks **rewrite files** (`--fix` and format), whereas the commands below only report. To run the
+Note that the ruff, final-newline and trailing-whitespace hooks **rewrite files**, whereas the commands below only report. To run the
 individual tools directly, using the `.venv` tools so versions match the pins:
 
 ```powershell
@@ -62,21 +64,25 @@ individual tools directly, using the `.venv` tools so versions match the pins:
 Work is currently committed straight to `master`. For a large or risky change, use a branch and a pull request
 instead; CI runs on pull requests too.
 
-1. **Pull first.** Git > Pull (or `git pull --rebase`) so you build on the latest `master`. Dependabot and the Copilot
-   cloud agent can also push changes.
-2. **Commit.** Write a one-line imperative summary that starts with a verb, as in the existing history
+1. **Commit.** Commit before you pull: pulling with uncommitted changes can fail or tangle with incoming changes.
+   Write a one-line imperative summary that starts with a verb, as in the existing history
    (`Update rider compute item and brute scripts`, `Add brute13 combined curve fit tool and tests`). Keep related
    changes together, and commit a requirements file with the code that uses the package.
-3. **Let the commit hook run.** If it fails:
-   - If ruff rewrote files, the commit is rejected on purpose. Stage the rewritten files and commit again.
+2. **Let the commit hook run.** If it fails:
+   - If ruff, the final-newline fixer or the trailing-whitespace fixer rewrote files, the commit is rejected on purpose. Stage the rewritten files and commit again.
+   - If the commit-message check failed, reword the first line to start with a capitalised imperative verb and commit
+     again.
    - If a guard or the import-roots check failed, fix the cause (for example
      `python Thon.SolutionTools.Nov2026\src\check_import_roots.py --fix`) and commit again.
-4. **Push.** The push hook runs `mypy`, `pyright` and `pytest` over the whole project, so it takes a while. From Visual
-   Studio, progress and failures appear in Output > Source Control - Git. A failure rejects the push; fix it, commit
-   and push again.
-5. **Check CI.** Open the Actions tab on GitHub and confirm "Python CI" is green for your push. If it is red, fix it
+3. **Pull, then push.** Git > Pull so you build on the latest `master` (Dependabot and the Copilot cloud agent can also
+   push changes). This repo's `pull.rebase` is `false`, so a plain Pull creates a merge commit when `master` has moved;
+   use `git pull --rebase` for a linear history. The commit hook does not see a merge commit, only the push hook does,
+   which is why it checks the whole project. Then push. The push hook runs `mypy`, `pyright` and `pytest` over the
+   whole project, so it takes a while. From Visual Studio, progress and failures appear in Output > Source Control -
+   Git. A failure rejects the push; fix it, commit and push again.
+4. **Check CI.** Open the Actions tab on GitHub and confirm "Python CI" is green for your push. If it is red, fix it
    forward promptly.
-6. **Commits made by Copilot** carry the trailer `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
+5. **Commits made by Copilot** carry the trailer `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
 
 Rules:
 

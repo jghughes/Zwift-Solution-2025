@@ -142,7 +142,7 @@ Activation is optional; `.venv\Scripts\python ...` always works and is clearer i
 ```powershell
 .venv\Scripts\pre-commit run --all-files                          # commit-stage hooks
 .venv\Scripts\pre-commit run --all-files --hook-stage pre-push     # push-stage hooks (mypy, pyright, pytest)
-.venv\Scripts\pre-commit install                                   # once per clone: commit and push hooks
+.venv\Scripts\pre-commit install                                   # once per clone: commit, commit-message and push hooks
 ```
 
 The individual tools (these report only; the ruff hooks also rewrite files):

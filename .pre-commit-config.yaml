@@ -3,10 +3,10 @@
 # Two stages:
 #   pre-commit: fast checks on the staged files only (commit stays quick; ruff may rewrite files, then re-stage and commit again)
 #   pre-push:   slow whole-project checks (mypy, pyright, pytest); always_run so config-only and delete-only pushes are checked too
-# Enable once per clone (installs both hook types; works for commits and pushes made from Visual Studio too):
+# Enable once per clone (installs all three hook types; works for commits and pushes made from Visual Studio too):
 #   .venv\Scripts\pre-commit install
 # Hook entries are split with shlex, which is why Windows paths below use doubled backslashes.
-default_install_hook_types: [pre-commit, pre-push]
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
 default_stages: [pre-commit]
 repos:
   - repo: local
@@ -25,6 +25,41 @@ repos:
         name: no large files added
         entry: .venv\\Scripts\\check-added-large-files.exe --maxkb=1000
         language: system
+      # Commit message style: the first line starts with a capitalised word and a space (the imperative verb, as in
+      # "Update rider compute item"). Only a commit-msg hook can see the message, so CI (pre-commit stage) skips it.
+      - id: commit-message-style
+        name: commit message starts with a capitalised verb
+        entry: '\A(#[^\n]*\n)*[A-Z][a-z]+ \S'
+        language: pygrep
+        args: [--multiline, --negate]
+        stages: [commit-msg]
+      # Line-ending and whitespace hygiene (.editorconfig: CRLF, final newline, trimmed trailing whitespace). Limited to
+      # source, config and markdown; .pyproj and .txt files are left alone because they do not yet conform.
+      - id: mixed-line-ending
+        name: no mixed line endings
+        entry: .venv\\Scripts\\mixed-line-ending.exe --fix=no
+        language: system
+        types_or: [python, yaml, toml, markdown]
+      - id: end-of-file-fixer
+        name: final newline
+        entry: .venv\\Scripts\\end-of-file-fixer.exe
+        language: system
+        types_or: [python, yaml, toml, markdown]
+      - id: trailing-whitespace
+        name: trim trailing whitespace
+        entry: .venv\\Scripts\\trailing-whitespace-fixer.exe --markdown-linebreak-ext=md
+        language: system
+        types_or: [python, yaml, toml, markdown]
+      - id: check-yaml
+        name: valid yaml
+        entry: .venv\\Scripts\\check-yaml.exe
+        language: system
+        types: [yaml]
+      - id: check-toml
+        name: valid toml
+        entry: .venv\\Scripts\\check-toml.exe
+        language: system
+        types: [toml]
       # Fails when ruff src, mypy_path, pyright extraPaths or any .pyproj SearchPath drifts from the folders that
       # contain .py files. Fix with: .venv\Scripts\python Thon.SolutionTools.Nov2026\src\check_import_roots.py --fix
       - id: import-roots

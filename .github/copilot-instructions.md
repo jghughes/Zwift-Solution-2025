@@ -59,12 +59,13 @@ editing; apply the general and Azure sections everywhere.
   match the pins: `python -m ruff check .`, `python -m ruff format --check .`, `python -m mypy .`,
   `python -m pyright`, `python -m pytest`, `python Thon.SolutionTools.Nov2026\src\check_import_roots.py`
 - `.pre-commit-config.yaml` is the single definition of the checks, and CI runs that same file. Fast hooks (secret and
-  merge-marker guards, import roots, ruff) run on `git commit`; `mypy`, `pyright` and `pytest` run on `git push`.
-  Enable both once per clone with `.venv\Scripts\pre-commit install`. Never bypass them with `--no-verify`.
+  merge-marker guards, line-ending and whitespace checks, import roots, ruff) run on `git commit`; `mypy`, `pyright` and `pytest` run on `git push`.
+  Enable all of them once per clone with `.venv\Scripts\pre-commit install`. Never bypass them with `--no-verify`.
   If ruff rewrites files during a commit, stage the changes and commit again.
 - Commit messages are a one-line imperative summary starting with a verb (for example "Update rider compute item
-  and brute scripts"). Pull before pushing, and confirm CI is green after the push. Full sequence: `README - Python
-  developer workflow.md`, section 3.
+  and brute scripts"; a `commit-msg` hook rejects a first line that does not start with a capitalised word).
+  Commit, then pull, then push, and confirm CI is green after the push. Full sequence: `README - Python developer
+  workflow.md`, section 3.
 
 ## C# (`*.cs`, `*.csproj`, `*.sln`)
 

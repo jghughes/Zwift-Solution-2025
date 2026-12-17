@@ -39,7 +39,7 @@ Step 7:  The Create wizard pops up. Create your fresh pair of repositories.
 Step 8:  Restore your saved .gitignore (and .gitattributes) over the ones the wizard generated, so .venv/ and .env stay ignored.
 Step 9:  Reinstall the hooks, from the solution root, BEFORE the first commit:
              .venv\Scripts\pre-commit install
-         (If .venv is missing, run .\Rebuild-Venv.ps1 first.) This installs both the commit and push hooks.
+         (If .venv is missing, run .\Rebuild-Venv.ps1 first.) This installs the commit, commit-message and push hooks.
 Step 10: Populate the new repositories. Go to Git > Commit or Stash > Commit All and Push.
 Step 11: On GitHub, confirm the "Python CI" workflow runs and passes, then recreate the settings you wrote down in step C: Actions secrets, push protection (Settings > Code security > Secret scanning), and a branch protection rule on master that requires "Python CI".
 
