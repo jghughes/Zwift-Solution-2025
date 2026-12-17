@@ -117,8 +117,9 @@ The rebuild script copes by checking `PATH` and well-known Anaconda paths.
 
 ## 8. Related automation in this repo
 
-- `.pre-commit-config.yaml`: runs the same checks as CI before each commit, using the repo's `.venv`.
-- `.github\workflows\python-ci.yml`: CI installs from the same requirements files.
+- `.pre-commit-config.yaml`: the single definition of the checks. Fast hooks run on every commit and the slow
+  whole-project ones (mypy, pyright, pytest) on every push, using the repo's `.venv`.
+- `.github\workflows\python-ci.yml`: CI builds a `.venv` from the same requirements files and runs that same hook file.
 - `.github\dependabot.yml`: proposes version bumps for the requirements files.
 - `.editorconfig`: CRLF line endings, UTF-8, 4-space indent, 120-column Python.
 

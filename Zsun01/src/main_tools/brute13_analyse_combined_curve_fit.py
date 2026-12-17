@@ -94,13 +94,21 @@ def format_transitions_table(riders: list[RiderComputeItem]) -> str:
 def print_all_transitions_from_sprint_to_cp_wprime(riders: list[RiderComputeItem]) -> None:
     """Print the riders in the order given."""
     print("\n\nRiders with non-monotonic transitions from Sprint to CP W' (Watts) (>0 is bad):")
-    print(format_transitions_table(riders))
+    if len(riders) == 0:
+        print("Success! No riders found with non-monotonic transitions from Sprint to CP W' (Watts).")
+    else:
+        print(f"Found {len(riders)} riders with non-monotonic transitions from Sprint to CP W' (Watts).")
+        print(format_transitions_table(riders))
 
 
 def print_all_transitions_from_cp_wprime_to_endurance(riders: list[RiderComputeItem]) -> None:
     """Print the riders in the order given."""
     print("\n\nRiders with non-monotonic transitions from CP W' to Endurance (Watts) (>0 is bad):")
-    print(format_transitions_table(riders))
+    if len(riders) == 0:
+        print("Success! No riders found with non-monotonic transitions from CP W' to Endurance (Watts).")
+    else:
+        print(f"Found {len(riders)} riders with non-monotonic transitions from CP W' to Endurance (Watts).")
+        print(format_transitions_table(riders))
 
 
 def main() -> None:

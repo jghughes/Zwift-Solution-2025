@@ -18,7 +18,8 @@ All commands are PowerShell, run from the **solution root** (the folder containi
    ```powershell
    .\Rebuild-Venv.ps1 -PythonPath C:\ProgramData\Anaconda3\python.exe
    ```
-5. Enable the commit hooks once per clone:
+5. Enable the commit and push hooks once per clone (this installs both the `pre-commit` and `pre-push` hooks; git
+   does not copy hooks when you clone, so every new clone needs it):
    ```powershell
    .venv\Scripts\pre-commit install
    ```
@@ -29,9 +30,23 @@ All commands are PowerShell, run from the **solution root** (the folder containi
    .venv\Scripts\python -m pytest
    ```
 
-## 2. Daily checks before committing
+## 2. Checks before committing and pushing
 
-Same commands CI runs, using the `.venv` tools so versions match the pins:
+The hooks in `.pre-commit-config.yaml` run these for you, and CI runs the very same hook file, so there is one
+definition of "the checks". To run them by hand:
+
+```powershell
+.venv\Scripts\pre-commit run --all-files                          # commit-stage hooks (fast)
+.venv\Scripts\pre-commit run --all-files --hook-stage pre-push     # push-stage hooks (slow)
+```
+
+| Stage | When it runs | Hooks |
+|---|---|---|
+| `pre-commit` | every `git commit`, staged files only | private-key, merge-marker and large-file (over 1000 KB) guards, import roots, `ruff check --fix`, `ruff format` |
+| `pre-push` | every `git push`, whole project | `mypy`, `pyright`, `pytest` |
+
+Note that the ruff hooks **rewrite files** (`--fix` and format), whereas the commands below only report. To run the
+individual tools directly, using the `.venv` tools so versions match the pins:
 
 ```powershell
 .venv\Scripts\python -m ruff check .
@@ -42,7 +57,40 @@ Same commands CI runs, using the `.venv` tools so versions match the pins:
 .venv\Scripts\python Thon.SolutionTools.Nov2026\src\check_import_roots.py
 ```
 
-## 3. Add a new package
+## 3. Commit and push sequence
+
+Work is currently committed straight to `master`. For a large or risky change, use a branch and a pull request
+instead; CI runs on pull requests too.
+
+1. **Pull first.** Git > Pull (or `git pull --rebase`) so you build on the latest `master`. Dependabot and the Copilot
+   cloud agent can also push changes.
+2. **Commit.** Write a one-line imperative summary that starts with a verb, as in the existing history
+   (`Update rider compute item and brute scripts`, `Add brute13 combined curve fit tool and tests`). Keep related
+   changes together, and commit a requirements file with the code that uses the package.
+3. **Let the commit hook run.** If it fails:
+   - If ruff rewrote files, the commit is rejected on purpose. Stage the rewritten files and commit again.
+   - If a guard or the import-roots check failed, fix the cause (for example
+     `python Thon.SolutionTools.Nov2026\src\check_import_roots.py --fix`) and commit again.
+4. **Push.** The push hook runs `mypy`, `pyright` and `pytest` over the whole project, so it takes a while. From Visual
+   Studio, progress and failures appear in Output > Source Control - Git. A failure rejects the push; fix it, commit
+   and push again.
+5. **Check CI.** Open the Actions tab on GitHub and confirm "Python CI" is green for your push. If it is red, fix it
+   forward promptly.
+6. **Commits made by Copilot** carry the trailer `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
+
+Rules:
+
+- Never use `--no-verify`. If the hooks cannot run because the `.venv` is missing or broken, run
+  `.\Rebuild-Venv.ps1` rather than bypassing them.
+- The hook only catches private keys, merge markers and files over 1000 KB. It does **not** catch API tokens or
+  connection strings. Keep those in Azure Key Vault (section 11) and make sure GitHub **push protection** is on
+  (repository Settings > Code security > Secret scanning > Push protection).
+- Hooks are installed per clone. Anything committed without them (for example by a cloud agent, or after deleting
+  `.git`) is only checked later by CI.
+- Consider a branch protection rule on `master` that requires the "Python CI" check to pass, so a red build cannot be
+  merged unnoticed.
+
+## 4. Add a new package
 
 1. Find the version you want:
    ```powershell
@@ -57,12 +105,13 @@ Same commands CI runs, using the `.venv` tools so versions match the pins:
    ```powershell
    .venv\Scripts\python -m pip install -r requirements-dev.txt
    ```
-4. Run the checks in section 2, then commit the requirements file together with the code that uses the package.
+4. Run the checks in section 2, then commit the requirements file together with the code that uses the package
+   (section 3).
 
 If you only experiment with `pip install <package>` to try something, treat it as temporary: it will vanish on the
 next rebuild and your colleagues will not have it.
 
-## 4. Upgrade a package
+## 5. Upgrade a package
 
 1. See what is outdated:
    ```powershell
@@ -73,13 +122,13 @@ next rebuild and your colleagues will not have it.
 4. Run the checks in section 2. Upgrade related packages together (for example `numpy`, `pandas`, `scipy`,
    `scikit-learn`, `matplotlib`, and `pandas-stubs`).
 
-## 5. Remove a package
+## 6. Remove a package
 
 1. Delete its line from the requirements file.
 2. Run `.\Rebuild-Venv.ps1`. (`pip uninstall` removes the package but leaves its now-unused dependencies, so a rebuild
    is the clean way.)
 
-## 6. Rebuild the `.venv`
+## 7. Rebuild the `.venv`
 
 ```powershell
 .\Rebuild-Venv.ps1                                   # prompts before deleting
@@ -93,13 +142,13 @@ Close Visual Studio terminals and running Python processes first. The script sto
 
 Rebuild after: Anaconda or Python upgrades, a missing or broken `.venv`, or to prove the requirements are complete.
 
-## 7. Update the base Python (Anaconda)
+## 8. Update the base Python (Anaconda)
 
 See the "Check and update the interpreter" section of the cheat sheet. The rule is: **after any change to the base
 Python, run `.\Rebuild-Venv.ps1`**. Changing the minor version (3.12 to 3.13) also requires updating `RequiredVersion`
 in the script, the `.pyproj` files, `pyproject.toml`, CI and the instructions that say "Python 3.12".
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
@@ -111,13 +160,16 @@ in the script, the `.pyproj` files, `pyproject.toml`, CI and the instructions th
 | `pip check` reports conflicts | Versions in the requirements files are incompatible | Adjust the pins |
 | `.venv` works on one machine but not on a copy | `.venv` was copied (absolute paths inside) | Never copy; rebuild |
 | Behaviour differs from a colleague's machine | Floating transitive dependency versions | Compare `pip freeze` output; consider a lock file |
+| Commit or push says `.venv\Scripts\...exe` not found | `.venv` missing or broken | `.\Rebuild-Venv.ps1`; never `--no-verify` |
+| Commit rejected and files show as modified again | ruff rewrote them (`--fix` or format) | Stage the changes and commit again |
+| Commits and pushes do not trigger any checks | Hooks not installed in this clone | `.venv\Scripts\pre-commit install` |
 
-## 9. Backups and sync
+## 10. Backups and sync
 
 Exclude `.venv\` (about 540 MB, about 24,500 files) from backups and file sync. It is regenerated by
 `.\Rebuild-Venv.ps1`. Keep backups of `requirements.txt`, `requirements-dev.txt` and `Rebuild-Venv.ps1`
 (they are in git).
 
-## 10. Secrets
+## 11. Secrets
 
 Never put secrets in requirements, scripts or code. See `README - how to relocate secrets to Azure KeyVault.txt`.

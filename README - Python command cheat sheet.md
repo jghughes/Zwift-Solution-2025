@@ -137,7 +137,15 @@ If activation is blocked by execution policy (first time only, current user):
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
 Activation is optional; `.venv\Scripts\python ...` always works and is clearer in scripts.
 
-## 9. Quality checks (same as CI)
+## 9. Quality checks (same as the hooks and CI)
+
+```powershell
+.venv\Scripts\pre-commit run --all-files                          # commit-stage hooks
+.venv\Scripts\pre-commit run --all-files --hook-stage pre-push     # push-stage hooks (mypy, pyright, pytest)
+.venv\Scripts\pre-commit install                                   # once per clone: commit and push hooks
+```
+
+The individual tools (these report only; the ruff hooks also rewrite files):
 
 ```powershell
 .venv\Scripts\python -m ruff check .

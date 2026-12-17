@@ -1,10 +1,30 @@
-# Runs the same checks as CI (.github/workflows/python-ci.yml) before every commit.
+# CI (.github/workflows/python-ci.yml) runs this file, so hooks and CI cannot drift apart.
 # The hooks call the repo's .venv so tool versions always match requirements-dev.txt.
-# Enable once per clone (works for commits made from Visual Studio too):
+# Two stages:
+#   pre-commit: fast checks on the staged files only (commit stays quick; ruff may rewrite files, then re-stage and commit again)
+#   pre-push:   slow whole-project checks (mypy, pyright, pytest); always_run so config-only and delete-only pushes are checked too
+# Enable once per clone (installs both hook types; works for commits and pushes made from Visual Studio too):
 #   .venv\Scripts\pre-commit install
+# Hook entries are split with shlex, which is why Windows paths below use doubled backslashes.
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
 repos:
   - repo: local
     hooks:
+      # Secret and repo-hygiene guards (pre-commit-hooks is pinned in requirements-dev.txt, no network needed).
+      - id: detect-private-key
+        name: no private keys
+        entry: .venv\\Scripts\\detect-private-key.exe
+        language: system
+      - id: check-merge-conflict
+        name: no merge conflict markers
+        entry: .venv\\Scripts\\check-merge-conflict.exe
+        language: system
+      # Keeps .git from bloating (see README - how to reinitialise Git+Github repo.txt). Checks newly added files only.
+      - id: check-added-large-files
+        name: no large files added
+        entry: .venv\\Scripts\\check-added-large-files.exe --maxkb=1000
+        language: system
       # Fails when ruff src, mypy_path, pyright extraPaths or any .pyproj SearchPath drifts from the folders that
       # contain .py files. Fix with: .venv\Scripts\python Thon.SolutionTools.Nov2026\src\check_import_roots.py --fix
       - id: import-roots
@@ -28,7 +48,8 @@ repos:
         name: mypy
         entry: .venv\\Scripts\\python.exe -m mypy .
         language: system
-        types: [python]
+        stages: [pre-push]
+        always_run: true
         pass_filenames: false
       # Same analyser family and "standard" mode as Pylance in Visual Studio (Pylance bundles its own pyright version);
       # keeps editor diagnostics and mypy from drifting.
@@ -36,11 +57,13 @@ repos:
         name: pyright
         entry: .venv\\Scripts\\python.exe -m pyright
         language: system
-        types: [python]
+        stages: [pre-push]
+        always_run: true
         pass_filenames: false
       - id: pytest
         name: pytest
         entry: .venv\\Scripts\\python.exe -m pytest -q
         language: system
-        types: [python]
+        stages: [pre-push]
+        always_run: true
         pass_filenames: false
