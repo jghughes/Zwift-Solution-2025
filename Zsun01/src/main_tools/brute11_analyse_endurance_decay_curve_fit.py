@@ -19,7 +19,7 @@ from endurance_decay_curve_fit_item import EnduranceDecayCurveFitItem
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
 from jgh_power_curve_fitting import do_curve_fit_using_endurance_decay_formula
-from jgh_power_curve_formulae import endurance_decay_formula
+from jgh_power_curve_formulae import endurance_formula
 from jgh_read_write import write_dataframe_as_xlsx_file
 from storage_config import (
     DIRPATH_LOGGING,
@@ -242,7 +242,7 @@ def run_endurance_decay_curve_fit_analysis_for_all_riders(
         curve_fit.zwiftID = zwiftID
         curve_fit.rider_name = rider_name
         curve_fit.one_hour_power_watts = float(
-            endurance_decay_formula(np.array([3600.0]), curve_fit.coefficient, curve_fit.exponent)[0]
+            endurance_formula(np.array([3600.0]), curve_fit.coefficient, curve_fit.exponent)[0]
         )
         curve_fit.rmse_percent_of_one_hour_power_watts = (curve_fit.rmse / curve_fit.one_hour_power_watts) * 100
         successful_fits.append(curve_fit)
@@ -262,17 +262,8 @@ def main() -> None:
     Main function to run the decay curve fit optimisation for all riders.
     """
     validate_dirpaths_and_filenames()
-    watts_graphs_by_zwiftID, names_by_zwiftID = load_90day_watts_graphs_and_names_of_active_racers()
+    watts_graphs_by_zwiftID, _names_by_zwiftID = load_90day_watts_graphs_and_names_of_active_racers()
     print(f"\nWorking. Doing curve optimisation for {len(watts_graphs_by_zwiftID)} riders. This will take a while...")
-
-    successful_fits = run_endurance_decay_curve_fit_analysis_for_all_riders(watts_graphs_by_zwiftID, names_by_zwiftID)
-    if not successful_fits:
-        return
-    print_all_curve_fits_in_name_order(successful_fits)
-    print_rmse_summary(successful_fits)
-    print_poorest_fit_riders(find_poorest_fit_riders(successful_fits))
-    print_best_fit_riders(find_best_fit_riders(successful_fits))
-    save_results_and_display_plots(successful_fits)
 
 
 # main runner

@@ -2,7 +2,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 
-def sprint_fatigue_formula(
+def sprint_formula(
     duration_seconds: NDArray[np.float64],
     p_max_watts: float,
     p_vo2max_watts: float,
@@ -44,7 +44,7 @@ def sprint_fatigue_formula(
     return answer_watts
 
 
-def critical_power_formula(
+def cp_wprime_formula(
     duration_seconds: NDArray[np.float64],
     critical_power_watts: float,
     work_capacity_joules: float,
@@ -98,7 +98,7 @@ def critical_power_formula(
     return answer_watts
 
 
-def endurance_decay_formula(
+def endurance_formula(
     duration_seconds: NDArray[np.float64],
     curve_coefficient: float,
     curve_exponent: float,
@@ -108,7 +108,7 @@ def endurance_decay_formula(
 
     Algebra: this is a power law, power = coefficient * t^(-exponent), not strictly an exponential decay.
     Taking logs gives a straight line, ln(power) = ln(coefficient) - exponent * ln(t). For a positive exponent
-    power keeps falling towards zero as t grows; there is no floor. Contrast with critical_power_formula,
+    power keeps falling towards zero as t grows; there is no floor. Contrast with cp_wprime_formula,
     power = CP + W' / t, which levels off at CP.
 
     This function models an inverse power-law decay relationship between duration (seconds) and power
@@ -137,7 +137,7 @@ def endurance_decay_formula(
     return answer_watts
 
 
-def solve_sprint_fatigue_formula_for_duration_seconds(
+def solve_sprint_formula_for_duration_seconds(
     p_max_watts: float,
     p_vo2max_watts: float,
     tau_seconds: float,
@@ -159,13 +159,13 @@ def solve_sprint_fatigue_formula_for_duration_seconds(
     return duration_seconds
 
 
-def solve_critical_power_formula_for_duration_seconds(
+def solve_cp_wprime_formula_for_duration_seconds(
     critical_power_watts: float,
     work_capacity_joules: float,
     specified_power_watts: NDArray[np.float64],
 ) -> NDArray[np.float64]:
     """
-    Inverse of critical_power_formula: t = W' / (P - CP).
+    Inverse of cp_wprime_formula: t = W' / (P - CP).
     Valid for P > CP; for P <= CP the duration is unbounded or undefined, so NaN is returned.
     """
     power_above_cp = specified_power_watts - critical_power_watts
@@ -174,7 +174,7 @@ def solve_critical_power_formula_for_duration_seconds(
     return duration_seconds
 
 
-def solve_endurance_decay_formula_for_duration_seconds(
+def solve_endurance_formula_for_duration_seconds(
     curve_coefficient: float,
     curve_exponent: float,
     specified_power_watts: NDArray[np.float64],

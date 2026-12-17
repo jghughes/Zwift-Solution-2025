@@ -8,9 +8,9 @@ from sklearn.metrics import mean_squared_error, r2_score
 from critical_power_curve_fit_item import CriticalPowerCurveFitItem
 from endurance_decay_curve_fit_item import EnduranceDecayCurveFitItem
 from jgh_power_curve_formulae import (
-    critical_power_formula,
-    endurance_decay_formula,
-    sprint_fatigue_formula,
+    cp_wprime_formula,
+    endurance_formula,
+    sprint_formula,
 )
 from sprint_fatigue_curve_fit_item import SprintFatigueCurveFitItem
 
@@ -34,7 +34,7 @@ def _do_curve_fit_using_sprint_fatigue_formula_with_given_tau(
     power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()), dtype=float)
 
     def pinned_tau_model(t: NDArray[np.float64], p_max: float, p_vo2max: float) -> NDArray[np.float64]:
-        return sprint_fatigue_formula(t, p_max, p_vo2max, tau_seconds)
+        return sprint_formula(t, p_max, p_vo2max, tau_seconds)
 
     # Starting guesses: P_max above the best power, P_vo2max below the weakest
     initial_guess = [float(np.max(power_watts)) * 1.1, float(np.min(power_watts)) * 0.8]
@@ -52,7 +52,7 @@ def _do_curve_fit_using_sprint_fatigue_formula_with_given_tau(
     p_max_watts: float = float(popt[0])
     p_vo2max_watts: float = float(popt[1])
 
-    predicted_power_watts: NDArray[np.float64] = sprint_fatigue_formula(
+    predicted_power_watts: NDArray[np.float64] = sprint_formula(
         duration_seconds,
         p_max_watts,
         p_vo2max_watts,
@@ -166,13 +166,13 @@ def do_curve_fit_using_critical_power_formula(
     power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()), dtype=float)
 
     # Fit power = cp_watts + w' / duration; p0 is needed because cp_watts (~hundreds) and w' (~thousands) differ greatly in scale
-    popt, _ = curve_fit(critical_power_formula, duration_seconds, power_watts, p0=[250.0, 10_000.0])
+    popt, _ = curve_fit(cp_wprime_formula, duration_seconds, power_watts, p0=[250.0, 10_000.0])
 
     critical_power_parameter_watts: float = float(popt[0])
     work_capacity_parameter_joules: float = float(popt[1])
 
     # Use the cp_w_prime_formula to calculate predicted y values based on the fitted parameters
-    predicted_power_watts: NDArray[np.float64] = critical_power_formula(
+    predicted_power_watts: NDArray[np.float64] = cp_wprime_formula(
         duration_seconds, critical_power_parameter_watts, work_capacity_parameter_joules
     )
 
@@ -225,13 +225,13 @@ def do_curve_fit_using_endurance_decay_formula(
     power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()), dtype=float)
 
     # Perform curve fitting using the decay model
-    popt, _ = curve_fit(endurance_decay_formula, duration_seconds, power_watts)
+    popt, _ = curve_fit(endurance_formula, duration_seconds, power_watts)
 
     decay_curve_coefficient: float = float(popt[0])
     decay_curve_exponent: float = float(popt[1])
 
     # Use the decay_formula to calculate predicted y values based on the fitted parameters
-    predicted_power_watts: NDArray[np.float64] = endurance_decay_formula(
+    predicted_power_watts: NDArray[np.float64] = endurance_formula(
         duration_seconds, decay_curve_coefficient, decay_curve_exponent
     )
 

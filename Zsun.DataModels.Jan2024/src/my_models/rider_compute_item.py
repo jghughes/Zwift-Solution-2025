@@ -2,6 +2,7 @@ import math
 import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from enum import Enum
 
 import numpy as np
 
@@ -13,13 +14,62 @@ from constants import (
 )
 from jgh_formulae01 import calculate_rider_kph_from_watts
 from jgh_number import safe_divide
-from jgh_power_curve_formulae import critical_power_formula, endurance_decay_formula, sprint_fatigue_formula
+from jgh_power_curve_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from rider_compute_dto import RiderComputeDTO
 from zwift_id_base import FrozenZwiftIdBase
 
-MIN_ZONE_SECONDS = 5.0
-SPRINT_UPPER_LIMIT_SECONDS = 30.0
-CP_WPRIME_UPPER_LIMIT_SECONDS = 900.0
+
+def _linear_transition(x: float, x_start: float, x_end: float, y_start: float, y_end: float) -> float:
+    """Linearly interpolates from y_start at x_start to y_end at x_end.  Do linear interpolation during transitions from each formula. must be 0 or negative gradient from x_start to x_end."""
+    t = (x - x_start) / (x_end - x_start)
+    return (1 - t) * y_start + t * y_end
+
+
+CROSS_OVER_FROM_CAPPED_SPRINT_TO_SPRINT_FORMULA_SECONDS = 5.0
+CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS = 30.0
+CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS = 900.0
+DURATION_OF_SPRINT_TO_CP_WPRIME_TRANSITION_SECONDS = 10.0
+DURATION_OF_CP_WPRIME_TO_ENDURANCE_TRANSITION_SECONDS = 60.0
+# Each transition starts at its crossover and lasts for its transition duration
+SPRINT_TO_CP_WPRIME_TRANSITION_END_SECONDS = (
+    CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS + DURATION_OF_SPRINT_TO_CP_WPRIME_TRANSITION_SECONDS
+)
+CP_WPRIME_TO_ENDURANCE_TRANSITION_END_SECONDS = (
+    CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS + DURATION_OF_CP_WPRIME_TO_ENDURANCE_TRANSITION_SECONDS
+)
+
+
+class PowerFormulaEnum(Enum):
+    CAPPED_SPRINT = "capped_sprint"
+    SPRINT = "sprint"
+    SPRINT_TO_CP_WPRIME_TRANSITION = "sprint_cp_wprime_transition"
+    CP_WPRIME = "cp_wprime"
+    CP_WPRIME_TO_ENDURANCE_TRANSITION = "cp_wprime_endurance_transition"
+    ENDURANCE = "endurance"
+
+
+@dataclass()
+class PowerFormulaDeterminer:
+    """
+    Determines the power formula enum for a given duration.
+    """
+
+    def determine_power_power_formula(self, duration_seconds: float) -> PowerFormulaEnum:
+        """
+        Each crossover duration is the upper bound of the formula before it. A transition starts at its crossover
+        and lasts for its transition duration, after which the next formula applies.
+        """
+        if duration_seconds <= CROSS_OVER_FROM_CAPPED_SPRINT_TO_SPRINT_FORMULA_SECONDS:
+            return PowerFormulaEnum.CAPPED_SPRINT
+        if duration_seconds <= CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS:
+            return PowerFormulaEnum.SPRINT
+        if duration_seconds <= SPRINT_TO_CP_WPRIME_TRANSITION_END_SECONDS:
+            return PowerFormulaEnum.SPRINT_TO_CP_WPRIME_TRANSITION
+        if duration_seconds <= CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS:
+            return PowerFormulaEnum.CP_WPRIME
+        if duration_seconds <= CP_WPRIME_TO_ENDURANCE_TRANSITION_END_SECONDS:
+            return PowerFormulaEnum.CP_WPRIME_TO_ENDURANCE_TRANSITION
+        return PowerFormulaEnum.ENDURANCE
 
 
 def _round_or_zero(value: float, ndigits: int = 0) -> float:
@@ -179,6 +229,61 @@ class RiderComputeItem(FrozenZwiftIdBase):
             return []
         return [RiderComputeItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
 
+    def _sprint_watts(self, seconds: float) -> float:
+        return float(
+            sprint_formula(
+                np.array([seconds]),
+                self.jgh_sprint_curve_p_max_watts,
+                self.jgh_sprint_curve_p_vo2max_watts,
+                self.jgh_sprint_curve_tau_seconds,
+            )[0]
+        )
+
+    def _cp_wprime_watts(self, seconds: float) -> float:
+        return float(
+            cp_wprime_formula(
+                np.array([seconds]), self.jgh_cp_w_prime_curve_cp_watts, self.jgh_cp_w_prime_curve_w_joules
+            )[0]
+        )
+
+    def _endurance_watts(self, seconds: float) -> float:
+        return float(
+            endurance_formula(np.array([seconds]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent)[0]
+        )
+
+    def get_n_second_curvefit_watts(self, seconds: float) -> float:
+        """Curve-fitted watts for the duration; 0.0 if the duration is not positive or the fit yields a non-finite value."""
+        if seconds <= 0:
+            return 0.0
+
+        match PowerFormulaDeterminer().determine_power_power_formula(seconds):
+            case PowerFormulaEnum.CAPPED_SPRINT:
+                answer = self._sprint_watts(CROSS_OVER_FROM_CAPPED_SPRINT_TO_SPRINT_FORMULA_SECONDS)
+            case PowerFormulaEnum.SPRINT:
+                answer = self._sprint_watts(seconds)
+            case PowerFormulaEnum.SPRINT_TO_CP_WPRIME_TRANSITION:
+                answer = _linear_transition(
+                    seconds,
+                    CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS,
+                    SPRINT_TO_CP_WPRIME_TRANSITION_END_SECONDS,
+                    self._sprint_watts(CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS),
+                    self._cp_wprime_watts(SPRINT_TO_CP_WPRIME_TRANSITION_END_SECONDS),
+                )
+            case PowerFormulaEnum.CP_WPRIME:
+                answer = self._cp_wprime_watts(seconds)
+            case PowerFormulaEnum.CP_WPRIME_TO_ENDURANCE_TRANSITION:
+                answer = _linear_transition(
+                    seconds,
+                    CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS,
+                    CP_WPRIME_TO_ENDURANCE_TRANSITION_END_SECONDS,
+                    self._cp_wprime_watts(CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS),
+                    self._endurance_watts(CP_WPRIME_TO_ENDURANCE_TRANSITION_END_SECONDS),
+                )
+            case _:  # PowerFormulaEnum.ENDURANCE
+                answer = self._endurance_watts(seconds)
+
+        return answer if math.isfinite(answer) else 0.0
+
     def get_proxy_pull_watts(self, seconds: float) -> float:
 
         if seconds not in PULL_DURATION_OPTIONS_SEC:
@@ -233,39 +338,6 @@ class RiderComputeItem(FrozenZwiftIdBase):
     def get_1_hour_curvefit_watts(self) -> float:
         proxy_sec = 3_600
         return self.get_n_second_curvefit_watts(proxy_sec)
-
-    def get_n_second_curvefit_watts(self, seconds: float) -> float:
-        """Curve-fitted watts for the duration; 0.0 if the duration is not positive or the fit yields a non-finite value."""
-        if seconds <= 0:
-            return 0.0
-        seconds = max(
-            MIN_ZONE_SECONDS, seconds
-        )  # seconds less than 5 seconds are not supported by the curve-fitting formulae, so we use 5 seconds as a minimum.
-        if seconds <= SPRINT_UPPER_LIMIT_SECONDS:
-            answer = float(
-                sprint_fatigue_formula(
-                    np.array([seconds]),
-                    self.jgh_sprint_curve_p_max_watts,
-                    self.jgh_sprint_curve_p_vo2max_watts,
-                    self.jgh_sprint_curve_tau_seconds,
-                )[0]
-            )
-        elif seconds <= CP_WPRIME_UPPER_LIMIT_SECONDS:
-            answer = float(
-                critical_power_formula(
-                    np.array([seconds]),
-                    self.jgh_cp_w_prime_curve_cp_watts,
-                    self.jgh_cp_w_prime_curve_w_joules,
-                )[0]
-            )
-        else:
-            answer = float(
-                endurance_decay_formula(
-                    np.array([seconds]), self.jgh_decay_curve_coefficient, self.jgh_decay_curve_exponent
-                )[0]
-            )
-
-        return answer if math.isfinite(answer) else 0.0
 
     def get_watts_per_kg(self, wattage: float) -> float:
         return safe_divide(wattage, self.get_effective_weight_kg())
@@ -326,9 +398,3 @@ class RiderComputeItem(FrozenZwiftIdBase):
             )
             return 0.0
         return kph if math.isfinite(kph) else 0.0
-
-    @staticmethod  # unused for now, but might be useful in future if we want to do linear interpolation between transitions on the n_second curve.
-    def _linear_transition(x: float, x_start: float, x_end: float, y_start: float, y_end: float) -> float:
-        """Linearly interpolates from y_start at x_start to y_end at x_end."""
-        t = (x - x_start) / (x_end - x_start)
-        return (1 - t) * y_start + t * y_end
