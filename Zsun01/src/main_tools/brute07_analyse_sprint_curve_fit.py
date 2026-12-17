@@ -102,11 +102,11 @@ def format_fit_table(riders: list[SprintFatigueCurveFitItem]) -> str:
     table: list[list[object]] = [
         [
             rider.rider_name,
-            f"{rider.p_max_watts:.0f}",
-            f"{rider.p_vo2max_watts:.0f}",
-            f"{rider.tau_seconds:.0f}",
-            f"{rider.rmse:.0f}",
-            f"{rider.rmse_percent_of_p_max:.1f}",
+            f"{round(rider.p_max_watts, 1)}",
+            f"{round(rider.p_vo2max_watts, 1)}",
+            f"{round(rider.tau_seconds, 0)}",
+            f"{round(rider.rmse, 1)}",
+            f"{round(rider.rmse_percent_of_p_max, 1)}",
         ]
         for rider in riders
     ]

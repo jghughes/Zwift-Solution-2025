@@ -284,6 +284,18 @@ class RiderComputeItem(FrozenZwiftIdBase):
 
         return answer if math.isfinite(answer) else 0.0
 
+    def get_delta_across_transition_from_sprint_to_cp_wprime_watts(self) -> float:
+        answer = self._cp_wprime_watts(SPRINT_TO_CP_WPRIME_TRANSITION_END_SECONDS) - self._sprint_watts(
+            CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS
+        )
+        return answer if math.isfinite(answer) else 0.0
+
+    def get_delta_across_transition_from_cp_wprime_to_endurance_watts(self) -> float:
+        answer = self._endurance_watts(CP_WPRIME_TO_ENDURANCE_TRANSITION_END_SECONDS) - self._cp_wprime_watts(
+            CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS
+        )
+        return answer if math.isfinite(answer) else 0.0
+
     def get_proxy_pull_watts(self, seconds: float) -> float:
 
         if seconds not in PULL_DURATION_OPTIONS_SEC:
