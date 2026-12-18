@@ -2,7 +2,6 @@ import math
 import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
-from enum import Enum
 
 import numpy as np
 
@@ -18,58 +17,9 @@ from jgh_power_curve_formulae import cp_wprime_formula, endurance_formula, sprin
 from rider_compute_dto import RiderComputeDTO
 from zwift_id_base import FrozenZwiftIdBase
 
-
-def _linear_transition(x: float, x_start: float, x_end: float, y_start: float, y_end: float) -> float:
-    """Linearly interpolates from y_start at x_start to y_end at x_end.  Do linear interpolation during transitions from each formula. must be 0 or negative gradient from x_start to x_end."""
-    t = (x - x_start) / (x_end - x_start)
-    return (1 - t) * y_start + t * y_end
-
-
 CROSS_OVER_FROM_CAPPED_SPRINT_TO_SPRINT_FORMULA_SECONDS = 5.0
 CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS = 30.0
 CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS = 900.0
-DURATION_OF_SPRINT_TO_CP_WPRIME_TRANSITION_SECONDS = 10.0
-DURATION_OF_CP_WPRIME_TO_ENDURANCE_TRANSITION_SECONDS = 60.0
-# Each transition starts at its crossover and lasts for its transition duration
-SPRINT_TO_CP_WPRIME_TRANSITION_END_SECONDS = (
-    CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS + DURATION_OF_SPRINT_TO_CP_WPRIME_TRANSITION_SECONDS
-)
-CP_WPRIME_TO_ENDURANCE_TRANSITION_END_SECONDS = (
-    CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS + DURATION_OF_CP_WPRIME_TO_ENDURANCE_TRANSITION_SECONDS
-)
-
-
-class PowerFormulaEnum(Enum):
-    CAPPED_SPRINT = "capped_sprint"
-    SPRINT = "sprint"
-    SPRINT_TO_CP_WPRIME_TRANSITION = "sprint_cp_wprime_transition"
-    CP_WPRIME = "cp_wprime"
-    CP_WPRIME_TO_ENDURANCE_TRANSITION = "cp_wprime_endurance_transition"
-    ENDURANCE = "endurance"
-
-
-@dataclass()
-class PowerFormulaDeterminer:
-    """
-    Determines the power formula enum for a given duration.
-    """
-
-    def determine_power_power_formula(self, duration_seconds: float) -> PowerFormulaEnum:
-        """
-        Each crossover duration is the upper bound of the formula before it. A transition starts at its crossover
-        and lasts for its transition duration, after which the next formula applies.
-        """
-        if duration_seconds <= CROSS_OVER_FROM_CAPPED_SPRINT_TO_SPRINT_FORMULA_SECONDS:
-            return PowerFormulaEnum.CAPPED_SPRINT
-        if duration_seconds <= CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS:
-            return PowerFormulaEnum.SPRINT
-        if duration_seconds <= SPRINT_TO_CP_WPRIME_TRANSITION_END_SECONDS:
-            return PowerFormulaEnum.SPRINT_TO_CP_WPRIME_TRANSITION
-        if duration_seconds <= CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS:
-            return PowerFormulaEnum.CP_WPRIME
-        if duration_seconds <= CP_WPRIME_TO_ENDURANCE_TRANSITION_END_SECONDS:
-            return PowerFormulaEnum.CP_WPRIME_TO_ENDURANCE_TRANSITION
-        return PowerFormulaEnum.ENDURANCE
 
 
 def _round_or_zero(value: float, ndigits: int = 0) -> float:
@@ -280,16 +230,16 @@ class RiderComputeItem(FrozenZwiftIdBase):
 
         return answer if math.isfinite(answer) else 0.0
 
-    def get_delta_across_transition_from_sprint_to_cp_wprime_watts(self) -> float:
-        answer = self.get_n_second_curvefit_watts(
-            SPRINT_TO_CP_WPRIME_TRANSITION_END_SECONDS
-        ) - self.get_n_second_curvefit_watts(CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS)
+    def get_delta_at_transition_from_sprint_to_cp_wprime_watts(self) -> float:
+        answer = self._sprint_watts(CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS) - self._cp_wprime_watts(
+            CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS
+        )
         return answer if math.isfinite(answer) else 0.0
 
-    def get_delta_across_transition_from_cp_wprime_to_endurance_watts(self) -> float:
-        answer = self.get_n_second_curvefit_watts(
-            CP_WPRIME_TO_ENDURANCE_TRANSITION_END_SECONDS
-        ) - self.get_n_second_curvefit_watts(CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS)
+    def get_delta_at_transition_from_cp_wprime_to_endurance_watts(self) -> float:
+        answer = self._cp_wprime_watts(CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS) - self._endurance_watts(
+            CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS
+        )
         return answer if math.isfinite(answer) else 0.0
 
     def get_proxy_pull_watts(self, seconds: float) -> float:
