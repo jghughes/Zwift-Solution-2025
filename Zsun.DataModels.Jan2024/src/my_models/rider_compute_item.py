@@ -112,6 +112,9 @@ class RiderComputeItem(FrozenZwiftIdBase):
     jgh_endurance_curve_exponent: float = 0.0
     jgh_endurance_curve_fit_r_squared: float = 0.0
     ttt_paceline_slot: int = 0  # Distinguishes repeat entries of the same rider filling more than one slot in a TTT paceline. 0 for a rider's first entry
+    sprint_curve_is_recommended: bool = False
+    endurance_curve_is_recommended: bool = False
+
     when_curves_fitted: str = (
         ""  # Timestamp indicating when the models were fitted, must be ISO 8601 format YYYY-MM-DDTHH:mm:ss.sssZ
     )
@@ -255,77 +258,27 @@ class RiderComputeItem(FrozenZwiftIdBase):
 
     def get_n_second_curvefit_watts(self, seconds: float) -> float:
         """Curve-fitted watts for the duration; 0.0 if the duration is not positive or the fit yields a non-finite value."""
+
         if seconds <= 0:
             return 0.0
 
-        match PowerFormulaDeterminer().determine_power_power_formula(seconds):
-            case PowerFormulaEnum.CAPPED_SPRINT:
+        answer: float = 0.0
+        if seconds <= CROSS_OVER_FROM_CAPPED_SPRINT_TO_SPRINT_FORMULA_SECONDS:
+            if self.sprint_curve_is_recommended:
                 answer = self._sprint_watts(CROSS_OVER_FROM_CAPPED_SPRINT_TO_SPRINT_FORMULA_SECONDS)
-            case PowerFormulaEnum.SPRINT:
-                # answer1 = self._sprint_watts(seconds)
-                # answer2 = self._cp_wprime_watts(seconds)
-                # answer = min(answer1, answer2)
-                answer = self._sprint_watts(seconds)
-
-            # case PowerFormulaEnum.SPRINT_TO_CP_WPRIME_TRANSITION:
-            #     answer = _linear_transition(
-            #         seconds,
-            #         CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS,
-            #         SPRINT_TO_CP_WPRIME_TRANSITION_END_SECONDS,
-            #         self._sprint_watts(CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS),
-            #         self._cp_wprime_watts(SPRINT_TO_CP_WPRIME_TRANSITION_END_SECONDS),
-            #     )
-            case PowerFormulaEnum.CP_WPRIME:
-                answer1 = self._cp_wprime_watts(seconds)
-                answer2 = self._endurance_watts(seconds)
-                answer = min(answer1, answer2)
-            # case PowerFormulaEnum.CP_WPRIME_TO_ENDURANCE_TRANSITION:
-            #     answer = _linear_transition(
-            #         seconds,
-            #         CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS,
-            #         CP_WPRIME_TO_ENDURANCE_TRANSITION_END_SECONDS,
-            #         self._cp_wprime_watts(CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS),
-            #         self._endurance_watts(CP_WPRIME_TO_ENDURANCE_TRANSITION_END_SECONDS),
-            #     )
-            case _:  # PowerFormulaEnum.ENDURANCE
-                answer1 = self._cp_wprime_watts(seconds)
-                answer2 = self._endurance_watts(seconds)
-                answer = min(answer1, answer2)
+            else:
+                answer = self._cp_wprime_watts(CROSS_OVER_FROM_CAPPED_SPRINT_TO_SPRINT_FORMULA_SECONDS)
+        elif seconds <= CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS:
+            answer = self._sprint_watts(seconds) if self.sprint_curve_is_recommended else self._cp_wprime_watts(seconds)
+        elif seconds <= CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS:
+            answer = self._cp_wprime_watts(seconds)
+        else:
+            if self.endurance_curve_is_recommended:
+                answer = self._endurance_watts(seconds)
+            else:
+                answer = self._cp_wprime_watts(seconds)
 
         return answer if math.isfinite(answer) else 0.0
-
-    # def get_n_second_curvefit_watts(self, seconds: float) -> float:
-    #     """Curve-fitted watts for the duration; 0.0 if the duration is not positive or the fit yields a non-finite value."""
-    #     if seconds <= 0:
-    #         return 0.0
-
-    #     match PowerFormulaDeterminer().determine_power_power_formula(seconds):
-    #         case PowerFormulaEnum.CAPPED_SPRINT:
-    #             answer = self._sprint_watts(CROSS_OVER_FROM_CAPPED_SPRINT_TO_SPRINT_FORMULA_SECONDS)
-    #         case PowerFormulaEnum.SPRINT:
-    #             answer = self._sprint_watts(seconds)
-    #         case PowerFormulaEnum.SPRINT_TO_CP_WPRIME_TRANSITION:
-    #             answer = _linear_transition(
-    #                 seconds,
-    #                 CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS,
-    #                 SPRINT_TO_CP_WPRIME_TRANSITION_END_SECONDS,
-    #                 self._sprint_watts(CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS),
-    #                 self._cp_wprime_watts(SPRINT_TO_CP_WPRIME_TRANSITION_END_SECONDS),
-    #             )
-    #         case PowerFormulaEnum.CP_WPRIME:
-    #             answer = self._cp_wprime_watts(seconds)
-    #         case PowerFormulaEnum.CP_WPRIME_TO_ENDURANCE_TRANSITION:
-    #             answer = _linear_transition(
-    #                 seconds,
-    #                 CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS,
-    #                 CP_WPRIME_TO_ENDURANCE_TRANSITION_END_SECONDS,
-    #                 self._cp_wprime_watts(CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS),
-    #                 self._endurance_watts(CP_WPRIME_TO_ENDURANCE_TRANSITION_END_SECONDS),
-    #             )
-    #         case _:  # PowerFormulaEnum.ENDURANCE
-    #             answer = self._endurance_watts(seconds)
-
-    #     return answer if math.isfinite(answer) else 0.0
 
     def get_delta_across_transition_from_sprint_to_cp_wprime_watts(self) -> float:
         answer = self.get_n_second_curvefit_watts(
