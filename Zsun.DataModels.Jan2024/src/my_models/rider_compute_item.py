@@ -17,9 +17,12 @@ from jgh_power_curve_formulae import cp_wprime_formula, endurance_formula, sprin
 from rider_compute_dto import RiderComputeDTO
 from zwift_id_base import FrozenZwiftIdBase
 
-CROSS_OVER_FROM_CAPPED_SPRINT_TO_SPRINT_FORMULA_SECONDS = 5.0
-CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS = 30.0
-CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS = 900.0
+# Shorter durations are clamped to this one, because the curves (CP/W' especially) diverge as duration approaches zero.
+SHORTEST_CURVE_DURATION_SECONDS = 5.0
+# Durations up to this use the sprint curve (when recommended); longer ones use the CP/W' curve.
+SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS = 30.0
+# Durations up to this use the CP/W' curve; longer ones use the endurance curve (when recommended).
+CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS = 900.0
 
 
 def _round_or_zero(value: float, ndigits: int = 0) -> float:
@@ -212,33 +215,26 @@ class RiderComputeItem(FrozenZwiftIdBase):
         if seconds <= 0:
             return 0.0
 
-        answer: float = 0.0
-        if seconds <= CROSS_OVER_FROM_CAPPED_SPRINT_TO_SPRINT_FORMULA_SECONDS:
-            if self.sprint_curve_is_recommended:
-                answer = self._sprint_watts(CROSS_OVER_FROM_CAPPED_SPRINT_TO_SPRINT_FORMULA_SECONDS)
-            else:
-                answer = self._cp_wprime_watts(CROSS_OVER_FROM_CAPPED_SPRINT_TO_SPRINT_FORMULA_SECONDS)
-        elif seconds <= CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS:
-            answer = self._sprint_watts(seconds) if self.sprint_curve_is_recommended else self._cp_wprime_watts(seconds)
-        elif seconds <= CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS:
-            answer = self._cp_wprime_watts(seconds)
+        seconds = max(seconds, SHORTEST_CURVE_DURATION_SECONDS)
+
+        if seconds <= SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS and self.sprint_curve_is_recommended:
+            answer = self._sprint_watts(seconds)
+        elif seconds > CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS and self.endurance_curve_is_recommended:
+            answer = self._endurance_watts(seconds)
         else:
-            if self.endurance_curve_is_recommended:
-                answer = self._endurance_watts(seconds)
-            else:
-                answer = self._cp_wprime_watts(seconds)
+            answer = self._cp_wprime_watts(seconds)
 
         return answer if math.isfinite(answer) else 0.0
 
     def get_delta_at_transition_from_sprint_to_cp_wprime_watts(self) -> float:
-        answer = self._sprint_watts(CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS) - self._cp_wprime_watts(
-            CROSS_OVER_FROM_SPRINT_TO_CP_WPRIME_FORMULA_SECONDS
+        answer = self._sprint_watts(SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS) - self._cp_wprime_watts(
+            SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS
         )
         return answer if math.isfinite(answer) else 0.0
 
     def get_delta_at_transition_from_cp_wprime_to_endurance_watts(self) -> float:
-        answer = self._cp_wprime_watts(CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS) - self._endurance_watts(
-            CROSS_OVER_FROM_CP_WPRIME_TO_ENDURANCE_FORMULA_SECONDS
+        answer = self._cp_wprime_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS) - self._endurance_watts(
+            CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS
         )
         return answer if math.isfinite(answer) else 0.0
 
