@@ -3,11 +3,13 @@ from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field,
 validation_alias_choices_map: dict[str, AliasChoices] = {
     "zwiftID": AliasChoices("zwiftID"),
     "rider_name": AliasChoices("rider_name"),
-    "critical_power_watts": AliasChoices("critical_power_watts"),
-    "work_capacity_joules": AliasChoices("work_capacity_joules"),
+    "coefficient": AliasChoices("coefficient"),
+    "exponent": AliasChoices("exponent"),
     "r2": AliasChoices("r2"),
     "rmse": AliasChoices("rmse"),
-    "rmse_percent_of_cp_watts": AliasChoices("rmse_percent_of_cp_watts"),
+    "one_hour_power_watts": AliasChoices("one_hour_power_watts"),
+    "rmse_percent_of_one_hour_power_watts": AliasChoices("rmse_percent_of_one_hour_power_watts"),
+    "isRecommended": AliasChoices("isRecommended"),
     "actual_and_predicted_watts": AliasChoices("actual_and_predicted_watts"),
 }
 
@@ -20,21 +22,23 @@ configdictV1 = ConfigDict(
 preferred_config_dict = configdictV1
 
 
-class CriticalPowerCurveFitDTO(BaseModel):
+class EnduranceCurveDTO(BaseModel):
     model_config = preferred_config_dict
     zwiftID: str = ""
     rider_name: str = ""
-    critical_power_watts: float = 0.0
-    work_capacity_joules: float = 0.0
+    coefficient: float = 0.0
+    exponent: float = 0.0
     r2: float = 0.0
     rmse: float = 0.0
-    rmse_percent_of_cp_watts: float = 0.0
+    one_hour_power_watts: float = 0.0
+    rmse_percent_of_one_hour_power_watts: float = 0.0
+    isRecommended: bool = False
     actual_and_predicted_watts: dict[int, tuple[float, float]] = Field(default_factory=dict)
 
 
-class CriticalPowerCurveFitDtoDictModel(RootModel[dict[str, CriticalPowerCurveFitDTO]]):
+class EnduranceCurveDtoDictModel(RootModel[dict[str, EnduranceCurveDTO]]):
     pass
 
 
-class CriticalPowerCurveFitDtoListModel(RootModel[list[CriticalPowerCurveFitDTO]]):
+class EnduranceCurveDtoListModel(RootModel[list[EnduranceCurveDTO]]):
     pass

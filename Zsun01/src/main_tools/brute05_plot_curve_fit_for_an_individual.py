@@ -39,16 +39,16 @@ from zwiftpower_flattened_90_day_watts_item import (
     ZwiftPowerFlattened90dayWattsItem,
 )
 
-combined_curve_colour = "black"
-exponential_fatigue_curve_colour = "red"
+composite_curve_colour = "black"
+sprint_curve_colour = "red"
 cp_w_prime_curve_colour = "orange"
-decay_curve_colour = "grey"
+endurance_curve_colour = "grey"
 ttt_pull_dots_colour = "blue"
 
-combined_curve_key = "combined"
-exponential_fatigue_curve_key = "exponential"
+composite_curve_key = "composite"
+sprint_curve_key = "sprint"
 cp_w_prime_curve_key = "cp_w_prime"
-decay_curve_key = "decay"
+endurance_curve_key = "endurance"
 
 
 class CurveSamplingEnum(Enum):
@@ -60,12 +60,12 @@ class CurveSamplingEnum(Enum):
 @dataclass(frozen=True)
 class RiderCurveFitResult:
     rider: RiderComputeItem
-    x_y_coords_exponential_fatigue: dict[int, float]
+    x_y_coords_sprint: dict[int, float]
     x_y_coords_cp_w_prime: dict[int, float]
-    x_y_coords_decay: dict[int, float]
-    summary_exponential_fatigue: str
+    x_y_coords_endurance: dict[int, float]
+    summary_sprint: str
     summary_cp_w_prime: str
-    summary_decay: str
+    summary_endurance: str
     blurb_tt_pull_scatterplot: str
 
 
@@ -135,80 +135,78 @@ def fit_curves_for_rider(
 ) -> RiderCurveFitResult:
     """Fit the three curves for a rider once, and gather the raw coordinates and summaries for plotting."""
     # sprint
-    x_y_coords_exponential_fatigue = (
-        rider_flattened_watts_graph.export_x_y_ordinates_for_exponential_fatigue_modelling()
-    )
-    exponential_fatigue_fit = do_curve_fit_using_sprint_fatigue_formula(x_y_coords_exponential_fatigue)
+    x_y_coords_sprint = rider_flattened_watts_graph.export_x_y_ordinates_for_exponential_fatigue_modelling()
+    sprint_fit = do_curve_fit_using_sprint_fatigue_formula(x_y_coords_sprint)
 
     # cp-w'
     x_y_coords_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
-    critical_power_fit = do_curve_fit_using_critical_power_formula(x_y_coords_cp_w_prime)
+    cp_w_prime_fit = do_curve_fit_using_critical_power_formula(x_y_coords_cp_w_prime)
 
-    # decay (one hour - ftp)
-    x_y_coords_decay = rider_flattened_watts_graph.export_x_y_ordinates_for_decay_modelling()
-    decay_fit = do_curve_fit_using_endurance_decay_formula(x_y_coords_decay)
+    # endurance (one hour - ftp)
+    x_y_coords_endurance = rider_flattened_watts_graph.export_x_y_ordinates_for_decay_modelling()
+    endurance_fit = do_curve_fit_using_endurance_decay_formula(x_y_coords_endurance)
 
     print("\nModelling completed. Thank you.\n")
 
     rider = RiderComputeItem(
         zwift_id=zwiftID,
         name=nick_name,
-        jgh_sprint_curve_p_max_watts=exponential_fatigue_fit.p_max_watts,
-        jgh_sprint_curve_p_vo2max_watts=exponential_fatigue_fit.p_vo2max_watts,
-        jgh_sprint_curve_tau_seconds=exponential_fatigue_fit.tau_seconds,
-        jgh_cp_w_prime_curve_cp_watts=critical_power_fit.critical_power_watts,
-        jgh_cp_w_prime_curve_w_joules=critical_power_fit.work_capacity_joules,
-        jgh_decay_curve_coefficient=decay_fit.coefficient,
-        jgh_decay_curve_exponent=decay_fit.exponent,
-        jgh_decay_curve_fit_r_squared=decay_fit.r2,
+        jgh_sprint_curve_p_max_watts=sprint_fit.p_max_watts,
+        jgh_sprint_curve_p_vo2max_watts=sprint_fit.p_vo2max_watts,
+        jgh_sprint_curve_tau_seconds=sprint_fit.tau_seconds,
+        jgh_cp_w_prime_curve_cp_watts=cp_w_prime_fit.critical_power_watts,
+        jgh_cp_w_prime_curve_w_joules=cp_w_prime_fit.work_capacity_joules,
+        jgh_endurance_curve_coefficient=endurance_fit.coefficient,
+        jgh_endurance_curve_exponent=endurance_fit.exponent,
+        jgh_endurance_curve_fit_r_squared=endurance_fit.r2,
         when_curves_fitted=get_current_utc_iso8601_timestamp(),
     )
 
-    summary_exponential_fatigue = f"sprint: {round(rider.get_n_second_curvefit_watts(15))}w (15s)"
+    summary_sprint = f"sprint: {round(rider.get_n_second_curvefit_watts(15))}w (15s)"
     summary_cp_w_prime = (
         f"critical (cp): {round(rider.jgh_cp_w_prime_curve_cp_watts)}w, "
         f"work capacity: {round(rider.jgh_cp_w_prime_curve_w_joules)} joules (w')"
     )
-    summary_decay = f"one hour power: {round(rider.get_1_hour_curvefit_watts())}w"
+    summary_endurance = f"one hour power: {round(rider.get_1_hour_curvefit_watts())}w"
     blurb_tt_pull_scatterplot = (
         f"TTT pull: {round(rider.get_proxy_30sec_pull_watts())} - "
         f"{round(rider.get_proxy_1_minute_pull_watts())} - {round(rider.get_proxy_2_minute_pull_watts())} - "
         f"{round(rider.get_proxy_4_minute_pull_watts())}w (30-60-120-240 seconds)"
     )
 
-    print(f"{summary_exponential_fatigue}")
+    print(f"{summary_sprint}")
     print(f"{summary_cp_w_prime}")
-    print(f"{summary_decay}")
+    print(f"{summary_endurance}")
     print(f"{blurb_tt_pull_scatterplot}")
 
     return RiderCurveFitResult(
         rider=rider,
-        x_y_coords_exponential_fatigue=x_y_coords_exponential_fatigue,
+        x_y_coords_sprint=x_y_coords_sprint,
         x_y_coords_cp_w_prime=x_y_coords_cp_w_prime,
-        x_y_coords_decay=x_y_coords_decay,
-        summary_exponential_fatigue=summary_exponential_fatigue,
+        x_y_coords_endurance=x_y_coords_endurance,
+        summary_sprint=summary_sprint,
         summary_cp_w_prime=summary_cp_w_prime,
-        summary_decay=summary_decay,
+        summary_endurance=summary_endurance,
         blurb_tt_pull_scatterplot=blurb_tt_pull_scatterplot,
     )
 
 
 def evaluate_curves_for_rider(
     fit_result: RiderCurveFitResult,
-    x_ordinates_exponential_fatigue: NDArray[np.float64],
+    x_ordinates_sprint: NDArray[np.float64],
     x_ordinates_cp_w_prime: NDArray[np.float64],
-    x_ordinates_decay: NDArray[np.float64],
+    x_ordinates_endurance: NDArray[np.float64],
 ) -> list[CurveToPlot]:
     """Evaluate the y-ordinates of the fitted model at the given x values"""
     rider = fit_result.rider
     answer = [
         CurveToPlot(
-            key=exponential_fatigue_curve_key,
-            label=fit_result.summary_exponential_fatigue,
-            colour=exponential_fatigue_curve_colour,
-            x_ordinates=x_ordinates_exponential_fatigue,
+            key=sprint_curve_key,
+            label=fit_result.summary_sprint,
+            colour=sprint_curve_colour,
+            x_ordinates=x_ordinates_sprint,
             y_ordinates=sprint_formula(
-                x_ordinates_exponential_fatigue,
+                x_ordinates_sprint,
                 rider.jgh_sprint_curve_p_max_watts,
                 rider.jgh_sprint_curve_p_vo2max_watts,
                 rider.jgh_sprint_curve_tau_seconds,
@@ -226,12 +224,12 @@ def evaluate_curves_for_rider(
             ),
         ),
         CurveToPlot(
-            key=decay_curve_key,
-            label=fit_result.summary_decay,
-            colour=decay_curve_colour,
-            x_ordinates=x_ordinates_decay,
+            key=endurance_curve_key,
+            label=fit_result.summary_endurance,
+            colour=endurance_curve_colour,
+            x_ordinates=x_ordinates_endurance,
             y_ordinates=endurance_formula(
-                x_ordinates_decay, rider.jgh_decay_curve_coefficient, rider.jgh_decay_curve_exponent
+                x_ordinates_endurance, rider.jgh_endurance_curve_coefficient, rider.jgh_endurance_curve_exponent
             ),
         ),
     ]
@@ -253,9 +251,9 @@ def build_zone_curves_for_rider(
     extend beyond the raw data.
     """
     zone_coords = [
-        fit_result.x_y_coords_exponential_fatigue,
+        fit_result.x_y_coords_sprint,
         fit_result.x_y_coords_cp_w_prime,
-        fit_result.x_y_coords_decay,
+        fit_result.x_y_coords_endurance,
     ]
     all_x = [x for coords in zone_coords for x in coords]
     # the models reject durations below 1 second
@@ -279,7 +277,7 @@ def build_zone_curves_for_rider(
     return answer
 
 
-def build_combined_curve_for_rider(fit_result: RiderCurveFitResult) -> list[CurveToPlot]:
+def build_composite_curve_for_rider(fit_result: RiderCurveFitResult) -> list[CurveToPlot]:
     """
     Build a single combined curve spanning the x_ordinates of the zone curves.
     Generate power ordinates using the method get_n_second_curvefit_watts(..)
@@ -291,17 +289,17 @@ def build_combined_curve_for_rider(fit_result: RiderCurveFitResult) -> list[Curv
     # the models reject durations below 1 second
     x_axis_points = np.linspace(max(1, all_x.min()), all_x.max(), 500)
     y_axis_data = np.array([rider.get_n_second_curvefit_watts(x) for x in x_axis_points], dtype=float)
-    combined_summary = (
-        f"Combined curve: {round(rider.get_n_second_curvefit_watts(15))} "
+    composite_curve_summary = (
+        f"Composite curve: {round(rider.get_n_second_curvefit_watts(15))} "
         f"{round(rider.get_n_second_curvefit_watts(300))} "
         f"{round(rider.get_n_second_curvefit_watts(3600))}w (15s-5min-60min)"
     )
 
     answer = [
         CurveToPlot(
-            key=combined_curve_key,
-            label=combined_summary,
-            colour=combined_curve_colour,
+            key=composite_curve_key,
+            label=composite_curve_summary,
+            colour=composite_curve_colour,
             x_ordinates=x_axis_points,
             y_ordinates=y_axis_data,
         )
@@ -325,12 +323,12 @@ def plot_three_in_one_chart_for_rider(
         fit_result: The result of fit_curves_for_rider.
         curves_to_plot: The curves to overlay, e.g. from build_zone_curves_for_rider.
     """
-    x_ordinates_exponential = list(fit_result.x_y_coords_exponential_fatigue.keys())
-    y_ordinates_exponential = list(fit_result.x_y_coords_exponential_fatigue.values())
+    x_ordinates_sprint = list(fit_result.x_y_coords_sprint.keys())
+    y_ordinates_sprint = list(fit_result.x_y_coords_sprint.values())
     x_ordinates_cp_w_prime = list(fit_result.x_y_coords_cp_w_prime.keys())
     y_ordinates_cp_w_prime = list(fit_result.x_y_coords_cp_w_prime.values())
-    x_ordinates_decay = list(fit_result.x_y_coords_decay.keys())
-    y_ordinates_decay = list(fit_result.x_y_coords_decay.values())
+    x_ordinates_endurance = list(fit_result.x_y_coords_endurance.keys())
+    y_ordinates_endurance = list(fit_result.x_y_coords_endurance.values())
 
     x_ordinates_ttt_proxies = [30, 60, 120, 240]
     y_ordinates_ttt_proxies = [
@@ -340,15 +338,15 @@ def plot_three_in_one_chart_for_rider(
         fit_result.rider.get_proxy_4_minute_pull_watts(),
     ]
 
-    max_x = max(*x_ordinates_exponential, *x_ordinates_cp_w_prime, *x_ordinates_decay, *x_ordinates_ttt_proxies)
-    max_y = max(*y_ordinates_exponential, *y_ordinates_cp_w_prime, *y_ordinates_decay, *y_ordinates_ttt_proxies)
+    max_x = max(*x_ordinates_sprint, *x_ordinates_cp_w_prime, *x_ordinates_endurance, *x_ordinates_ttt_proxies)
+    max_y = max(*y_ordinates_sprint, *y_ordinates_cp_w_prime, *y_ordinates_endurance, *y_ordinates_ttt_proxies)
 
     plt.figure(figsize=(10, 6))
 
     plt.scatter(
-        x_ordinates_exponential,
-        y_ordinates_exponential,
-        color=exponential_fatigue_curve_colour,
+        x_ordinates_sprint,
+        y_ordinates_sprint,
+        color=sprint_curve_colour,
         label="sprint coordinates (exponential fatigue curve)",
     )
     plt.scatter(
@@ -358,7 +356,10 @@ def plot_three_in_one_chart_for_rider(
         label="critical power coordinates (cp_w' curve)",
     )
     plt.scatter(
-        x_ordinates_decay, y_ordinates_decay, color=decay_curve_colour, label="one hour coordinates (decay curve)"
+        x_ordinates_endurance,
+        y_ordinates_endurance,
+        color=endurance_curve_colour,
+        label="one hour coordinates (decay curve)",
     )
     plt.scatter(
         x_ordinates_ttt_proxies, y_ordinates_ttt_proxies, color=ttt_pull_dots_colour, label="TTT-pull coordinates"
@@ -453,7 +454,7 @@ def plot_three_comparative_charts_for_riders(
     plot_comparative_chart_of_curves_for_riders(
         "Comparatives: exponential fatigue formula (sprint)",
         {
-            nick_name: [curve for curve in curves if curve.key == exponential_fatigue_curve_key]
+            nick_name: [curve for curve in curves if curve.key == endurance_curve_key]
             for nick_name, curves in zone_curves_by_nick_name.items()
         },
         x_axis_in_seconds=True,
@@ -461,14 +462,14 @@ def plot_three_comparative_charts_for_riders(
     plot_comparative_chart_of_curves_for_riders(
         "Comparatives: decay formula (one-hour power) and cp-w' formula (critical power)",
         {
-            nick_name: [curve for curve in curves if curve.key in (decay_curve_key, cp_w_prime_curve_key)]
+            nick_name: [curve for curve in curves if curve.key in (sprint_curve_key, cp_w_prime_curve_key)]
             for nick_name, curves in zone_curves_by_nick_name.items()
         },
     )
     plot_comparative_chart_of_curves_for_riders(
         "Comparatives: final three curves stitched together",
         {
-            nick_name: build_combined_curve_for_rider(fit_result)
+            nick_name: build_composite_curve_for_rider(fit_result)
             for nick_name, fit_result in fit_results_by_nick_name.items()
         },
     )
@@ -528,7 +529,7 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
         build_zone_curves_for_rider(individual_fit_result, CurveSamplingEnum.FULL_RANGE),
     )
     plot_three_in_one_chart_for_rider(
-        individual_nick_name, individual_fit_result, build_combined_curve_for_rider(individual_fit_result)
+        individual_nick_name, individual_fit_result, build_composite_curve_for_rider(individual_fit_result)
     )
 
     # plot multiple riders on shared charts for side-by-side visual comparison
@@ -583,6 +584,10 @@ if __name__ == "__main__":
         tom_bick = "11741"
         tony_chang = "7460730"
 
+        will_jordan = "6180303"
+        urs_zimmerman = "404252"
+        jose_guzman = "212550"
+
         _team_name = "rangers"
         _zwiftIDs_of_riders_to_model: list[str] = [
             # brent_huser,
@@ -597,7 +602,7 @@ if __name__ == "__main__":
             # tony_chang,
             john_hughes,
         ]
-        _zwiftID_of_rider_to_plot_individually: str = john_hughes
+        _zwiftID_of_rider_to_plot_individually: str = kent_johnson
 
         start_time = time.time()
         main(_team_name, _zwiftIDs_of_riders_to_model, _zwiftID_of_rider_to_plot_individually)

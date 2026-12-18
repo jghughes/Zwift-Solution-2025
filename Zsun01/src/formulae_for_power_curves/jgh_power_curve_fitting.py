@@ -5,14 +5,14 @@ from numpy.typing import NDArray
 from scipy.optimize import curve_fit
 from sklearn.metrics import mean_squared_error, r2_score
 
-from critical_power_curve_fit_item import CriticalPowerCurveFitItem
-from endurance_decay_curve_fit_item import EnduranceDecayCurveFitItem
+from cp_wprime_curve_item import CpWprimeCurveItem
+from endurance_curve_item import EnduranceCurveItem
 from jgh_power_curve_formulae import (
     cp_wprime_formula,
     endurance_formula,
     sprint_formula,
 )
-from sprint_fatigue_curve_fit_item import SprintFatigueCurveFitItem
+from sprint_curve_item import SprintCurveFitItem
 
 # Published tau is about 50 s (k = 0.020 / s; Sundberg et al. 2017, Bundle et al. 2003). The published subjects were
 # younger and fitter than the recreational adults in their fifties this model serves, who cannot hold VO2max for
@@ -25,7 +25,7 @@ DEFAULT_RANGE_OF_TAU_TO_EXPLORE: list[float] = [float(tau) for tau in range(20, 
 def _do_curve_fit_using_sprint_fatigue_formula_with_given_tau(
     raw_xy_data: dict[int, float],
     tau_seconds: float,
-) -> SprintFatigueCurveFitItem:
+) -> SprintCurveFitItem:
     """
     Fit only P_max and P_vo2max of the exponential fatigue model.
     The data must already be free of zero durations and zero powers and hold at least 3 points.
@@ -68,7 +68,7 @@ def _do_curve_fit_using_sprint_fatigue_formula_with_given_tau(
         int(duration_seconds[i]): (power_watts[i], predicted_power_watts[i]) for i in range(len(duration_seconds))
     }
 
-    return SprintFatigueCurveFitItem(
+    return SprintCurveFitItem(
         p_max_watts=p_max_watts,
         p_vo2max_watts=p_vo2max_watts,
         tau_seconds=tau_seconds,
@@ -81,7 +81,7 @@ def _do_curve_fit_using_sprint_fatigue_formula_with_given_tau(
 def do_curve_fit_using_sprint_fatigue_formula(
     raw_xy_data: dict[int, float],
     taus_to_explore: Sequence[float] = DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
-) -> SprintFatigueCurveFitItem:
+) -> SprintCurveFitItem:
     """
     Fit the exponential fatigue model P(t) = (P_max - P_vo2max) * exp(-t / tau) + P_vo2max to duration and power
     data. The x axis is time in seconds and the y axis is power in watts.
@@ -99,7 +99,7 @@ def do_curve_fit_using_sprint_fatigue_formula(
         taus_to_explore (Sequence[float]): The candidate fatigue time constants in seconds. Each must be > 0.
 
     Returns:
-        SprintFatigueCurveFitItem: The optimum P_max (watts), P_vo2max (watts) and tau (seconds, the optimum candidate),
+        SprintCurveFitItem: The optimum P_max (watts), P_vo2max (watts) and tau (seconds, the optimum candidate),
         the R-squared value, the RMSE, and the original data paired with the predicted values. The zwiftID and
         rider_name are left at their defaults for the caller to fill in.
 
@@ -120,7 +120,7 @@ def do_curve_fit_using_sprint_fatigue_formula(
     if len(raw_xy_data) < 3:
         raise ValueError("The input dictionary must contain at least 3 elements.")
 
-    best_fit: SprintFatigueCurveFitItem | None = None
+    best_fit: SprintCurveFitItem | None = None
     for tau in taus_to_explore:
         try:
             candidate_fit = _do_curve_fit_using_sprint_fatigue_formula_with_given_tau(raw_xy_data, float(tau))
@@ -137,7 +137,7 @@ def do_curve_fit_using_sprint_fatigue_formula(
 
 def do_curve_fit_using_critical_power_formula(
     raw_xy_data: dict[int, float],
-) -> CriticalPowerCurveFitItem:
+) -> CpWprimeCurveItem:
     """
     Estimate critical power parameter and corresponding work capacity parameter from duration and power data.
     Fits the nonlinear form power = cp_watts + w' / duration, which is the critical power model
@@ -148,7 +148,7 @@ def do_curve_fit_using_critical_power_formula(
         raw_xy_data_cp (dict[int, float]): Dictionary where keys are durations (seconds) and values are power (watts).
 
     Returns:
-        CriticalPowerCurveFitItem: The values of cp_watts and w', the R-squared value, the RMSE, and the original
+        CpWprimeCurveItem: The values of cp_watts and w', the R-squared value, the RMSE, and the original
         data paired with the predicted values.
 
     Raises:
@@ -187,7 +187,7 @@ def do_curve_fit_using_critical_power_formula(
         int(duration_seconds[i]): (power_watts[i], predicted_power_watts[i]) for i in range(len(duration_seconds))
     }
 
-    return CriticalPowerCurveFitItem(
+    return CpWprimeCurveItem(
         critical_power_watts=critical_power_parameter_watts,
         work_capacity_joules=work_capacity_parameter_joules,
         r2=r2,
@@ -198,7 +198,7 @@ def do_curve_fit_using_critical_power_formula(
 
 def do_curve_fit_using_endurance_decay_formula(
     raw_xy_data: dict[int, float],
-) -> EnduranceDecayCurveFitItem:
+) -> EnduranceCurveItem:
     """
     Perform modeling using the power-law decay model y = coefficient / duration_seconds^exponent, where exponent is
     typically positive so that power falls as duration increases.
@@ -207,7 +207,7 @@ def do_curve_fit_using_endurance_decay_formula(
         raw_xy_data_cp (dict[int, float]): Dictionary where keys are durations (seconds) and values are power (watts).
 
     Returns:
-        EnduranceDecayCurveFitItem: The values of coefficient and exponent, the R-squared value, the RMSE, and the original
+        EnduranceCurveItem: The values of coefficient and exponent, the R-squared value, the RMSE, and the original
         data paired with the predicted values.
 
     Raises:
@@ -246,7 +246,7 @@ def do_curve_fit_using_endurance_decay_formula(
         int(duration_seconds[i]): (power_watts[i], predicted_power_watts[i]) for i in range(len(duration_seconds))
     }
 
-    return EnduranceDecayCurveFitItem(
+    return EnduranceCurveItem(
         coefficient=decay_curve_coefficient,
         exponent=decay_curve_exponent,
         r2=r2,

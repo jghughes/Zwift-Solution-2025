@@ -260,6 +260,9 @@ class RepositoryOfTeamRosters:
                 ("7460730", "tony_chang"),
             ],
             "rangers": [
+                ("212550", "jose_guzman"),
+                ("404252", "urs_zimmerman"),
+                ("6180303", "will_jordan"),
                 ("5726145", "bill_henson"),
                 ("480698", "brent_huser"),
                 ("456545", "carrie_merrit"),

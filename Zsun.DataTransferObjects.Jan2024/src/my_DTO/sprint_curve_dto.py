@@ -11,6 +11,7 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "r2": AliasChoices("r2"),
     "rmse": AliasChoices("rmse"),
     "rmse_percent_of_p_max": AliasChoices("rmse_percent_of_p_max"),
+    "isRecommended": AliasChoices("isRecommended"),
     "actual_and_predicted_watts": AliasChoices("actual_and_predicted_watts"),
 }
 
@@ -23,7 +24,7 @@ configdictV1 = ConfigDict(
 preferred_config_dict = configdictV1
 
 
-class SprintFatigueCurveFitDTO(BaseModel):
+class SprintCurveDTO(BaseModel):
     model_config = preferred_config_dict
     zwift_id: str = ""
     rider_name: str = ""
@@ -33,6 +34,7 @@ class SprintFatigueCurveFitDTO(BaseModel):
     r2: float = 0.0
     rmse: float = 0.0
     rmse_percent_of_p_max: float = 0.0
+    isRecommended: bool = False
     actual_and_predicted_watts: dict[int, tuple[float, float]] = Field(default_factory=dict)
 
     # Validator for zwift_id to convert int to string
@@ -43,9 +45,9 @@ class SprintFatigueCurveFitDTO(BaseModel):
         return cast(str, value)
 
 
-class SprintFatigueCurveFitDtoDictModel(RootModel[dict[str, SprintFatigueCurveFitDTO]]):
+class SprintCurveDtoDictModel(RootModel[dict[str, SprintCurveDTO]]):
     pass
 
 
-class SprintFatigueCurveFitDtoListModel(RootModel[list[SprintFatigueCurveFitDTO]]):
+class SprintCurveDtoListModel(RootModel[list[SprintCurveDTO]]):
     pass

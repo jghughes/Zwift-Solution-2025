@@ -32,9 +32,9 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "jgh_cp_w_prime_curve_cp_watts": AliasChoices("jgh_cp_w_prime_curve_cp_watts"),
     "jgh_cp_w_prime_curve_w_joules": AliasChoices("jgh_cp_w_prime_curve_w_joules"),
     "jgh_cp_w_prime_curve_fit_r_squared": AliasChoices("jgh_cp_w_prime_curve_fit_r_squared"),
-    "jgh_decay_curve_coefficient": AliasChoices("jgh_decay_curve_coefficient"),
-    "jgh_decay_curve_exponent": AliasChoices("jgh_decay_curve_exponent"),
-    "jgh_decay_curve_fit_r_squared": AliasChoices("jgh_decay_curve_fit_r_squared"),
+    "jgh_endurance_curve_coefficient": AliasChoices("jgh_endurance_curve_coefficient"),
+    "jgh_endurance_curve_exponent": AliasChoices("jgh_endurance_curve_exponent"),
+    "jgh_endurance_curve_fit_r_squared": AliasChoices("jgh_endurance_curve_fit_r_squared"),
     "ttt_paceline_slot": AliasChoices("ttt_paceline_slot"),
     "when_curves_fitted": AliasChoices("when_curves_fitted"),
 }
@@ -79,9 +79,9 @@ class RiderComputeDTO(BaseModel):
     jgh_cp_w_prime_curve_cp_watts: float = 0.0  # CP in watts
     jgh_cp_w_prime_curve_w_joules: float = 0.0  # W' in joules (not kilojoules)
     jgh_cp_w_prime_curve_fit_r_squared: float = 0.0
-    jgh_decay_curve_coefficient: float = 0.0
-    jgh_decay_curve_exponent: float = 0.0
-    jgh_decay_curve_fit_r_squared: float = 0.0
+    jgh_endurance_curve_coefficient: float = 0.0
+    jgh_endurance_curve_exponent: float = 0.0
+    jgh_endurance_curve_fit_r_squared: float = 0.0
     ttt_paceline_slot: int = 0  # Distinguishes repeat entries of the same rider filling more than one slot in a TTT paceline. 0 for a rider's first entry
     when_curves_fitted: str = ""
 

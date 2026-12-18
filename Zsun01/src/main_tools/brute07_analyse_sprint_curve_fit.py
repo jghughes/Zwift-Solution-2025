@@ -17,8 +17,8 @@ from jgh_power_curve_fitting import do_curve_fit_using_sprint_fatigue_formula
 from jgh_read_write import write_dataframe_as_xlsx_file
 from jgh_string import format_seconds_to_hh_mm_ss
 from repository_of_riders import RepositoryOfRiders
-from sprint_fatigue_curve_fit_dto import SprintFatigueCurveFitDTO
-from sprint_fatigue_curve_fit_item import SprintFatigueCurveFitItem
+from sprint_curve_dto import SprintCurveDTO
+from sprint_curve_item import SprintCurveFitItem
 from storage_config import (
     DIRPATH_LOGGING,
     DIRPATH_RUBBISH_SCRATCHPAD,
@@ -87,17 +87,17 @@ def load_90day_watts_graphs_and_names_of_active_racers() -> tuple[
     return rider_repository.get_dict_of_ZwiftPower90dayWattsItem_by_ids(zwiftIDs_of_active_racers), names_by_zwiftID
 
 
-def find_poorest_fit_riders(all_riders: list[SprintFatigueCurveFitItem]) -> list[SprintFatigueCurveFitItem]:
+def find_poorest_fit_riders(all_riders: list[SprintCurveFitItem]) -> list[SprintCurveFitItem]:
     """The bottom 20, worst first. Does not alter the order of the input list."""
     return sorted(all_riders, key=lambda r: r.rmse_percent_of_p_max, reverse=True)[:20]
 
 
-def find_best_fit_riders(all_riders: list[SprintFatigueCurveFitItem]) -> list[SprintFatigueCurveFitItem]:
+def find_best_fit_riders(all_riders: list[SprintCurveFitItem]) -> list[SprintCurveFitItem]:
     """The top 20, best first. Does not alter the order of the input list."""
     return sorted(all_riders, key=lambda r: r.rmse_percent_of_p_max)[:20]
 
 
-def format_fit_table(riders: list[SprintFatigueCurveFitItem]) -> str:
+def format_fit_table(riders: list[SprintCurveFitItem]) -> str:
     """Tabulate the riders in the order given."""
     table: list[list[object]] = [
         [
@@ -113,12 +113,12 @@ def format_fit_table(riders: list[SprintFatigueCurveFitItem]) -> str:
     return tabulate(table, headers=FIT_TABLE_HEADERS, tablefmt="plain", disable_numparse=True)
 
 
-def print_all_curve_fits_in_name_order(all_riders: list[SprintFatigueCurveFitItem]) -> None:
+def print_all_curve_fits_in_name_order(all_riders: list[SprintCurveFitItem]) -> None:
     table_description = "Fatigue time constant (Tau) in the sprint zone for all riders"
     print(f"{table_description}:\n" + format_fit_table(sorted(all_riders, key=lambda r: r.rider_name)))
 
 
-def print_tau_summary(all_riders: list[SprintFatigueCurveFitItem]) -> None:
+def print_tau_summary(all_riders: list[SprintCurveFitItem]) -> None:
     mean_tau_seconds = float(np.mean([fit.tau_seconds for fit in all_riders]))
     rider_with_smallest_tau = min(all_riders, key=lambda fit: fit.tau_seconds)
     rider_with_median_tau = sorted(all_riders, key=lambda fit: fit.tau_seconds)[len(all_riders) // 2]
@@ -139,7 +139,7 @@ def print_tau_summary(all_riders: list[SprintFatigueCurveFitItem]) -> None:
     print(tabulate(table, headers=headers, tablefmt="plain", disable_numparse=True, colalign=("left", "right", "left")))
 
 
-def print_poorest_fit_riders(poor_fit_riders: list[SprintFatigueCurveFitItem]) -> None:
+def print_poorest_fit_riders(poor_fit_riders: list[SprintCurveFitItem]) -> None:
     if not poor_fit_riders:
         print("\nNo riders have a poor fit.")
         return
@@ -148,7 +148,7 @@ def print_poorest_fit_riders(poor_fit_riders: list[SprintFatigueCurveFitItem]) -
     print(f"\n{table_description}:\n" + format_fit_table(ordered))
 
 
-def print_best_fit_riders(best_fit_riders: list[SprintFatigueCurveFitItem]) -> None:
+def print_best_fit_riders(best_fit_riders: list[SprintCurveFitItem]) -> None:
     if not best_fit_riders:
         print("\nNo riders have a best fit.")
         return
@@ -157,7 +157,7 @@ def print_best_fit_riders(best_fit_riders: list[SprintFatigueCurveFitItem]) -> N
     print(f"\n{table_description}:\n" + format_fit_table(ordered))
 
 
-def print_rmse_summary(all_riders: list[SprintFatigueCurveFitItem]) -> None:
+def print_rmse_summary(all_riders: list[SprintCurveFitItem]) -> None:
     """Print the distribution of the RMSE in watts."""
     if not all_riders:
         return
@@ -186,7 +186,7 @@ def print_rmse_summary(all_riders: list[SprintFatigueCurveFitItem]) -> None:
     )
 
 
-def plot_histogram_of_tau(all_riders: list[SprintFatigueCurveFitItem]) -> Figure:
+def plot_histogram_of_tau(all_riders: list[SprintCurveFitItem]) -> Figure:
     """
     Plot a histogram of the fatigue time constants for all riders.
 
@@ -209,7 +209,7 @@ def plot_histogram_of_tau(all_riders: list[SprintFatigueCurveFitItem]) -> Figure
     return fig
 
 
-def plot_histogram_of_rmse(all_riders: list[SprintFatigueCurveFitItem]) -> Figure:
+def plot_histogram_of_rmse(all_riders: list[SprintCurveFitItem]) -> Figure:
     """Plot a histogram of the RMSE in watts for all riders, marking the median and the 90th percentile."""
     rmse_watts = [rider.rmse for rider in all_riders]
 
@@ -226,7 +226,7 @@ def plot_histogram_of_rmse(all_riders: list[SprintFatigueCurveFitItem]) -> Figur
     return fig
 
 
-def plot_histogram_of_p_max(all_riders: list[SprintFatigueCurveFitItem]) -> Figure:
+def plot_histogram_of_p_max(all_riders: list[SprintCurveFitItem]) -> Figure:
     """Plot a histogram of the Pmax in watts for all riders."""
     p_max_watts = [rider.p_max_watts for rider in all_riders]
     fig, ax = plt.subplots(figsize=(10, 6))
@@ -239,7 +239,7 @@ def plot_histogram_of_p_max(all_riders: list[SprintFatigueCurveFitItem]) -> Figu
     return fig
 
 
-def plot_histogram_of_p_vo2max(all_riders: list[SprintFatigueCurveFitItem]) -> Figure:
+def plot_histogram_of_p_vo2max(all_riders: list[SprintCurveFitItem]) -> Figure:
     """Plot a histogram of the Pvo2max in watts for all riders."""
     p_vo2max_watts = [rider.p_vo2max_watts for rider in all_riders]
     fig, ax = plt.subplots(figsize=(10, 6))
@@ -252,7 +252,7 @@ def plot_histogram_of_p_vo2max(all_riders: list[SprintFatigueCurveFitItem]) -> F
     return fig
 
 
-def plot_scatter_of_rmse_versus_tau(all_riders: list[SprintFatigueCurveFitItem]) -> Figure:
+def plot_scatter_of_rmse_versus_tau(all_riders: list[SprintCurveFitItem]) -> Figure:
     """
     Scatter plot of RMSE in watts against tau, one dot per rider.
 
@@ -287,7 +287,7 @@ def plot_scatter_of_rmse_versus_tau(all_riders: list[SprintFatigueCurveFitItem])
     return fig
 
 
-def plot_scatter_of_p_max_versus_tau(all_riders: list[SprintFatigueCurveFitItem]) -> Figure:
+def plot_scatter_of_p_max_versus_tau(all_riders: list[SprintCurveFitItem]) -> Figure:
     """
     Scatter plot of Pmax in watts against tau, one dot per rider.
 
@@ -322,7 +322,7 @@ def plot_scatter_of_p_max_versus_tau(all_riders: list[SprintFatigueCurveFitItem]
     return fig
 
 
-def plot_scatter_of_p_max_versus_rmse_percent(all_riders: list[SprintFatigueCurveFitItem]) -> Figure:
+def plot_scatter_of_p_max_versus_rmse_percent(all_riders: list[SprintCurveFitItem]) -> Figure:
     """
     Scatter plot of Pmax in watts against RMSE as a percentage of Pmax, one dot per rider.
 
@@ -365,10 +365,10 @@ def save_figures_as_pdf_and_show(figures: list[Figure], pdf_filepath: Path) -> N
     plt.show()
 
 
-def save_results_and_display_plots(all_riders: list[SprintFatigueCurveFitItem]) -> None:
+def save_results_and_display_plots(all_riders: list[SprintCurveFitItem]) -> None:
     """Save the results as excel, then save the plots as a PDF and display them."""
-    dtos = SprintFatigueCurveFitItem.to_dataTransferObjects(all_riders)
-    column_order = [name for name in SprintFatigueCurveFitDTO.model_fields if name != "actual_and_predicted_watts"]
+    dtos = SprintCurveFitItem.to_dataTransferObjects(all_riders)
+    column_order = [name for name in SprintCurveDTO.model_fields if name != "actual_and_predicted_watts"]
     rows = [dto.model_dump(exclude_none=False) for dto in dtos]
     results_dataframe = pd.DataFrame(rows, columns=column_order)
 
@@ -401,14 +401,14 @@ def save_results_and_display_plots(all_riders: list[SprintFatigueCurveFitItem]) 
 
 def run_sprint_zone_curve_fit_analysis_for_all_riders(
     riders_by_zwiftID: dict[str, ZwiftPowerFlattened90dayWattsItem], names_by_zwiftID: dict[str, str]
-) -> list[SprintFatigueCurveFitItem]:
+) -> list[SprintCurveFitItem]:
     """
     Run the fatigue time constant optimisation in the sprint zone and return the successful curve fits.
     Riders whose data cannot be fitted (too few non-zero points, or no convergence) are skipped.
     """
 
     logger = logging.getLogger()
-    successful_fits: list[SprintFatigueCurveFitItem] = []
+    successful_fits: list[SprintCurveFitItem] = []
     skipped_count = 0
     for zwiftID, flattened_90_day_watts_item in riders_by_zwiftID.items():
         rider_name = names_by_zwiftID.get(zwiftID, "")

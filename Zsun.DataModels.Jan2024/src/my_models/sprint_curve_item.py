@@ -1,11 +1,11 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from sprint_fatigue_curve_fit_dto import SprintFatigueCurveFitDTO
+from sprint_curve_dto import SprintCurveDTO
 
 
 @dataclass
-class SprintFatigueCurveFitItem:
+class SprintCurveFitItem:
     zwiftID: str = ""
     rider_name: str = ""
     p_max_watts: float = 0.0
@@ -13,6 +13,7 @@ class SprintFatigueCurveFitItem:
     tau_seconds: float = 0.0
     r2: float = 0.0
     rmse: float = 0.0
+    isRecommended: bool = False
     actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
     @property
@@ -23,10 +24,10 @@ class SprintFatigueCurveFitItem:
         return self.rmse / self.p_max_watts * 100.0
 
     @staticmethod
-    def to_dataTransferObject(item: "SprintFatigueCurveFitItem | None") -> SprintFatigueCurveFitDTO:
+    def to_dataTransferObject(item: "SprintCurveFitItem | None") -> SprintCurveDTO:
         if item is None:
-            return SprintFatigueCurveFitDTO()
-        return SprintFatigueCurveFitDTO(
+            return SprintCurveDTO()
+        return SprintCurveDTO(
             zwift_id=item.zwiftID,
             rider_name=item.rider_name,
             p_max_watts=item.p_max_watts,
@@ -35,22 +36,23 @@ class SprintFatigueCurveFitItem:
             r2=item.r2,
             rmse=item.rmse,
             rmse_percent_of_p_max=item.rmse_percent_of_p_max,
+            isRecommended=item.isRecommended,
             actual_and_predicted_watts=dict(item.actual_and_predicted_watts),
         )
 
     @staticmethod
     def to_dataTransferObjects(
-        items: Sequence["SprintFatigueCurveFitItem | None"] | None,
-    ) -> list[SprintFatigueCurveFitDTO]:
+        items: Sequence["SprintCurveFitItem | None"] | None,
+    ) -> list[SprintCurveDTO]:
         if items is None:
             return []
-        return [SprintFatigueCurveFitItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [SprintCurveFitItem.to_dataTransferObject(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObject(dto: "SprintFatigueCurveFitDTO | None") -> "SprintFatigueCurveFitItem":
+    def from_dataTransferObject(dto: "SprintCurveDTO | None") -> "SprintCurveFitItem":
         if dto is None:
-            return SprintFatigueCurveFitItem()
-        return SprintFatigueCurveFitItem(
+            return SprintCurveFitItem()
+        return SprintCurveFitItem(
             zwiftID=dto.zwift_id,
             rider_name=dto.rider_name,
             p_max_watts=dto.p_max_watts,
@@ -58,13 +60,14 @@ class SprintFatigueCurveFitItem:
             tau_seconds=dto.tau_seconds,
             r2=dto.r2,
             rmse=dto.rmse,
+            isRecommended=dto.isRecommended,
             actual_and_predicted_watts=dict(dto.actual_and_predicted_watts),
         )
 
     @staticmethod
     def from_dataTransferObjects(
-        dtos: Sequence[SprintFatigueCurveFitDTO | None] | None,
-    ) -> list["SprintFatigueCurveFitItem"]:
+        dtos: Sequence[SprintCurveDTO | None] | None,
+    ) -> list["SprintCurveFitItem"]:
         if dtos is None:
             return []
-        return [SprintFatigueCurveFitItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [SprintCurveFitItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]

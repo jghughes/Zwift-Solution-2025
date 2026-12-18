@@ -20,7 +20,7 @@ from storage_config import (
     FILENAME_TEAM_MEMBER_DTO_JSON_LIST,
 )
 
-SAVE_FILENAME_STEM = "combined_curve_fit_analysis"
+SAVE_FILENAME_STEM = "montonicity_of_combined_curve_fit_analysis"
 
 TRANSITION_TABLE_HEADERS = ["Rider", "Delta Sprint->CP W' (w)", "Delta CP W'->Endurance (w)"]
 

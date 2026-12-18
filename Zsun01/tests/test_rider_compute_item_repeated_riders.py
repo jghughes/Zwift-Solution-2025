@@ -22,8 +22,8 @@ def _make_rider(zwift_id: str, name: str, weight_kg: float, zftp_watts: float) -
         jgh_sprint_curve_tau_seconds=10.0,
         jgh_cp_w_prime_curve_cp_watts=zftp_watts,
         jgh_cp_w_prime_curve_w_joules=20_000.0,
-        jgh_decay_curve_coefficient=zftp_watts * 1.3,
-        jgh_decay_curve_exponent=-0.07,
+        jgh_endurance_curve_coefficient=zftp_watts * 1.3,
+        jgh_endurance_curve_exponent=-0.07,
     )
 
 

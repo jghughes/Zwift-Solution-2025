@@ -14,8 +14,8 @@ from brute07_analyse_sprint_curve_fit import (
     save_figures_as_pdf_and_show,
     validate_dirpaths_and_filenames,
 )
-from endurance_decay_curve_fit_dto import EnduranceDecayCurveFitDTO
-from endurance_decay_curve_fit_item import EnduranceDecayCurveFitItem
+from endurance_curve_dto import EnduranceCurveDTO
+from endurance_curve_item import EnduranceCurveItem
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
 from jgh_power_curve_fitting import do_curve_fit_using_endurance_decay_formula
@@ -42,17 +42,17 @@ FIT_TABLE_HEADERS = [
 ]
 
 
-def find_poorest_fit_riders(all_riders: list[EnduranceDecayCurveFitItem]) -> list[EnduranceDecayCurveFitItem]:
+def find_poorest_fit_riders(all_riders: list[EnduranceCurveItem]) -> list[EnduranceCurveItem]:
     """The bottom 20, worst first. Does not alter the order of the input list."""
     return sorted(all_riders, key=lambda r: r.rmse_percent_of_one_hour_power_watts, reverse=True)[:20]
 
 
-def find_best_fit_riders(all_riders: list[EnduranceDecayCurveFitItem]) -> list[EnduranceDecayCurveFitItem]:
+def find_best_fit_riders(all_riders: list[EnduranceCurveItem]) -> list[EnduranceCurveItem]:
     """The top 20, best first. Does not alter the order of the input list."""
     return sorted(all_riders, key=lambda r: r.rmse_percent_of_one_hour_power_watts)[:20]
 
 
-def format_fit_table(riders: list[EnduranceDecayCurveFitItem]) -> str:
+def format_fit_table(riders: list[EnduranceCurveItem]) -> str:
     """Tabulate the riders in the order given."""
     table: list[list[object]] = [
         [
@@ -68,13 +68,13 @@ def format_fit_table(riders: list[EnduranceDecayCurveFitItem]) -> str:
     return tabulate(table, headers=FIT_TABLE_HEADERS, tablefmt="plain", disable_numparse=True)
 
 
-def print_all_curve_fits_in_name_order(all_riders: list[EnduranceDecayCurveFitItem]) -> None:
+def print_all_curve_fits_in_name_order(all_riders: list[EnduranceCurveItem]) -> None:
     table_description = "Decay curve coefficient, exponent, and RMSE for all riders"
     print(f"{table_description}:\n" + format_fit_table(sorted(all_riders, key=lambda r: r.rider_name)))
     print(f"\n{FOOTNOTE_ON_UNITS_OF_MEASURE}")
 
 
-def print_poorest_fit_riders(poor_fit_riders: list[EnduranceDecayCurveFitItem]) -> None:
+def print_poorest_fit_riders(poor_fit_riders: list[EnduranceCurveItem]) -> None:
     if not poor_fit_riders:
         print("\nNo riders have a poor fit.")
         return
@@ -84,7 +84,7 @@ def print_poorest_fit_riders(poor_fit_riders: list[EnduranceDecayCurveFitItem]) 
     print(f"\n{FOOTNOTE_ON_UNITS_OF_MEASURE}")
 
 
-def print_best_fit_riders(best_fit_riders: list[EnduranceDecayCurveFitItem]) -> None:
+def print_best_fit_riders(best_fit_riders: list[EnduranceCurveItem]) -> None:
     if not best_fit_riders:
         print("\nNo riders have a best fit.")
         return
@@ -94,7 +94,7 @@ def print_best_fit_riders(best_fit_riders: list[EnduranceDecayCurveFitItem]) -> 
     print(f"\n{FOOTNOTE_ON_UNITS_OF_MEASURE}")
 
 
-def print_rmse_summary(all_riders: list[EnduranceDecayCurveFitItem]) -> None:
+def print_rmse_summary(all_riders: list[EnduranceCurveItem]) -> None:
     """Print the distribution of the RMSE in watts."""
     if not all_riders:
         return
@@ -134,7 +134,7 @@ def print_rmse_summary(all_riders: list[EnduranceDecayCurveFitItem]) -> None:
     )
 
 
-def plot_histogram_of_rmse(all_riders: list[EnduranceDecayCurveFitItem]) -> Figure:
+def plot_histogram_of_rmse(all_riders: list[EnduranceCurveItem]) -> Figure:
     """Plot a histogram of the RMSE in watts for all riders, marking the median and the 90th percentile."""
     rmse_watts = [rider.rmse for rider in all_riders]
 
@@ -151,7 +151,7 @@ def plot_histogram_of_rmse(all_riders: list[EnduranceDecayCurveFitItem]) -> Figu
     return fig
 
 
-def plot_histogram_of_one_hour_power(all_riders: list[EnduranceDecayCurveFitItem]) -> Figure:
+def plot_histogram_of_one_hour_power(all_riders: list[EnduranceCurveItem]) -> Figure:
     """Plot a histogram of the extrapolated P60 in watts for all riders."""
     p_max_watts = [rider.one_hour_power_watts for rider in all_riders]
     fig, ax = plt.subplots(figsize=(10, 6))
@@ -164,7 +164,7 @@ def plot_histogram_of_one_hour_power(all_riders: list[EnduranceDecayCurveFitItem
     return fig
 
 
-def plot_scatter_of_one_hour_power_versus_rmse_percent(all_riders: list[EnduranceDecayCurveFitItem]) -> Figure:
+def plot_scatter_of_one_hour_power_versus_rmse_percent(all_riders: list[EnduranceCurveItem]) -> Figure:
     """
     Scatter plot of one hour power in watts against RMSE as a percentage of P60, one dot per rider.
 
@@ -187,10 +187,10 @@ def plot_scatter_of_one_hour_power_versus_rmse_percent(all_riders: list[Enduranc
     return fig
 
 
-def save_results_and_display_plots(all_riders: list[EnduranceDecayCurveFitItem]) -> None:
+def save_results_and_display_plots(all_riders: list[EnduranceCurveItem]) -> None:
     """Save the results as excel, then save the plots as a PDF and display them."""
-    dtos = EnduranceDecayCurveFitItem.to_dataTransferObjects(all_riders)
-    column_order = [name for name in EnduranceDecayCurveFitDTO.model_fields if name != "actual_and_predicted_watts"]
+    dtos = EnduranceCurveItem.to_dataTransferObjects(all_riders)
+    column_order = [name for name in EnduranceCurveDTO.model_fields if name != "actual_and_predicted_watts"]
     rows = [dto.model_dump(exclude_none=False) for dto in dtos]
     results_dataframe = pd.DataFrame(rows, columns=column_order)
 
@@ -219,14 +219,14 @@ def save_results_and_display_plots(all_riders: list[EnduranceDecayCurveFitItem])
 
 def run_endurance_decay_curve_fit_analysis_for_all_riders(
     riders_by_zwiftID: dict[str, ZwiftPowerFlattened90dayWattsItem], names_by_zwiftID: dict[str, str]
-) -> list[EnduranceDecayCurveFitItem]:
+) -> list[EnduranceCurveItem]:
     """
     Run the decay curve fitting and return the successful curve fits.
     Riders whose data cannot be fitted (too few non-zero points, or no convergence) are skipped.
     """
 
     logger = logging.getLogger()
-    successful_fits: list[EnduranceDecayCurveFitItem] = []
+    successful_fits: list[EnduranceCurveItem] = []
     skipped_count = 0
     for zwiftID, flattened_90_day_watts_item in riders_by_zwiftID.items():
         rider_name = names_by_zwiftID.get(zwiftID, "unknown rider")
