@@ -14,15 +14,10 @@ import numpy as np
 from numpy.typing import NDArray
 
 from jgh_exceptions import AlertMessageError
-from jgh_formatting import get_current_utc_iso8601_timestamp
 from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_x_axis_units_ticks, set_y_axis_units_ticks
-from power_curve_fitting import (
-    do_curve_fit_using_cp_wprime_formula,
-    do_curve_fit_using_endurance_decay_formula,
-    do_curve_fit_using_sprint_formula,
-)
+from power_curve_fitting import make_curve_fitting_result
 from power_curve_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_compute_item import RiderComputeItem
@@ -134,19 +129,24 @@ def fit_curves_for_rider(
     zwiftID: str, nick_name: str, rider_flattened_watts_graph: ZwiftPowerFlattened90dayWattsItem
 ) -> RiderCurveFitResult:
     """Fit the three curves for a rider once, and gather the raw coordinates and summaries for plotting."""
-    # sprint
+    curve_fitting_result = make_curve_fitting_result(zwiftID, rider_flattened_watts_graph)
+    if curve_fitting_result is None:
+        raise AlertMessageError(
+            f"Rider {nick_name} ({zwiftID}) has too little data, or data that could not be fitted, for curve fitting."
+        )
+    sprint_fit = curve_fitting_result.fitted_sprint_curve
+    cp_w_prime_fit = curve_fitting_result.fitted_cp_w_prime_curve
+    endurance_fit = curve_fitting_result.fitted_endurance_curve
+
+    # the raw data the curves were fitted to, for plotting
     x_y_coords_sprint = rider_flattened_watts_graph.export_x_y_ordinates_for_exponential_fatigue_modelling()
-    sprint_fit = do_curve_fit_using_sprint_formula(x_y_coords_sprint)
-
-    # cp-w'
     x_y_coords_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
-    cp_w_prime_fit = do_curve_fit_using_cp_wprime_formula(x_y_coords_cp_w_prime)
-
-    # endurance (one hour - ftp)
     x_y_coords_endurance = rider_flattened_watts_graph.export_x_y_ordinates_for_decay_modelling()
-    endurance_fit = do_curve_fit_using_endurance_decay_formula(x_y_coords_endurance)
 
-    print("\nModelling completed. Thank you.\n")
+    print(f"\nModelling completed for rider {nick_name} ({zwiftID}).\n")
+    print(f" sprint_curve_is_recommended={sprint_fit.isRecommended} ")
+    print(f" cp_w_prime_curve_is_recommended={cp_w_prime_fit.isRecommended} ")
+    print(f" endurance_curve_is_recommended={endurance_fit.isRecommended} ")
 
     rider = RiderComputeItem(
         zwift_id=zwiftID,
@@ -159,7 +159,10 @@ def fit_curves_for_rider(
         jgh_endurance_curve_coefficient=endurance_fit.coefficient,
         jgh_endurance_curve_exponent=endurance_fit.exponent,
         jgh_endurance_curve_fit_r_squared=endurance_fit.r2,
-        when_curves_fitted=get_current_utc_iso8601_timestamp(),
+        sprint_curve_is_recommended=sprint_fit.isRecommended,
+        cp_w_prime_curve_is_recommended=cp_w_prime_fit.isRecommended,
+        endurance_curve_is_recommended=endurance_fit.isRecommended,
+        when_curves_fitted=curve_fitting_result.when_curves_fitted,
     )
 
     summary_sprint = f"sprint: {round(rider.get_n_second_curvefit_watts(15))}w (15s)"

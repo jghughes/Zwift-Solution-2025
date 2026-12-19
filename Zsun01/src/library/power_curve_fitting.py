@@ -274,8 +274,16 @@ def do_curve_fit_using_endurance_decay_formula(
     )
 
 
-def make_curve_fitting_result(zwiftId: str, item: ZwiftPowerFlattened90dayWattsItem) -> CurveFittingResultItem | None:
-    """Perform curve fitting on the given ZwiftPowerFlattened90dayWattsItem and return the results."""
+def make_curve_fitting_result(
+    zwiftId: str,
+    item: ZwiftPowerFlattened90dayWattsItem,
+    taus_to_explore: Sequence[float] = DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
+) -> CurveFittingResultItem | None:
+    """
+    Perform curve fitting on the given ZwiftPowerFlattened90dayWattsItem and return the results.
+    Returns None if the data is empty, too sparse or cannot be fitted.
+    taus_to_explore is the range of candidate fatigue time constants for the sprint fit.
+    """
     min_coordinates = 4
 
     def _sprint_watts(sprint_curve: SprintCurveFitItem, seconds: float) -> float:
@@ -320,7 +328,7 @@ def make_curve_fitting_result(zwiftId: str, item: ZwiftPowerFlattened90dayWattsI
         return None
 
     try:
-        sprint_fit = do_curve_fit_using_sprint_formula(raw_xy_sprint)
+        sprint_fit = do_curve_fit_using_sprint_formula(raw_xy_sprint, taus_to_explore)
         cp_wprime_fit = do_curve_fit_using_cp_wprime_formula(raw_xy_data_cp_w_prime)
         endurance_fit = do_curve_fit_using_endurance_decay_formula(raw_xy_data_endurance)
     except (ValueError, RuntimeError):

@@ -19,7 +19,7 @@ from endurance_curve_item import EnduranceCurveItem
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
 from jgh_read_write import write_dataframe_as_xlsx_file
-from power_curve_fitting import do_curve_fit_using_endurance_decay_formula
+from power_curve_fitting import make_curve_fitting_result
 from storage_config import (
     DIRPATH_LOGGING,
     DIRPATH_RUBBISH_SCRATCHPAD,
@@ -221,7 +221,7 @@ def run_endurance_decay_curve_fit_analysis_for_all_riders(
 ) -> list[EnduranceCurveItem]:
     """
     Run the decay curve fitting and return the successful curve fits.
-    Riders whose data cannot be fitted (too few non-zero points, or no convergence) are skipped.
+    Riders whose data is too sparse or cannot be fitted (no convergence) are skipped.
     """
 
     logger = logging.getLogger()
@@ -229,16 +229,13 @@ def run_endurance_decay_curve_fit_analysis_for_all_riders(
     skipped_count = 0
     for zwiftID, flattened_90_day_watts_item in riders_by_zwiftID.items():
         rider_name = names_by_zwiftID.get(zwiftID, "unknown rider")
-        try:
-            curve_fit = do_curve_fit_using_endurance_decay_formula(
-                flattened_90_day_watts_item.export_x_y_ordinates_for_decay_modelling()
-            )
-        except (ValueError, RuntimeError) as ex:
+        curve_fitting_result = make_curve_fitting_result(zwiftID, flattened_90_day_watts_item)
+        if curve_fitting_result is None:
             skipped_count += 1
-            logger.warning(f"Skipped rider {rider_name} ({zwiftID}): curve fit failed: {ex}")
+            logger.warning(f"Skipped rider {rider_name} ({zwiftID}): data too sparse or curve fit failed.")
             continue
 
-        curve_fit.zwiftID = zwiftID
+        curve_fit = curve_fitting_result.fitted_endurance_curve
         curve_fit.rider_name = rider_name
         successful_fits.append(curve_fit)
 

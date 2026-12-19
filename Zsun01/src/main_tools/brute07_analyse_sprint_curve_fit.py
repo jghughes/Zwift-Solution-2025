@@ -15,7 +15,7 @@ from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from jgh_read_write import write_dataframe_as_xlsx_file
 from jgh_string import format_seconds_to_hh_mm_ss
-from power_curve_fitting import do_curve_fit_using_sprint_formula
+from power_curve_fitting import make_curve_fitting_result
 from repository_of_riders import RepositoryOfRiders
 from sprint_curve_dto import SprintCurveDTO
 from sprint_curve_item import SprintCurveFitItem
@@ -404,7 +404,7 @@ def run_sprint_zone_curve_fit_analysis_for_all_riders(
 ) -> list[SprintCurveFitItem]:
     """
     Run the fatigue time constant optimisation in the sprint zone and return the successful curve fits.
-    Riders whose data cannot be fitted (too few non-zero points, or no convergence) are skipped.
+    Riders whose data is too sparse or cannot be fitted (no convergence) are skipped.
     """
 
     logger = logging.getLogger()
@@ -412,17 +412,13 @@ def run_sprint_zone_curve_fit_analysis_for_all_riders(
     skipped_count = 0
     for zwiftID, flattened_90_day_watts_item in riders_by_zwiftID.items():
         rider_name = names_by_zwiftID.get(zwiftID, "")
-        try:
-            curve_fit = do_curve_fit_using_sprint_formula(
-                flattened_90_day_watts_item.export_x_y_ordinates_for_exponential_fatigue_modelling(),
-                RANGE_OF_TAU_TO_EXPLORE,
-            )
-        except (ValueError, RuntimeError) as ex:
+        curve_fitting_result = make_curve_fitting_result(zwiftID, flattened_90_day_watts_item, RANGE_OF_TAU_TO_EXPLORE)
+        if curve_fitting_result is None:
             skipped_count += 1
-            logger.warning(f"Skipped rider {rider_name} ({zwiftID}): curve fit failed: {ex}")
+            logger.warning(f"Skipped rider {rider_name} ({zwiftID}): data too sparse or curve fit failed.")
             continue
 
-        curve_fit.zwiftID = zwiftID
+        curve_fit = curve_fitting_result.fitted_sprint_curve
         curve_fit.rider_name = rider_name
         successful_fits.append(curve_fit)
 

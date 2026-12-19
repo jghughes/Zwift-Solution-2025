@@ -52,6 +52,5 @@ SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS = 30.0
 # Durations up to this use the CP/W' curve; longer ones use the endurance curve (when recommended).
 CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS = 900.0
 
-MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS = (
-    30.0  # if RMSE as a percent of governing watts is worse/more than this then the curve is consideredunacceptible
-)
+# if RMSE as a percent of governing watts is worse/more than this then the curve is considered unacceptable
+MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS = 10.0
