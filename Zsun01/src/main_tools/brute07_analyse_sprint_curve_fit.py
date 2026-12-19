@@ -13,7 +13,7 @@ from tabulate import tabulate
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
-from jgh_power_curve_fitting import do_curve_fit_using_sprint_decay_formula
+from jgh_power_curve_fitting import do_curve_fit_using_sprint_fatigue_formula
 from jgh_read_write import write_dataframe_as_xlsx_file
 from jgh_string import format_seconds_to_hh_mm_ss
 from repository_of_riders import RepositoryOfRiders
@@ -413,7 +413,7 @@ def run_sprint_zone_curve_fit_analysis_for_all_riders(
     for zwiftID, flattened_90_day_watts_item in riders_by_zwiftID.items():
         rider_name = names_by_zwiftID.get(zwiftID, "")
         try:
-            curve_fit = do_curve_fit_using_sprint_decay_formula(
+            curve_fit = do_curve_fit_using_sprint_fatigue_formula(
                 flattened_90_day_watts_item.export_x_y_ordinates_for_exponential_fatigue_modelling(),
                 RANGE_OF_TAU_TO_EXPLORE,
             )
