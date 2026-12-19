@@ -7,22 +7,18 @@ import numpy as np
 
 from constants import (
     AERO_POSITION_FACTOR_DEFAULT,
+    CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS,
     DEFAULT_RIDER_HEIGHT_CM,
     DEFAULT_RIDER_MASS_KG,
     PULL_DURATION_OPTIONS_SEC,
+    SHORTEST_CURVE_DURATION_SECONDS,
+    SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS,
 )
 from jgh_formulae01 import calculate_rider_kph_from_watts
 from jgh_number import safe_divide
 from jgh_power_curve_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from rider_compute_dto import RiderComputeDTO
 from zwift_id_base import FrozenZwiftIdBase
-
-# Shorter durations are clamped to this one, because the curves (CP/W' especially) diverge as duration approaches zero.
-SHORTEST_CURVE_DURATION_SECONDS = 5.0
-# Durations up to this use the sprint curve (when recommended); longer ones use the CP/W' curve.
-SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS = 30.0
-# Durations up to this use the CP/W' curve; longer ones use the endurance curve (when recommended).
-CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS = 900.0
 
 
 def _round_or_zero(value: float, ndigits: int = 0) -> float:
@@ -66,8 +62,8 @@ class RiderComputeItem(FrozenZwiftIdBase):
     jgh_endurance_curve_fit_r_squared: float = 0.0
     ttt_paceline_slot: int = 0  # Distinguishes repeat entries of the same rider filling more than one slot in a TTT paceline. 0 for a rider's first entry
     sprint_curve_is_recommended: bool = False
+    cp_w_prime_curve_is_recommended: bool = False
     endurance_curve_is_recommended: bool = False
-
     when_curves_fitted: str = (
         ""  # Timestamp indicating when the models were fitted, must be ISO 8601 format YYYY-MM-DDTHH:mm:ss.sssZ
     )
@@ -135,6 +131,9 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_endurance_curve_exponent=item.jgh_endurance_curve_exponent,
             jgh_endurance_curve_fit_r_squared=item.jgh_endurance_curve_fit_r_squared,
             ttt_paceline_slot=item.ttt_paceline_slot,
+            sprint_curve_is_recommended=item.sprint_curve_is_recommended,
+            cp_w_prime_curve_is_recommended=item.cp_w_prime_curve_is_recommended,
+            endurance_curve_is_recommended=item.endurance_curve_is_recommended,
             when_curves_fitted=item.when_curves_fitted,
         )
 
@@ -176,6 +175,9 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_endurance_curve_exponent=dto.jgh_endurance_curve_exponent or 0.0,
             jgh_endurance_curve_fit_r_squared=dto.jgh_endurance_curve_fit_r_squared or 0.0,
             ttt_paceline_slot=dto.ttt_paceline_slot or 0,
+            sprint_curve_is_recommended=dto.sprint_curve_is_recommended or False,
+            cp_w_prime_curve_is_recommended=dto.cp_w_prime_curve_is_recommended or False,
+            endurance_curve_is_recommended=dto.endurance_curve_is_recommended or False,
             when_curves_fitted=dto.when_curves_fitted or "",
         )
 
@@ -185,7 +187,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
             return []
         return [RiderComputeItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
 
-    def _sprint_watts(self, seconds: float) -> float:
+    def get_sprint_watts(self, seconds: float) -> float:
         return float(
             sprint_formula(
                 np.array([seconds]),
@@ -195,14 +197,14 @@ class RiderComputeItem(FrozenZwiftIdBase):
             )[0]
         )
 
-    def _cp_wprime_watts(self, seconds: float) -> float:
+    def get_cp_wprime_watts(self, seconds: float) -> float:
         return float(
             cp_wprime_formula(
                 np.array([seconds]), self.jgh_cp_w_prime_curve_cp_watts, self.jgh_cp_w_prime_curve_w_joules
             )[0]
         )
 
-    def _endurance_watts(self, seconds: float) -> float:
+    def get_endurance_watts(self, seconds: float) -> float:
         return float(
             endurance_formula(
                 np.array([seconds]), self.jgh_endurance_curve_coefficient, self.jgh_endurance_curve_exponent
@@ -218,22 +220,22 @@ class RiderComputeItem(FrozenZwiftIdBase):
         seconds = max(seconds, SHORTEST_CURVE_DURATION_SECONDS)
 
         if seconds <= SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS and self.sprint_curve_is_recommended:
-            answer = self._sprint_watts(seconds)
+            answer = self.get_sprint_watts(seconds)
         elif seconds > CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS and self.endurance_curve_is_recommended:
-            answer = self._endurance_watts(seconds)
+            answer = self.get_endurance_watts(seconds)
         else:
-            answer = self._cp_wprime_watts(seconds)
+            answer = self.get_cp_wprime_watts(seconds)
 
         return answer if math.isfinite(answer) else 0.0
 
     def get_delta_at_transition_from_sprint_to_cp_wprime_watts(self) -> float:
-        answer = self._sprint_watts(SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS) - self._cp_wprime_watts(
+        answer = self.get_sprint_watts(SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS) - self.get_cp_wprime_watts(
             SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS
         )
         return answer if math.isfinite(answer) else 0.0
 
     def get_delta_at_transition_from_cp_wprime_to_endurance_watts(self) -> float:
-        answer = self._cp_wprime_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS) - self._endurance_watts(
+        answer = self.get_cp_wprime_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS) - self.get_endurance_watts(
             CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS
         )
         return answer if math.isfinite(answer) else 0.0

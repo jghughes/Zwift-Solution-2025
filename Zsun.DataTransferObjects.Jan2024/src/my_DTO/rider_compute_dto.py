@@ -35,6 +35,9 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "jgh_endurance_curve_coefficient": AliasChoices("jgh_endurance_curve_coefficient"),
     "jgh_endurance_curve_exponent": AliasChoices("jgh_endurance_curve_exponent"),
     "jgh_endurance_curve_fit_r_squared": AliasChoices("jgh_endurance_curve_fit_r_squared"),
+    "sprint_curve_is_recommended": AliasChoices("sprint_curve_is_recommended"),
+    "cp_w_prime_curve_is_recommended": AliasChoices("cp_w_prime_curve_is_recommended"),
+    "endurance_curve_is_recommended": AliasChoices("endurance_curve_is_recommended"),
     "ttt_paceline_slot": AliasChoices("ttt_paceline_slot"),
     "when_curves_fitted": AliasChoices("when_curves_fitted"),
 }
@@ -83,6 +86,9 @@ class RiderComputeDTO(BaseModel):
     jgh_endurance_curve_exponent: float = 0.0
     jgh_endurance_curve_fit_r_squared: float = 0.0
     ttt_paceline_slot: int = 0  # Distinguishes repeat entries of the same rider filling more than one slot in a TTT paceline. 0 for a rider's first entry
+    sprint_curve_is_recommended: bool = False
+    cp_w_prime_curve_is_recommended: bool = False
+    endurance_curve_is_recommended: bool = False
     when_curves_fitted: str = ""
 
     # Validator for zwift_id to convert int to string

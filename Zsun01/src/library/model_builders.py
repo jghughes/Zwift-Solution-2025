@@ -29,16 +29,15 @@ from zwiftracingapp_item import ZwiftRacingAppItem
 
 def build_CurveFittingResultItem(
     zwift_id: str,
-    sprint_fatigue_curve_fit: SprintCurveFitItem,
-    cp_w_prime_curve_fit: CpWprimeCurveItem,
-    decay_curve_fit: EnduranceCurveItem,
+    fitted_sprint_curve: SprintCurveFitItem,
+    fitted_cp_w_prime_curve: CpWprimeCurveItem,
+    fitted_endurance_curve: EnduranceCurveItem,
 ) -> CurveFittingResultItem:
-
     answer = CurveFittingResultItem(
         zwift_id=zwift_id,
-        sprint_fatigue_curve_fit=sprint_fatigue_curve_fit,
-        cp_w_prime_curve_fit=cp_w_prime_curve_fit,
-        decay_curve_fit=decay_curve_fit,
+        fitted_sprint_curve=fitted_sprint_curve,
+        fitted_cp_w_prime_curve=fitted_cp_w_prime_curve,
+        fitted_endurance_curve=fitted_endurance_curve,
         when_curves_fitted=get_current_utc_iso8601_timestamp(),
     )
     return answer
@@ -95,16 +94,19 @@ def build_RiderComputeItem(
         velo_rating_30_days=round(zwiftracingappItem.veloitem.racing_score_max30_obj.velo_rating, 0),
         velo_cat_num_30_days=zwiftracingappItem.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_num,
         velo_cat_name_30_days=zwiftracingappItem.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_name,
-        jgh_sprint_curve_p_max_watts=jghcurveItem.sprint_fatigue_curve_fit.p_max_watts,
-        jgh_sprint_curve_p_vo2max_watts=jghcurveItem.sprint_fatigue_curve_fit.p_vo2max_watts,
-        jgh_sprint_curve_tau_seconds=jghcurveItem.sprint_fatigue_curve_fit.tau_seconds,
-        jgh_sprint_curve_fit_r_squared=jghcurveItem.sprint_fatigue_curve_fit.r2,
-        jgh_cp_w_prime_curve_cp_watts=jghcurveItem.cp_w_prime_curve_fit.critical_power_watts,
-        jgh_cp_w_prime_curve_w_joules=jghcurveItem.cp_w_prime_curve_fit.work_capacity_joules,
-        jgh_cp_w_prime_curve_fit_r_squared=jghcurveItem.cp_w_prime_curve_fit.r2,
-        jgh_endurance_curve_coefficient=jghcurveItem.decay_curve_fit.coefficient,
-        jgh_endurance_curve_exponent=jghcurveItem.decay_curve_fit.exponent,
-        jgh_endurance_curve_fit_r_squared=jghcurveItem.decay_curve_fit.r2,
+        jgh_sprint_curve_p_max_watts=jghcurveItem.fitted_sprint_curve.p_max_watts,
+        jgh_sprint_curve_p_vo2max_watts=jghcurveItem.fitted_sprint_curve.p_vo2max_watts,
+        jgh_sprint_curve_tau_seconds=jghcurveItem.fitted_sprint_curve.tau_seconds,
+        jgh_sprint_curve_fit_r_squared=jghcurveItem.fitted_sprint_curve.r2,
+        jgh_cp_w_prime_curve_cp_watts=jghcurveItem.fitted_cp_w_prime_curve.critical_power_watts,
+        jgh_cp_w_prime_curve_w_joules=jghcurveItem.fitted_cp_w_prime_curve.work_capacity_joules,
+        jgh_cp_w_prime_curve_fit_r_squared=jghcurveItem.fitted_cp_w_prime_curve.r2,
+        jgh_endurance_curve_coefficient=jghcurveItem.fitted_endurance_curve.coefficient,
+        jgh_endurance_curve_exponent=jghcurveItem.fitted_endurance_curve.exponent,
+        jgh_endurance_curve_fit_r_squared=jghcurveItem.fitted_endurance_curve.r2,
+        sprint_curve_is_recommended=jghcurveItem.fitted_sprint_curve.isRecommended,
+        cp_w_prime_curve_is_recommended=jghcurveItem.fitted_cp_w_prime_curve.isRecommended,
+        endurance_curve_is_recommended=jghcurveItem.fitted_endurance_curve.isRecommended,
         when_curves_fitted=jghcurveItem.when_curves_fitted,
     )
 

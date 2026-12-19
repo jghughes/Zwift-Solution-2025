@@ -9,12 +9,8 @@ from custom_file_read_write import (
 )
 from jgh_dictionary import JghDictionary
 from jgh_list import JghList
-from jgh_power_curve_fitting import (
-    do_curve_fit_using_critical_power_formula,
-    do_curve_fit_using_endurance_decay_formula,
-    do_curve_fit_using_sprint_fatigue_formula,
-)
-from model_builders import build_CurveFittingResultItem, build_RiderComputeItem, build_RiderStatsItem
+from jgh_power_curve_fitting import make_curve_fitting_result
+from model_builders import build_RiderComputeItem, build_RiderStatsItem
 from rider_aliases_item import RiderAliasesItem
 from rider_compute_item import RiderComputeItem
 from rider_stats_item import RiderStatsItem
@@ -48,7 +44,11 @@ class RepositoryOfRiders:
 
     _routeItem: RouteItem | None = field(default_factory=RouteItem)
 
-    # The main method to populate the repository. This is where the heavy lifting happens: reading files, doing curve fitting, and computing rider statistics. This method is synchronous/blocking and can take up to a minute to complete. It presumes that all files are present on local hard-drive and that their names match file_names and that the filenames match the zwiftIDs of the riders. In practice some or many files might be missing....
+    # The main method to populate the repository. This is where the heavy lifting happens: reading files,
+    # doing curve fitting, and computing rider statistics. This method is synchronous/blocking and can
+    # take up to a minute to complete. It presumes that all files are present on local hard-drive and
+    # that their names match file_names and that the filenames match the zwiftIDs of the riders.
+    # In practice some or many files might be missing....
     def populate_repository(
         self,
         file_names: list[str] | None,  # filenames are zwiftIDs. some of the files might or might not exist
@@ -150,101 +150,62 @@ class RepositoryOfRiders:
 
         return True
 
-    # Getters for the repository. Each returns a deep copy so that callers cannot mutate repository state.
-
-    @staticmethod
-    def _select_by_ids[T](source: dict[str, T], zwift_ids: list[str] | None) -> JghDictionary[str, T]:
-        """Returns a new dictionary of the entries for the given Zwift IDs, or of all entries if zwift_ids is None or empty."""
-        entries = JghDictionary(source)
-        return entries.intersect_keys(zwift_ids) if zwift_ids else entries
-
-    def get_dict_of_ZwiftItem_by_ids(self, zwift_ids: list[str] | None) -> dict[str, ZwiftItem]:
-        return deepcopy(self._select_by_ids(self._dict_of_ZwiftItem, zwift_ids))
-
-    def get_dict_of_ZwiftRacingAppItem_by_ids(self, zwift_ids: list[str] | None) -> dict[str, ZwiftRacingAppItem]:
-        return deepcopy(self._select_by_ids(self._dict_of_ZwiftRacingAppItem, zwift_ids))
-
-    def get_dict_of_ZwiftPower90dayWattsItem_by_ids(
-        self, zwift_ids: list[str] | None
-    ) -> dict[str, ZwiftPowerFlattened90dayWattsItem]:
-        return deepcopy(self._select_by_ids(self._dict_of_ZwiftPower90dayWattsItem, zwift_ids))
-
-    def get_dict_of_RiderComputeItem_by_ids(self, zwift_ids: list[str] | None) -> dict[str, RiderComputeItem]:
-        return deepcopy(self._select_by_ids(self._computed_dict_of_riderComputeItem, zwift_ids))
-
-    def get_dict_of_RiderStatsItem_by_ids(self, zwift_ids: list[str] | None) -> dict[str, RiderStatsItem]:
-        return deepcopy(self._select_by_ids(self._computed_dict_of_riderStatsItem, zwift_ids))
-
-    def get_dict_of_RiderAliasesItem_by_ids(self, zwift_ids: list[str] | None) -> dict[str, RiderAliasesItem]:
-        return deepcopy(self._select_by_ids(self._computed_dict_of_riderAliasesItem, zwift_ids))
-
-    def get_count_of_RiderComputeItems(self) -> int:
-        return len(self._computed_dict_of_riderComputeItem)
-
-    # ...the heavy lifting: building the repository
+    # building the repository
 
     def _do_power_graph_curve_fitting(self, zwift_ids: list[str] | None) -> dict[str, CurveFittingResultItem]:
-        min_coordinates = 4
         skipped_count = 0
+        inadequate_sprint_curve_count = 0
+        inadequate_cp_w_curve_count = 0
+        inadequate_endurance_curve_count = 0
         answer: dict[str, CurveFittingResultItem] = {}
-
+        riders_skipped_completely: dict[str, ZwiftPowerFlattened90dayWattsItem] = {}
+        riders_with_inadequate_sprint_curve: dict[str, ZwiftPowerFlattened90dayWattsItem] = {}
+        riders_with_inadequate_cp_w_curve: dict[str, ZwiftPowerFlattened90dayWattsItem] = {}
+        riders_with_inadequate_endurance_curve: dict[str, ZwiftPowerFlattened90dayWattsItem] = {}
         if zwift_ids is None:
             zwift_ids = []
-
-        print(f"Repository message: attempting curvefits for {len(zwift_ids)} candidates.")
-
-        # by definition we only do curve fitting on those zwift_ids that have ZwiftPower90dayWattsItem data
-
-        # operates on the live items on purpose: zwift_id is written back onto each stored item below
+        print(f"Repository message: attempting power curvefits for {len(zwift_ids)} candidates.")
         dict_of_90dayWattsItem = self._select_by_ids(self._dict_of_ZwiftPower90dayWattsItem, zwift_ids)
-
         for zwift_id, item in dict_of_90dayWattsItem.items():
             item.zwift_id = zwift_id
-
-            ordinates = item.export_all_x_y_ordinates()
-
-            if not ordinates:
-                # print(f"Repository message: ZwiftID={item.zwift_id} has no x_y ordinates from zwiftpower data. Skipped.")
+            curve_fitting_result = make_curve_fitting_result(zwift_id, item)
+            if curve_fitting_result is None:
                 skipped_count += 1
+                riders_skipped_completely[zwift_id] = item
                 continue
+            if curve_fitting_result.fitted_sprint_curve.isRecommended is False:
+                inadequate_sprint_curve_count += 1
+                riders_with_inadequate_sprint_curve[zwift_id] = item
+            if curve_fitting_result.fitted_cp_w_prime_curve.isRecommended is False:
+                inadequate_cp_w_curve_count += 1
+                riders_with_inadequate_cp_w_curve[zwift_id] = item
+            if curve_fitting_result.fitted_endurance_curve.isRecommended is False:
+                inadequate_endurance_curve_count += 1
+                riders_with_inadequate_endurance_curve[zwift_id] = item
+            answer[zwift_id] = curve_fitting_result
 
-            if all(value == 0 for value in ordinates.values()):
-                # print(f"Repository message: ZwiftID={item.zwift_id} has empty data. Skipped.")
-                skipped_count += 1
-                continue
-
-            raw_xy_data_exponential_fatigue = item.export_x_y_ordinates_for_exponential_fatigue_modelling()
-            raw_xy_data_cp_w_prime = item.export_x_y_ordinates_for_cp_w_prime_modelling()
-            raw_xy_data_one_hour = item.export_x_y_ordinates_for_decay_modelling()
-
-            if (
-                len(raw_xy_data_exponential_fatigue) < 4
-                or len(raw_xy_data_cp_w_prime) < min_coordinates
-                or len(raw_xy_data_one_hour) < min_coordinates
-            ):
-                # print(f"Repository message: ZwiftID={item.zwift_id} is too sparse for reliable modelling. Skipped")
-                skipped_count += 1
-                continue
-
-            try:
-                decay_fit = do_curve_fit_using_endurance_decay_formula(raw_xy_data_one_hour)
-                sprint_fatigue_fit = do_curve_fit_using_sprint_fatigue_formula(raw_xy_data_exponential_fatigue)
-                critical_power_fit = do_curve_fit_using_critical_power_formula(raw_xy_data_cp_w_prime)
-            except (ValueError, RuntimeError):
-                # ValueError: too few non-zero points for a model. RuntimeError: scipy curve_fit did not converge.
-                # print(f"Repository message: ZwiftID={item.zwift_id} curve fit failed. Skipped.")
-                skipped_count += 1
-                continue
-
-            answer[zwift_id] = build_CurveFittingResultItem(
-                zwift_id=zwift_id,
-                sprint_fatigue_curve_fit=sprint_fatigue_fit,
-                cp_w_prime_curve_fit=critical_power_fit,
-                decay_curve_fit=decay_fit,
-            )
         print(
-            f"Repository message: curve fitting completed. Total riders processed: {len(dict_of_90dayWattsItem)}. Riders skipped due to insufficient data: {skipped_count}. Riders with curve fits: {len(answer)}."
+            f"Repository message: curve fitting completed. Total riders processed: {len(dict_of_90dayWattsItem)}. Riders with curve fits: {len(answer)}."
         )
+
+        print(
+            f"The following {skipped_count} riders were skipped completely due to insufficient data for curve fitting:"
+        )
+        for zwift_id in riders_skipped_completely:
+            print(f" - {zwift_id}")
+
+        print(f"The following {inadequate_sprint_curve_count} riders had questionable sprint curves:")
+        for zwift_id in riders_with_inadequate_sprint_curve:
+            print(f" - {zwift_id}")
+
+        print(f"The following {inadequate_cp_w_curve_count} riders had questionable CP/ W' curves:")
+        for zwift_id in riders_with_inadequate_cp_w_curve:
+            print(f" - {zwift_id}")
+
+        print(f"The following {inadequate_endurance_curve_count} riders had questionable endurance curves:")
+        for zwift_id in riders_with_inadequate_endurance_curve:
+            print(f" - {zwift_id}")
+
         return answer
 
     def _make_dict_of_RiderComputeItem(self, zwift_ids: list[str] | None) -> dict[str, RiderComputeItem]:
@@ -394,3 +355,34 @@ class RepositoryOfRiders:
         print(f"Repository message: completed computing rider aliases items for {len(answer)} riders.")
 
         return answer
+
+    # accessing the repository. Each returns a deep copy so that callers cannot mutate repository state.
+
+    @staticmethod
+    def _select_by_ids[T](source: dict[str, T], zwift_ids: list[str] | None) -> JghDictionary[str, T]:
+        """Returns a new dictionary of the entries for the given Zwift IDs, or of all entries if zwift_ids is None or empty."""
+        entries = JghDictionary(source)
+        return entries.intersect_keys(zwift_ids) if zwift_ids else entries
+
+    def get_dict_of_ZwiftItem_by_ids(self, zwift_ids: list[str] | None) -> dict[str, ZwiftItem]:
+        return deepcopy(self._select_by_ids(self._dict_of_ZwiftItem, zwift_ids))
+
+    def get_dict_of_ZwiftRacingAppItem_by_ids(self, zwift_ids: list[str] | None) -> dict[str, ZwiftRacingAppItem]:
+        return deepcopy(self._select_by_ids(self._dict_of_ZwiftRacingAppItem, zwift_ids))
+
+    def get_dict_of_ZwiftPower90dayWattsItem_by_ids(
+        self, zwift_ids: list[str] | None
+    ) -> dict[str, ZwiftPowerFlattened90dayWattsItem]:
+        return deepcopy(self._select_by_ids(self._dict_of_ZwiftPower90dayWattsItem, zwift_ids))
+
+    def get_dict_of_RiderComputeItem_by_ids(self, zwift_ids: list[str] | None) -> dict[str, RiderComputeItem]:
+        return deepcopy(self._select_by_ids(self._computed_dict_of_riderComputeItem, zwift_ids))
+
+    def get_dict_of_RiderStatsItem_by_ids(self, zwift_ids: list[str] | None) -> dict[str, RiderStatsItem]:
+        return deepcopy(self._select_by_ids(self._computed_dict_of_riderStatsItem, zwift_ids))
+
+    def get_dict_of_RiderAliasesItem_by_ids(self, zwift_ids: list[str] | None) -> dict[str, RiderAliasesItem]:
+        return deepcopy(self._select_by_ids(self._computed_dict_of_riderAliasesItem, zwift_ids))
+
+    def get_count_of_RiderComputeItems(self) -> int:
+        return len(self._computed_dict_of_riderComputeItem)

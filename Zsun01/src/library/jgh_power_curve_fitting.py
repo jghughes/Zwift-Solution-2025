@@ -5,14 +5,22 @@ from numpy.typing import NDArray
 from scipy.optimize import curve_fit
 from sklearn.metrics import mean_squared_error, r2_score
 
+from constants import (
+    CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS,
+    MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS,
+    SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS,
+)
 from cp_wprime_curve_item import CpWprimeCurveItem
+from curve_fitting_result_item import CurveFittingResultItem
 from endurance_curve_item import EnduranceCurveItem
 from jgh_power_curve_formulae import (
     cp_wprime_formula,
     endurance_formula,
     sprint_formula,
 )
+from model_builders import build_CurveFittingResultItem
 from sprint_curve_item import SprintCurveFitItem
+from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
 
 # Published tau is about 50 s (k = 0.020 / s; Sundberg et al. 2017, Bundle et al. 2003). The published subjects were
 # younger and fitter than the recreational adults in their fifties this model serves, who cannot hold VO2max for
@@ -207,8 +215,9 @@ def do_curve_fit_using_endurance_decay_formula(
         raw_xy_data_cp (dict[int, float]): Dictionary where keys are durations (seconds) and values are power (watts).
 
     Returns:
-        EnduranceCurveItem: The values of coefficient and exponent, the R-squared value, the RMSE, and the original
-        data paired with the predicted values.
+        EnduranceCurveItem: The values of coefficient and exponent, the R-squared value, the RMSE, the extrapolated
+        one-hour power and the RMSE as a percent of it (infinite if the one-hour power is not positive), and the
+        original data paired with the predicted values.
 
     Raises:
         ValueError: If fewer than 2 data points remain after removing zero durations and zero powers.
@@ -241,6 +250,14 @@ def do_curve_fit_using_endurance_decay_formula(
     # Calculate the root mean square error (RMSE)
     rmse: float = float(np.sqrt(mean_squared_error(power_watts, predicted_power_watts)))
 
+    # The governing power for this curve is the extrapolated one-hour power, so the RMSE is expressed relative to it
+    one_hour_power_watts: float = float(
+        endurance_formula(np.array([3600.0]), decay_curve_coefficient, decay_curve_exponent)[0]
+    )
+    rmse_percent_of_one_hour_power_watts: float = (
+        rmse / one_hour_power_watts * 100.0 if one_hour_power_watts > 0.0 else float("inf")
+    )
+
     # Recombine the original duration, power and predicted power values into a dictionary
     result: dict[int, tuple[float, float]] = {
         int(duration_seconds[i]): (power_watts[i], predicted_power_watts[i]) for i in range(len(duration_seconds))
@@ -251,5 +268,103 @@ def do_curve_fit_using_endurance_decay_formula(
         exponent=decay_curve_exponent,
         r2=r2,
         rmse=rmse,
+        one_hour_power_watts=one_hour_power_watts,
+        rmse_percent_of_one_hour_power_watts=rmse_percent_of_one_hour_power_watts,
         actual_and_predicted_watts=result,
     )
+
+
+def make_curve_fitting_result(zwiftId: str, item: ZwiftPowerFlattened90dayWattsItem) -> CurveFittingResultItem | None:
+    """Perform curve fitting on the given ZwiftPowerFlattened90dayWattsItem and return the results."""
+    min_coordinates = 4
+
+    def _sprint_watts(sprint_curve: SprintCurveFitItem, seconds: float) -> float:
+        return float(
+            sprint_formula(
+                np.array([seconds]),
+                sprint_curve.p_max_watts,
+                sprint_curve.p_vo2max_watts,
+                sprint_curve.tau_seconds,
+            )[0]
+        )
+
+    def _cp_wprime_watts(cp_wprime_curve: CpWprimeCurveItem, seconds: float) -> float:
+        return float(
+            cp_wprime_formula(
+                np.array([seconds]), cp_wprime_curve.critical_power_watts, cp_wprime_curve.work_capacity_joules
+            )[0]
+        )
+
+    def _endurance_watts(endurance_curve: EnduranceCurveItem, seconds: float) -> float:
+        return float(endurance_formula(np.array([seconds]), endurance_curve.coefficient, endurance_curve.exponent)[0])
+
+    ordinates = item.export_all_x_y_ordinates()
+
+    if not ordinates:
+        return None
+
+    if all(value == 0 for value in ordinates.values()):
+        # print(f"Repository message: ZwiftID={item.zwift_id} has empty data. Skipped.")
+        return None
+
+    raw_xy_sprint = item.export_x_y_ordinates_for_exponential_fatigue_modelling()
+    raw_xy_data_cp_w_prime = item.export_x_y_ordinates_for_cp_w_prime_modelling()
+    raw_xy_data_endurance = item.export_x_y_ordinates_for_decay_modelling()
+
+    if (
+        len(raw_xy_sprint) < 4
+        or len(raw_xy_data_cp_w_prime) < min_coordinates
+        or len(raw_xy_data_endurance) < min_coordinates
+    ):
+        # print(f"Repository message: ZwiftID={item.zwift_id} is too sparse for reliable modelling. Skipped")
+        return None
+
+    try:
+        sprint_fit = do_curve_fit_using_sprint_fatigue_formula(raw_xy_sprint)
+        cp_wprime_fit = do_curve_fit_using_critical_power_formula(raw_xy_data_cp_w_prime)
+        endurance_fit = do_curve_fit_using_endurance_decay_formula(raw_xy_data_endurance)
+    except (ValueError, RuntimeError):
+        # ValueError: too few non-zero points for a model. RuntimeError: scipy curve_fit did not converge.
+        # print(f"Repository message: ZwiftID={item.zwift_id} curve fit failed. Skipped.")
+        return None
+
+    sprint_fit.zwiftID = zwiftId
+    cp_wprime_fit.zwiftID = zwiftId
+    endurance_fit.zwiftID = zwiftId
+
+    sprint_fit_is_compatible_with_cp_wprime: bool = _sprint_watts(
+        sprint_fit, SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS
+    ) >= _cp_wprime_watts(cp_wprime_fit, SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS)
+    endurance_curve_is_compatible_with_cp_wprime: bool = _endurance_watts(
+        endurance_fit, CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS
+    ) <= _cp_wprime_watts(cp_wprime_fit, CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS)
+
+    # rmse_percent_of_p_max reports 0 when p_max is not positive, which must not be mistaken for a perfect fit
+    sprint_fit_is_acceptable_quality: bool = (
+        sprint_fit.p_max_watts > 0.0 and sprint_fit.rmse_percent_of_p_max <= MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS
+    )
+    endurance_curve_is_acceptable_quality: bool = (
+        endurance_fit.rmse_percent_of_one_hour_power_watts <= MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS
+    )
+
+    sprint_fit.isRecommended = sprint_fit_is_compatible_with_cp_wprime and sprint_fit_is_acceptable_quality
+    endurance_fit.isRecommended = endurance_curve_is_compatible_with_cp_wprime and endurance_curve_is_acceptable_quality
+
+    # The CP/W' fit is unbounded, so it can return a negative CP or W', which are physiologically meaningless.
+    # rmse_percent_of_cp reports 0 when CP is not positive, which must not be mistaken for a perfect fit.
+    cp_wprime_fit_is_physiologically_plausible: bool = (
+        cp_wprime_fit.critical_power_watts > 0.0 and cp_wprime_fit.work_capacity_joules > 0.0
+    )
+    cp_wprime_fit_is_acceptable_quality: bool = (
+        cp_wprime_fit.rmse_percent_of_cp <= MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS
+    )
+
+    cp_wprime_fit.isRecommended = cp_wprime_fit_is_physiologically_plausible and cp_wprime_fit_is_acceptable_quality
+
+    answer = build_CurveFittingResultItem(
+        zwift_id=zwiftId,
+        fitted_sprint_curve=sprint_fit,
+        fitted_cp_w_prime_curve=cp_wprime_fit,
+        fitted_endurance_curve=endurance_fit,
+    )
+    return answer

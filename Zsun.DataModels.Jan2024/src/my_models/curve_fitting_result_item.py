@@ -8,7 +8,7 @@ from sprint_curve_item import SprintCurveFitItem
 @dataclass
 class CurveFittingResultItem:
     zwift_id: str = ""
-    sprint_fatigue_curve_fit: SprintCurveFitItem = field(default_factory=SprintCurveFitItem)
-    cp_w_prime_curve_fit: CpWprimeCurveItem = field(default_factory=CpWprimeCurveItem)
-    decay_curve_fit: EnduranceCurveItem = field(default_factory=EnduranceCurveItem)
+    fitted_sprint_curve: SprintCurveFitItem = field(default_factory=SprintCurveFitItem)
+    fitted_cp_w_prime_curve: CpWprimeCurveItem = field(default_factory=CpWprimeCurveItem)
+    fitted_endurance_curve: EnduranceCurveItem = field(default_factory=EnduranceCurveItem)
     when_curves_fitted: str = ""
