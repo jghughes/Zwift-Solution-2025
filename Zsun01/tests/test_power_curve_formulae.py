@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
-from jgh_power_curve_formulae import (
+from power_curve_formulae import (
     cp_wprime_formula,
     endurance_formula,
     solve_cp_wprime_formula_for_duration_seconds,

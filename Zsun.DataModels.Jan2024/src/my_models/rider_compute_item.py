@@ -16,7 +16,7 @@ from constants import (
 )
 from jgh_formulae01 import calculate_rider_kph_from_watts
 from jgh_number import safe_divide
-from jgh_power_curve_formulae import cp_wprime_formula, endurance_formula, sprint_formula
+from power_curve_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from rider_compute_dto import RiderComputeDTO
 from zwift_id_base import FrozenZwiftIdBase
 

@@ -18,8 +18,8 @@ from cp_wprime_curve_dto import CpWprimeCurveDTO
 from cp_wprime_curve_item import CpWprimeCurveItem
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
-from jgh_power_curve_fitting import do_curve_fit_using_critical_power_formula
 from jgh_read_write import write_dataframe_as_xlsx_file
+from power_curve_fitting import do_curve_fit_using_cp_wprime_formula
 from storage_config import (
     DIRPATH_LOGGING,
     DIRPATH_RUBBISH_SCRATCHPAD,
@@ -237,7 +237,7 @@ def run_cp_w_zone_curve_fit_analysis_for_all_riders(
     for zwiftID, flattened_90_day_watts_item in riders_by_zwiftID.items():
         rider_name = names_by_zwiftID.get(zwiftID, "unknown rider")
         try:
-            curve_fit = do_curve_fit_using_critical_power_formula(
+            curve_fit = do_curve_fit_using_cp_wprime_formula(
                 flattened_90_day_watts_item.export_x_y_ordinates_for_cp_w_prime_modelling()
             )
         except (ValueError, RuntimeError) as ex:

@@ -7,10 +7,10 @@ from curve_fitting_result_item import CurveFittingResultItem
 from custom_file_read_write import (
     read_team_member_list_todict_from_json,
 )
+from datamodel_builders import build_RiderComputeItem, build_RiderStatsItem
 from jgh_dictionary import JghDictionary
 from jgh_list import JghList
-from jgh_power_curve_fitting import make_curve_fitting_result
-from model_builders import build_RiderComputeItem, build_RiderStatsItem
+from power_curve_fitting import make_curve_fitting_result
 from rider_aliases_item import RiderAliasesItem
 from rider_compute_item import RiderComputeItem
 from rider_stats_item import RiderStatsItem
@@ -214,7 +214,7 @@ class RepositoryOfRiders:
         that has both a Zwift profile and curve fit data. Riders missing either data source
         are skipped -- by definition a RiderComputeItem only exists for curve-fitted riders.
 
-        Construction of each item is delegated to build_RiderComputeItem in model_builders.py.
+        Construction of each item is delegated to build_RiderComputeItem in datamodel_builders.py.
         ZwiftRacingApp data is passed through as-is and may be None; riders without it receive default
         empty values inside the builder.
 

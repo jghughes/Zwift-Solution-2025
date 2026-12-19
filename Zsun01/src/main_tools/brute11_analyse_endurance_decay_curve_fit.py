@@ -18,8 +18,8 @@ from endurance_curve_dto import EnduranceCurveDTO
 from endurance_curve_item import EnduranceCurveItem
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
-from jgh_power_curve_fitting import do_curve_fit_using_endurance_decay_formula
 from jgh_read_write import write_dataframe_as_xlsx_file
+from power_curve_fitting import do_curve_fit_using_endurance_decay_formula
 from storage_config import (
     DIRPATH_LOGGING,
     DIRPATH_RUBBISH_SCRATCHPAD,

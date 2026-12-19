@@ -12,13 +12,13 @@ from constants import (
 )
 from cp_wprime_curve_item import CpWprimeCurveItem
 from curve_fitting_result_item import CurveFittingResultItem
+from datamodel_builders import build_CurveFittingResultItem
 from endurance_curve_item import EnduranceCurveItem
-from jgh_power_curve_formulae import (
+from power_curve_formulae import (
     cp_wprime_formula,
     endurance_formula,
     sprint_formula,
 )
-from model_builders import build_CurveFittingResultItem
 from sprint_curve_item import SprintCurveFitItem
 from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
 
@@ -30,7 +30,7 @@ from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWatts
 DEFAULT_RANGE_OF_TAU_TO_EXPLORE: list[float] = [float(tau) for tau in range(20, 85, 5)]
 
 
-def _do_curve_fit_using_sprint_fatigue_formula_with_given_tau(
+def _use_specific_tau_to_fit_sprint_curve(
     raw_xy_data: dict[int, float],
     tau_seconds: float,
 ) -> SprintCurveFitItem:
@@ -86,7 +86,7 @@ def _do_curve_fit_using_sprint_fatigue_formula_with_given_tau(
     )
 
 
-def do_curve_fit_using_sprint_fatigue_formula(
+def do_curve_fit_using_sprint_formula(
     raw_xy_data: dict[int, float],
     taus_to_explore: Sequence[float] = DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
 ) -> SprintCurveFitItem:
@@ -131,7 +131,7 @@ def do_curve_fit_using_sprint_fatigue_formula(
     best_fit: SprintCurveFitItem | None = None
     for tau in taus_to_explore:
         try:
-            candidate_fit = _do_curve_fit_using_sprint_fatigue_formula_with_given_tau(raw_xy_data, float(tau))
+            candidate_fit = _use_specific_tau_to_fit_sprint_curve(raw_xy_data, float(tau))
         except (ValueError, RuntimeError):
             continue
         if best_fit is None or candidate_fit.rmse < best_fit.rmse:
@@ -143,7 +143,7 @@ def do_curve_fit_using_sprint_fatigue_formula(
     return best_fit
 
 
-def do_curve_fit_using_critical_power_formula(
+def do_curve_fit_using_cp_wprime_formula(
     raw_xy_data: dict[int, float],
 ) -> CpWprimeCurveItem:
     """
@@ -320,8 +320,8 @@ def make_curve_fitting_result(zwiftId: str, item: ZwiftPowerFlattened90dayWattsI
         return None
 
     try:
-        sprint_fit = do_curve_fit_using_sprint_fatigue_formula(raw_xy_sprint)
-        cp_wprime_fit = do_curve_fit_using_critical_power_formula(raw_xy_data_cp_w_prime)
+        sprint_fit = do_curve_fit_using_sprint_formula(raw_xy_sprint)
+        cp_wprime_fit = do_curve_fit_using_cp_wprime_formula(raw_xy_data_cp_w_prime)
         endurance_fit = do_curve_fit_using_endurance_decay_formula(raw_xy_data_endurance)
     except (ValueError, RuntimeError):
         # ValueError: too few non-zero points for a model. RuntimeError: scipy curve_fit did not converge.

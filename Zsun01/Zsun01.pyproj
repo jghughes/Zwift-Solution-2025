@@ -53,9 +53,9 @@
     <Content Include="src\paceline_display\templates\paceline_plan_fragment.html" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="src\library\model_builders.py" />
+    <Compile Include="src\library\datamodel_builders.py" />
     <Compile Include="src\main_tools\brute09_analyse_cp_w_curve_fit.py" />
-    <Compile Include="src\library\jgh_power_curve_formulae.py" />
+    <Compile Include="src\library\power_curve_formulae.py" />
     <Compile Include="src\main_little_utilities\map_json_list_to_xlsx_and_csv.py" />
     <Compile Include="src\main_little_utilities\zrl_inhibited_million_dollar_challenge_targets.py" />
     <Compile Include="src\main_little_utilities\make_team_member_lookup_lists.py" />
@@ -80,7 +80,7 @@
     <Compile Include="src\storage_config.py" />
     <Compile Include="src\repositories\repository_of_team_rosters.py" />
     <Compile Include="tests\test_jgh_formulae00.py" />
-    <Compile Include="tests\test_jgh_power_curve_fitting.py" />
+    <Compile Include="tests\test_power_curve_fitting.py" />
     <Compile Include="tests\test_rider_compute_item_effective_values.py" />
     <Compile Include="tests\test_rider_compute_item_repeated_riders.py" />
     <Content Include="docs\zwiftinsider_stuff.txt" />
@@ -91,7 +91,7 @@
     <Compile Include="src\custom_file_io\custom_file_read_write.py" />
     <Compile Include="src\formulae\jgh_formulae04.py" />
     <Compile Include="src\formulae\jgh_formulae05.py" />
-    <Compile Include="src\library\jgh_power_curve_fitting.py">
+    <Compile Include="src\library\power_curve_fitting.py">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="src\main_tools\brute05_plot_curve_fit_for_an_individual.py">
