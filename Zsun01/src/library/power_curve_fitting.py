@@ -2,13 +2,12 @@ from collections.abc import Sequence
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.optimize import curve_fit
+from scipy.optimize import brentq, curve_fit
 from sklearn.metrics import mean_squared_error, r2_score
 
 from constants import (
     CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS,
     MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS,
-    SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS,
 )
 from cp_wprime_curve_item import CpWprimeCurveItem
 from curve_fitting_result_item import CurveFittingResultItem
@@ -274,7 +273,105 @@ def do_curve_fit_using_endurance_decay_formula(
     )
 
 
-def make_curve_fitting_result(
+def _sprint_watts(sprint_curve: SprintCurveFitItem, seconds: float) -> float:
+    return float(
+        sprint_formula(
+            np.array([seconds]),
+            sprint_curve.p_max_watts,
+            sprint_curve.p_vo2max_watts,
+            sprint_curve.tau_seconds,
+        )[0]
+    )
+
+
+def _cp_wprime_watts(cp_wprime_curve: CpWprimeCurveItem, seconds: float) -> float:
+    return float(
+        cp_wprime_formula(
+            np.array([seconds]), cp_wprime_curve.critical_power_watts, cp_wprime_curve.work_capacity_joules
+        )[0]
+    )
+
+
+def _endurance_watts(endurance_curve: EnduranceCurveItem, seconds: float) -> float:
+    return float(endurance_formula(np.array([seconds]), endurance_curve.coefficient, endurance_curve.exponent)[0])
+
+
+def _cp_wprime_curve_is_physiologically_plausible(cp_wprime_curve: CpWprimeCurveItem) -> bool:
+    # The CP/W' fit is unbounded, so it can return a negative CP or W', which are physiologically meaningless.
+    # rmse_percent_of_cp reports 0 when CP is not positive, which must not be mistaken for a perfect fit.
+    cp_wprime_fit_is_acceptable_quality = cp_wprime_curve.rmse_percent_of_cp <= MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS
+    if cp_wprime_fit_is_acceptable_quality is False:
+        return False
+
+    cp_wprime_fit_is_physiologically_plausible = (
+        cp_wprime_curve.critical_power_watts > 0.0 and cp_wprime_curve.work_capacity_joules > 0.0
+    )
+
+    return cp_wprime_fit_is_physiologically_plausible
+
+
+def _calculate_intersection_x_ordinate(sprint_curve: SprintCurveFitItem, cp_wprime_curve: CpWprimeCurveItem) -> float:
+    """
+    Calculate the x ordinate of the intersection of the sprint curve and the CP/W' curve.
+    Returns NaN if the curves do not intersect, otherwise returns the x ordinate of the intersection in seconds.
+    The curves are assumed to be continuous and monotonic.
+    """
+
+    # Define a function that calculates the difference between the two curves at a given duration
+    def difference(duration: float) -> float:
+        return _sprint_watts(sprint_curve, duration) - _cp_wprime_watts(cp_wprime_curve, duration)
+
+    # Use a numerical method to find the root of the difference function
+    try:
+        # Search for an intersection in a reasonable range (1 second to 360 seconds)
+        x_ordinate = float(brentq(difference, 1.0, 360.0))
+        return x_ordinate
+    except ValueError:
+        # If no intersection is found in the range, return NaN
+        return float("nan")
+
+
+def _sprint_curve_is_compatible_with_cp_wprime(
+    sprint_curve: SprintCurveFitItem, cp_wprime_curve: CpWprimeCurveItem
+) -> bool:
+    if _cp_wprime_curve_is_physiologically_plausible(cp_wprime_curve) is False:
+        return False
+
+    # A default (unfitted) sprint curve has zero P_max, P_vo2max and tau
+    if sprint_curve.p_max_watts <= 0.0 or sprint_curve.p_vo2max_watts <= 0.0 or sprint_curve.tau_seconds <= 0.0:
+        return False
+
+    if sprint_curve.rmse_percent_of_p_max > MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS:
+        return False
+
+    x_ordinate_of_intersection_of_sprint_curve_with_cp_prime = _calculate_intersection_x_ordinate(
+        sprint_curve, cp_wprime_curve
+    )
+
+    return not np.isnan(x_ordinate_of_intersection_of_sprint_curve_with_cp_prime)
+
+
+def _endurance_curve_is_compatible_with_cp_wprime(
+    endurance_curve: EnduranceCurveItem, cp_wprime_curve: CpWprimeCurveItem
+) -> bool:
+    if _cp_wprime_curve_is_physiologically_plausible(cp_wprime_curve) is False:
+        return False
+
+    # A default (unfitted) endurance curve has zero coefficient and one-hour power, and would otherwise pass as "beneath" CP/W'
+    if endurance_curve.coefficient <= 0.0 or endurance_curve.one_hour_power_watts <= 0.0:
+        return False
+
+    if endurance_curve.rmse_percent_of_one_hour_power_watts > MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS:
+        return False
+
+    endurance_curve_is_beneath_cp_wprime = _endurance_watts(
+        endurance_curve, CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS
+    ) < _cp_wprime_watts(cp_wprime_curve, CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS)
+
+    return endurance_curve_is_beneath_cp_wprime
+
+
+def do_composite_curve_fit(
     zwiftId: str,
     item: ZwiftPowerFlattened90dayWattsItem,
     taus_to_explore: Sequence[float] = DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
@@ -284,27 +381,7 @@ def make_curve_fitting_result(
     Returns None if the data is empty, too sparse or cannot be fitted.
     taus_to_explore is the range of candidate fatigue time constants for the sprint fit.
     """
-    min_coordinates = 4
-
-    def _sprint_watts(sprint_curve: SprintCurveFitItem, seconds: float) -> float:
-        return float(
-            sprint_formula(
-                np.array([seconds]),
-                sprint_curve.p_max_watts,
-                sprint_curve.p_vo2max_watts,
-                sprint_curve.tau_seconds,
-            )[0]
-        )
-
-    def _cp_wprime_watts(cp_wprime_curve: CpWprimeCurveItem, seconds: float) -> float:
-        return float(
-            cp_wprime_formula(
-                np.array([seconds]), cp_wprime_curve.critical_power_watts, cp_wprime_curve.work_capacity_joules
-            )[0]
-        )
-
-    def _endurance_watts(endurance_curve: EnduranceCurveItem, seconds: float) -> float:
-        return float(endurance_formula(np.array([seconds]), endurance_curve.coefficient, endurance_curve.exponent)[0])
+    min_required_coordinates = 15
 
     ordinates = item.export_all_x_y_ordinates()
 
@@ -315,59 +392,37 @@ def make_curve_fitting_result(
         # print(f"Repository message: ZwiftID={item.zwift_id} has empty data. Skipped.")
         return None
 
-    raw_xy_sprint = item.export_x_y_ordinates_for_exponential_fatigue_modelling()
-    raw_xy_data_cp_w_prime = item.export_x_y_ordinates_for_cp_w_prime_modelling()
-    raw_xy_data_endurance = item.export_x_y_ordinates_for_decay_modelling()
+    xy_coords_sprint = item.export_x_y_ordinates_for_exponential_fatigue_modelling()
+    xy_coords_cp_w_prime = item.export_x_y_ordinates_for_cp_w_prime_modelling()
+    xy_coords_endurance = item.export_x_y_ordinates_for_decay_modelling()
 
-    if (
-        len(raw_xy_sprint) < 4
-        or len(raw_xy_data_cp_w_prime) < min_coordinates
-        or len(raw_xy_data_endurance) < min_coordinates
-    ):
-        # print(f"Repository message: ZwiftID={item.zwift_id} is too sparse for reliable modelling. Skipped")
-        return None
+    sprint_fit = SprintCurveFitItem()
+    cp_wprime_fit = CpWprimeCurveItem()
+    endurance_fit = EnduranceCurveItem()
 
-    try:
-        sprint_fit = do_curve_fit_using_sprint_formula(raw_xy_sprint, taus_to_explore)
-        cp_wprime_fit = do_curve_fit_using_cp_wprime_formula(raw_xy_data_cp_w_prime)
-        endurance_fit = do_curve_fit_using_endurance_decay_formula(raw_xy_data_endurance)
-    except (ValueError, RuntimeError):
-        # ValueError: too few non-zero points for a model. RuntimeError: scipy curve_fit did not converge.
-        # print(f"Repository message: ZwiftID={item.zwift_id} curve fit failed. Skipped.")
-        return None
+    if len(xy_coords_sprint) >= min_required_coordinates:
+        try:
+            sprint_fit = do_curve_fit_using_sprint_formula(xy_coords_sprint, taus_to_explore)
+        except (ValueError, RuntimeError):
+            sprint_fit = SprintCurveFitItem()
+    if len(xy_coords_cp_w_prime) >= min_required_coordinates:
+        try:
+            cp_wprime_fit = do_curve_fit_using_cp_wprime_formula(xy_coords_cp_w_prime)
+        except (ValueError, RuntimeError):
+            cp_wprime_fit = CpWprimeCurveItem()
+    if len(xy_coords_endurance) >= min_required_coordinates:
+        try:
+            endurance_fit = do_curve_fit_using_endurance_decay_formula(xy_coords_endurance)
+        except (ValueError, RuntimeError):
+            endurance_fit = EnduranceCurveItem()
 
     sprint_fit.zwiftID = zwiftId
     cp_wprime_fit.zwiftID = zwiftId
     endurance_fit.zwiftID = zwiftId
 
-    sprint_fit_is_compatible_with_cp_wprime: bool = _sprint_watts(
-        sprint_fit, SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS
-    ) >= _cp_wprime_watts(cp_wprime_fit, SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS)
-    endurance_curve_is_compatible_with_cp_wprime: bool = _endurance_watts(
-        endurance_fit, CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS
-    ) <= _cp_wprime_watts(cp_wprime_fit, CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS)
-
-    # rmse_percent_of_p_max reports 0 when p_max is not positive, which must not be mistaken for a perfect fit
-    sprint_fit_is_acceptable_quality: bool = (
-        sprint_fit.p_max_watts > 0.0 and sprint_fit.rmse_percent_of_p_max <= MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS
-    )
-    endurance_curve_is_acceptable_quality: bool = (
-        endurance_fit.rmse_percent_of_one_hour_power_watts <= MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS
-    )
-
-    sprint_fit.isRecommended = sprint_fit_is_compatible_with_cp_wprime and sprint_fit_is_acceptable_quality
-    endurance_fit.isRecommended = endurance_curve_is_compatible_with_cp_wprime and endurance_curve_is_acceptable_quality
-
-    # The CP/W' fit is unbounded, so it can return a negative CP or W', which are physiologically meaningless.
-    # rmse_percent_of_cp reports 0 when CP is not positive, which must not be mistaken for a perfect fit.
-    cp_wprime_fit_is_physiologically_plausible: bool = (
-        cp_wprime_fit.critical_power_watts > 0.0 and cp_wprime_fit.work_capacity_joules > 0.0
-    )
-    cp_wprime_fit_is_acceptable_quality: bool = (
-        cp_wprime_fit.rmse_percent_of_cp <= MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS
-    )
-
-    cp_wprime_fit.isRecommended = cp_wprime_fit_is_physiologically_plausible and cp_wprime_fit_is_acceptable_quality
+    sprint_fit.isRecommended = _sprint_curve_is_compatible_with_cp_wprime(sprint_fit, cp_wprime_fit)
+    endurance_fit.isRecommended = _endurance_curve_is_compatible_with_cp_wprime(endurance_fit, cp_wprime_fit)
+    cp_wprime_fit.isRecommended = _cp_wprime_curve_is_physiologically_plausible(cp_wprime_fit)
 
     answer = build_CurveFittingResultItem(
         zwift_id=zwiftId,

@@ -20,7 +20,7 @@ from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_x_axis_units_ticks, set_y_axis_units_ticks
-from power_curve_fitting import make_curve_fitting_result
+from power_curve_fitting import do_composite_curve_fit
 from power_curve_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_compute_item import RiderComputeItem
@@ -156,7 +156,7 @@ def fit_curves_for_rider(
     zwiftID: str, nick_name: str, rider_flattened_watts_graph: ZwiftPowerFlattened90dayWattsItem
 ) -> RiderCurveFitResult:
     """Fit the three curves for a rider once, and gather the raw coordinates and summaries for plotting."""
-    curve_fitting_result = make_curve_fitting_result(zwiftID, rider_flattened_watts_graph)
+    curve_fitting_result = do_composite_curve_fit(zwiftID, rider_flattened_watts_graph)
     if curve_fitting_result is None:
         raise AlertMessageError(
             f"Rider {nick_name} ({zwiftID}) has too little data, or data that could not be fitted, for curve fitting."

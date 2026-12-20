@@ -10,7 +10,7 @@ from custom_file_read_write import (
 from datamodel_builders import build_RiderComputeItem, build_RiderStatsItem
 from jgh_dictionary import JghDictionary
 from jgh_list import JghList
-from power_curve_fitting import make_curve_fitting_result
+from power_curve_fitting import do_composite_curve_fit
 from rider_aliases_item import RiderAliasesItem
 from rider_compute_item import RiderComputeItem
 from rider_stats_item import RiderStatsItem
@@ -158,7 +158,7 @@ class RepositoryOfRiders:
         dict_of_90dayWattsItem = self._select_by_ids(self._dict_of_ZwiftPower90dayWattsItem, zwift_ids)
         for zwift_id, item in dict_of_90dayWattsItem.items():
             item.zwift_id = zwift_id
-            curve_fitting_result = make_curve_fitting_result(zwift_id, item)
+            curve_fitting_result = do_composite_curve_fit(zwift_id, item)
             if curve_fitting_result is None:
                 riders_skipped_completely.append(zwift_id)
                 continue

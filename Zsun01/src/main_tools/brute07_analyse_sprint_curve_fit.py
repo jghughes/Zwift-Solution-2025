@@ -15,7 +15,7 @@ from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from jgh_read_write import write_dataframe_as_xlsx_file
 from jgh_string import format_seconds_to_hh_mm_ss
-from power_curve_fitting import make_curve_fitting_result
+from power_curve_fitting import do_composite_curve_fit
 from repository_of_riders import RepositoryOfRiders
 from sprint_curve_dto import SprintCurveDTO
 from sprint_curve_item import SprintCurveFitItem
@@ -412,7 +412,7 @@ def run_sprint_zone_curve_fit_analysis_for_all_riders(
     skipped_count = 0
     for zwiftID, flattened_90_day_watts_item in riders_by_zwiftID.items():
         rider_name = names_by_zwiftID.get(zwiftID, "")
-        curve_fitting_result = make_curve_fitting_result(zwiftID, flattened_90_day_watts_item, RANGE_OF_TAU_TO_EXPLORE)
+        curve_fitting_result = do_composite_curve_fit(zwiftID, flattened_90_day_watts_item, RANGE_OF_TAU_TO_EXPLORE)
         if curve_fitting_result is None:
             skipped_count += 1
             logger.warning(f"Skipped rider {rider_name} ({zwiftID}): data too sparse or curve fit failed.")

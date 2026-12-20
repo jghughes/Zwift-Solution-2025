@@ -19,7 +19,7 @@ from endurance_curve_item import EnduranceCurveItem
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
 from jgh_read_write import write_dataframe_as_xlsx_file
-from power_curve_fitting import make_curve_fitting_result
+from power_curve_fitting import do_composite_curve_fit
 from storage_config import (
     DIRPATH_LOGGING,
     DIRPATH_RUBBISH_SCRATCHPAD,
@@ -229,7 +229,7 @@ def run_endurance_decay_curve_fit_analysis_for_all_riders(
     skipped_count = 0
     for zwiftID, flattened_90_day_watts_item in riders_by_zwiftID.items():
         rider_name = names_by_zwiftID.get(zwiftID, "unknown rider")
-        curve_fitting_result = make_curve_fitting_result(zwiftID, flattened_90_day_watts_item)
+        curve_fitting_result = do_composite_curve_fit(zwiftID, flattened_90_day_watts_item)
         if curve_fitting_result is None:
             skipped_count += 1
             logger.warning(f"Skipped rider {rider_name} ({zwiftID}): data too sparse or curve fit failed.")
