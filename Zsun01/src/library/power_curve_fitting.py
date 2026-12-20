@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
@@ -324,7 +325,8 @@ def _calculate_intersection_x_ordinate(sprint_curve: SprintCurveFitItem, cp_wpri
     # Use a numerical method to find the root of the difference function
     try:
         # Search for an intersection in a reasonable range (1 second to 360 seconds)
-        x_ordinate = float(brentq(difference, 1.0, 360.0))
+        root: Any = brentq(difference, 1.0, 360.0)
+        x_ordinate = float(root)
         return x_ordinate
     except ValueError:
         # If no intersection is found in the range, return NaN
