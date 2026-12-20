@@ -17,6 +17,13 @@ class EnduranceCurveItem:
     isRecommended: bool = False
     actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
+    @property
+    def rmse_percent_of_one_hour_power(self) -> float:
+        """The RMSE as a percentage of one hour power, so fits of riders with very different powers can be compared."""
+        if self.one_hour_power_watts < 0.0:
+            return 0.0
+        return self.rmse / self.one_hour_power_watts * 100.0
+
     @staticmethod
     def to_dataTransferObject(item: "EnduranceCurveItem | None") -> EnduranceCurveDTO:
         if item is None:

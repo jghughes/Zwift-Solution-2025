@@ -13,6 +13,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 from numpy.typing import NDArray
 
+from constants import CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS, SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS
+from cp_wprime_curve_item import CpWprimeCurveItem
+from endurance_curve_item import EnduranceCurveItem
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
@@ -21,6 +24,7 @@ from power_curve_fitting import make_curve_fitting_result
 from power_curve_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_compute_item import RiderComputeItem
+from sprint_curve_item import SprintCurveFitItem
 from storage_config import (
     DIRPATH_LOGGING,
     DIRPATH_RUBBISH_SCRATCHPAD,
@@ -71,6 +75,29 @@ class CurveToPlot:
     colour: str
     x_ordinates: NDArray[np.float64]
     y_ordinates: NDArray[np.float64]
+
+
+def _sprint_watts(sprint_curve: SprintCurveFitItem, seconds: float) -> float:
+    return float(
+        sprint_formula(
+            np.array([seconds]),
+            sprint_curve.p_max_watts,
+            sprint_curve.p_vo2max_watts,
+            sprint_curve.tau_seconds,
+        )[0]
+    )
+
+
+def _cp_wprime_watts(cp_wprime_curve: CpWprimeCurveItem, seconds: float) -> float:
+    return float(
+        cp_wprime_formula(
+            np.array([seconds]), cp_wprime_curve.critical_power_watts, cp_wprime_curve.work_capacity_joules
+        )[0]
+    )
+
+
+def _endurance_watts(endurance_curve: EnduranceCurveItem, seconds: float) -> float:
+    return float(endurance_formula(np.array([seconds]), endurance_curve.coefficient, endurance_curve.exponent)[0])
 
 
 def validate_dirpaths_and_filenames() -> None:
@@ -143,10 +170,40 @@ def fit_curves_for_rider(
     x_y_coords_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
     x_y_coords_endurance = rider_flattened_watts_graph.export_x_y_ordinates_for_decay_modelling()
 
-    print(f"\nModelling completed for rider {nick_name} ({zwiftID}).\n")
-    print(f" sprint_curve_is_recommended={sprint_fit.isRecommended} ")
-    print(f" cp_w_prime_curve_is_recommended={cp_w_prime_fit.isRecommended} ")
-    print(f" endurance_curve_is_recommended={endurance_fit.isRecommended} ")
+    print(f"\nModelling completed for rider {nick_name} ({zwiftID}).")
+
+    # print sprint curve metics
+    print(f"\n - sprint_curve_p_max_watts = {round(sprint_fit.p_max_watts)} watts")
+    print(f" - sprint_curve_p_vo2max_watts = {round(sprint_fit.p_vo2max_watts)} watts")
+    print(f" - sprint_curve_tau_seconds = {round(sprint_fit.tau_seconds)} seconds")
+    print(f" - sprint_curve_rmse_percent_of_p_max = {round(sprint_fit.rmse_percent_of_p_max)}% of p_max_watts")
+    print(f" - sprint P(10) = {round(_sprint_watts(sprint_fit, 10))} watts")
+    print(
+        f" - sprint (handover) to cp at P({SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS}) = {round(_sprint_watts(sprint_fit, SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS))} watts"
+    )
+    print(
+        f"\n - cp (takeover) from cp at P({SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS}) = {round(_cp_wprime_watts(cp_w_prime_fit, SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS))} watts"
+    )
+    print(f" - cp_w_prime_curve_cp_watts = {round(cp_w_prime_fit.critical_power_watts)} watts")
+    print(f" - cp_w_prime_curve_w_joules = {round(cp_w_prime_fit.work_capacity_joules)} joules")
+    print(f" - cp_w_prime_curve_rmse_percent_of_cp = {round(cp_w_prime_fit.rmse_percent_of_cp)}% of cp_watts")
+    print(f" - cp_w_prime_P(10) = {round(_cp_wprime_watts(cp_w_prime_fit, 10))} watts")
+    print(
+        f" - cp (handover) to endurance at P({CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS}) = {round(_cp_wprime_watts(cp_w_prime_fit, CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS))} watts"
+    )
+    print(
+        f"\n - endurance (takeover) from cp at P({CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS}) = {round(_endurance_watts(endurance_fit, CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS))} watts"
+    )
+    print(f" - endurance_curve_coefficient = {round(endurance_fit.coefficient)} watts at intersetion with Y-axis")
+    print(f" - endurance_curve_exponent = {round(endurance_fit.exponent, 4)} dimensionless")
+    print(
+        f" - endurance_rmse_percent_of_one_hour_power_watts = {round(endurance_fit.rmse_percent_of_one_hour_power)}% of one hour watts"
+    )
+    print(f" - endurance_one_hour_power= {round(_endurance_watts(endurance_fit, 3_600))} watts")
+
+    print(f"\n - sprint_curve_is_recommended={sprint_fit.isRecommended} ")
+    print(f" - cp_w_prime_curve_is_recommended={cp_w_prime_fit.isRecommended} ")
+    print(f" - endurance_curve_is_recommended={endurance_fit.isRecommended} ")
 
     rider = RiderComputeItem(
         zwift_id=zwiftID,
@@ -165,7 +222,7 @@ def fit_curves_for_rider(
         when_curves_fitted=curve_fitting_result.when_curves_fitted,
     )
 
-    summary_sprint = f"sprint: {round(rider.get_n_second_curvefit_watts(15))}w (15s)"
+    summary_sprint = f"sprint: {round(rider.get_n_second_curvefit_watts(10))}w (10s)"
     summary_cp_w_prime = (
         f"critical (cp): {round(rider.jgh_cp_w_prime_curve_cp_watts)}w, "
         f"work capacity: {round(rider.jgh_cp_w_prime_curve_w_joules)} joules (w')"
@@ -176,11 +233,6 @@ def fit_curves_for_rider(
         f"{round(rider.get_proxy_1_minute_pull_watts())} - {round(rider.get_proxy_2_minute_pull_watts())} - "
         f"{round(rider.get_proxy_4_minute_pull_watts())}w (30-60-120-240 seconds)"
     )
-
-    print(f"{summary_sprint}")
-    print(f"{summary_cp_w_prime}")
-    print(f"{summary_endurance}")
-    print(f"{blurb_tt_pull_scatterplot}")
 
     return RiderCurveFitResult(
         rider=rider,
@@ -605,7 +657,7 @@ if __name__ == "__main__":
             # tony_chang,
             john_hughes,
         ]
-        _zwiftID_of_rider_to_plot_individually: str = kent_johnson
+        _zwiftID_of_rider_to_plot_individually: str = john_hughes
 
         start_time = time.time()
         main(_team_name, _zwiftIDs_of_riders_to_model, _zwiftID_of_rider_to_plot_individually)
