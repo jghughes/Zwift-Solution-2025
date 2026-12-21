@@ -20,7 +20,7 @@ from jgh_string import cleanup_name_string, format_seconds_to_hh_mm_ss
 from rider_compute_item import RiderComputeItem
 from rider_stats_item import RiderStatsItem
 from route_item import RouteItem
-from sprint_curve_item import SprintCurveFitItem
+from sprint_curve_item import SprintCurveItem
 from team_member_item import TeamMemberItem
 from zwift_item import ZwiftItem
 from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
@@ -29,7 +29,7 @@ from zwiftracingapp_item import ZwiftRacingAppItem
 
 def build_CurveFittingResultItem(
     zwift_id: str,
-    fitted_sprint_curve: SprintCurveFitItem,
+    fitted_sprint_curve: SprintCurveItem,
     fitted_cp_w_prime_curve: CpWprimeCurveItem,
     fitted_endurance_curve: EnduranceCurveItem,
 ) -> CurveFittingResultItem:

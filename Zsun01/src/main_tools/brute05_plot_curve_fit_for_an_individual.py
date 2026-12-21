@@ -24,7 +24,7 @@ from power_curve_fitting import do_composite_curve_fit
 from power_curve_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_compute_item import RiderComputeItem
-from sprint_curve_item import SprintCurveFitItem
+from sprint_curve_item import SprintCurveItem
 from storage_config import (
     DIRPATH_LOGGING,
     DIRPATH_RUBBISH_SCRATCHPAD,
@@ -77,7 +77,7 @@ class CurveToPlot:
     y_ordinates: NDArray[np.float64]
 
 
-def _sprint_watts(sprint_curve: SprintCurveFitItem, seconds: float) -> float:
+def _sprint_watts(sprint_curve: SprintCurveItem, seconds: float) -> float:
     return float(
         sprint_formula(
             np.array([seconds]),

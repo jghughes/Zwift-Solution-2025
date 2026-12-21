@@ -21,7 +21,7 @@ from power_curve_formulae import (
     endurance_formula,
     sprint_formula,
 )
-from sprint_curve_item import SprintCurveFitItem
+from sprint_curve_item import SprintCurveItem
 from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
 
 # Published tau is about 50 s (k = 0.020 / s; Sundberg et al. 2017, Bundle et al. 2003). The published subjects were
@@ -35,7 +35,7 @@ DEFAULT_RANGE_OF_TAU_TO_EXPLORE: list[float] = [float(tau) for tau in range(20, 
 def _use_specific_tau_to_fit_sprint_curve(
     raw_xy_data: dict[int, float],
     tau_seconds: float,
-) -> SprintCurveFitItem:
+) -> SprintCurveItem:
     """
     Fit only P_max and P_vo2max of the exponential fatigue model.
     The data must already be free of zero durations and zero powers and hold at least 3 points.
@@ -78,7 +78,7 @@ def _use_specific_tau_to_fit_sprint_curve(
         int(duration_seconds[i]): (power_watts[i], predicted_power_watts[i]) for i in range(len(duration_seconds))
     }
 
-    return SprintCurveFitItem(
+    return SprintCurveItem(
         p_max_watts=p_max_watts,
         p_vo2max_watts=p_vo2max_watts,
         tau_seconds=tau_seconds,
@@ -91,7 +91,7 @@ def _use_specific_tau_to_fit_sprint_curve(
 def do_curve_fit_using_sprint_formula(
     raw_xy_data: dict[int, float],
     taus_to_explore: Sequence[float] = DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
-) -> SprintCurveFitItem:
+) -> SprintCurveItem:
     """
     Fit the exponential fatigue model P(t) = (P_max - P_vo2max) * exp(-t / tau) + P_vo2max to duration and power
     data. The x axis is time in seconds and the y axis is power in watts.
@@ -109,7 +109,7 @@ def do_curve_fit_using_sprint_formula(
         taus_to_explore (Sequence[float]): The candidate fatigue time constants in seconds. Each must be > 0.
 
     Returns:
-        SprintCurveFitItem: The optimum P_max (watts), P_vo2max (watts) and tau (seconds, the optimum candidate),
+        SprintCurveItem: The optimum P_max (watts), P_vo2max (watts) and tau (seconds, the optimum candidate),
         the R-squared value, the RMSE, and the original data paired with the predicted values. The zwiftID and
         rider_name are left at their defaults for the caller to fill in.
 
@@ -130,7 +130,7 @@ def do_curve_fit_using_sprint_formula(
     if len(raw_xy_data) < 3:
         raise ValueError("The input dictionary must contain at least 3 elements.")
 
-    best_fit: SprintCurveFitItem | None = None
+    best_fit: SprintCurveItem | None = None
     for tau in taus_to_explore:
         try:
             candidate_fit = _use_specific_tau_to_fit_sprint_curve(raw_xy_data, float(tau))
@@ -300,7 +300,7 @@ def do_composite_curve_fit(
     xy_coords_cp_w_prime = item.export_x_y_ordinates_for_cp_w_prime_modelling()
     xy_coords_endurance = item.export_x_y_ordinates_for_decay_modelling()
 
-    sprint_fit = SprintCurveFitItem()
+    sprint_fit = SprintCurveItem()
     cp_wprime_fit = CpWprimeCurveItem()
     endurance_fit = EnduranceCurveItem()
     any_curve_fitted = False
@@ -313,7 +313,7 @@ def do_composite_curve_fit(
             )
             any_curve_fitted = True
         except (ValueError, RuntimeError):
-            sprint_fit = SprintCurveFitItem()
+            sprint_fit = SprintCurveItem()
     if len(xy_coords_cp_w_prime) >= min_required_coordinates:
         try:
             cp_wprime_fit = do_curve_fit_using_cp_wprime_formula(xy_coords_cp_w_prime)
@@ -354,7 +354,7 @@ def do_composite_curve_fit(
     return answer
 
 
-def _sprint_watts(sprint_curve: SprintCurveFitItem, seconds: float) -> float:
+def _sprint_watts(sprint_curve: SprintCurveItem, seconds: float) -> float:
     return float(
         sprint_formula(
             np.array([seconds]),
@@ -391,7 +391,7 @@ def _cp_wprime_curve_is_physiologically_plausible(cp_wprime_curve: CpWprimeCurve
     return cp_wprime_fit_is_physiologically_plausible
 
 
-def _calculate_intersection_x_ordinate(sprint_curve: SprintCurveFitItem, cp_wprime_curve: CpWprimeCurveItem) -> float:
+def _calculate_intersection_x_ordinate(sprint_curve: SprintCurveItem, cp_wprime_curve: CpWprimeCurveItem) -> float:
     """
     Calculate the x ordinate of the intersection of the sprint curve and the CP/W' curve.
     Returns NaN if the curves do not intersect, otherwise returns the x ordinate of the intersection in seconds.
@@ -424,7 +424,7 @@ def _tau_is_clamped_to_search_limit(tau_seconds: float, taus_to_explore: Sequenc
 
 
 def _sprint_curve_is_compatible_with_cp_wprime(
-    sprint_curve: SprintCurveFitItem, cp_wprime_curve: CpWprimeCurveItem
+    sprint_curve: SprintCurveItem, cp_wprime_curve: CpWprimeCurveItem
 ) -> bool:
     if _cp_wprime_curve_is_physiologically_plausible(cp_wprime_curve) is False:
         return False

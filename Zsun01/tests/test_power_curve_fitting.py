@@ -16,7 +16,7 @@ from power_curve_fitting import (
     do_curve_fit_using_sprint_formula,
 )
 from power_curve_formulae import cp_wprime_formula, endurance_formula, sprint_formula
-from sprint_curve_item import SprintCurveFitItem
+from sprint_curve_item import SprintCurveItem
 from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
 
 P_MAX_WATTS = 1200.0
@@ -160,8 +160,8 @@ def test_decay_fit_returns_an_item_that_recovers_parameters() -> None:
     assert sorted(fit.actual_and_predicted_watts) == sorted(data)
 
 
-def _sprint_item(intersection_seconds: float, rmse: float = 5.0) -> SprintCurveFitItem:
-    return SprintCurveFitItem(
+def _sprint_item(intersection_seconds: float, rmse: float = 5.0) -> SprintCurveItem:
+    return SprintCurveItem(
         p_max_watts=P_MAX_WATTS,
         p_vo2max_watts=P_VO2MAX_WATTS,
         tau_seconds=TAU_SECONDS,
@@ -183,17 +183,17 @@ def test_sprint_curve_rmse_is_expressed_as_a_percentage_of_the_power_at_10_secon
 
 
 def test_unfitted_sprint_curve_reports_zero_power_at_10_seconds_and_zero_rmse_percent() -> None:
-    sprint = SprintCurveFitItem()
+    sprint = SprintCurveItem()
 
     assert sprint.p_10_seconds_watts == 0.0
     assert sprint.rmse_percent_of_p_10_seconds_watts == 0.0
 
 
 def test_sprint_curve_intersection_survives_the_data_transfer_object_round_trip() -> None:
-    dto = SprintCurveFitItem.to_dataTransferObject(_sprint_item(intersection_seconds=27.5))
+    dto = SprintCurveItem.to_dataTransferObject(_sprint_item(intersection_seconds=27.5))
 
     assert dto.intersection_with_cp_wprime_curve_seconds == 27.5
-    assert SprintCurveFitItem.from_dataTransferObject(dto).intersection_with_cp_wprime_curve_seconds == 27.5
+    assert SprintCurveItem.from_dataTransferObject(dto).intersection_with_cp_wprime_curve_seconds == 27.5
 
 
 @pytest.mark.parametrize(
@@ -276,8 +276,8 @@ def test_composite_fit_records_clamping_but_still_recommends_the_sprint_curve(mo
     assert sprint.tau_seconds == 30.0
     assert sprint.tau_is_clamped_to_search_limit is True
     assert sprint.isRecommended is True
-    assert SprintCurveFitItem.from_dataTransferObject(
-        SprintCurveFitItem.to_dataTransferObject(sprint)
+    assert SprintCurveItem.from_dataTransferObject(
+        SprintCurveItem.to_dataTransferObject(sprint)
     ).tau_is_clamped_to_search_limit
 
 

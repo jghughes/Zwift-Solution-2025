@@ -8,7 +8,7 @@ REFERENCE_DURATION_FOR_RMSE_PERCENT_SECONDS = 10.0
 
 
 @dataclass
-class SprintCurveFitItem:
+class SprintCurveItem:
     zwiftID: str = ""
     rider_name: str = ""
     p_max_watts: float = 0.0
@@ -43,7 +43,7 @@ class SprintCurveFitItem:
         return self.rmse / p_10_seconds_watts * 100.0
 
     @staticmethod
-    def to_dataTransferObject(item: "SprintCurveFitItem | None") -> SprintCurveDTO:
+    def to_dataTransferObject(item: "SprintCurveItem | None") -> SprintCurveDTO:
         if item is None:
             return SprintCurveDTO()
         return SprintCurveDTO(
@@ -63,17 +63,17 @@ class SprintCurveFitItem:
 
     @staticmethod
     def to_dataTransferObjects(
-        items: Sequence["SprintCurveFitItem | None"] | None,
+        items: Sequence["SprintCurveItem | None"] | None,
     ) -> list[SprintCurveDTO]:
         if items is None:
             return []
-        return [SprintCurveFitItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [SprintCurveItem.to_dataTransferObject(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObject(dto: "SprintCurveDTO | None") -> "SprintCurveFitItem":
+    def from_dataTransferObject(dto: "SprintCurveDTO | None") -> "SprintCurveItem":
         if dto is None:
-            return SprintCurveFitItem()
-        return SprintCurveFitItem(
+            return SprintCurveItem()
+        return SprintCurveItem(
             zwiftID=dto.zwift_id,
             rider_name=dto.rider_name,
             p_max_watts=dto.p_max_watts,
@@ -90,7 +90,7 @@ class SprintCurveFitItem:
     @staticmethod
     def from_dataTransferObjects(
         dtos: Sequence[SprintCurveDTO | None] | None,
-    ) -> list["SprintCurveFitItem"]:
+    ) -> list["SprintCurveItem"]:
         if dtos is None:
             return []
-        return [SprintCurveFitItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [SprintCurveItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
