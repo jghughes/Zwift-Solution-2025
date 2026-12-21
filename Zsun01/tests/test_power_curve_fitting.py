@@ -2,13 +2,22 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
+import power_curve_fitting
+from cp_wprime_curve_item import CpWprimeCurveItem
+from endurance_curve_item import EnduranceCurveItem
 from power_curve_fitting import (
     DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
+    _endurance_curve_is_compatible_with_cp_wprime,
+    _sprint_curve_is_compatible_with_cp_wprime,
+    _tau_is_clamped_to_search_limit,
+    do_composite_curve_fit,
     do_curve_fit_using_cp_wprime_formula,
     do_curve_fit_using_endurance_decay_formula,
     do_curve_fit_using_sprint_formula,
 )
 from power_curve_formulae import cp_wprime_formula, endurance_formula, sprint_formula
+from sprint_curve_item import SprintCurveFitItem
+from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
 
 P_MAX_WATTS = 1200.0
 P_VO2MAX_WATTS = 300.0
@@ -149,3 +158,153 @@ def test_decay_fit_returns_an_item_that_recovers_parameters() -> None:
     assert fit.exponent == pytest.approx(0.2, rel=1e-2)
     assert fit.r2 == pytest.approx(1.0, abs=1e-6)
     assert sorted(fit.actual_and_predicted_watts) == sorted(data)
+
+
+def _sprint_item(intersection_seconds: float, rmse: float = 5.0) -> SprintCurveFitItem:
+    return SprintCurveFitItem(
+        p_max_watts=P_MAX_WATTS,
+        p_vo2max_watts=P_VO2MAX_WATTS,
+        tau_seconds=TAU_SECONDS,
+        rmse=rmse,
+        intersection_with_cp_wprime_curve_seconds=intersection_seconds,
+    )
+
+
+def _plausible_cp_wprime_item() -> CpWprimeCurveItem:
+    return CpWprimeCurveItem(critical_power_watts=250.0, work_capacity_joules=15000.0, rmse=2.0)
+
+
+def test_sprint_curve_rmse_is_expressed_as_a_percentage_of_the_power_at_10_seconds() -> None:
+    sprint = _sprint_item(intersection_seconds=30.0, rmse=10.0)
+    expected_p10 = (P_MAX_WATTS - P_VO2MAX_WATTS) * np.exp(-10.0 / TAU_SECONDS) + P_VO2MAX_WATTS
+
+    assert sprint.p_10_seconds_watts == pytest.approx(expected_p10)
+    assert sprint.rmse_percent_of_p_10_seconds_watts == pytest.approx(10.0 / expected_p10 * 100.0)
+
+
+def test_unfitted_sprint_curve_reports_zero_power_at_10_seconds_and_zero_rmse_percent() -> None:
+    sprint = SprintCurveFitItem()
+
+    assert sprint.p_10_seconds_watts == 0.0
+    assert sprint.rmse_percent_of_p_10_seconds_watts == 0.0
+
+
+def test_sprint_curve_intersection_survives_the_data_transfer_object_round_trip() -> None:
+    dto = SprintCurveFitItem.to_dataTransferObject(_sprint_item(intersection_seconds=27.5))
+
+    assert dto.intersection_with_cp_wprime_curve_seconds == 27.5
+    assert SprintCurveFitItem.from_dataTransferObject(dto).intersection_with_cp_wprime_curve_seconds == 27.5
+
+
+@pytest.mark.parametrize(
+    ("intersection_seconds", "expected"),
+    [(30.0, True), (44.9, True), (45.0, False), (120.0, False), (0.0, False)],
+)
+def test_sprint_curve_must_intersect_cp_wprime_curve_near_the_handover(
+    intersection_seconds: float, expected: bool
+) -> None:
+    sprint = _sprint_item(intersection_seconds)
+
+    assert _sprint_curve_is_compatible_with_cp_wprime(sprint, _plausible_cp_wprime_item()) is expected
+
+
+def test_sprint_curve_with_poor_fit_relative_to_power_at_10_seconds_is_not_compatible() -> None:
+    sprint = _sprint_item(intersection_seconds=30.0, rmse=500.0)
+
+    assert _sprint_curve_is_compatible_with_cp_wprime(sprint, _plausible_cp_wprime_item()) is False
+
+
+def test_composite_fit_of_empty_data_returns_none() -> None:
+    assert do_composite_curve_fit("1", ZwiftPowerFlattened90dayWattsItem()) is None
+
+
+def _rider_with_hyperbolic_best_powers() -> ZwiftPowerFlattened90dayWattsItem:
+    item = ZwiftPowerFlattened90dayWattsItem()
+    for duration in range(1, 7201):
+        if hasattr(item, f"bp_{duration}"):
+            setattr(item, f"bp_{duration}", min(1000.0, 230.0 + 13000.0 / duration))
+    return item
+
+
+@pytest.mark.parametrize(("intersection_seconds", "expected_recommended"), [(30.0, True), (60.0, False)])
+def test_composite_fit_assigns_the_intersection_to_the_sprint_curve(
+    monkeypatch: pytest.MonkeyPatch, intersection_seconds: float, expected_recommended: bool
+) -> None:
+    monkeypatch.setattr(
+        power_curve_fitting, "_calculate_intersection_x_ordinate", lambda _sprint, _cp: intersection_seconds
+    )
+
+    result = do_composite_curve_fit("1", _rider_with_hyperbolic_best_powers())
+
+    assert result is not None
+    assert result.fitted_cp_w_prime_curve.isRecommended is True
+    assert result.fitted_sprint_curve.intersection_with_cp_wprime_curve_seconds == intersection_seconds
+    assert result.fitted_sprint_curve.isRecommended is expected_recommended
+
+
+def test_composite_fit_leaves_the_intersection_at_zero_when_the_curves_do_not_intersect() -> None:
+    # Idealised hyperbolic data fits a sprint plateau beneath CP + W'/360, so the curves never meet
+    result = do_composite_curve_fit("1", _rider_with_hyperbolic_best_powers())
+
+    assert result is not None
+    assert result.fitted_sprint_curve.intersection_with_cp_wprime_curve_seconds == 0.0
+    assert result.fitted_sprint_curve.isRecommended is False
+
+
+@pytest.mark.parametrize(
+    ("candidate_taus", "expected_clamped"),
+    [
+        ([20.0, 45.0, 80.0], False),
+        ([45.0, 60.0, 80.0], True),
+        ([20.0, 30.0, 45.0], True),
+        ([TAU_SECONDS], False),
+    ],
+)
+def test_tau_at_a_limit_of_the_search_range_is_recorded_as_clamped(
+    candidate_taus: list[float], expected_clamped: bool
+) -> None:
+    assert _tau_is_clamped_to_search_limit(TAU_SECONDS, candidate_taus) is expected_clamped
+
+
+def test_composite_fit_records_clamping_but_still_recommends_the_sprint_curve(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(power_curve_fitting, "_calculate_intersection_x_ordinate", lambda _sprint, _cp: 30.0)
+
+    result = do_composite_curve_fit("1", _rider_with_hyperbolic_best_powers(), [10.0, 20.0, 30.0])
+
+    assert result is not None
+    sprint = result.fitted_sprint_curve
+    assert sprint.tau_seconds == 30.0
+    assert sprint.tau_is_clamped_to_search_limit is True
+    assert sprint.isRecommended is True
+    assert SprintCurveFitItem.from_dataTransferObject(
+        SprintCurveFitItem.to_dataTransferObject(sprint)
+    ).tau_is_clamped_to_search_limit
+
+
+def test_sprint_curve_whose_power_rises_with_duration_is_not_compatible() -> None:
+    sprint = _sprint_item(intersection_seconds=30.0)
+    sprint.p_max_watts = P_VO2MAX_WATTS - 10.0
+
+    assert _sprint_curve_is_compatible_with_cp_wprime(sprint, _plausible_cp_wprime_item()) is False
+
+
+def test_endurance_curve_whose_power_rises_with_duration_is_not_compatible() -> None:
+    cp_wprime = _plausible_cp_wprime_item()
+    endurance = EnduranceCurveItem(coefficient=100.0, exponent=-0.1, one_hour_power_watts=150.0, rmse=1.0)
+
+    assert _endurance_curve_is_compatible_with_cp_wprime(endurance, cp_wprime) is False
+
+    endurance.exponent = 0.2
+    endurance.coefficient = 900.0
+    endurance.one_hour_power_watts = 200.0
+    endurance.rmse_percent_of_one_hour_power_watts = 1.0
+
+    assert _endurance_curve_is_compatible_with_cp_wprime(endurance, cp_wprime) is True
+
+
+def test_composite_fit_returns_none_when_no_curve_can_be_fitted() -> None:
+    item = ZwiftPowerFlattened90dayWattsItem()
+    item.bp_10 = 800.0
+    item.bp_60 = 500.0
+
+    assert do_composite_curve_fit("1", item) is None

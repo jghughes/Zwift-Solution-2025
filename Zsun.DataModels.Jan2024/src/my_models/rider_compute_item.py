@@ -53,6 +53,9 @@ class RiderComputeItem(FrozenZwiftIdBase):
     jgh_sprint_curve_p_max_watts: float = 0.0
     jgh_sprint_curve_p_vo2max_watts: float = 0.0
     jgh_sprint_curve_tau_seconds: float = 0.0
+    jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds: float = (
+        0.0  # where the sprint curve hands over to the CP/W' curve; 0 means unknown
+    )
     jgh_sprint_curve_fit_r_squared: float = 0.0
     jgh_cp_w_prime_curve_cp_watts: float = 0.0  # CP in watts
     jgh_cp_w_prime_curve_w_joules: float = 0.0  # W' in joules (not kilojoules)
@@ -123,6 +126,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_sprint_curve_p_max_watts=item.jgh_sprint_curve_p_max_watts,
             jgh_sprint_curve_p_vo2max_watts=item.jgh_sprint_curve_p_vo2max_watts,
             jgh_sprint_curve_tau_seconds=item.jgh_sprint_curve_tau_seconds,
+            jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds=item.jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds,
             jgh_sprint_curve_fit_r_squared=item.jgh_sprint_curve_fit_r_squared,
             jgh_cp_w_prime_curve_cp_watts=item.jgh_cp_w_prime_curve_cp_watts,
             jgh_cp_w_prime_curve_w_joules=item.jgh_cp_w_prime_curve_w_joules,
@@ -167,6 +171,8 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_sprint_curve_p_max_watts=dto.jgh_sprint_curve_p_max_watts or 0.0,
             jgh_sprint_curve_p_vo2max_watts=dto.jgh_sprint_curve_p_vo2max_watts or 0.0,
             jgh_sprint_curve_tau_seconds=dto.jgh_sprint_curve_tau_seconds or 0.0,
+            jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds=dto.jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds
+            or 0.0,
             jgh_sprint_curve_fit_r_squared=dto.jgh_sprint_curve_fit_r_squared or 0.0,
             jgh_cp_w_prime_curve_cp_watts=dto.jgh_cp_w_prime_curve_cp_watts or 0.0,
             jgh_cp_w_prime_curve_w_joules=dto.jgh_cp_w_prime_curve_w_joules or 0.0,
@@ -211,6 +217,17 @@ class RiderComputeItem(FrozenZwiftIdBase):
             )[0]
         )
 
+    def get_sprint_to_cp_wprime_crossover_seconds(self) -> float:
+        """
+        The duration at which the composite curve hands over from the sprint curve to the CP/W' curve: the fitted
+        intersection of the two curves, which makes the composite continuous. Falls back to the fixed handover when
+        no intersection is recorded, for example for riders fitted before it was recorded.
+        """
+        intersection_seconds = self.jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds
+        if math.isfinite(intersection_seconds) and intersection_seconds > 0.0:
+            return intersection_seconds
+        return SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS
+
     def get_n_second_curvefit_watts(self, seconds: float) -> float:
         """Curve-fitted watts for the duration; 0.0 if the duration is not positive or the fit yields a non-finite value."""
 
@@ -219,7 +236,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
 
         seconds = max(seconds, SHORTEST_CURVE_DURATION_SECONDS)
 
-        if seconds <= SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS and self.sprint_curve_is_recommended:
+        if seconds <= self.get_sprint_to_cp_wprime_crossover_seconds() and self.sprint_curve_is_recommended:
             answer = self.get_sprint_watts(seconds)
         elif seconds > CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS and self.endurance_curve_is_recommended:
             answer = self.get_endurance_watts(seconds)
@@ -229,9 +246,8 @@ class RiderComputeItem(FrozenZwiftIdBase):
         return answer if math.isfinite(answer) else 0.0
 
     def get_delta_at_transition_from_sprint_to_cp_wprime_watts(self) -> float:
-        answer = self.get_sprint_watts(SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS) - self.get_cp_wprime_watts(
-            SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS
-        )
+        crossover_seconds = self.get_sprint_to_cp_wprime_crossover_seconds()
+        answer = self.get_sprint_watts(crossover_seconds) - self.get_cp_wprime_watts(crossover_seconds)
         return answer if math.isfinite(answer) else 0.0
 
     def get_delta_at_transition_from_cp_wprime_to_endurance_watts(self) -> float:

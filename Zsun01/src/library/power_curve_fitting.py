@@ -9,6 +9,8 @@ from sklearn.metrics import mean_squared_error, r2_score
 from constants import (
     CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS,
     MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS,
+    SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS,
+    SPRINT_TO_CP_WPRIME_MAX_INTERSECTION_FACTOR,
 )
 from cp_wprime_curve_item import CpWprimeCurveItem
 from curve_fitting_result_item import CurveFittingResultItem
@@ -274,6 +276,84 @@ def do_curve_fit_using_endurance_decay_formula(
     )
 
 
+def do_composite_curve_fit(
+    zwiftId: str,
+    item: ZwiftPowerFlattened90dayWattsItem,
+    taus_to_explore: Sequence[float] = DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
+) -> CurveFittingResultItem | None:
+    """
+    Perform curve fitting on the given ZwiftPowerFlattened90dayWattsItem and return the results.
+    Returns None if the data is empty or none of the three curves could be fitted (too sparse or no convergence).
+    A curve that could not be fitted while another could is left at its zeroed default and is not recommended.
+    A sprint curve whose tau is at a limit of taus_to_explore is still recommended; the clamping is recorded in
+    tau_is_clamped_to_search_limit.
+    taus_to_explore is the range of candidate fatigue time constants for the sprint fit.
+    """
+    min_required_coordinates = 15
+
+    ordinates = item.export_all_x_y_ordinates()
+
+    if not ordinates:
+        return None
+
+    xy_coords_sprint = item.export_x_y_ordinates_for_exponential_fatigue_modelling()
+    xy_coords_cp_w_prime = item.export_x_y_ordinates_for_cp_w_prime_modelling()
+    xy_coords_endurance = item.export_x_y_ordinates_for_decay_modelling()
+
+    sprint_fit = SprintCurveFitItem()
+    cp_wprime_fit = CpWprimeCurveItem()
+    endurance_fit = EnduranceCurveItem()
+    any_curve_fitted = False
+
+    if len(xy_coords_sprint) >= min_required_coordinates:
+        try:
+            sprint_fit = do_curve_fit_using_sprint_formula(xy_coords_sprint, taus_to_explore)
+            sprint_fit.tau_is_clamped_to_search_limit = _tau_is_clamped_to_search_limit(
+                sprint_fit.tau_seconds, taus_to_explore
+            )
+            any_curve_fitted = True
+        except (ValueError, RuntimeError):
+            sprint_fit = SprintCurveFitItem()
+    if len(xy_coords_cp_w_prime) >= min_required_coordinates:
+        try:
+            cp_wprime_fit = do_curve_fit_using_cp_wprime_formula(xy_coords_cp_w_prime)
+            any_curve_fitted = True
+        except (ValueError, RuntimeError):
+            cp_wprime_fit = CpWprimeCurveItem()
+    if len(xy_coords_endurance) >= min_required_coordinates:
+        try:
+            endurance_fit = do_curve_fit_using_endurance_decay_formula(xy_coords_endurance)
+            any_curve_fitted = True
+        except (ValueError, RuntimeError):
+            endurance_fit = EnduranceCurveItem()
+
+    if not any_curve_fitted:
+        return None
+
+    sprint_fit.zwiftID = zwiftId
+    cp_wprime_fit.zwiftID = zwiftId
+    endurance_fit.zwiftID = zwiftId
+
+    # Only look for an intersection between two genuinely fitted curves; unfitted defaults would intersect at 1 s
+    sprint_curve_is_fitted = sprint_fit.p_max_watts > 0.0 and sprint_fit.tau_seconds > 0.0
+    if sprint_curve_is_fitted and _cp_wprime_curve_is_physiologically_plausible(cp_wprime_fit):
+        intersection_seconds = _calculate_intersection_x_ordinate(sprint_fit, cp_wprime_fit)
+        if not np.isnan(intersection_seconds):
+            sprint_fit.intersection_with_cp_wprime_curve_seconds = intersection_seconds
+
+    sprint_fit.isRecommended = _sprint_curve_is_compatible_with_cp_wprime(sprint_fit, cp_wprime_fit)
+    endurance_fit.isRecommended = _endurance_curve_is_compatible_with_cp_wprime(endurance_fit, cp_wprime_fit)
+    cp_wprime_fit.isRecommended = _cp_wprime_curve_is_physiologically_plausible(cp_wprime_fit)
+
+    answer = build_CurveFittingResultItem(
+        zwift_id=zwiftId,
+        fitted_sprint_curve=sprint_fit,
+        fitted_cp_w_prime_curve=cp_wprime_fit,
+        fitted_endurance_curve=endurance_fit,
+    )
+    return answer
+
+
 def _sprint_watts(sprint_curve: SprintCurveFitItem, seconds: float) -> float:
     return float(
         sprint_formula(
@@ -333,6 +413,16 @@ def _calculate_intersection_x_ordinate(sprint_curve: SprintCurveFitItem, cp_wpri
         return float("nan")
 
 
+def _tau_is_clamped_to_search_limit(tau_seconds: float, taus_to_explore: Sequence[float]) -> bool:
+    """
+    The search limits act as clamps: a tau at the smallest or largest candidate may mean the true value lies
+    beyond the range explored. A single candidate pins tau by design, so it is never clamped.
+    """
+    if len(set(taus_to_explore)) < 2:
+        return False
+    return tau_seconds <= min(taus_to_explore) or tau_seconds >= max(taus_to_explore)
+
+
 def _sprint_curve_is_compatible_with_cp_wprime(
     sprint_curve: SprintCurveFitItem, cp_wprime_curve: CpWprimeCurveItem
 ) -> bool:
@@ -343,14 +433,22 @@ def _sprint_curve_is_compatible_with_cp_wprime(
     if sprint_curve.p_max_watts <= 0.0 or sprint_curve.p_vo2max_watts <= 0.0 or sprint_curve.tau_seconds <= 0.0:
         return False
 
-    if sprint_curve.rmse_percent_of_p_max > MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS:
+    # Power must fall with duration, so the fatigable part (P_max - P_vo2max) must be positive
+    if sprint_curve.p_max_watts <= sprint_curve.p_vo2max_watts:
         return False
 
-    x_ordinate_of_intersection_of_sprint_curve_with_cp_prime = _calculate_intersection_x_ordinate(
-        sprint_curve, cp_wprime_curve
-    )
+    # The quality gate is relative to P(10 s), so a non-positive P(10 s) must not be mistaken for a perfect fit
+    if sprint_curve.p_10_seconds_watts <= 0.0:
+        return False
 
-    return not np.isnan(x_ordinate_of_intersection_of_sprint_curve_with_cp_prime)
+    if sprint_curve.rmse_percent_of_p_10_seconds_watts > MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS:
+        return False
+
+    # The intersection is assigned to the sprint curve before this check; zero means there is none
+    intersection_seconds = sprint_curve.intersection_with_cp_wprime_curve_seconds
+    max_intersection_seconds = SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS * SPRINT_TO_CP_WPRIME_MAX_INTERSECTION_FACTOR
+
+    return 0.0 < intersection_seconds < max_intersection_seconds
 
 
 def _endurance_curve_is_compatible_with_cp_wprime(
@@ -363,6 +461,10 @@ def _endurance_curve_is_compatible_with_cp_wprime(
     if endurance_curve.coefficient <= 0.0 or endurance_curve.one_hour_power_watts <= 0.0:
         return False
 
+    # Power must fall with duration, so the exponent must be positive
+    if endurance_curve.exponent <= 0.0:
+        return False
+
     if endurance_curve.rmse_percent_of_one_hour_power_watts > MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS:
         return False
 
@@ -371,65 +473,3 @@ def _endurance_curve_is_compatible_with_cp_wprime(
     ) < _cp_wprime_watts(cp_wprime_curve, CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS)
 
     return endurance_curve_is_beneath_cp_wprime
-
-
-def do_composite_curve_fit(
-    zwiftId: str,
-    item: ZwiftPowerFlattened90dayWattsItem,
-    taus_to_explore: Sequence[float] = DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
-) -> CurveFittingResultItem | None:
-    """
-    Perform curve fitting on the given ZwiftPowerFlattened90dayWattsItem and return the results.
-    Returns None if the data is empty, too sparse or cannot be fitted.
-    taus_to_explore is the range of candidate fatigue time constants for the sprint fit.
-    """
-    min_required_coordinates = 15
-
-    ordinates = item.export_all_x_y_ordinates()
-
-    if not ordinates:
-        return None
-
-    if all(value == 0 for value in ordinates.values()):
-        # print(f"Repository message: ZwiftID={item.zwift_id} has empty data. Skipped.")
-        return None
-
-    xy_coords_sprint = item.export_x_y_ordinates_for_exponential_fatigue_modelling()
-    xy_coords_cp_w_prime = item.export_x_y_ordinates_for_cp_w_prime_modelling()
-    xy_coords_endurance = item.export_x_y_ordinates_for_decay_modelling()
-
-    sprint_fit = SprintCurveFitItem()
-    cp_wprime_fit = CpWprimeCurveItem()
-    endurance_fit = EnduranceCurveItem()
-
-    if len(xy_coords_sprint) >= min_required_coordinates:
-        try:
-            sprint_fit = do_curve_fit_using_sprint_formula(xy_coords_sprint, taus_to_explore)
-        except (ValueError, RuntimeError):
-            sprint_fit = SprintCurveFitItem()
-    if len(xy_coords_cp_w_prime) >= min_required_coordinates:
-        try:
-            cp_wprime_fit = do_curve_fit_using_cp_wprime_formula(xy_coords_cp_w_prime)
-        except (ValueError, RuntimeError):
-            cp_wprime_fit = CpWprimeCurveItem()
-    if len(xy_coords_endurance) >= min_required_coordinates:
-        try:
-            endurance_fit = do_curve_fit_using_endurance_decay_formula(xy_coords_endurance)
-        except (ValueError, RuntimeError):
-            endurance_fit = EnduranceCurveItem()
-
-    sprint_fit.zwiftID = zwiftId
-    cp_wprime_fit.zwiftID = zwiftId
-    endurance_fit.zwiftID = zwiftId
-
-    sprint_fit.isRecommended = _sprint_curve_is_compatible_with_cp_wprime(sprint_fit, cp_wprime_fit)
-    endurance_fit.isRecommended = _endurance_curve_is_compatible_with_cp_wprime(endurance_fit, cp_wprime_fit)
-    cp_wprime_fit.isRecommended = _cp_wprime_curve_is_physiologically_plausible(cp_wprime_fit)
-
-    answer = build_CurveFittingResultItem(
-        zwift_id=zwiftId,
-        fitted_sprint_curve=sprint_fit,
-        fitted_cp_w_prime_curve=cp_wprime_fit,
-        fitted_endurance_curve=endurance_fit,
-    )
-    return answer

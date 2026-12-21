@@ -20,7 +20,7 @@ class EnduranceCurveItem:
     @property
     def rmse_percent_of_one_hour_power(self) -> float:
         """The RMSE as a percentage of one hour power, so fits of riders with very different powers can be compared."""
-        if self.one_hour_power_watts < 0.0:
+        if self.one_hour_power_watts <= 0.0:
             return 0.0
         return self.rmse / self.one_hour_power_watts * 100.0
 

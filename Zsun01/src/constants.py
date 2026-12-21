@@ -49,6 +49,8 @@ ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL = 1000  # Emprically researched. Se
 SHORTEST_CURVE_DURATION_SECONDS = 5.0
 # Durations up to this use the sprint curve (when recommended); longer ones use the CP/W' curve.
 SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS = 30.0
+# The sprint curve must intersect the CP/W' curve earlier than this multiple of the sprint-to-CP/W' handover, i.e. in the reasonable vicinity of the handover. The factor is a judgement.
+SPRINT_TO_CP_WPRIME_MAX_INTERSECTION_FACTOR = 1.5
 # Durations up to this use the CP/W' curve; longer ones use the endurance curve (when recommended).
 CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS = 900.0
 

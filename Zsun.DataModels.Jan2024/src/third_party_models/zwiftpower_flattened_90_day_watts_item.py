@@ -396,7 +396,7 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
         Is this case we will do a model to individually determine the
         peak limit for sprinting.
 
-        The window runs from 5 s to 240 s. The exponential fatigue model needs data out to about the
+        The window runs from 5 s to 960 s. The exponential fatigue model needs data out to about the
         4 minute mark to identify P_vo2max (the power the curve settles to); with only 5 - 30 s data the
         plateau is unidentifiable.
 
@@ -524,7 +524,7 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
         appears to be around P_5 minutes. zMap is used as a criterion for race categories.
         The standard test for CP in sports science is a 3 minute test to collapse.
 
-        The window runs from 150 s to 720 s. Below about 2 minutes the curve is dominated by anaerobic
+        The window runs from 90 s to 600 s. Below about 2 minutes the curve is dominated by anaerobic
         capacity and does not follow the hyperbola power = CP + W'/t, which inflates W' and depresses CP.
         The window starts where the sprint (exponential fatigue) window hands over to this model.
 

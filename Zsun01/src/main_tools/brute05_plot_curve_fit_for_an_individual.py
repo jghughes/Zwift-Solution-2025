@@ -176,13 +176,23 @@ def fit_curves_for_rider(
     print(f"\n - sprint_curve_p_max_watts = {round(sprint_fit.p_max_watts)} watts")
     print(f" - sprint_curve_p_vo2max_watts = {round(sprint_fit.p_vo2max_watts)} watts")
     print(f" - sprint_curve_tau_seconds = {round(sprint_fit.tau_seconds)} seconds")
-    print(f" - sprint_curve_rmse_percent_of_p_max = {round(sprint_fit.rmse_percent_of_p_max)}% of p_max_watts")
+    print(
+        f" - sprint_curve_rmse_percent_of_p_10_seconds_watts = {round(sprint_fit.rmse_percent_of_p_10_seconds_watts)}% of P(10) watts"
+    )
     print(f" - sprint P(10) = {round(_sprint_watts(sprint_fit, 10))} watts")
     print(
-        f" - sprint (handover) to cp at P({SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS}) = {round(_sprint_watts(sprint_fit, SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS))} watts"
+        f" - sprint_curve_intersection_with_cp_wprime_curve_seconds = {round(sprint_fit.intersection_with_cp_wprime_curve_seconds)} seconds"
+    )
+    sprint_to_cp_crossover_seconds = (
+        sprint_fit.intersection_with_cp_wprime_curve_seconds
+        if sprint_fit.intersection_with_cp_wprime_curve_seconds > 0.0
+        else SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS
     )
     print(
-        f"\n - cp (takeover) from cp at P({SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS}) = {round(_cp_wprime_watts(cp_w_prime_fit, SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS))} watts"
+        f" - sprint (handover) to cp at P({round(sprint_to_cp_crossover_seconds, 1)}) = {round(_sprint_watts(sprint_fit, sprint_to_cp_crossover_seconds))} watts"
+    )
+    print(
+        f"\n - cp (takeover) from cp at P({round(sprint_to_cp_crossover_seconds, 1)}) = {round(_cp_wprime_watts(cp_w_prime_fit, sprint_to_cp_crossover_seconds))} watts"
     )
     print(f" - cp_w_prime_curve_cp_watts = {round(cp_w_prime_fit.critical_power_watts)} watts")
     print(f" - cp_w_prime_curve_w_joules = {round(cp_w_prime_fit.work_capacity_joules)} joules")
@@ -211,6 +221,7 @@ def fit_curves_for_rider(
         jgh_sprint_curve_p_max_watts=sprint_fit.p_max_watts,
         jgh_sprint_curve_p_vo2max_watts=sprint_fit.p_vo2max_watts,
         jgh_sprint_curve_tau_seconds=sprint_fit.tau_seconds,
+        jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds=sprint_fit.intersection_with_cp_wprime_curve_seconds,
         jgh_cp_w_prime_curve_cp_watts=cp_w_prime_fit.critical_power_watts,
         jgh_cp_w_prime_curve_w_joules=cp_w_prime_fit.work_capacity_joules,
         jgh_endurance_curve_coefficient=endurance_fit.coefficient,
