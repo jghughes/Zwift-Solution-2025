@@ -8,7 +8,6 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "p_max_watts": AliasChoices("p_max_watts"),
     "p_vo2max_watts": AliasChoices("p_vo2max_watts"),
     "tau_seconds": AliasChoices("tau_seconds"),
-    "tau_is_clamped_to_search_limit": AliasChoices("tau_is_clamped_to_search_limit"),
     "r2": AliasChoices("r2"),
     "rmse": AliasChoices("rmse"),
     "rmse_percent_of_p_10_seconds_watts": AliasChoices("rmse_percent_of_p_10_seconds_watts"),
@@ -33,7 +32,6 @@ class SprintCurveDTO(BaseModel):
     p_max_watts: float = 0.0
     p_vo2max_watts: float = 0.0
     tau_seconds: float = 0.0
-    tau_is_clamped_to_search_limit: bool = False
     r2: float = 0.0
     rmse: float = 0.0
     rmse_percent_of_p_10_seconds_watts: float = 0.0

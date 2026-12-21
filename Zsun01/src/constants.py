@@ -56,3 +56,5 @@ CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS = 900.0
 
 # if RMSE as a percent of governing watts is worse/more than this then the curve is considered unacceptable
 MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS = 10.0
+
+MAX_PLAUSABLE_RATIO_OF_VO2MAX_TO_CP_WATTS = 1.3

@@ -14,9 +14,6 @@ class SprintCurveItem:
     p_max_watts: float = 0.0
     p_vo2max_watts: float = 0.0
     tau_seconds: float = 0.0
-    tau_is_clamped_to_search_limit: bool = (
-        False  # tau is at a limit of the range explored, so the true tau may lie beyond
-    )
     r2: float = 0.0
     rmse: float = 0.0
     intersection_with_cp_wprime_curve_seconds: float = (
@@ -52,7 +49,6 @@ class SprintCurveItem:
             p_max_watts=item.p_max_watts,
             p_vo2max_watts=item.p_vo2max_watts,
             tau_seconds=item.tau_seconds,
-            tau_is_clamped_to_search_limit=item.tau_is_clamped_to_search_limit,
             r2=item.r2,
             rmse=item.rmse,
             rmse_percent_of_p_10_seconds_watts=item.rmse_percent_of_p_10_seconds_watts,
@@ -79,7 +75,6 @@ class SprintCurveItem:
             p_max_watts=dto.p_max_watts,
             p_vo2max_watts=dto.p_vo2max_watts,
             tau_seconds=dto.tau_seconds,
-            tau_is_clamped_to_search_limit=dto.tau_is_clamped_to_search_limit,
             r2=dto.r2,
             rmse=dto.rmse,
             intersection_with_cp_wprime_curve_seconds=dto.intersection_with_cp_wprime_curve_seconds,

@@ -9,8 +9,8 @@ from sklearn.metrics import mean_squared_error, r2_score
 from constants import (
     CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS,
     MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS,
-    SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS,
-    SPRINT_TO_CP_WPRIME_MAX_INTERSECTION_FACTOR,
+    MAX_PLAUSABLE_RATIO_OF_VO2MAX_TO_CP_WATTS,
+    SHORTEST_CURVE_DURATION_SECONDS,
 )
 from cp_wprime_curve_item import CpWprimeCurveItem
 from curve_fitting_result_item import CurveFittingResultItem
@@ -308,9 +308,6 @@ def do_composite_curve_fit(
     if len(xy_coords_sprint) >= min_required_coordinates:
         try:
             sprint_fit = do_curve_fit_using_sprint_formula(xy_coords_sprint, taus_to_explore)
-            sprint_fit.tau_is_clamped_to_search_limit = _tau_is_clamped_to_search_limit(
-                sprint_fit.tau_seconds, taus_to_explore
-            )
             any_curve_fitted = True
         except (ValueError, RuntimeError):
             sprint_fit = SprintCurveItem()
@@ -413,63 +410,65 @@ def _calculate_intersection_x_ordinate(sprint_curve: SprintCurveItem, cp_wprime_
         return float("nan")
 
 
-def _tau_is_clamped_to_search_limit(tau_seconds: float, taus_to_explore: Sequence[float]) -> bool:
-    """
-    The search limits act as clamps: a tau at the smallest or largest candidate may mean the true value lies
-    beyond the range explored. A single candidate pins tau by design, so it is never clamped.
-    """
-    if len(set(taus_to_explore)) < 2:
-        return False
-    return tau_seconds <= min(taus_to_explore) or tau_seconds >= max(taus_to_explore)
-
-
 def _sprint_curve_is_compatible_with_cp_wprime(
     sprint_curve: SprintCurveItem, cp_wprime_curve: CpWprimeCurveItem
 ) -> bool:
-    if _cp_wprime_curve_is_physiologically_plausible(cp_wprime_curve) is False:
+    # The quality gate is relative to P(10 s), so this is where we check if the RME fit is good quality
+    if sprint_curve.rmse_percent_of_p_10_seconds_watts > MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS:
         return False
-
-    # A default (unfitted) sprint curve has zero P_max, P_vo2max and tau
-    if sprint_curve.p_max_watts <= 0.0 or sprint_curve.p_vo2max_watts <= 0.0 or sprint_curve.tau_seconds <= 0.0:
+    # A default (unfitted) sprint curve is all zeros
+    if (
+        sprint_curve.p_max_watts <= 0.0
+        or sprint_curve.p_10_seconds_watts <= 0.0
+        or sprint_curve.p_vo2max_watts <= 0.0
+        or sprint_curve.tau_seconds <= 0.0
+    ):
         return False
-
-    # Power must fall with duration, so the fatigable part (P_max - P_vo2max) must be positive
+    # Sprint curve must be a declining curve, it's rejected if not. highly unlikely eventuality. belt and braces
     if sprint_curve.p_max_watts <= sprint_curve.p_vo2max_watts:
         return False
 
-    # The quality gate is relative to P(10 s), so a non-positive P(10 s) must not be mistaken for a perfect fit
-    if sprint_curve.p_10_seconds_watts <= 0.0:
+    # the checks following this are meaningless if the CP/W' curve is not physiologically plausible
+    if _cp_wprime_curve_is_physiologically_plausible(cp_wprime_curve) is False:
         return False
 
-    if sprint_curve.rmse_percent_of_p_10_seconds_watts > MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS:
+    # cp_wprime watts go through the roof, so if the sprint watts curve is above CP/W' at the shortest duration, somethig is wrong.
+    if _sprint_watts(sprint_curve, SHORTEST_CURVE_DURATION_SECONDS) < _cp_wprime_watts(
+        cp_wprime_curve, SHORTEST_CURVE_DURATION_SECONDS
+    ):
         return False
-
-    # The intersection is assigned to the sprint curve before this check; zero means there is none
-    intersection_seconds = sprint_curve.intersection_with_cp_wprime_curve_seconds
-    max_intersection_seconds = SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS * SPRINT_TO_CP_WPRIME_MAX_INTERSECTION_FACTOR
-
-    return 0.0 < intersection_seconds < max_intersection_seconds
+    # The sprint curve must be above the CP/W' curve at the handover duration, otherwise the intersection is meaningless.
+    delta = _sprint_watts(sprint_curve, CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS) - _cp_wprime_watts(
+        cp_wprime_curve, CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS
+    )
+    if delta < 0.0:
+        return False
+    # VO2 max power should not be more than a plausable ratio above the CP/W' curve.
+    ratio = delta / _cp_wprime_watts(cp_wprime_curve, CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS)
+    return ratio <= MAX_PLAUSABLE_RATIO_OF_VO2MAX_TO_CP_WATTS
 
 
 def _endurance_curve_is_compatible_with_cp_wprime(
     endurance_curve: EnduranceCurveItem, cp_wprime_curve: CpWprimeCurveItem
 ) -> bool:
-    if _cp_wprime_curve_is_physiologically_plausible(cp_wprime_curve) is False:
-        return False
-
-    # A default (unfitted) endurance curve has zero coefficient and one-hour power, and would otherwise pass as "beneath" CP/W'
-    if endurance_curve.coefficient <= 0.0 or endurance_curve.one_hour_power_watts <= 0.0:
-        return False
-
-    # Power must fall with duration, so the exponent must be positive
-    if endurance_curve.exponent <= 0.0:
-        return False
-
+    # ditch if poor quality fit relative to governing power (1 hour)
     if endurance_curve.rmse_percent_of_one_hour_power_watts > MAX_ACCEPTABLE_RMSE_AS_PERCENT_OF_WATTS:
         return False
 
-    endurance_curve_is_beneath_cp_wprime = _endurance_watts(
+    # A default (unfitted) endurance curve is all zeros
+    if endurance_curve.coefficient <= 0.0 or endurance_curve.one_hour_power_watts <= 0.0:
+        return False
+
+    # Must be a declining curve, so ditch if exponent <= 0
+    if endurance_curve.exponent <= 0.0:
+        return False
+
+    # the checks following this are meaningless if the CP/W' curve is not physiologically plausible
+    if _cp_wprime_curve_is_physiologically_plausible(cp_wprime_curve) is False:
+        return False
+
+    endurance_curve_is_beneath_cp_wprime_at_handover = _endurance_watts(
         endurance_curve, CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS
     ) < _cp_wprime_watts(cp_wprime_curve, CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS)
 
-    return endurance_curve_is_beneath_cp_wprime
+    return endurance_curve_is_beneath_cp_wprime_at_handover
