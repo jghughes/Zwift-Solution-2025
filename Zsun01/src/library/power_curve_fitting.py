@@ -433,7 +433,7 @@ def _sprint_curve_is_compatible_with_cp_wprime(
         return False
 
     # cp_wprime watts go through the roof, so if the sprint watts curve is above CP/W' at the shortest duration, somethig is wrong.
-    if _sprint_watts(sprint_curve, SHORTEST_CURVE_DURATION_SECONDS) < _cp_wprime_watts(
+    if _sprint_watts(sprint_curve, SHORTEST_CURVE_DURATION_SECONDS) > _cp_wprime_watts(
         cp_wprime_curve, SHORTEST_CURVE_DURATION_SECONDS
     ):
         return False

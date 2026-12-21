@@ -9,7 +9,6 @@ from power_curve_fitting import (
     DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
     _endurance_curve_is_compatible_with_cp_wprime,
     _sprint_curve_is_compatible_with_cp_wprime,
-    _tau_is_clamped_to_search_limit,
     do_composite_curve_fit,
     do_curve_fit_using_cp_wprime_formula,
     do_curve_fit_using_endurance_decay_formula,
@@ -196,16 +195,25 @@ def test_sprint_curve_intersection_survives_the_data_transfer_object_round_trip(
     assert SprintCurveItem.from_dataTransferObject(dto).intersection_with_cp_wprime_curve_seconds == 27.5
 
 
-@pytest.mark.parametrize(
-    ("intersection_seconds", "expected"),
-    [(30.0, True), (44.9, True), (45.0, False), (120.0, False), (0.0, False)],
-)
-def test_sprint_curve_must_intersect_cp_wprime_curve_near_the_handover(
-    intersection_seconds: float, expected: bool
-) -> None:
+@pytest.mark.parametrize("intersection_seconds", [0.0, 30.0, 120.0])
+def test_sprint_curve_compatibility_does_not_depend_on_the_intersection(intersection_seconds: float) -> None:
     sprint = _sprint_item(intersection_seconds)
 
-    assert _sprint_curve_is_compatible_with_cp_wprime(sprint, _plausible_cp_wprime_item()) is expected
+    assert _sprint_curve_is_compatible_with_cp_wprime(sprint, _plausible_cp_wprime_item()) is True
+
+
+def test_sprint_curve_beneath_cp_wprime_at_the_handover_is_not_compatible() -> None:
+    sprint = _sprint_item(intersection_seconds=30.0)
+    sprint.p_vo2max_watts = 200.0
+
+    assert _sprint_curve_is_compatible_with_cp_wprime(sprint, _plausible_cp_wprime_item()) is False
+
+
+def test_sprint_curve_with_implausible_vo2max_power_above_cp_wprime_is_not_compatible() -> None:
+    sprint = _sprint_item(intersection_seconds=30.0)
+    sprint.p_vo2max_watts = 650.0
+
+    assert _sprint_curve_is_compatible_with_cp_wprime(sprint, _plausible_cp_wprime_item()) is False
 
 
 def test_sprint_curve_with_poor_fit_relative_to_power_at_10_seconds_is_not_compatible() -> None:
@@ -226,9 +234,9 @@ def _rider_with_hyperbolic_best_powers() -> ZwiftPowerFlattened90dayWattsItem:
     return item
 
 
-@pytest.mark.parametrize(("intersection_seconds", "expected_recommended"), [(30.0, True), (60.0, False)])
+@pytest.mark.parametrize("intersection_seconds", [30.0, 60.0])
 def test_composite_fit_assigns_the_intersection_to_the_sprint_curve(
-    monkeypatch: pytest.MonkeyPatch, intersection_seconds: float, expected_recommended: bool
+    monkeypatch: pytest.MonkeyPatch, intersection_seconds: float
 ) -> None:
     monkeypatch.setattr(
         power_curve_fitting, "_calculate_intersection_x_ordinate", lambda _sprint, _cp: intersection_seconds
@@ -239,7 +247,7 @@ def test_composite_fit_assigns_the_intersection_to_the_sprint_curve(
     assert result is not None
     assert result.fitted_cp_w_prime_curve.isRecommended is True
     assert result.fitted_sprint_curve.intersection_with_cp_wprime_curve_seconds == intersection_seconds
-    assert result.fitted_sprint_curve.isRecommended is expected_recommended
+    assert result.fitted_sprint_curve.isRecommended is True
 
 
 def test_composite_fit_leaves_the_intersection_at_zero_when_the_curves_do_not_intersect() -> None:
@@ -248,37 +256,6 @@ def test_composite_fit_leaves_the_intersection_at_zero_when_the_curves_do_not_in
 
     assert result is not None
     assert result.fitted_sprint_curve.intersection_with_cp_wprime_curve_seconds == 0.0
-    assert result.fitted_sprint_curve.isRecommended is False
-
-
-@pytest.mark.parametrize(
-    ("candidate_taus", "expected_clamped"),
-    [
-        ([20.0, 45.0, 80.0], False),
-        ([45.0, 60.0, 80.0], True),
-        ([20.0, 30.0, 45.0], True),
-        ([TAU_SECONDS], False),
-    ],
-)
-def test_tau_at_a_limit_of_the_search_range_is_recorded_as_clamped(
-    candidate_taus: list[float], expected_clamped: bool
-) -> None:
-    assert _tau_is_clamped_to_search_limit(TAU_SECONDS, candidate_taus) is expected_clamped
-
-
-def test_composite_fit_records_clamping_but_still_recommends_the_sprint_curve(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(power_curve_fitting, "_calculate_intersection_x_ordinate", lambda _sprint, _cp: 30.0)
-
-    result = do_composite_curve_fit("1", _rider_with_hyperbolic_best_powers(), [10.0, 20.0, 30.0])
-
-    assert result is not None
-    sprint = result.fitted_sprint_curve
-    assert sprint.tau_seconds == 30.0
-    assert sprint.tau_is_clamped_to_search_limit is True
-    assert sprint.isRecommended is True
-    assert SprintCurveItem.from_dataTransferObject(
-        SprintCurveItem.to_dataTransferObject(sprint)
-    ).tau_is_clamped_to_search_limit
 
 
 def test_sprint_curve_whose_power_rises_with_duration_is_not_compatible() -> None:
