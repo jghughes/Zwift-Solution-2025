@@ -248,7 +248,9 @@ def test_composite_fit_assigns_the_intersection_to_the_sprint_curve(
     monkeypatch: pytest.MonkeyPatch, intersection_seconds: float
 ) -> None:
     monkeypatch.setattr(
-        power_curve_fitting, "_calculate_intersection_x_ordinate", lambda _sprint, _cp: intersection_seconds
+        power_curve_fitting,
+        "_calculate_sprint_to_cp_intersection_x_ordinate",
+        lambda _sprint, _cp: intersection_seconds,
     )
 
     result = do_composite_curve_fit("1", _rider_with_hyperbolic_best_powers())
