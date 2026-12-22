@@ -663,8 +663,7 @@ if __name__ == "__main__":
             # tony_chang,
             john_hughes,
         ]
-        _zwiftID_of_rider_to_plot_individually: str = will_jordan
-
+        _zwiftID_of_rider_to_plot_individually: str = brent_huser
         start_time = time.time()
         main(_team_name, _zwiftIDs_of_riders_to_model, _zwiftID_of_rider_to_plot_individually)
         end_time = time.time()

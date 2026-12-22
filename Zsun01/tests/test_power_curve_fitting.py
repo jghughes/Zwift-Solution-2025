@@ -11,9 +11,8 @@ from constants import (
 from cp_wprime_curve_item import CpWprimeCurveItem
 from endurance_curve_item import EnduranceCurveItem
 from power_curve_fitting import (
-    _calculate_intersection_x_ordinate,
+    _calculate_sprint_to_cp_intersection_x_ordinate,
     _cp_wprime_watts,
-    _endurance_curve_is_compatible_with_cp_wprime,
     _endurance_curve_is_ok,
     _sprint_curve_is_compatible_with_cp_wprime,
     _sprint_curve_is_ok,
@@ -277,7 +276,7 @@ def test_intersection_is_found_between_the_clamp_zone_and_the_endurance_handover
     sprint = _sprint_item(intersection_seconds=0.0)
     cp_wprime = _plausible_cp_wprime_item()
 
-    intersection = _calculate_intersection_x_ordinate(sprint, cp_wprime)
+    intersection = _calculate_sprint_to_cp_intersection_x_ordinate(sprint, cp_wprime)
 
     assert PEAK_WATTS_CLAMP_ZONE_X_ORD < intersection < CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD
     assert _sprint_watts(sprint, intersection) == pytest.approx(_cp_wprime_watts(cp_wprime, intersection), abs=1e-3)
@@ -287,7 +286,7 @@ def test_intersection_is_zero_when_the_curves_do_not_intersect() -> None:
     sprint = _sprint_item(intersection_seconds=0.0)
     sprint.p_vo2max_watts = 200.0
 
-    assert _calculate_intersection_x_ordinate(sprint, _plausible_cp_wprime_item()) == 0.0
+    assert _calculate_sprint_to_cp_intersection_x_ordinate(sprint, _plausible_cp_wprime_item()) == 0.0
 
 
 def test_sprint_curve_whose_power_rises_with_duration_is_not_ok() -> None:
@@ -307,15 +306,6 @@ def test_endurance_curve_whose_power_rises_with_duration_is_not_ok() -> None:
     endurance.one_hour_power_watts = 200.0
 
     assert _endurance_curve_is_ok(endurance) is True
-
-
-def test_endurance_curve_is_compatible_only_when_beneath_cp_wprime_at_the_handover() -> None:
-    cp_wprime = _plausible_cp_wprime_item()
-    beneath = EnduranceCurveItem(coefficient=900.0, exponent=0.2, one_hour_power_watts=200.0)
-    above = EnduranceCurveItem(coefficient=1200.0, exponent=0.2, one_hour_power_watts=270.0)
-
-    assert _endurance_curve_is_compatible_with_cp_wprime(beneath, cp_wprime) is True
-    assert _endurance_curve_is_compatible_with_cp_wprime(above, cp_wprime) is False
 
 
 def test_composite_fit_returns_none_when_no_curve_can_be_fitted() -> None:

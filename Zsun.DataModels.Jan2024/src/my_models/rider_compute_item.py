@@ -217,7 +217,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
             )[0]
         )
 
-    def get_sprint_to_cp_wprime_crossover_seconds(self) -> float:
+    def get_x_ord_intersection_of_sprint_to_cp_wprime_curves_seconds(self) -> float:
         """
         The duration at which the composite curve hands over from the sprint curve to the CP/W' curve: the fitted
         intersection of the two curves, which makes the composite continuous. Falls back to the fixed handover when
@@ -227,6 +227,18 @@ class RiderComputeItem(FrozenZwiftIdBase):
         if math.isfinite(intersection_seconds) and intersection_seconds > 0.0:
             return intersection_seconds
         return SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
+
+    def get_delta_watts_at_sprint_to_cp_wprime_boundary(self) -> float:
+        answer = self.get_sprint_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD) - self.get_cp_wprime_watts(
+            SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
+        )
+        return answer if math.isfinite(answer) else 0.0
+
+    def get_delta_watts_at_cp_wprime_to_endurance_boundary(self) -> float:
+        answer = self.get_cp_wprime_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD) - self.get_endurance_watts(
+            CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD
+        )
+        return answer if math.isfinite(answer) else 0.0
 
     def get_n_second_curvefit_watts(self, seconds: float) -> float:
         """Curve-fitted watts for the duration; 0.0 if the duration is not positive or the fit yields a non-finite value."""
@@ -250,18 +262,6 @@ class RiderComputeItem(FrozenZwiftIdBase):
             # default and fallback to CP/W' curve if no other curve is recommended
             answer = self.get_cp_wprime_watts(seconds)
 
-        return answer if math.isfinite(answer) else 0.0
-
-    def get_delta_at_transition_from_sprint_to_cp_wprime_watts(self) -> float:
-        answer = self.get_sprint_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD) - self.get_cp_wprime_watts(
-            SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
-        )
-        return answer if math.isfinite(answer) else 0.0
-
-    def get_delta_at_transition_from_cp_wprime_to_endurance_watts(self) -> float:
-        answer = self.get_cp_wprime_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD) - self.get_endurance_watts(
-            CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD
-        )
         return answer if math.isfinite(answer) else 0.0
 
     def get_proxy_pull_watts(self, seconds: float) -> float:

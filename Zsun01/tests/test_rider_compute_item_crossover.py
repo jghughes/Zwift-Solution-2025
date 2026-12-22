@@ -38,20 +38,20 @@ def _intersection_seconds(rider: RiderComputeItem) -> float:
 def test_crossover_falls_back_to_fixed_handover_when_no_intersection_recorded() -> None:
     rider = _make_rider()
 
-    assert rider.get_sprint_to_cp_wprime_crossover_seconds() == SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
+    assert rider.get_x_ord_intersection_of_sprint_to_cp_wprime_curves_seconds() == SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
 
 
 @pytest.mark.parametrize("bad_value", [0.0, -5.0, math.nan, math.inf])
 def test_crossover_ignores_unusable_intersection(bad_value: float) -> None:
     rider = _make_rider(jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds=bad_value)
 
-    assert rider.get_sprint_to_cp_wprime_crossover_seconds() == SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
+    assert rider.get_x_ord_intersection_of_sprint_to_cp_wprime_curves_seconds() == SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
 
 
 def test_crossover_uses_recorded_intersection() -> None:
     rider = _make_rider(jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds=22.5)
 
-    assert rider.get_sprint_to_cp_wprime_crossover_seconds() == 22.5
+    assert rider.get_x_ord_intersection_of_sprint_to_cp_wprime_curves_seconds() == 22.5
 
 
 def test_composite_hands_over_from_sprint_to_cp_at_the_fixed_handover() -> None:
@@ -128,7 +128,7 @@ def test_delta_at_transition_is_measured_at_fixed_handover_even_when_an_intersec
         SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
     )
 
-    assert rider.get_delta_at_transition_from_sprint_to_cp_wprime_watts() == pytest.approx(expected)
+    assert rider.get_delta_watts_at_sprint_to_cp_wprime_boundary() == pytest.approx(expected)
 
 
 def test_delta_at_transition_without_intersection_is_measured_at_fixed_handover() -> None:
@@ -138,7 +138,7 @@ def test_delta_at_transition_without_intersection_is_measured_at_fixed_handover(
         SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
     )
 
-    assert rider.get_delta_at_transition_from_sprint_to_cp_wprime_watts() == pytest.approx(expected)
+    assert rider.get_delta_watts_at_sprint_to_cp_wprime_boundary() == pytest.approx(expected)
 
 
 def test_intersection_is_persisted_in_data_transfer_object() -> None:

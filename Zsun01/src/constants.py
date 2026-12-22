@@ -45,15 +45,17 @@ SERIAL_TO_PARALLEL_PROCESSING_THRESHOLD = 512  # Below this threshold, serial-pr
 
 ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL = 1000  # Emprically researched. See test01() in formula08.py for details of the determination. The sweet zone is 1,000 - 2,500, which keeps compute time within a 7 - 14sec time-frame for up to 6 riders. This constant is an aspirational target. If the solution space is smaller than 1,000, we do not prune it. We use brute force to analyse and solve the solution space without compromise. If the solution space is more than 1,000, we throw the pruning algorithm at it. The algorithm breaks as soon as the pruned space dips below 1,000. if the algorithm goes all the way and the solution space is still more than 1,000, that's the end of the story. We analyse the space that remains, no matter how time-consuming. The Cartesian cross product of eight riders and seven pull sequences generates a solution space of 5.76 million which takes literally days to compute. The algorithm prunes this down to 3,003 which is manageable (39sec compute time).
 
-# Shorter durations are clamped to this one, because the curves (CP/W' especially) diverge as duration approaches zero.
+# The meaning and accuracy of power intervals shorter than T(5) are dubious, hence this clamp. It could be argued that T(10) is better choice of clamp. Take your pick.
 PEAK_WATTS_CLAMP_ZONE_X_ORD = 5.0
-# Durations up to this use the sprint curve (when recommended); longer ones use the CP/W' curve.
+# Durations up to this use the sprint curve (when recommended); longer ones use the CP/W' curve. Anywhere in the range of 10 - 40 seconds is reasonable, depending on the athlete. Take your pick.
 SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD = 30.0
-# Durations up to this use the CP/W' curve; longer ones use the endurance curve (when recommended).
-CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD = 1200.0
+# Durations up to this use the CP/W' curve; longer ones use the endurance curve (when recommended). Anywhere in the range of 10 - 40 minutes is reasonable, but over and over 10 minutes shows up as breakpoint in ZSUN.
+CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD = 600.0
+# An arbitrary but reasonable x-ordinate to use for long-range comparisons of curves.
+LONG_RANGE_X_ORD = 3_600
 # if RMSE as a percent of governing watts is worse/more than this then the curve is considered unacceptable
 MAX_ACCEPTABLE_RMSE_PERCENT = 10.0
-# Published tau is about 50 s (k = 0.020 / s; Sundberg et al. 2017, Bundle et al. 2003). The published subjects were
-# younger and fitter than the recreational adults in their fifties this model serves, who cannot hold VO2max for
-# long,. Bounded free-tau fits to all ZSUN riders were determined to be common in the range of 15 - 80 s, with a mode of 45 s
+# Published tau is about 50 s (k = 0.020 / s; Sundberg et al. 2017, Bundle et al. 2003).
+# Bounded free-tau fits to all ZSUN riders were determined to be very common in the range of 15 - 80 s, with
+# some ourageous outliers due to poor data, with a mode of 45 s
 DEFAULT_RANGE_OF_TAU_TO_EXPLORE: list[float] = [float(tau) for tau in range(15, 80, 5)]

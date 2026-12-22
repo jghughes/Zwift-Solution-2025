@@ -53,21 +53,21 @@ def load_rider_compute_items_and_names_of_active_racers() -> tuple[dict[str, Rid
 
 
 def find_transition_from_sprint_to_cp_wprime_watts(all_riders: list[RiderComputeItem]) -> list[RiderComputeItem]:
-    """Largest problems first. A positive answer is non-monotonic and therefore serious problem."""
-    non_monotonic_rinders = [r for r in all_riders if r.get_delta_at_transition_from_sprint_to_cp_wprime_watts() > 0]
+    """Largest problems first. A positive answer is non-monotonic and therefore problem."""
+    non_monotonic_rinders = [r for r in all_riders if r.get_delta_watts_at_sprint_to_cp_wprime_boundary() > 0]
     return sorted(
         non_monotonic_rinders,
-        key=lambda r: r.get_delta_at_transition_from_sprint_to_cp_wprime_watts(),
+        key=lambda r: r.get_delta_watts_at_sprint_to_cp_wprime_boundary(),
         reverse=False,
     )
 
 
 def find_transition_from_cp_wprime_to_endurance_watts(all_riders: list[RiderComputeItem]) -> list[RiderComputeItem]:
-    """Largest problems first. A positive answer is non-monotonic and therefore serious problem."""
-    non_monotonic_rinders = [r for r in all_riders if r.get_delta_at_transition_from_cp_wprime_to_endurance_watts() > 0]
+    """Largest problems first. A positive answer is non-monotonic and therefore problem."""
+    non_monotonic_rinders = [r for r in all_riders if r.get_delta_watts_at_cp_wprime_to_endurance_boundary() > 0]
     return sorted(
         non_monotonic_rinders,
-        key=lambda r: r.get_delta_at_transition_from_cp_wprime_to_endurance_watts(),
+        key=lambda r: r.get_delta_watts_at_cp_wprime_to_endurance_boundary(),
         reverse=False,
     )
 
@@ -77,8 +77,8 @@ def format_transitions_table(riders: list[RiderComputeItem]) -> str:
     table: list[list[object]] = [
         [
             rider.name,
-            f"{round(rider.get_delta_at_transition_from_sprint_to_cp_wprime_watts(), 1)}",
-            f"{round(rider.get_delta_at_transition_from_cp_wprime_to_endurance_watts(), 1)}",
+            f"{round(rider.get_delta_watts_at_sprint_to_cp_wprime_boundary(), 1)}",
+            f"{round(rider.get_delta_watts_at_cp_wprime_to_endurance_boundary(), 1)}",
         ]
         for rider in riders
     ]

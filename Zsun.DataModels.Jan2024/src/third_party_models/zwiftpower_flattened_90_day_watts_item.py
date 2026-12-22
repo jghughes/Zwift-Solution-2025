@@ -393,12 +393,19 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
 
     def export_x_y_ordinates_for_exponential_fatigue_modelling(self) -> dict[int, float]:
         """
-        Is this case we will do a model to individually determine the
-        peak limit for sprinting.
+        In the sprint zone, an athlete's sprint is dominated by anaerobic
+        and neuromuscular factors. The sport science literature suggests
+        that the exponential fatigue formula is a good fit for sprint durations.
+        There is no clarity on the operational range of the fit i.e.
+        the range of the sprint zone. Is it 10, 20, or 30 s or more?
 
-        The window runs from 5 s to 960 s. The exponential fatigue model needs data out to about the
-        4 minute mark to identify P_vo2max (the power the curve settles to); with only 5 - 30 s data the
-        plateau is unidentifiable.
+        The challenge is to select a sample of Zwiftpower x-ordinates that do the fit well
+        in the target zone. This generally means including x-ordinates that lie outside
+        target zone, but not too far outside. I found that the model needs data out to the
+        4 minute mark at minimum to accurately identify a key parameter in the formula, which is
+        P_vo2max (the power the curve settles to). With a sample range of only 5 - 30 s x-ordinates
+        the asymptote of the y-ordinate is unidentifiable. Empirically, the range of 5 - 960 s
+        seems to be a reasonable compromisee.
 
         Map each datapoint to a dictionary entry where the key is the number of seconds
         corresponding to the attribute name and the value is the attribute's value.
@@ -520,13 +527,15 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
 
     def export_x_y_ordinates_for_cp_w_prime_modelling(self) -> dict[int, float]:
         """
-        Zwift doesn't explicitly use CP, although they do have zMap which generally
-        appears to be around P_5 minutes. zMap is used as a criterion for race categories.
-        The standard test for CP in sports science is a 3 minute test to collapse.
+        The standard test for critcal power and work in sports science is a 3 minute test to collapse.
+        There is no clarity on the operational range of the fit i.e. the range of the CP/W' model.
+        Is it 3, 5, or 10 minutes or more? Take your pick.
 
-        The window runs from 90 s to 600 s. Below about 2 minutes the curve is dominated by anaerobic
-        capacity and does not follow the hyperbola power = CP + W'/t, which inflates W' and depresses CP.
-        The window starts where the sprint (exponential fatigue) window hands over to this model.
+        The challenge is to select a sample of Zwiftpower x-ordinates that do the fit well
+        in the target zone. This generally means including x-ordinates that lie outside
+        target zone, but not too far outside. I found that the model does reasonably well
+        with a sample range from 90 to 600 s to find a pragmatic y-asymptote. The asymptote is
+        the power the curve settles to, which is a desired measure of critical power.
 
         Map each attribute to a dictionary entry where the key is the number of seconds
         corresponding to the attribute name and the value is the attribute's value.
@@ -648,14 +657,12 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
 
     def export_x_y_ordinates_for_decay_modelling(self) -> dict[int, float]:
         """
-
-        Zwift doesn't use FTP per se. They use black magic to come up with zFTP.
-        zFTP is normally somewhere between P_30 minutes and P_40 minutes.
-        zFTP is used as a criterion for race categories.In this case we will
-        do a more accurate model to individually determine what FTP is meant to be,
-        namely true Functional Threshold Power for P_60 minutes.
-
-        Dated : Easter Monday, April 21st 2025
+        There is no physiological basis for the decay model, but it is a
+        simple model that sports science literature refers to. There is no
+        specificity on its operational range. Choosing the range and density
+        of the sample points is a matter of judgement and trial and error.
+        You can see the range I arrived at in the range below. My hope is that
+        the model does a decent job for most people in the 20 - 60 minute range.
 
         Map each datapoint to a dictionary entry where the key is the number of seconds
         corresponding to the attribute name and the value is the attribute's value.
