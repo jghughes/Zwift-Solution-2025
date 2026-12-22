@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from constants import SHORTEST_CURVE_DURATION_SECONDS, SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS
+from constants import PEAK_WATTS_CLAMP_ZONE_X_ORD, SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
 from rider_compute_item import RiderComputeItem
 
 
@@ -38,14 +38,14 @@ def _intersection_seconds(rider: RiderComputeItem) -> float:
 def test_crossover_falls_back_to_fixed_handover_when_no_intersection_recorded() -> None:
     rider = _make_rider()
 
-    assert rider.get_sprint_to_cp_wprime_crossover_seconds() == SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS
+    assert rider.get_sprint_to_cp_wprime_crossover_seconds() == SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
 
 
 @pytest.mark.parametrize("bad_value", [0.0, -5.0, math.nan, math.inf])
 def test_crossover_ignores_unusable_intersection(bad_value: float) -> None:
     rider = _make_rider(jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds=bad_value)
 
-    assert rider.get_sprint_to_cp_wprime_crossover_seconds() == SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS
+    assert rider.get_sprint_to_cp_wprime_crossover_seconds() == SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
 
 
 def test_crossover_uses_recorded_intersection() -> None:
@@ -57,7 +57,7 @@ def test_crossover_uses_recorded_intersection() -> None:
 def test_composite_hands_over_from_sprint_to_cp_at_the_intersection() -> None:
     rider = _make_rider()
     crossover = _intersection_seconds(rider)
-    assert SHORTEST_CURVE_DURATION_SECONDS < crossover < SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS * 1.5
+    assert PEAK_WATTS_CLAMP_ZONE_X_ORD < crossover < SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD * 1.5
     rider = replace(rider, jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds=crossover)
 
     just_before = crossover - 0.5
@@ -105,33 +105,37 @@ def test_composite_uses_cp_wprime_when_intersection_is_shorter_than_the_shortest
     rider = _make_rider(jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds=3.0)
 
     assert rider.get_n_second_curvefit_watts(1.0) == pytest.approx(
-        rider.get_cp_wprime_watts(SHORTEST_CURVE_DURATION_SECONDS)
+        rider.get_cp_wprime_watts(PEAK_WATTS_CLAMP_ZONE_X_ORD)
     )
 
 
 def test_composite_falls_back_to_fixed_handover_for_legacy_riders() -> None:
     rider = _make_rider()
 
-    assert rider.get_n_second_curvefit_watts(SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS) == pytest.approx(
-        rider.get_sprint_watts(SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS)
+    assert rider.get_n_second_curvefit_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD) == pytest.approx(
+        rider.get_sprint_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD)
     )
-    assert rider.get_n_second_curvefit_watts(SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS + 1) == pytest.approx(
-        rider.get_cp_wprime_watts(SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS + 1)
+    assert rider.get_n_second_curvefit_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD + 1) == pytest.approx(
+        rider.get_cp_wprime_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD + 1)
     )
 
 
-def test_delta_at_transition_is_zero_at_the_intersection() -> None:
+def test_delta_at_transition_is_measured_at_fixed_handover_even_when_an_intersection_is_recorded() -> None:
     rider = _make_rider()
     rider = replace(rider, jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds=_intersection_seconds(rider))
 
-    assert rider.get_delta_at_transition_from_sprint_to_cp_wprime_watts() == pytest.approx(0.0, abs=1e-6)
+    expected = rider.get_sprint_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD) - rider.get_cp_wprime_watts(
+        SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
+    )
+
+    assert rider.get_delta_at_transition_from_sprint_to_cp_wprime_watts() == pytest.approx(expected)
 
 
 def test_delta_at_transition_without_intersection_is_measured_at_fixed_handover() -> None:
     rider = _make_rider()
 
-    expected = rider.get_sprint_watts(SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS) - rider.get_cp_wprime_watts(
-        SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS
+    expected = rider.get_sprint_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD) - rider.get_cp_wprime_watts(
+        SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
     )
 
     assert rider.get_delta_at_transition_from_sprint_to_cp_wprime_watts() == pytest.approx(expected)

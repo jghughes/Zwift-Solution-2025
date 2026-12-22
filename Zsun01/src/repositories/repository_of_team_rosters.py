@@ -260,6 +260,7 @@ class RepositoryOfTeamRosters:
                 ("7460730", "tony_chang"),
             ],
             "rangers": [
+                ("5530045", "mark_b"),
                 ("212550", "jose_guzman"),
                 ("404252", "urs_zimmerman"),
                 ("6180303", "will_jordan"),

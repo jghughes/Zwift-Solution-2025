@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from numpy.typing import NDArray
 
-from constants import CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS, SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS
+from constants import CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD, SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
 from cp_wprime_curve_item import CpWprimeCurveItem
 from endurance_curve_item import EnduranceCurveItem
 from jgh_exceptions import AlertMessageError
@@ -183,26 +183,21 @@ def fit_curves_for_rider(
     print(
         f" - sprint_curve_intersection_with_cp_wprime_curve_seconds = {round(sprint_fit.intersection_with_cp_wprime_curve_seconds)} seconds"
     )
-    sprint_to_cp_crossover_seconds = (
-        sprint_fit.intersection_with_cp_wprime_curve_seconds
-        if sprint_fit.intersection_with_cp_wprime_curve_seconds > 0.0
-        else SPRINT_TO_CP_WPRIME_HANDOVER_SECONDS
+    print(
+        f" - sprint (handover) to cp at P({round(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD, 1)}) = {round(_sprint_watts(sprint_fit, SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD))} watts"
     )
     print(
-        f" - sprint (handover) to cp at P({round(sprint_to_cp_crossover_seconds, 1)}) = {round(_sprint_watts(sprint_fit, sprint_to_cp_crossover_seconds))} watts"
-    )
-    print(
-        f"\n - cp (takeover) from cp at P({round(sprint_to_cp_crossover_seconds, 1)}) = {round(_cp_wprime_watts(cp_w_prime_fit, sprint_to_cp_crossover_seconds))} watts"
+        f"\n - cp (takeover) from sprint at P({round(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD, 1)}) = {round(_cp_wprime_watts(cp_w_prime_fit, SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD))} watts"
     )
     print(f" - cp_w_prime_curve_cp_watts = {round(cp_w_prime_fit.critical_power_watts)} watts")
     print(f" - cp_w_prime_curve_w_joules = {round(cp_w_prime_fit.work_capacity_joules)} joules")
     print(f" - cp_w_prime_curve_rmse_percent_of_cp = {round(cp_w_prime_fit.rmse_percent_of_cp)}% of cp_watts")
     print(f" - cp_w_prime_P(10) = {round(_cp_wprime_watts(cp_w_prime_fit, 10))} watts")
     print(
-        f" - cp (handover) to endurance at P({CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS}) = {round(_cp_wprime_watts(cp_w_prime_fit, CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS))} watts"
+        f" - cp (handover) to endurance at P({CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD}) = {round(_cp_wprime_watts(cp_w_prime_fit, CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD))} watts"
     )
     print(
-        f"\n - endurance (takeover) from cp at P({CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS}) = {round(_endurance_watts(endurance_fit, CP_WPRIME_TO_ENDURANCE_HANDOVER_SECONDS))} watts"
+        f"\n - endurance (takeover) from cp at P({CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD}) = {round(_endurance_watts(endurance_fit, CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD))} watts"
     )
     print(f" - endurance_curve_coefficient = {round(endurance_fit.coefficient)} watts at intersetion with Y-axis")
     print(f" - endurance_curve_exponent = {round(endurance_fit.exponent, 4)} dimensionless")
@@ -413,19 +408,19 @@ def plot_three_in_one_chart_for_rider(
         x_ordinates_sprint,
         y_ordinates_sprint,
         color=sprint_curve_colour,
-        label="sprint coordinates (exponential fatigue curve)",
+        label="sprint coordinates (exponential fatigue formula)",
     )
     plt.scatter(
         x_ordinates_cp_w_prime,
         y_ordinates_cp_w_prime,
         color=cp_w_prime_curve_colour,
-        label="critical power coordinates (cp_w' curve)",
+        label="critical power coordinates (cp_w' formula)",
     )
     plt.scatter(
         x_ordinates_endurance,
         y_ordinates_endurance,
         color=endurance_curve_colour,
-        label="one hour coordinates (decay curve)",
+        label="endurance coordinates (decay formula)",
     )
     plt.scatter(
         x_ordinates_ttt_proxies, y_ordinates_ttt_proxies, color=ttt_pull_dots_colour, label="TTT-pull coordinates"
@@ -526,14 +521,14 @@ def plot_three_comparative_charts_for_riders(
         x_axis_in_seconds=True,
     )
     plot_comparative_chart_of_curves_for_riders(
-        "Comparatives: decay formula (one-hour power) and cp-w' formula (critical power)",
+        "Comparatives: decay formula (endurance) and cp-w' formula (critical power)",
         {
             nick_name: [curve for curve in curves if curve.key in (sprint_curve_key, cp_w_prime_curve_key)]
             for nick_name, curves in zone_curves_by_nick_name.items()
         },
     )
     plot_comparative_chart_of_curves_for_riders(
-        "Comparatives: final three curves stitched together",
+        "Comparatives: final three formulae stitched together (sprint, cp-w', endurance)",
         {
             nick_name: build_composite_curve_for_rider(fit_result)
             for nick_name, fit_result in fit_results_by_nick_name.items()
@@ -668,7 +663,7 @@ if __name__ == "__main__":
             # tony_chang,
             john_hughes,
         ]
-        _zwiftID_of_rider_to_plot_individually: str = john_hughes
+        _zwiftID_of_rider_to_plot_individually: str = will_jordan
 
         start_time = time.time()
         main(_team_name, _zwiftIDs_of_riders_to_model, _zwiftID_of_rider_to_plot_individually)

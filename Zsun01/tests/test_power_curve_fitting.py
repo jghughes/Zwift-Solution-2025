@@ -3,12 +3,21 @@ import pytest
 from numpy.typing import NDArray
 
 import power_curve_fitting
+from constants import (
+    CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD,
+    DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
+    PEAK_WATTS_CLAMP_ZONE_X_ORD,
+)
 from cp_wprime_curve_item import CpWprimeCurveItem
 from endurance_curve_item import EnduranceCurveItem
 from power_curve_fitting import (
-    DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
+    _calculate_intersection_x_ordinate,
+    _cp_wprime_watts,
     _endurance_curve_is_compatible_with_cp_wprime,
+    _endurance_curve_is_ok,
     _sprint_curve_is_compatible_with_cp_wprime,
+    _sprint_curve_is_ok,
+    _sprint_watts,
     do_composite_curve_fit,
     do_curve_fit_using_cp_wprime_formula,
     do_curve_fit_using_endurance_decay_formula,
@@ -209,17 +218,18 @@ def test_sprint_curve_beneath_cp_wprime_at_the_handover_is_not_compatible() -> N
     assert _sprint_curve_is_compatible_with_cp_wprime(sprint, _plausible_cp_wprime_item()) is False
 
 
-def test_sprint_curve_with_implausible_vo2max_power_above_cp_wprime_is_not_compatible() -> None:
-    sprint = _sprint_item(intersection_seconds=30.0)
-    sprint.p_vo2max_watts = 650.0
-
-    assert _sprint_curve_is_compatible_with_cp_wprime(sprint, _plausible_cp_wprime_item()) is False
-
-
-def test_sprint_curve_with_poor_fit_relative_to_power_at_10_seconds_is_not_compatible() -> None:
+def test_sprint_curve_with_poor_fit_relative_to_power_at_10_seconds_is_not_ok() -> None:
     sprint = _sprint_item(intersection_seconds=30.0, rmse=500.0)
 
-    assert _sprint_curve_is_compatible_with_cp_wprime(sprint, _plausible_cp_wprime_item()) is False
+    assert _sprint_curve_is_ok(sprint) is False
+
+
+def test_sprint_curve_with_good_fit_is_ok() -> None:
+    assert _sprint_curve_is_ok(_sprint_item(intersection_seconds=30.0)) is True
+
+
+def test_unfitted_sprint_curve_is_not_ok() -> None:
+    assert _sprint_curve_is_ok(SprintCurveItem()) is False
 
 
 def test_composite_fit_of_empty_data_returns_none() -> None:
@@ -250,33 +260,62 @@ def test_composite_fit_assigns_the_intersection_to_the_sprint_curve(
     assert result.fitted_sprint_curve.isRecommended is True
 
 
-def test_composite_fit_leaves_the_intersection_at_zero_when_the_curves_do_not_intersect() -> None:
-    # Idealised hyperbolic data fits a sprint plateau beneath CP + W'/360, so the curves never meet
+def test_composite_fit_finds_the_intersection_within_the_compatibility_range() -> None:
+    # Idealised hyperbolic data fits a sprint plateau that crosses CP + W'/t beyond 360 s but before the handover
     result = do_composite_curve_fit("1", _rider_with_hyperbolic_best_powers())
 
     assert result is not None
-    assert result.fitted_sprint_curve.intersection_with_cp_wprime_curve_seconds == 0.0
+    sprint = result.fitted_sprint_curve
+    cp_wprime = result.fitted_cp_w_prime_curve
+    intersection = sprint.intersection_with_cp_wprime_curve_seconds
+    assert sprint.isRecommended is True
+    assert PEAK_WATTS_CLAMP_ZONE_X_ORD <= intersection <= CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD
+    assert _sprint_watts(sprint, intersection) == pytest.approx(_cp_wprime_watts(cp_wprime, intersection), abs=1e-3)
 
 
-def test_sprint_curve_whose_power_rises_with_duration_is_not_compatible() -> None:
+def test_intersection_is_found_between_the_clamp_zone_and_the_endurance_handover() -> None:
+    sprint = _sprint_item(intersection_seconds=0.0)
+    cp_wprime = _plausible_cp_wprime_item()
+
+    intersection = _calculate_intersection_x_ordinate(sprint, cp_wprime)
+
+    assert PEAK_WATTS_CLAMP_ZONE_X_ORD < intersection < CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD
+    assert _sprint_watts(sprint, intersection) == pytest.approx(_cp_wprime_watts(cp_wprime, intersection), abs=1e-3)
+
+
+def test_intersection_is_zero_when_the_curves_do_not_intersect() -> None:
+    sprint = _sprint_item(intersection_seconds=0.0)
+    sprint.p_vo2max_watts = 200.0
+
+    assert _calculate_intersection_x_ordinate(sprint, _plausible_cp_wprime_item()) == 0.0
+
+
+def test_sprint_curve_whose_power_rises_with_duration_is_not_ok() -> None:
     sprint = _sprint_item(intersection_seconds=30.0)
     sprint.p_max_watts = P_VO2MAX_WATTS - 10.0
 
-    assert _sprint_curve_is_compatible_with_cp_wprime(sprint, _plausible_cp_wprime_item()) is False
+    assert _sprint_curve_is_ok(sprint) is False
 
 
-def test_endurance_curve_whose_power_rises_with_duration_is_not_compatible() -> None:
-    cp_wprime = _plausible_cp_wprime_item()
+def test_endurance_curve_whose_power_rises_with_duration_is_not_ok() -> None:
     endurance = EnduranceCurveItem(coefficient=100.0, exponent=-0.1, one_hour_power_watts=150.0, rmse=1.0)
 
-    assert _endurance_curve_is_compatible_with_cp_wprime(endurance, cp_wprime) is False
+    assert _endurance_curve_is_ok(endurance) is False
 
     endurance.exponent = 0.2
     endurance.coefficient = 900.0
     endurance.one_hour_power_watts = 200.0
-    endurance.rmse_percent_of_one_hour_power_watts = 1.0
 
-    assert _endurance_curve_is_compatible_with_cp_wprime(endurance, cp_wprime) is True
+    assert _endurance_curve_is_ok(endurance) is True
+
+
+def test_endurance_curve_is_compatible_only_when_beneath_cp_wprime_at_the_handover() -> None:
+    cp_wprime = _plausible_cp_wprime_item()
+    beneath = EnduranceCurveItem(coefficient=900.0, exponent=0.2, one_hour_power_watts=200.0)
+    above = EnduranceCurveItem(coefficient=1200.0, exponent=0.2, one_hour_power_watts=270.0)
+
+    assert _endurance_curve_is_compatible_with_cp_wprime(beneath, cp_wprime) is True
+    assert _endurance_curve_is_compatible_with_cp_wprime(above, cp_wprime) is False
 
 
 def test_composite_fit_returns_none_when_no_curve_can_be_fitted() -> None:

@@ -22,7 +22,7 @@ from storage_config import (
 
 SAVE_FILENAME_STEM = "montonicity_of_combined_curve_fit_analysis"
 
-TRANSITION_TABLE_HEADERS = ["Rider", "Delta Sprint->CP W' (w)", "Delta CP W'->Endurance (w)"]
+TRANSITION_TABLE_HEADERS = ["Rider", "Delta Sprint -> CP-W' (w)", "Delta CP-W' -> Endurance (w)"]
 
 
 def load_rider_compute_items_and_names_of_active_racers() -> tuple[dict[str, RiderComputeItem], dict[str, str]]:
@@ -60,7 +60,6 @@ def find_transition_from_sprint_to_cp_wprime_watts(all_riders: list[RiderCompute
         key=lambda r: r.get_delta_at_transition_from_sprint_to_cp_wprime_watts(),
         reverse=False,
     )
-    # return sorted(all_riders, key=lambda r: r.get_delta_at_transition_from_sprint_to_cp_wprime_watts(), reverse=False)[:20]
 
 
 def find_transition_from_cp_wprime_to_endurance_watts(all_riders: list[RiderComputeItem]) -> list[RiderComputeItem]:
@@ -71,7 +70,6 @@ def find_transition_from_cp_wprime_to_endurance_watts(all_riders: list[RiderComp
         key=lambda r: r.get_delta_at_transition_from_cp_wprime_to_endurance_watts(),
         reverse=False,
     )
-    # return sorted(all_riders, key=lambda r: r.get_delta_at_transition_from_cp_wprime_to_endurance_watts(), reverse=False)[:20]
 
 
 def format_transitions_table(riders: list[RiderComputeItem]) -> str:
