@@ -27,9 +27,6 @@
     <Folder Include="src\third_party_DTO\" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="src\my_DTO\cp_wprime_curve_dto.py" />
-    <Compile Include="src\my_DTO\endurance_curve_dto.py" />
-    <Compile Include="src\my_DTO\sprint_curve_dto.py" />
     <Compile Include="src\my_DTO\regression_modelling_dto.py" />
     <Compile Include="src\my_DTO\rider_aliases_dto.py" />
     <Compile Include="src\my_DTO\team_member_dto.py" />

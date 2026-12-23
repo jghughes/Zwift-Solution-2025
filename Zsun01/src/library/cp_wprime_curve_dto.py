@@ -31,7 +31,6 @@ class CpWprimeCurveDTO(BaseModel):
     rmse: float = 0.0
     isRecommended: bool = False
     rmse_percent_of_p_5_minute_watts: float = 0.0
-
     actual_and_predicted_watts: dict[int, tuple[float, float]] = Field(default_factory=dict)
 
 
