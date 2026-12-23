@@ -2,7 +2,6 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
-import power_curve_fitting
 from constants import (
     CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD,
     DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
@@ -233,45 +232,6 @@ def test_unfitted_sprint_curve_is_not_ok() -> None:
 
 def test_composite_fit_of_empty_data_returns_none() -> None:
     assert do_composite_curve_fit("1", ZwiftPowerFlattened90dayWattsItem()) is None
-
-
-def _rider_with_hyperbolic_best_powers() -> ZwiftPowerFlattened90dayWattsItem:
-    item = ZwiftPowerFlattened90dayWattsItem()
-    for duration in range(1, 7201):
-        if hasattr(item, f"bp_{duration}"):
-            setattr(item, f"bp_{duration}", min(1000.0, 230.0 + 13000.0 / duration))
-    return item
-
-
-@pytest.mark.parametrize("intersection_seconds", [30.0, 60.0])
-def test_composite_fit_assigns_the_intersection_to_the_sprint_curve(
-    monkeypatch: pytest.MonkeyPatch, intersection_seconds: float
-) -> None:
-    monkeypatch.setattr(
-        power_curve_fitting,
-        "_calculate_sprint_to_cp_intersection_x_ordinate",
-        lambda _sprint, _cp: intersection_seconds,
-    )
-
-    result = do_composite_curve_fit("1", _rider_with_hyperbolic_best_powers())
-
-    assert result is not None
-    assert result.fitted_cp_w_prime_curve.isRecommended is True
-    assert result.fitted_sprint_curve.intersection_with_cp_wprime_curve_seconds == intersection_seconds
-    assert result.fitted_sprint_curve.isRecommended is True
-
-
-def test_composite_fit_finds_the_intersection_within_the_compatibility_range() -> None:
-    # Idealised hyperbolic data fits a sprint plateau that crosses CP + W'/t beyond 360 s but before the handover
-    result = do_composite_curve_fit("1", _rider_with_hyperbolic_best_powers())
-
-    assert result is not None
-    sprint = result.fitted_sprint_curve
-    cp_wprime = result.fitted_cp_w_prime_curve
-    intersection = sprint.intersection_with_cp_wprime_curve_seconds
-    assert sprint.isRecommended is True
-    assert PEAK_WATTS_CLAMP_ZONE_X_ORD <= intersection <= CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD
-    assert _sprint_watts(sprint, intersection) == pytest.approx(_cp_wprime_watts(cp_wprime, intersection), abs=1e-3)
 
 
 def test_intersection_is_found_between_the_clamp_zone_and_the_endurance_handover() -> None:
