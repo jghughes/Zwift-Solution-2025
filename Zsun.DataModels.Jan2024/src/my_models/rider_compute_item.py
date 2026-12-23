@@ -53,9 +53,6 @@ class RiderComputeItem(FrozenZwiftIdBase):
     jgh_sprint_curve_p_max_watts: float = 0.0
     jgh_sprint_curve_p_vo2max_watts: float = 0.0
     jgh_sprint_curve_tau_seconds: float = 0.0
-    jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds: float = (
-        0.0  # where the sprint curve hands over to the CP/W' curve; 0 means unknown
-    )
     jgh_sprint_curve_fit_r_squared: float = 0.0
     jgh_cp_w_prime_curve_cp_watts: float = 0.0  # CP in watts
     jgh_cp_w_prime_curve_w_joules: float = 0.0  # W' in joules (not kilojoules)
@@ -126,7 +123,6 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_sprint_curve_p_max_watts=item.jgh_sprint_curve_p_max_watts,
             jgh_sprint_curve_p_vo2max_watts=item.jgh_sprint_curve_p_vo2max_watts,
             jgh_sprint_curve_tau_seconds=item.jgh_sprint_curve_tau_seconds,
-            jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds=item.jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds,
             jgh_sprint_curve_fit_r_squared=item.jgh_sprint_curve_fit_r_squared,
             jgh_cp_w_prime_curve_cp_watts=item.jgh_cp_w_prime_curve_cp_watts,
             jgh_cp_w_prime_curve_w_joules=item.jgh_cp_w_prime_curve_w_joules,
@@ -171,8 +167,6 @@ class RiderComputeItem(FrozenZwiftIdBase):
             jgh_sprint_curve_p_max_watts=dto.jgh_sprint_curve_p_max_watts or 0.0,
             jgh_sprint_curve_p_vo2max_watts=dto.jgh_sprint_curve_p_vo2max_watts or 0.0,
             jgh_sprint_curve_tau_seconds=dto.jgh_sprint_curve_tau_seconds or 0.0,
-            jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds=dto.jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds
-            or 0.0,
             jgh_sprint_curve_fit_r_squared=dto.jgh_sprint_curve_fit_r_squared or 0.0,
             jgh_cp_w_prime_curve_cp_watts=dto.jgh_cp_w_prime_curve_cp_watts or 0.0,
             jgh_cp_w_prime_curve_w_joules=dto.jgh_cp_w_prime_curve_w_joules or 0.0,
@@ -216,17 +210,6 @@ class RiderComputeItem(FrozenZwiftIdBase):
                 np.array([seconds]), self.jgh_endurance_curve_coefficient, self.jgh_endurance_curve_exponent
             )[0]
         )
-
-    def get_x_ord_intersection_of_sprint_to_cp_wprime_curves_seconds(self) -> float:
-        """
-        The duration at which the composite curve hands over from the sprint curve to the CP/W' curve: the fitted
-        intersection of the two curves, which makes the composite continuous. Falls back to the fixed handover when
-        no intersection is recorded, for example for riders fitted before it was recorded.
-        """
-        intersection_seconds = self.jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds
-        if math.isfinite(intersection_seconds) and intersection_seconds > 0.0:
-            return intersection_seconds
-        return SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
 
     def get_delta_watts_at_sprint_to_cp_wprime_boundary(self) -> float:
         answer = self.get_sprint_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD) - self.get_cp_wprime_watts(

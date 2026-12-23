@@ -38,7 +38,7 @@ SAVE_FILENAME_STEM = "fatigue_curve_fit_tau_analysis"
 # in the last bin. Those who still land on the upper end have a best tau at or beyond it.
 RANGE_OF_TAU_TO_EXPLORE: list[float] = [float(tau) for tau in range(10, 305, 5)]
 
-FIT_TABLE_HEADERS = ["Rider", "Pmax (w)", "Pvo2max (w)", "Tau (s)", "RMSE (w)", "RMSE (% P10)"]
+FIT_TABLE_HEADERS = ["Rider", "Pmax (w)", "Pvo2max (w)", "Tau (s)", "RMSE (w)", "RMSE (% P15)"]
 
 
 def validate_dirpaths_and_filenames() -> None:
@@ -89,12 +89,12 @@ def load_90day_watts_graphs_and_names_of_active_racers() -> tuple[
 
 def find_poorest_fit_riders(all_riders: list[SprintCurveItem]) -> list[SprintCurveItem]:
     """The bottom 20, worst first. Does not alter the order of the input list."""
-    return sorted(all_riders, key=lambda r: r.rmse_percent_of_p_10_seconds_watts, reverse=True)[:20]
+    return sorted(all_riders, key=lambda r: r.rmse_percent_of_p_15_seconds_watts, reverse=True)[:20]
 
 
 def find_best_fit_riders(all_riders: list[SprintCurveItem]) -> list[SprintCurveItem]:
     """The top 20, best first. Does not alter the order of the input list."""
-    return sorted(all_riders, key=lambda r: r.rmse_percent_of_p_10_seconds_watts)[:20]
+    return sorted(all_riders, key=lambda r: r.rmse_percent_of_p_15_seconds_watts)[:20]
 
 
 def format_fit_table(riders: list[SprintCurveItem]) -> str:
@@ -106,7 +106,7 @@ def format_fit_table(riders: list[SprintCurveItem]) -> str:
             f"{round(rider.p_vo2max_watts, 1)}",
             f"{round(rider.tau_seconds, 0)}",
             f"{round(rider.rmse, 1)}",
-            f"{round(rider.rmse_percent_of_p_10_seconds_watts, 1)}",
+            f"{round(rider.rmse_percent_of_p_15_seconds_watts, 1)}",
         ]
         for rider in riders
     ]
@@ -143,8 +143,8 @@ def print_poorest_fit_riders(poor_fit_riders: list[SprintCurveItem]) -> None:
     if not poor_fit_riders:
         print("\nNo riders have a poor fit.")
         return
-    ordered = sorted(poor_fit_riders, key=lambda r: r.rmse_percent_of_p_10_seconds_watts, reverse=True)
-    table_description = "Riders whose quality of fit is at the poor end of the spectrum (measured by RMSE (% P10))"
+    ordered = sorted(poor_fit_riders, key=lambda r: r.rmse_percent_of_p_15_seconds_watts, reverse=True)
+    table_description = "Riders whose quality of fit is at the poor end of the spectrum (measured by RMSE (% P15))"
     print(f"\n{table_description}:\n" + format_fit_table(ordered))
 
 
@@ -152,8 +152,8 @@ def print_best_fit_riders(best_fit_riders: list[SprintCurveItem]) -> None:
     if not best_fit_riders:
         print("\nNo riders have a best fit.")
         return
-    ordered = sorted(best_fit_riders, key=lambda r: r.rmse_percent_of_p_10_seconds_watts)
-    table_description = "Riders whose quality of fit is at the good end of the spectrum (measured by RMSE (% P10))"
+    ordered = sorted(best_fit_riders, key=lambda r: r.rmse_percent_of_p_15_seconds_watts)
+    table_description = "Riders whose quality of fit is at the good end of the spectrum (measured by RMSE (% P15))"
     print(f"\n{table_description}:\n" + format_fit_table(ordered))
 
 
@@ -163,7 +163,7 @@ def print_rmse_summary(all_riders: list[SprintCurveItem]) -> None:
         return
 
     rmse_watts = np.array([rider.rmse for rider in all_riders], dtype=float)
-    rmse_percent = np.array([rider.rmse_percent_of_p_10_seconds_watts for rider in all_riders], dtype=float)
+    rmse_percent = np.array([rider.rmse_percent_of_p_15_seconds_watts for rider in all_riders], dtype=float)
     best_fit = min(all_riders, key=lambda r: r.rmse)
     worst_fit = max(all_riders, key=lambda r: r.rmse)
 
@@ -171,7 +171,7 @@ def print_rmse_summary(all_riders: list[SprintCurveItem]) -> None:
         [
             "Smallest (best)",
             f"{best_fit.rmse:.1f}",
-            f"{best_fit.rmse_percent_of_p_10_seconds_watts:.1f}",
+            f"{best_fit.rmse_percent_of_p_15_seconds_watts:.1f}",
             best_fit.rider_name,
         ],
         ["Median", f"{np.median(rmse_watts):.1f}", f"{np.median(rmse_percent):.1f}", ""],
@@ -180,15 +180,15 @@ def print_rmse_summary(all_riders: list[SprintCurveItem]) -> None:
         [
             "Largest (worst)",
             f"{worst_fit.rmse:.1f}",
-            f"{worst_fit.rmse_percent_of_p_10_seconds_watts:.1f}",
+            f"{worst_fit.rmse_percent_of_p_15_seconds_watts:.1f}",
             worst_fit.rider_name,
         ],
     ]
     print(
-        "\nSummary: the smaller the RMSE the better the curve fit, and the smaller the RMSE (% P10) the relatively superior the curve fit:"
+        "\nSummary: the smaller the RMSE the better the curve fit, and the smaller the RMSE (% P15) the relatively superior the curve fit:"
     )
 
-    headers = ["RMSE statistic", "RMSE (w)", "RMSE (% P10)", "Rider"]
+    headers = ["RMSE statistic", "RMSE (w)", "RMSE (% P15)", "Rider"]
     print(
         tabulate(
             table, headers=headers, tablefmt="plain", disable_numparse=True, colalign=("left", "right", "right", "left")
@@ -334,7 +334,7 @@ def plot_scatter_of_p_max_versus_tau(all_riders: list[SprintCurveItem]) -> Figur
 
 def plot_scatter_of_p_max_versus_rmse_percent(all_riders: list[SprintCurveItem]) -> Figure:
     """
-    Scatter plot of Pmax in watts against RMSE as a percentage of P(10 s), one dot per rider.
+    Scatter plot of Pmax in watts against RMSE as a percentage of P(15 s), one dot per rider.
 
     Shows whether the relative curve fit error depends on the rider's sprint power. Riders whose tau is at the search
     limit are drawn in red, because their fit is the least trustworthy.
@@ -343,7 +343,7 @@ def plot_scatter_of_p_max_versus_rmse_percent(all_riders: list[SprintCurveItem])
 
     tau_seconds = np.array([rider.tau_seconds for rider in all_riders], dtype=float)
     p_max_watts = np.array([rider.p_max_watts for rider in all_riders], dtype=float)
-    rmse_percent = np.array([rider.rmse_percent_of_p_10_seconds_watts for rider in all_riders], dtype=float)
+    rmse_percent = np.array([rider.rmse_percent_of_p_15_seconds_watts for rider in all_riders], dtype=float)
     at_limit = tau_seconds >= upper_limit
 
     fig, ax = plt.subplots(figsize=(10, 6))
@@ -356,8 +356,8 @@ def plot_scatter_of_p_max_versus_rmse_percent(all_riders: list[SprintCurveItem])
             color="red",
             label=f"Tau at search limit ({upper_limit:.0f} s or more)",
         )
-    ax.set_title("Maximum Sprint Power (Pmax) versus Curve fit Error (RMSE % of P10)")
-    ax.set_xlabel("RMSE (% of P10)")
+    ax.set_title("Maximum Sprint Power (Pmax) versus Curve fit Error (RMSE % of P15)")
+    ax.set_xlabel("RMSE (% of P15)")
     ax.set_ylabel("Pmax (watts)")
     ax.set_xlim(left=0)
     ax.set_ylim(bottom=0)

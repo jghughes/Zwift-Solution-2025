@@ -97,7 +97,6 @@ def build_RiderComputeItem(
         jgh_sprint_curve_p_max_watts=jghcurveItem.fitted_sprint_curve.p_max_watts,
         jgh_sprint_curve_p_vo2max_watts=jghcurveItem.fitted_sprint_curve.p_vo2max_watts,
         jgh_sprint_curve_tau_seconds=jghcurveItem.fitted_sprint_curve.tau_seconds,
-        jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds=jghcurveItem.fitted_sprint_curve.intersection_with_cp_wprime_curve_seconds,
         jgh_sprint_curve_fit_r_squared=jghcurveItem.fitted_sprint_curve.r2,
         jgh_cp_w_prime_curve_cp_watts=jghcurveItem.fitted_cp_w_prime_curve.critical_power_watts,
         jgh_cp_w_prime_curve_w_joules=jghcurveItem.fitted_cp_w_prime_curve.work_capacity_joules,

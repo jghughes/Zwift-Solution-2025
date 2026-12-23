@@ -7,7 +7,7 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "work_capacity_joules": AliasChoices("work_capacity_joules"),
     "r2": AliasChoices("r2"),
     "rmse": AliasChoices("rmse"),
-    "rmse_percent_of_cp_watts": AliasChoices("rmse_percent_of_cp_watts"),
+    "rmse_percent_of_p_5_minute_watts": AliasChoices("rmse_percent_of_p_5_minute_watts"),
     "isRecommended": AliasChoices("isRecommended"),
     "actual_and_predicted_watts": AliasChoices("actual_and_predicted_watts"),
 }
@@ -30,7 +30,7 @@ class CpWprimeCurveDTO(BaseModel):
     r2: float = 0.0
     rmse: float = 0.0
     isRecommended: bool = False
-    rmse_percent_of_cp_watts: float = 0.0
+    rmse_percent_of_p_5_minute_watts: float = 0.0
 
     actual_and_predicted_watts: dict[int, tuple[float, float]] = Field(default_factory=dict)
 

@@ -3,6 +3,8 @@ from dataclasses import dataclass, field
 
 from cp_wprime_curve_dto import CpWprimeCurveDTO
 
+DENOMINATOR_FOR_RMSE_PERCENT_SECONDS = 300.0
+
 
 @dataclass
 class CpWprimeCurveItem:
@@ -16,11 +18,17 @@ class CpWprimeCurveItem:
     actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
     @property
-    def rmse_percent_of_cp(self) -> float:
-        """The RMSE as a percentage of critical_power_watts, so fits of riders with very different powers can be compared."""
-        if self.critical_power_watts <= 0.0:
+    def p_5_minute_watts(self) -> float:
+        """The power the fitted curve predicts at 5 minutes, in watts. Zero if the curve is not fitted."""
+        return self.critical_power_watts + self.work_capacity_joules / DENOMINATOR_FOR_RMSE_PERCENT_SECONDS
+
+    @property
+    def rmse_percent_of_p_5_minute_watts(self) -> float:
+        """The RMSE as a percentage of the power at 5 minutes, so fits of riders with very different powers can be compared."""
+        p_5_minute_watts = self.p_5_minute_watts
+        if p_5_minute_watts <= 0.0:
             return 0.0
-        return self.rmse / self.critical_power_watts * 100.0
+        return self.rmse / p_5_minute_watts * 100.0
 
     @staticmethod
     def to_dataTransferObject(item: "CpWprimeCurveItem | None") -> CpWprimeCurveDTO:
@@ -33,7 +41,7 @@ class CpWprimeCurveItem:
             work_capacity_joules=item.work_capacity_joules,
             r2=item.r2,
             rmse=item.rmse,
-            rmse_percent_of_cp_watts=item.rmse_percent_of_cp,
+            rmse_percent_of_p_5_minute_watts=item.rmse_percent_of_p_5_minute_watts,
             isRecommended=item.isRecommended,
             actual_and_predicted_watts=dict(item.actual_and_predicted_watts),
         )

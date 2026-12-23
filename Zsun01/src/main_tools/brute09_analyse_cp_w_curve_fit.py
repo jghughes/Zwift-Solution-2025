@@ -30,17 +30,17 @@ from zwiftpower_flattened_90_day_watts_item import (
 
 SAVE_FILENAME_STEM = "cp_w_curve_fit_analysis"
 
-FIT_TABLE_HEADERS = ["Rider", "CP (w)", "W' (J)", "RMSE (w)", "RMSE (% CP)"]
+FIT_TABLE_HEADERS = ["Rider", "CP (w)", "W' (J)", "RMSE (w)", "RMSE (% P5min)"]
 
 
 def find_poorest_fit_riders(all_riders: list[CpWprimeCurveItem]) -> list[CpWprimeCurveItem]:
     """The bottom 20, worst first. Does not alter the order of the input list."""
-    return sorted(all_riders, key=lambda r: r.rmse_percent_of_cp, reverse=True)[:20]
+    return sorted(all_riders, key=lambda r: r.rmse_percent_of_p_5_minute_watts, reverse=True)[:20]
 
 
 def find_best_fit_riders(all_riders: list[CpWprimeCurveItem]) -> list[CpWprimeCurveItem]:
     """The top 20, best first. Does not alter the order of the input list."""
-    return sorted(all_riders, key=lambda r: r.rmse_percent_of_cp)[:20]
+    return sorted(all_riders, key=lambda r: r.rmse_percent_of_p_5_minute_watts)[:20]
 
 
 def format_fit_table(riders: list[CpWprimeCurveItem]) -> str:
@@ -51,7 +51,7 @@ def format_fit_table(riders: list[CpWprimeCurveItem]) -> str:
             f"{rider.critical_power_watts:.0f}",
             f"{rider.work_capacity_joules:.0f}",
             f"{rider.rmse:.0f}",
-            f"{rider.rmse_percent_of_cp:.1f}",
+            f"{rider.rmse_percent_of_p_5_minute_watts:.1f}",
         ]
         for rider in riders
     ]
@@ -62,8 +62,8 @@ def print_poorest_fit_riders(poor_fit_riders: list[CpWprimeCurveItem]) -> None:
     if not poor_fit_riders:
         print("\nNo riders have a poor fit.")
         return
-    ordered = sorted(poor_fit_riders, key=lambda r: r.rmse_percent_of_cp, reverse=True)
-    table_description = "Riders whose quality of fit is at the poorer end of the spectrum (measured by RMSE (% CP))"
+    ordered = sorted(poor_fit_riders, key=lambda r: r.rmse_percent_of_p_5_minute_watts, reverse=True)
+    table_description = "Riders whose quality of fit is at the poorer end of the spectrum (measured by RMSE (% P5min))"
     print(f"\n{table_description}:\n" + format_fit_table(ordered))
 
 
@@ -71,8 +71,8 @@ def print_best_fit_riders(best_fit_riders: list[CpWprimeCurveItem]) -> None:
     if not best_fit_riders:
         print("\nNo riders have a best fit.")
         return
-    ordered = sorted(best_fit_riders, key=lambda r: r.rmse_percent_of_cp)
-    table_description = "Riders whose quality of fit is at the good end of the spectrum (measured by RMSE (% CP))"
+    ordered = sorted(best_fit_riders, key=lambda r: r.rmse_percent_of_p_5_minute_watts)
+    table_description = "Riders whose quality of fit is at the good end of the spectrum (measured by RMSE (% P5min))"
     print(f"\n{table_description}:\n" + format_fit_table(ordered))
 
 
@@ -82,22 +82,32 @@ def print_rmse_summary(all_riders: list[CpWprimeCurveItem]) -> None:
         return
 
     rmse_watts = np.array([rider.rmse for rider in all_riders], dtype=float)
-    rmse_percent = np.array([rider.rmse_percent_of_cp for rider in all_riders], dtype=float)
+    rmse_percent = np.array([rider.rmse_percent_of_p_5_minute_watts for rider in all_riders], dtype=float)
     best_fit = min(all_riders, key=lambda r: r.rmse)
     worst_fit = max(all_riders, key=lambda r: r.rmse)
 
     table: list[list[object]] = [
-        ["Smallest (best)", f"{best_fit.rmse:.1f}", f"{best_fit.rmse_percent_of_cp:.1f}", best_fit.rider_name],
+        [
+            "Smallest (best)",
+            f"{best_fit.rmse:.1f}",
+            f"{best_fit.rmse_percent_of_p_5_minute_watts:.1f}",
+            best_fit.rider_name,
+        ],
         ["Median", f"{np.median(rmse_watts):.1f}", f"{np.median(rmse_percent):.1f}", ""],
         ["Mean", f"{np.mean(rmse_watts):.1f}", f"{np.mean(rmse_percent):.1f}", ""],
         ["90th percentile", f"{np.percentile(rmse_watts, 90):.1f}", f"{np.percentile(rmse_percent, 90):.1f}", ""],
-        ["Largest (worst)", f"{worst_fit.rmse:.1f}", f"{worst_fit.rmse_percent_of_cp:.1f}", worst_fit.rider_name],
+        [
+            "Largest (worst)",
+            f"{worst_fit.rmse:.1f}",
+            f"{worst_fit.rmse_percent_of_p_5_minute_watts:.1f}",
+            worst_fit.rider_name,
+        ],
     ]
     print(
-        "\nSummary: the smaller the RMSE the better the curve fit, and the smaller the RMSE (% Pmax) the relatively superior the curve fit:"
+        "\nSummary: the smaller the RMSE the better the curve fit, and the smaller the RMSE (% P5min) the relatively superior the curve fit:"
     )
 
-    headers = ["RMSE statistic", "RMSE (w)", "RMSE (% CP)", "Rider"]
+    headers = ["RMSE statistic", "RMSE (w)", "RMSE (% P5min)", "Rider"]
     print(
         tabulate(
             table, headers=headers, tablefmt="plain", disable_numparse=True, colalign=("left", "right", "right", "left")
@@ -150,18 +160,18 @@ def plot_histogram_of_wprime(all_riders: list[CpWprimeCurveItem]) -> Figure:
 
 def plot_scatter_of_cp_versus_rmse_percent(all_riders: list[CpWprimeCurveItem]) -> Figure:
     """
-    Scatter plot of CP in watts against RMSE as a percentage of CP, one dot per rider.
+    Scatter plot of CP in watts against RMSE as a percentage of P(5 min), one dot per rider.
 
     Shows whether the relative curve fit error depends on the rider's critical power.
     """
 
     cp_watts = np.array([rider.critical_power_watts for rider in all_riders], dtype=float)
-    rmse_percent = np.array([rider.rmse_percent_of_cp for rider in all_riders], dtype=float)
+    rmse_percent = np.array([rider.rmse_percent_of_p_5_minute_watts for rider in all_riders], dtype=float)
 
     fig, ax = plt.subplots(figsize=(10, 6))
     ax.scatter(rmse_percent, cp_watts, alpha=0.7)
-    ax.set_title("Critical Power (CP) versus Curve fit Error (RMSE % of CP)")
-    ax.set_xlabel("RMSE (% of CP)")
+    ax.set_title("Critical Power (CP) versus Curve fit Error (RMSE % of P5min)")
+    ax.set_xlabel("RMSE (% of P5min)")
     ax.set_ylabel("CP (watts)")
     ax.set_xlim(left=0)
     ax.set_ylim(bottom=0)

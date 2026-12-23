@@ -3,6 +3,8 @@ from dataclasses import dataclass, field
 
 from endurance_curve_dto import EnduranceCurveDTO
 
+DENOMINATOR_FOR_RMSE_PERCENT_SECONDS = 2400.0
+
 
 @dataclass
 class EnduranceCurveItem:
@@ -13,16 +15,21 @@ class EnduranceCurveItem:
     r2: float = 0.0
     rmse: float = 0.0
     one_hour_power_watts: float = 0.0
-    rmse_percent_of_one_hour_power_watts: float = 0.0
     isRecommended: bool = False
     actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
     @property
-    def rmse_percent_of_one_hour_power(self) -> float:
-        """The RMSE as a percentage of one hour power, so fits of riders with very different powers can be compared."""
-        if self.one_hour_power_watts <= 0.0:
+    def p_40_minute_watts(self) -> float:
+        """The power the fitted curve predicts at 40 minutes, in watts. Zero if the curve is not fitted."""
+        return float(self.coefficient / DENOMINATOR_FOR_RMSE_PERCENT_SECONDS**self.exponent)
+
+    @property
+    def rmse_percent_of_40_minute_power(self) -> float:
+        """The RMSE as a percentage of the power at 40 minutes"""
+        p_40_minute_watts = self.p_40_minute_watts
+        if p_40_minute_watts <= 0.0:
             return 0.0
-        return self.rmse / self.one_hour_power_watts * 100.0
+        return self.rmse / p_40_minute_watts * 100.0
 
     @staticmethod
     def to_dataTransferObject(item: "EnduranceCurveItem | None") -> EnduranceCurveDTO:
@@ -36,7 +43,7 @@ class EnduranceCurveItem:
             r2=item.r2,
             rmse=item.rmse,
             one_hour_power_watts=item.one_hour_power_watts,
-            rmse_percent_of_one_hour_power_watts=item.rmse_percent_of_one_hour_power_watts,
+            rmse_percent_of_40_minute_power=item.rmse_percent_of_40_minute_power,
             isRecommended=item.isRecommended,
             actual_and_predicted_watts=dict(item.actual_and_predicted_watts),
         )
@@ -61,7 +68,6 @@ class EnduranceCurveItem:
             r2=dto.r2,
             rmse=dto.rmse,
             one_hour_power_watts=dto.one_hour_power_watts,
-            rmse_percent_of_one_hour_power_watts=dto.rmse_percent_of_one_hour_power_watts,
             isRecommended=dto.isRecommended,
             actual_and_predicted_watts=dict(dto.actual_and_predicted_watts),
         )

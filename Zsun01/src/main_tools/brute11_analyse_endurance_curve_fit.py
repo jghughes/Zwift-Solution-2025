@@ -30,25 +30,25 @@ from zwiftpower_flattened_90_day_watts_item import (
 
 SAVE_FILENAME_STEM = "decay_curve_fit_analysis"
 
-FOOTNOTE_ON_UNITS_OF_MEASURE = "Note A) P60 (w): The extrapolated one hour power derived from 5 to 40 minute datapoints on ZwiftPower. Note B) P0 (w): The coefficient of the decay curve, where the curve cuts the y-axis. Power at t=1 second. Note C) Exponent: The dimensionless exponent of the decay curve."
+FOOTNOTE_ON_UNITS_OF_MEASURE = "Note A) P60 (w): The extrapolated one hour power derived from 5 to 40 minute datapoints on ZwiftPower. Note B) P0 (w): The coefficient of the decay curve, where the curve cuts the y-axis. Power at t=1 second. Note C) Exponent: The dimensionless exponent of the decay curve. Note D) P40: The 40 minute power on the fitted decay curve."
 FIT_TABLE_HEADERS = [
     "Rider",
     "P60 (w)",
     "P0 (w)",
     "Exponent",
     "RMSE (w)",
-    "RMSE (% P60)",
+    "RMSE (% P40)",
 ]
 
 
 def find_poorest_fit_riders(all_riders: list[EnduranceCurveItem]) -> list[EnduranceCurveItem]:
     """The bottom 20, worst first. Does not alter the order of the input list."""
-    return sorted(all_riders, key=lambda r: r.rmse_percent_of_one_hour_power_watts, reverse=True)[:20]
+    return sorted(all_riders, key=lambda r: r.rmse_percent_of_40_minute_power, reverse=True)[:20]
 
 
 def find_best_fit_riders(all_riders: list[EnduranceCurveItem]) -> list[EnduranceCurveItem]:
     """The top 20, best first. Does not alter the order of the input list."""
-    return sorted(all_riders, key=lambda r: r.rmse_percent_of_one_hour_power_watts)[:20]
+    return sorted(all_riders, key=lambda r: r.rmse_percent_of_40_minute_power)[:20]
 
 
 def format_fit_table(riders: list[EnduranceCurveItem]) -> str:
@@ -60,7 +60,7 @@ def format_fit_table(riders: list[EnduranceCurveItem]) -> str:
             f"{rider.coefficient:.0f}",
             f"{rider.exponent:.3f}",
             f"{rider.rmse:.1f}",
-            f"{rider.rmse_percent_of_one_hour_power_watts:.1f}",
+            f"{rider.rmse_percent_of_40_minute_power:.1f}",
         ]
         for rider in riders
     ]
@@ -77,8 +77,8 @@ def print_poorest_fit_riders(poor_fit_riders: list[EnduranceCurveItem]) -> None:
     if not poor_fit_riders:
         print("\nNo riders have a poor fit.")
         return
-    ordered = sorted(poor_fit_riders, key=lambda r: r.rmse_percent_of_one_hour_power_watts, reverse=True)
-    table_description = "Riders whose quality of fit is at the poorer end of the spectrum (measured by RMSE (% P60))"
+    ordered = sorted(poor_fit_riders, key=lambda r: r.rmse_percent_of_40_minute_power, reverse=True)
+    table_description = "Riders whose quality of fit is at the poorer end of the spectrum (measured by RMSE (% P40))"
     print(f"\n{table_description}:\n" + format_fit_table(ordered))
     print(f"\n{FOOTNOTE_ON_UNITS_OF_MEASURE}")
 
@@ -87,8 +87,8 @@ def print_best_fit_riders(best_fit_riders: list[EnduranceCurveItem]) -> None:
     if not best_fit_riders:
         print("\nNo riders have a best fit.")
         return
-    ordered = sorted(best_fit_riders, key=lambda r: r.rmse_percent_of_one_hour_power_watts)
-    table_description = "Riders whose quality of fit is at the good end of the spectrum (measured by RMSE (% P60))"
+    ordered = sorted(best_fit_riders, key=lambda r: r.rmse_percent_of_40_minute_power)
+    table_description = "Riders whose quality of fit is at the good end of the spectrum (measured by RMSE (% P40))"
     print(f"\n{table_description}:\n" + format_fit_table(ordered))
     print(f"\n{FOOTNOTE_ON_UNITS_OF_MEASURE}")
 
@@ -99,7 +99,7 @@ def print_rmse_summary(all_riders: list[EnduranceCurveItem]) -> None:
         return
 
     rmse_watts = np.array([rider.rmse for rider in all_riders], dtype=float)
-    rmse_percent = np.array([rider.rmse_percent_of_one_hour_power_watts for rider in all_riders], dtype=float)
+    rmse_percent = np.array([rider.rmse_percent_of_40_minute_power for rider in all_riders], dtype=float)
     best_fit = min(all_riders, key=lambda r: r.rmse)
     worst_fit = max(all_riders, key=lambda r: r.rmse)
 
@@ -107,7 +107,7 @@ def print_rmse_summary(all_riders: list[EnduranceCurveItem]) -> None:
         [
             "Smallest (best)",
             f"{best_fit.rmse:.1f}",
-            f"{best_fit.rmse_percent_of_one_hour_power_watts:.1f}",
+            f"{best_fit.rmse_percent_of_40_minute_power:.1f}",
             best_fit.rider_name,
         ],
         ["Median", f"{np.median(rmse_watts):.1f}", f"{np.median(rmse_percent):.1f}", ""],
@@ -116,16 +116,16 @@ def print_rmse_summary(all_riders: list[EnduranceCurveItem]) -> None:
         [
             "Largest (worst)",
             f"{worst_fit.rmse:.1f}",
-            f"{worst_fit.rmse_percent_of_one_hour_power_watts:.1f}",
+            f"{worst_fit.rmse_percent_of_40_minute_power:.1f}",
             worst_fit.rider_name,
         ],
     ]
     print(
-        "\nSummary: the smaller the RMSE the better the curve fit, and the smaller the RMSE (% P60) the relatively "
+        "\nSummary: the smaller the RMSE the better the curve fit, and the smaller the RMSE (% P40) the relatively "
         f"superior the curve fit. {FOOTNOTE_ON_UNITS_OF_MEASURE}"
     )
 
-    headers = ["RMSE statistic", "RMSE (w)", "RMSE (% P60)", "Rider"]
+    headers = ["RMSE statistic", "RMSE (w)", "RMSE (% P40)", "Rider"]
     print(
         tabulate(
             table, headers=headers, tablefmt="plain", disable_numparse=True, colalign=("left", "right", "right", "left")
@@ -165,19 +165,19 @@ def plot_histogram_of_one_hour_power(all_riders: list[EnduranceCurveItem]) -> Fi
 
 def plot_scatter_of_one_hour_power_versus_rmse_percent(all_riders: list[EnduranceCurveItem]) -> Figure:
     """
-    Scatter plot of one hour power in watts against RMSE as a percentage of P60, one dot per rider.
+    Scatter plot of one hour power in watts against RMSE as a percentage of P40, one dot per rider.
 
     Shows whether the relative curve fit error depends on the rider's one hour power.
     P60 is extrapolated from the fitted curve, not observed.
     """
 
     p60_watts = np.array([rider.one_hour_power_watts for rider in all_riders], dtype=float)
-    rmse_percent = np.array([rider.rmse_percent_of_one_hour_power_watts for rider in all_riders], dtype=float)
+    rmse_percent = np.array([rider.rmse_percent_of_40_minute_power for rider in all_riders], dtype=float)
 
     fig, ax = plt.subplots(figsize=(10, 6))
     ax.scatter(rmse_percent, p60_watts, alpha=0.7, label="Riders")
-    ax.set_title("Extrapolated One Hour Power (P60) versus Curve fit Error (RMSE % of P60)")
-    ax.set_xlabel("RMSE (% of extrapolated P60)")
+    ax.set_title("Extrapolated One Hour Power (P60) versus Curve fit Error (RMSE % of P40)")
+    ax.set_xlabel("RMSE (% of P40)")
     ax.set_ylabel("One hour power, extrapolated (watts)")
     ax.set_xlim(left=0)
     ax.set_ylim(bottom=0)

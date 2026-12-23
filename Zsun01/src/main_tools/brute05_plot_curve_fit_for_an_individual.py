@@ -177,12 +177,9 @@ def fit_curves_for_rider(
     print(f" - sprint_curve_p_vo2max_watts = {round(sprint_fit.p_vo2max_watts)} watts")
     print(f" - sprint_curve_tau_seconds = {round(sprint_fit.tau_seconds)} seconds")
     print(
-        f" - sprint_curve_rmse_percent_of_p_10_seconds_watts = {round(sprint_fit.rmse_percent_of_p_10_seconds_watts)}% of P(10) watts"
+        f" - sprint_curve_rmse_percent_of_p_15_seconds_watts = {round(sprint_fit.rmse_percent_of_p_15_seconds_watts)}% of P(15) watts"
     )
-    print(f" - sprint P(15) = {round(_sprint_watts(sprint_fit, 15))} watts")
-    print(
-        f" - sprint_curve_intersection_with_cp_wprime_curve_seconds = {round(sprint_fit.intersection_with_cp_wprime_curve_seconds)} seconds"
-    )
+    print(f" - sprint P(15) = {round(sprint_fit.p_15_seconds_watts)} watts")
     print(
         f" - sprint (handover) to cp at P({round(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD, 1)}) = {round(_sprint_watts(sprint_fit, SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD))} watts"
     )
@@ -191,7 +188,9 @@ def fit_curves_for_rider(
     )
     print(f" - cp_w_prime_curve_cp_watts = {round(cp_w_prime_fit.critical_power_watts)} watts")
     print(f" - cp_w_prime_curve_w_joules = {round(cp_w_prime_fit.work_capacity_joules)} joules")
-    print(f" - cp_w_prime_curve_rmse_percent_of_cp = {round(cp_w_prime_fit.rmse_percent_of_cp)}% of cp_watts")
+    print(
+        f" - cp_w_prime_curve_rmse_percent_of_p_5_minute_watts = {round(cp_w_prime_fit.rmse_percent_of_p_5_minute_watts)}% of P(5 min) watts"
+    )
     print(f" - cp_w_prime_P(10) = {round(_cp_wprime_watts(cp_w_prime_fit, 10))} watts")
     print(
         f" - cp (handover) to endurance at P({CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD}) = {round(_cp_wprime_watts(cp_w_prime_fit, CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD))} watts"
@@ -202,7 +201,7 @@ def fit_curves_for_rider(
     print(f" - endurance_curve_coefficient = {round(endurance_fit.coefficient)} watts at intersetion with Y-axis")
     print(f" - endurance_curve_exponent = {round(endurance_fit.exponent, 4)} dimensionless")
     print(
-        f" - endurance_rmse_percent_of_one_hour_power_watts = {round(endurance_fit.rmse_percent_of_one_hour_power)}% of one hour watts"
+        f" - endurance_rmse_percent_of_40_minute_power = {round(endurance_fit.rmse_percent_of_40_minute_power)}% of 40 minute watts"
     )
     print(f" - endurance_one_hour_power= {round(_endurance_watts(endurance_fit, 3_600))} watts")
 
@@ -216,7 +215,6 @@ def fit_curves_for_rider(
         jgh_sprint_curve_p_max_watts=sprint_fit.p_max_watts,
         jgh_sprint_curve_p_vo2max_watts=sprint_fit.p_vo2max_watts,
         jgh_sprint_curve_tau_seconds=sprint_fit.tau_seconds,
-        jgh_sprint_curve_intersection_with_cp_w_prime_curve_seconds=sprint_fit.intersection_with_cp_wprime_curve_seconds,
         jgh_cp_w_prime_curve_cp_watts=cp_w_prime_fit.critical_power_watts,
         jgh_cp_w_prime_curve_w_joules=cp_w_prime_fit.work_capacity_joules,
         jgh_endurance_curve_coefficient=endurance_fit.coefficient,

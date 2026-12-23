@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 from sprint_curve_dto import SprintCurveDTO
 
-DENOMINATOR_FOR_RMSE_PERCENT_SECONDS = 10.0
+DENOMINATOR_FOR_RMSE_PERCENT_SECONDS = 15.0
 
 
 @dataclass
@@ -16,15 +16,12 @@ class SprintCurveItem:
     tau_seconds: float = 0.0
     r2: float = 0.0
     rmse: float = 0.0
-    intersection_with_cp_wprime_curve_seconds: float = (
-        0.0  # 0 means the curves do not intersect or it was not calculated
-    )
     isRecommended: bool = False
     actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
     @property
-    def p_10_seconds_watts(self) -> float:
-        """The power the fitted curve predicts at 10 seconds, in watts. Zero if the curve is not fitted."""
+    def p_15_seconds_watts(self) -> float:
+        """The power the fitted curve predicts at 15 seconds, in watts. Zero if the curve is not fitted."""
         if self.tau_seconds <= 0.0:
             return 0.0
         return (self.p_max_watts - self.p_vo2max_watts) * math.exp(
@@ -32,12 +29,12 @@ class SprintCurveItem:
         ) + self.p_vo2max_watts
 
     @property
-    def rmse_percent_of_p_10_seconds_watts(self) -> float:
-        """The RMSE as a percentage of the power at 10 seconds, so fits of riders with very different powers can be compared."""
-        p_10_seconds_watts = self.p_10_seconds_watts
-        if p_10_seconds_watts <= 0.0:
+    def rmse_percent_of_p_15_seconds_watts(self) -> float:
+        """The RMSE as a percentage of the power at 15 seconds, so fits of riders with very different powers can be compared."""
+        p_15_seconds_watts = self.p_15_seconds_watts
+        if p_15_seconds_watts <= 0.0:
             return 0.0
-        return self.rmse / p_10_seconds_watts * 100.0
+        return self.rmse / p_15_seconds_watts * 100.0
 
     @staticmethod
     def to_dataTransferObject(item: "SprintCurveItem | None") -> SprintCurveDTO:
@@ -51,8 +48,7 @@ class SprintCurveItem:
             tau_seconds=item.tau_seconds,
             r2=item.r2,
             rmse=item.rmse,
-            rmse_percent_of_p_10_seconds_watts=item.rmse_percent_of_p_10_seconds_watts,
-            intersection_with_cp_wprime_curve_seconds=item.intersection_with_cp_wprime_curve_seconds,
+            rmse_percent_of_p_15_seconds_watts=item.rmse_percent_of_p_15_seconds_watts,
             isRecommended=item.isRecommended,
             actual_and_predicted_watts=dict(item.actual_and_predicted_watts),
         )
@@ -77,7 +73,6 @@ class SprintCurveItem:
             tau_seconds=dto.tau_seconds,
             r2=dto.r2,
             rmse=dto.rmse,
-            intersection_with_cp_wprime_curve_seconds=dto.intersection_with_cp_wprime_curve_seconds,
             isRecommended=dto.isRecommended,
             actual_and_predicted_watts=dict(dto.actual_and_predicted_watts),
         )

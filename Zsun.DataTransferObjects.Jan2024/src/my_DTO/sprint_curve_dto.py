@@ -10,8 +10,7 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "tau_seconds": AliasChoices("tau_seconds"),
     "r2": AliasChoices("r2"),
     "rmse": AliasChoices("rmse"),
-    "rmse_percent_of_p_10_seconds_watts": AliasChoices("rmse_percent_of_p_10_seconds_watts"),
-    "intersection_with_cp_wprime_curve_seconds": AliasChoices("intersection_with_cp_wprime_curve_seconds"),
+    "rmse_percent_of_p_15_seconds_watts": AliasChoices("rmse_percent_of_p_15_seconds_watts"),
     "isRecommended": AliasChoices("isRecommended"),
     "actual_and_predicted_watts": AliasChoices("actual_and_predicted_watts"),
 }
@@ -34,8 +33,7 @@ class SprintCurveDTO(BaseModel):
     tau_seconds: float = 0.0
     r2: float = 0.0
     rmse: float = 0.0
-    rmse_percent_of_p_10_seconds_watts: float = 0.0
-    intersection_with_cp_wprime_curve_seconds: float = 0.0
+    rmse_percent_of_p_15_seconds_watts: float = 0.0
     isRecommended: bool = False
     actual_and_predicted_watts: dict[int, tuple[float, float]] = Field(default_factory=dict)
 

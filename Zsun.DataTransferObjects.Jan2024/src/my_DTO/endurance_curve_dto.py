@@ -8,7 +8,7 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "r2": AliasChoices("r2"),
     "rmse": AliasChoices("rmse"),
     "one_hour_power_watts": AliasChoices("one_hour_power_watts"),
-    "rmse_percent_of_one_hour_power_watts": AliasChoices("rmse_percent_of_one_hour_power_watts"),
+    "rmse_percent_of_40_minute_power": AliasChoices("rmse_percent_of_40_minute_power"),
     "isRecommended": AliasChoices("isRecommended"),
     "actual_and_predicted_watts": AliasChoices("actual_and_predicted_watts"),
 }
@@ -31,7 +31,7 @@ class EnduranceCurveDTO(BaseModel):
     r2: float = 0.0
     rmse: float = 0.0
     one_hour_power_watts: float = 0.0
-    rmse_percent_of_one_hour_power_watts: float = 0.0
+    rmse_percent_of_40_minute_power: float = 0.0
     isRecommended: bool = False
     actual_and_predicted_watts: dict[int, tuple[float, float]] = Field(default_factory=dict)
 

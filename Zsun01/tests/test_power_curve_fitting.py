@@ -2,20 +2,14 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
-from constants import (
-    CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD,
-    DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
-    PEAK_WATTS_CLAMP_ZONE_X_ORD,
-)
+from constants import DEFAULT_RANGE_OF_TAU_TO_EXPLORE
 from cp_wprime_curve_item import CpWprimeCurveItem
 from endurance_curve_item import EnduranceCurveItem
 from power_curve_fitting import (
-    _calculate_sprint_to_cp_intersection_x_ordinate,
-    _cp_wprime_watts,
+    _cp_wprime_curve_is_ok,
     _endurance_curve_is_ok,
     _sprint_curve_is_compatible_with_cp_wprime,
     _sprint_curve_is_ok,
-    _sprint_watts,
     do_composite_curve_fit,
     do_curve_fit_using_cp_wprime_formula,
     do_curve_fit_using_endurance_decay_formula,
@@ -166,13 +160,12 @@ def test_decay_fit_returns_an_item_that_recovers_parameters() -> None:
     assert sorted(fit.actual_and_predicted_watts) == sorted(data)
 
 
-def _sprint_item(intersection_seconds: float, rmse: float = 5.0) -> SprintCurveItem:
+def _sprint_item(rmse: float = 5.0) -> SprintCurveItem:
     return SprintCurveItem(
         p_max_watts=P_MAX_WATTS,
         p_vo2max_watts=P_VO2MAX_WATTS,
         tau_seconds=TAU_SECONDS,
         rmse=rmse,
-        intersection_with_cp_wprime_curve_seconds=intersection_seconds,
     )
 
 
@@ -180,50 +173,85 @@ def _plausible_cp_wprime_item() -> CpWprimeCurveItem:
     return CpWprimeCurveItem(critical_power_watts=250.0, work_capacity_joules=15000.0, rmse=2.0)
 
 
-def test_sprint_curve_rmse_is_expressed_as_a_percentage_of_the_power_at_10_seconds() -> None:
-    sprint = _sprint_item(intersection_seconds=30.0, rmse=10.0)
-    expected_p10 = (P_MAX_WATTS - P_VO2MAX_WATTS) * np.exp(-10.0 / TAU_SECONDS) + P_VO2MAX_WATTS
+def test_sprint_curve_rmse_is_expressed_as_a_percentage_of_the_power_at_15_seconds() -> None:
+    sprint = _sprint_item(rmse=10.0)
+    expected_p15 = (P_MAX_WATTS - P_VO2MAX_WATTS) * np.exp(-15.0 / TAU_SECONDS) + P_VO2MAX_WATTS
 
-    assert sprint.p_10_seconds_watts == pytest.approx(expected_p10)
-    assert sprint.rmse_percent_of_p_10_seconds_watts == pytest.approx(10.0 / expected_p10 * 100.0)
+    assert sprint.p_15_seconds_watts == pytest.approx(expected_p15)
+    assert sprint.rmse_percent_of_p_15_seconds_watts == pytest.approx(10.0 / expected_p15 * 100.0)
 
 
-def test_unfitted_sprint_curve_reports_zero_power_at_10_seconds_and_zero_rmse_percent() -> None:
+def test_unfitted_sprint_curve_reports_zero_power_at_15_seconds_and_zero_rmse_percent() -> None:
     sprint = SprintCurveItem()
 
-    assert sprint.p_10_seconds_watts == 0.0
-    assert sprint.rmse_percent_of_p_10_seconds_watts == 0.0
+    assert sprint.p_15_seconds_watts == 0.0
+    assert sprint.rmse_percent_of_p_15_seconds_watts == 0.0
 
 
-def test_sprint_curve_intersection_survives_the_data_transfer_object_round_trip() -> None:
-    dto = SprintCurveItem.to_dataTransferObject(_sprint_item(intersection_seconds=27.5))
+def test_cp_wprime_curve_rmse_is_expressed_as_a_percentage_of_the_power_at_5_minutes() -> None:
+    cp_wprime = _plausible_cp_wprime_item()
 
-    assert dto.intersection_with_cp_wprime_curve_seconds == 27.5
-    assert SprintCurveItem.from_dataTransferObject(dto).intersection_with_cp_wprime_curve_seconds == 27.5
+    assert cp_wprime.p_5_minute_watts == pytest.approx(250.0 + 15000.0 / 300.0)
+    assert cp_wprime.rmse_percent_of_p_5_minute_watts == pytest.approx(2.0 / 300.0 * 100.0)
 
 
-@pytest.mark.parametrize("intersection_seconds", [0.0, 30.0, 120.0])
-def test_sprint_curve_compatibility_does_not_depend_on_the_intersection(intersection_seconds: float) -> None:
-    sprint = _sprint_item(intersection_seconds)
+def test_unfitted_cp_wprime_curve_is_not_ok() -> None:
+    cp_wprime = CpWprimeCurveItem()
 
-    assert _sprint_curve_is_compatible_with_cp_wprime(sprint, _plausible_cp_wprime_item()) is True
+    assert cp_wprime.p_5_minute_watts == 0.0
+    assert cp_wprime.rmse_percent_of_p_5_minute_watts == 0.0
+    assert _cp_wprime_curve_is_ok(cp_wprime) is False
+
+
+def test_endurance_curve_rmse_is_expressed_as_a_percentage_of_the_power_at_40_minutes() -> None:
+    endurance = EnduranceCurveItem(coefficient=900.0, exponent=0.2, rmse=4.0)
+    expected_p40 = 900.0 / 2400.0**0.2
+
+    assert endurance.p_40_minute_watts == pytest.approx(expected_p40)
+    assert endurance.rmse_percent_of_40_minute_power == pytest.approx(4.0 / expected_p40 * 100.0)
+
+
+def test_unfitted_endurance_curve_is_not_ok() -> None:
+    endurance = EnduranceCurveItem()
+
+    assert endurance.p_40_minute_watts == 0.0
+    assert endurance.rmse_percent_of_40_minute_power == 0.0
+    assert _endurance_curve_is_ok(endurance) is False
+
+
+def test_rmse_percentages_are_written_to_the_data_transfer_objects() -> None:
+    sprint = _sprint_item()
+    cp_wprime = _plausible_cp_wprime_item()
+    endurance = EnduranceCurveItem(coefficient=900.0, exponent=0.2, rmse=4.0)
+
+    sprint_dto = SprintCurveItem.to_dataTransferObject(sprint)
+    cp_wprime_dto = CpWprimeCurveItem.to_dataTransferObject(cp_wprime)
+    endurance_dto = EnduranceCurveItem.to_dataTransferObject(endurance)
+
+    assert sprint_dto.rmse_percent_of_p_15_seconds_watts == sprint.rmse_percent_of_p_15_seconds_watts
+    assert cp_wprime_dto.rmse_percent_of_p_5_minute_watts == cp_wprime.rmse_percent_of_p_5_minute_watts
+    assert endurance_dto.rmse_percent_of_40_minute_power == endurance.rmse_percent_of_40_minute_power
+
+
+def test_sprint_curve_above_cp_wprime_at_the_handover_is_compatible() -> None:
+    assert _sprint_curve_is_compatible_with_cp_wprime(_sprint_item(), _plausible_cp_wprime_item()) is True
 
 
 def test_sprint_curve_beneath_cp_wprime_at_the_handover_is_not_compatible() -> None:
-    sprint = _sprint_item(intersection_seconds=30.0)
+    sprint = _sprint_item()
     sprint.p_vo2max_watts = 200.0
 
     assert _sprint_curve_is_compatible_with_cp_wprime(sprint, _plausible_cp_wprime_item()) is False
 
 
 def test_sprint_curve_with_poor_fit_relative_to_power_at_10_seconds_is_not_ok() -> None:
-    sprint = _sprint_item(intersection_seconds=30.0, rmse=500.0)
+    sprint = _sprint_item(rmse=500.0)
 
     assert _sprint_curve_is_ok(sprint) is False
 
 
 def test_sprint_curve_with_good_fit_is_ok() -> None:
-    assert _sprint_curve_is_ok(_sprint_item(intersection_seconds=30.0)) is True
+    assert _sprint_curve_is_ok(_sprint_item()) is True
 
 
 def test_unfitted_sprint_curve_is_not_ok() -> None:
@@ -234,25 +262,8 @@ def test_composite_fit_of_empty_data_returns_none() -> None:
     assert do_composite_curve_fit("1", ZwiftPowerFlattened90dayWattsItem()) is None
 
 
-def test_intersection_is_found_between_the_clamp_zone_and_the_endurance_handover() -> None:
-    sprint = _sprint_item(intersection_seconds=0.0)
-    cp_wprime = _plausible_cp_wprime_item()
-
-    intersection = _calculate_sprint_to_cp_intersection_x_ordinate(sprint, cp_wprime)
-
-    assert PEAK_WATTS_CLAMP_ZONE_X_ORD < intersection < CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD
-    assert _sprint_watts(sprint, intersection) == pytest.approx(_cp_wprime_watts(cp_wprime, intersection), abs=1e-3)
-
-
-def test_intersection_is_zero_when_the_curves_do_not_intersect() -> None:
-    sprint = _sprint_item(intersection_seconds=0.0)
-    sprint.p_vo2max_watts = 200.0
-
-    assert _calculate_sprint_to_cp_intersection_x_ordinate(sprint, _plausible_cp_wprime_item()) == 0.0
-
-
 def test_sprint_curve_whose_power_rises_with_duration_is_not_ok() -> None:
-    sprint = _sprint_item(intersection_seconds=30.0)
+    sprint = _sprint_item()
     sprint.p_max_watts = P_VO2MAX_WATTS - 10.0
 
     assert _sprint_curve_is_ok(sprint) is False

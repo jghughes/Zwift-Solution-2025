@@ -213,8 +213,7 @@ def do_curve_fit_using_endurance_decay_formula(
 
     Returns:
         EnduranceCurveItem: The values of coefficient and exponent, the R-squared value, the RMSE, the extrapolated
-        one-hour power and the RMSE as a percent of it (infinite if the one-hour power is not positive), and the
-        original data paired with the predicted values.
+        one-hour power, and the original data paired with the predicted values.
 
     Raises:
         ValueError: If fewer than 2 data points remain after removing zero durations and zero powers.
@@ -247,12 +246,8 @@ def do_curve_fit_using_endurance_decay_formula(
     # Calculate the root mean square error (RMSE)
     rmse: float = float(np.sqrt(mean_squared_error(power_watts, predicted_power_watts)))
 
-    # The governing power for this curve is the extrapolated one-hour power, so the RMSE is expressed relative to it
     one_hour_power_watts: float = float(
         endurance_formula(np.array([3600.0]), decay_curve_coefficient, decay_curve_exponent)[0]
-    )
-    rmse_percent_of_one_hour_power_watts: float = (
-        rmse / one_hour_power_watts * 100.0 if one_hour_power_watts > 0.0 else float("inf")
     )
 
     # Recombine the original duration, power and predicted power values into a dictionary
@@ -266,7 +261,6 @@ def do_curve_fit_using_endurance_decay_formula(
         r2=r2,
         rmse=rmse,
         one_hour_power_watts=one_hour_power_watts,
-        rmse_percent_of_one_hour_power_watts=rmse_percent_of_one_hour_power_watts,
         actual_and_predicted_watts=result,
     )
 
@@ -332,11 +326,6 @@ def do_composite_curve_fit(
     if _endurance_curve_is_ok(endurance_curve) and cp_wprime_curve.isRecommended:
         endurance_curve.isRecommended = _endurance_curve_is_compatible_with_cp_wprime(endurance_curve, cp_wprime_curve)
 
-    # this calculation is for interest. not used downstream. Interesting to know where the two curves intersect.
-    if sprint_curve.isRecommended and cp_wprime_curve.isRecommended:
-        intersection_of_the_two_curves = _calculate_sprint_to_cp_intersection_x_ordinate(sprint_curve, cp_wprime_curve)
-        sprint_curve.intersection_with_cp_wprime_curve_seconds = intersection_of_the_two_curves
-
     answer = build_CurveFittingResultItem(
         zwift_id=zwiftId,
         fitted_sprint_curve=sprint_curve,
@@ -371,8 +360,10 @@ def _endurance_watts(endurance_curve: EnduranceCurveItem, seconds: float) -> flo
 
 def _cp_wprime_curve_is_ok(cp_wprime_curve: CpWprimeCurveItem) -> bool:
     # The CP/W' fit is unbounded, so it can return a negative CP or W', which are physiologically meaningless.
-    # rmse_percent_of_cp reports 0 when CP is not positive, which must not be mistaken for a perfect fit.
-    cp_wprime_fit_is_acceptable_quality = cp_wprime_curve.rmse_percent_of_cp <= MAX_ACCEPTABLE_RMSE_PERCENT
+    # rmse_percent_of_p_5_minute_watts reports 0 when P(5 min) is not positive, which must not be mistaken for a perfect fit.
+    cp_wprime_fit_is_acceptable_quality = (
+        cp_wprime_curve.rmse_percent_of_p_5_minute_watts <= MAX_ACCEPTABLE_RMSE_PERCENT
+    )
     if cp_wprime_fit_is_acceptable_quality is False:
         return False
 
@@ -384,13 +375,13 @@ def _cp_wprime_curve_is_ok(cp_wprime_curve: CpWprimeCurveItem) -> bool:
 
 
 def _sprint_curve_is_ok(sprint_curve: SprintCurveItem) -> bool:
-    # The quality gate is relative to P(10 s), so this is where we check if the RME fit is good quality
-    if sprint_curve.rmse_percent_of_p_10_seconds_watts > MAX_ACCEPTABLE_RMSE_PERCENT:
+    # The quality gate is relative to P(15 s), so this is where we check if the RME fit is good quality
+    if sprint_curve.rmse_percent_of_p_15_seconds_watts > MAX_ACCEPTABLE_RMSE_PERCENT:
         return False
     # A default (unfitted) sprint curve is all zeros
     if (
         sprint_curve.p_max_watts <= 0.0
-        or sprint_curve.p_10_seconds_watts <= 0.0
+        or sprint_curve.p_15_seconds_watts <= 0.0
         or sprint_curve.p_vo2max_watts <= 0.0
         or sprint_curve.tau_seconds <= 0.0
     ):
@@ -400,8 +391,8 @@ def _sprint_curve_is_ok(sprint_curve: SprintCurveItem) -> bool:
 
 
 def _endurance_curve_is_ok(endurance_curve: EnduranceCurveItem) -> bool:
-    # ditch if poor quality fit relative to governing power (1 hour)
-    if endurance_curve.rmse_percent_of_one_hour_power_watts > MAX_ACCEPTABLE_RMSE_PERCENT:
+    # ditch if poor quality fit relative to governing power (40 minutes)
+    if endurance_curve.rmse_percent_of_40_minute_power > MAX_ACCEPTABLE_RMSE_PERCENT:
         return False
 
     # A default (unfitted) endurance curve is all zeros
@@ -443,31 +434,6 @@ def _endurance_curve_is_compatible_with_cp_wprime(
     ) < _cp_wprime_watts(cp_wprime_curve, LONG_RANGE_X_ORD)
 
     return endurance_curve_is_beneath_cp_wprime_eventually
-
-
-def _calculate_sprint_to_cp_intersection_x_ordinate(
-    sprint_curve: SprintCurveItem, cp_wprime_curve: CpWprimeCurveItem
-) -> float:
-    """
-    Calculate the x ordinate of the intersection of the sprint curve and the CP/W' curve.
-    Returns 0.0 if the curves do not intersect (the convention of SprintCurveItem),
-    otherwise returns the x ordinate of the intersection (seconds). The search range
-    is across the full spectrum from peak watts x-ordinate to a long range x-ordinate.
-    The graph could conceivably intersect anywhere.
-    """
-
-    # Define a function that calculates the difference between the two curves at a given duration
-    def difference(duration: float) -> float:
-        return _sprint_watts(sprint_curve, duration) - _cp_wprime_watts(cp_wprime_curve, duration)
-
-    # Use a numerical method to find the root of the difference function
-    try:
-        root: Any = brentq(difference, PEAK_WATTS_CLAMP_ZONE_X_ORD, LONG_RANGE_X_ORD)
-        x_ordinate = float(root)
-        return x_ordinate
-    except ValueError:
-        # If no intersection is found in the range, return 0.0, which SprintCurveItem defines as "no intersection"
-        return 0.0
 
 
 def _calculate_cp_to_endurance_intersection_x_ordinate(
