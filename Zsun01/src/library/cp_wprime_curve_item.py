@@ -1,7 +1,10 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+import numpy as np
+
 from cp_wprime_curve_dto import CpWprimeCurveDTO
+from power_curve_formulae import cp_wprime_formula
 
 DENOMINATOR_FOR_RMSE_PERCENT_SECONDS = 300.0
 
@@ -17,10 +20,15 @@ class CpWprimeCurveItem:
     isRecommended: bool = False
     actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
+    def p_n_second_watts(self, seconds: float) -> float:
+        """The power the fitted curve predicts at the given duration, in watts. Duration must be at least 1 second."""
+        duration_seconds = np.array([seconds], dtype=float)
+        return float(cp_wprime_formula(duration_seconds, self.critical_power_watts, self.work_capacity_joules)[0])
+
     @property
     def p_5_minute_watts(self) -> float:
         """The power the fitted curve predicts at 5 minutes, in watts. Zero if the curve is not fitted."""
-        return self.critical_power_watts + self.work_capacity_joules / DENOMINATOR_FOR_RMSE_PERCENT_SECONDS
+        return self.p_n_second_watts(DENOMINATOR_FOR_RMSE_PERCENT_SECONDS)
 
     @property
     def rmse_percent_of_p_5_minute_watts(self) -> float:

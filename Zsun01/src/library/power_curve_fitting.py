@@ -335,29 +335,6 @@ def do_composite_curve_fit(
     return answer
 
 
-def _sprint_watts(sprint_curve: SprintCurveItem, seconds: float) -> float:
-    return float(
-        sprint_formula(
-            np.array([seconds]),
-            sprint_curve.p_max_watts,
-            sprint_curve.p_vo2max_watts,
-            sprint_curve.tau_seconds,
-        )[0]
-    )
-
-
-def _cp_wprime_watts(cp_wprime_curve: CpWprimeCurveItem, seconds: float) -> float:
-    return float(
-        cp_wprime_formula(
-            np.array([seconds]), cp_wprime_curve.critical_power_watts, cp_wprime_curve.work_capacity_joules
-        )[0]
-    )
-
-
-def _endurance_watts(endurance_curve: EnduranceCurveItem, seconds: float) -> float:
-    return float(endurance_formula(np.array([seconds]), endurance_curve.coefficient, endurance_curve.exponent)[0])
-
-
 def _cp_wprime_curve_is_ok(cp_wprime_curve: CpWprimeCurveItem) -> bool:
     # The CP/W' fit is unbounded, so it can return a negative CP or W', which are physiologically meaningless.
     # rmse_percent_of_p_5_minute_watts reports 0 when P(5 min) is not positive, which must not be mistaken for a perfect fit.
@@ -411,14 +388,14 @@ def _sprint_curve_is_compatible_with_cp_wprime(
         return False
 
     # cp_wprime watts go through the roof, so if the sprint watts curve is above CP/W' at the shortest duration, somethig is wrong.
-    if _sprint_watts(sprint_curve, PEAK_WATTS_CLAMP_ZONE_X_ORD) > _cp_wprime_watts(
-        cp_wprime_curve, PEAK_WATTS_CLAMP_ZONE_X_ORD
+    if sprint_curve.p_n_second_watts(PEAK_WATTS_CLAMP_ZONE_X_ORD) > cp_wprime_curve.p_n_second_watts(
+        PEAK_WATTS_CLAMP_ZONE_X_ORD
     ):
         return False
 
     # ditch if VO2 max power is less than CP power, which is physiologically impossible after a few minutes.
-    return _sprint_watts(sprint_curve, CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD) > _cp_wprime_watts(
-        cp_wprime_curve, CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD
+    return sprint_curve.p_n_second_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD) > cp_wprime_curve.p_n_second_watts(
+        CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD
     )
 
 
@@ -429,9 +406,9 @@ def _endurance_curve_is_compatible_with_cp_wprime(
     if _cp_wprime_curve_is_ok(cp_wprime_curve) is False:
         return False
 
-    endurance_curve_is_beneath_cp_wprime_eventually = _endurance_watts(
-        endurance_curve, LONG_RANGE_X_ORD
-    ) < _cp_wprime_watts(cp_wprime_curve, LONG_RANGE_X_ORD)
+    endurance_curve_is_beneath_cp_wprime_eventually = endurance_curve.p_n_second_watts(
+        LONG_RANGE_X_ORD
+    ) < cp_wprime_curve.p_n_second_watts(LONG_RANGE_X_ORD)
 
     return endurance_curve_is_beneath_cp_wprime_eventually
 
@@ -449,7 +426,7 @@ def _calculate_cp_to_endurance_intersection_x_ordinate(
 
     # Define a function that calculates the difference between the two curves at a given duration
     def difference(duration: float) -> float:
-        return _cp_wprime_watts(cp_wprime_curve, duration) - _endurance_watts(endurance_curve, duration)
+        return cp_wprime_curve.p_n_second_watts(duration) - endurance_curve.p_n_second_watts(duration)
 
     # Use a numerical method to find the root of the difference function
     try:

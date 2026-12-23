@@ -14,8 +14,6 @@ import numpy as np
 from numpy.typing import NDArray
 
 from constants import CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD, SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
-from cp_wprime_curve_item import CpWprimeCurveItem
-from endurance_curve_item import EnduranceCurveItem
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
@@ -24,7 +22,6 @@ from power_curve_fitting import do_composite_curve_fit
 from power_curve_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_compute_item import RiderComputeItem
-from sprint_curve_item import SprintCurveItem
 from storage_config import (
     DIRPATH_LOGGING,
     DIRPATH_RUBBISH_SCRATCHPAD,
@@ -75,29 +72,6 @@ class CurveToPlot:
     colour: str
     x_ordinates: NDArray[np.float64]
     y_ordinates: NDArray[np.float64]
-
-
-def _sprint_watts(sprint_curve: SprintCurveItem, seconds: float) -> float:
-    return float(
-        sprint_formula(
-            np.array([seconds]),
-            sprint_curve.p_max_watts,
-            sprint_curve.p_vo2max_watts,
-            sprint_curve.tau_seconds,
-        )[0]
-    )
-
-
-def _cp_wprime_watts(cp_wprime_curve: CpWprimeCurveItem, seconds: float) -> float:
-    return float(
-        cp_wprime_formula(
-            np.array([seconds]), cp_wprime_curve.critical_power_watts, cp_wprime_curve.work_capacity_joules
-        )[0]
-    )
-
-
-def _endurance_watts(endurance_curve: EnduranceCurveItem, seconds: float) -> float:
-    return float(endurance_formula(np.array([seconds]), endurance_curve.coefficient, endurance_curve.exponent)[0])
 
 
 def validate_dirpaths_and_filenames() -> None:
@@ -181,29 +155,29 @@ def fit_curves_for_rider(
     )
     print(f" - sprint P(15) = {round(sprint_fit.p_15_seconds_watts)} watts")
     print(
-        f" - sprint (handover) to cp at P({round(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD, 1)}) = {round(_sprint_watts(sprint_fit, SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD))} watts"
+        f" - sprint (handover) to cp at P({round(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD, 1)}) = {round(sprint_fit.p_n_second_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD))} watts"
     )
     print(
-        f"\n - cp (takeover) from sprint at P({round(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD, 1)}) = {round(_cp_wprime_watts(cp_w_prime_fit, SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD))} watts"
+        f"\n - cp (takeover) from sprint at P({round(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD, 1)}) = {round(cp_w_prime_fit.p_n_second_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD))} watts"
     )
     print(f" - cp_w_prime_curve_cp_watts = {round(cp_w_prime_fit.critical_power_watts)} watts")
     print(f" - cp_w_prime_curve_w_joules = {round(cp_w_prime_fit.work_capacity_joules)} joules")
     print(
         f" - cp_w_prime_curve_rmse_percent_of_p_5_minute_watts = {round(cp_w_prime_fit.rmse_percent_of_p_5_minute_watts)}% of P(5 min) watts"
     )
-    print(f" - cp_w_prime_P(10) = {round(_cp_wprime_watts(cp_w_prime_fit, 10))} watts")
+    print(f" - cp_w_prime_P(10) = {round(cp_w_prime_fit.p_n_second_watts(10))} watts")
     print(
-        f" - cp (handover) to endurance at P({CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD}) = {round(_cp_wprime_watts(cp_w_prime_fit, CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD))} watts"
+        f" - cp (handover) to endurance at P({CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD}) = {round(cp_w_prime_fit.p_n_second_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD))} watts"
     )
     print(
-        f"\n - endurance (takeover) from cp at P({CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD}) = {round(_endurance_watts(endurance_fit, CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD))} watts"
+        f"\n - endurance (takeover) from cp at P({CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD}) = {round(endurance_fit.p_n_second_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD))} watts"
     )
     print(f" - endurance_curve_coefficient = {round(endurance_fit.coefficient)} watts at intersetion with Y-axis")
     print(f" - endurance_curve_exponent = {round(endurance_fit.exponent, 4)} dimensionless")
     print(
         f" - endurance_rmse_percent_of_40_minute_power = {round(endurance_fit.rmse_percent_of_40_minute_power)}% of 40 minute watts"
     )
-    print(f" - endurance_one_hour_power= {round(_endurance_watts(endurance_fit, 3_600))} watts")
+    print(f" - endurance_one_hour_power= {round(endurance_fit.p_n_second_watts(3_600))} watts")
 
     print(f"\n - sprint_curve_is_recommended={sprint_fit.isRecommended} ")
     print(f" - cp_w_prime_curve_is_recommended={cp_w_prime_fit.isRecommended} ")

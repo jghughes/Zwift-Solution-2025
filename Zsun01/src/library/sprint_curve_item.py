@@ -1,7 +1,9 @@
-import math
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+import numpy as np
+
+from power_curve_formulae import sprint_formula
 from sprint_curve_dto import SprintCurveDTO
 
 DENOMINATOR_FOR_RMSE_PERCENT_SECONDS = 15.0
@@ -19,14 +21,18 @@ class SprintCurveItem:
     isRecommended: bool = False
     actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
+    def p_n_second_watts(self, seconds: float) -> float:
+        """The power the fitted curve predicts at the given duration, in watts. Duration must be at least 1 second.
+        Zero if the curve is not fitted."""
+        if self.tau_seconds <= 0.0:
+            return 0.0
+        duration_seconds = np.array([seconds], dtype=float)
+        return float(sprint_formula(duration_seconds, self.p_max_watts, self.p_vo2max_watts, self.tau_seconds)[0])
+
     @property
     def p_15_seconds_watts(self) -> float:
         """The power the fitted curve predicts at 15 seconds, in watts. Zero if the curve is not fitted."""
-        if self.tau_seconds <= 0.0:
-            return 0.0
-        return (self.p_max_watts - self.p_vo2max_watts) * math.exp(
-            -DENOMINATOR_FOR_RMSE_PERCENT_SECONDS / self.tau_seconds
-        ) + self.p_vo2max_watts
+        return self.p_n_second_watts(DENOMINATOR_FOR_RMSE_PERCENT_SECONDS)
 
     @property
     def rmse_percent_of_p_15_seconds_watts(self) -> float:

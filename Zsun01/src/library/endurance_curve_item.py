@@ -1,7 +1,10 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+import numpy as np
+
 from endurance_curve_dto import EnduranceCurveDTO
+from power_curve_formulae import endurance_formula
 
 DENOMINATOR_FOR_RMSE_PERCENT_SECONDS = 2400.0
 
@@ -18,10 +21,15 @@ class EnduranceCurveItem:
     isRecommended: bool = False
     actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
+    def p_n_second_watts(self, seconds: float) -> float:
+        """The power the fitted curve predicts at the given duration, in watts. Duration must be at least 1 second."""
+        duration_seconds = np.array([seconds], dtype=float)
+        return float(endurance_formula(duration_seconds, self.coefficient, self.exponent)[0])
+
     @property
     def p_40_minute_watts(self) -> float:
         """The power the fitted curve predicts at 40 minutes, in watts. Zero if the curve is not fitted."""
-        return float(self.coefficient / DENOMINATOR_FOR_RMSE_PERCENT_SECONDS**self.exponent)
+        return self.p_n_second_watts(DENOMINATOR_FOR_RMSE_PERCENT_SECONDS)
 
     @property
     def rmse_percent_of_40_minute_power(self) -> float:
