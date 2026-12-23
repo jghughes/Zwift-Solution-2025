@@ -11,6 +11,7 @@ from constants import (
     DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
     LONG_RANGE_X_ORD,
     MAX_ACCEPTABLE_RMSE_PERCENT,
+    MIN_REQUIRED_COORDINATES,
     PEAK_WATTS_CLAMP_ZONE_X_ORD,
 )
 from cp_wprime_curve_item import CpWprimeCurveItem
@@ -120,7 +121,7 @@ def do_curve_fit_using_sprint_formula(
     # Keep only elements with a non-zero duration and a non-zero power
     raw_xy_data = {k: v for k, v in raw_xy_data.items() if k != 0 and v != 0}
 
-    # Insist on at least 3 points so the fit is never exactly determined
+    # Three parameters cannot be fitted to fewer than 3 points
     if len(raw_xy_data) < 3:
         raise ValueError("The input dictionary must contain at least 3 elements.")
 
@@ -221,7 +222,7 @@ def do_curve_fit_using_endurance_decay_formula(
     # Remove all elements from the dict raw_xy_data_cp where either the key is zero or the value is zero
     raw_xy_data = {k: v for k, v in raw_xy_data.items() if k != 0 and v != 0}
 
-    # Raise an error if the dict contains less than 2 elements
+    # Two parameters cannot be fitted to fewer than 2 points
     if len(raw_xy_data) < 2:
         raise ValueError("The input dictionary must contain at least 2 elements.")
 
@@ -282,35 +283,34 @@ def do_composite_curve_fit(
     A sprint curve whose tau is at a limit of taus_to_explore is still recommended.
     taus_to_explore is the range of candidate fatigue time constants for the sprint fit.
     """
-    min_required_coordinates = 15
 
     ordinates = item.export_all_x_y_ordinates()
 
     if not ordinates:
         return None
 
-    xy_coords_sprint = item.export_x_y_ordinates_for_exponential_fatigue_modelling()
+    xy_coords_sprint = item.export_x_y_ordinates_for_sprint_modelling()
     xy_coords_cp_w_prime = item.export_x_y_ordinates_for_cp_w_prime_modelling()
-    xy_coords_endurance = item.export_x_y_ordinates_for_decay_modelling()
+    xy_coords_endurance = item.export_x_y_ordinates_for_endurance_modelling()
 
     sprint_curve = SprintCurveItem()
     cp_wprime_curve = CpWprimeCurveItem()
     endurance_curve = EnduranceCurveItem()
     any_curve_fitted = False
 
-    if len(xy_coords_sprint) >= min_required_coordinates:
+    if len(xy_coords_sprint) >= MIN_REQUIRED_COORDINATES:
         try:
             sprint_curve = do_curve_fit_using_sprint_formula(xy_coords_sprint, taus_to_explore)
             any_curve_fitted = True
         except (ValueError, RuntimeError):
             sprint_curve = SprintCurveItem()
-    if len(xy_coords_cp_w_prime) >= min_required_coordinates:
+    if len(xy_coords_cp_w_prime) >= MIN_REQUIRED_COORDINATES:
         try:
             cp_wprime_curve = do_curve_fit_using_cp_wprime_formula(xy_coords_cp_w_prime)
             any_curve_fitted = True
         except (ValueError, RuntimeError):
             cp_wprime_curve = CpWprimeCurveItem()
-    if len(xy_coords_endurance) >= min_required_coordinates:
+    if len(xy_coords_endurance) >= MIN_REQUIRED_COORDINATES:
         try:
             endurance_curve = do_curve_fit_using_endurance_decay_formula(xy_coords_endurance)
             any_curve_fitted = True

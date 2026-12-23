@@ -50,7 +50,11 @@ def cp_wprime_formula(
     work_capacity_joules: float,
 ) -> NDArray[np.float64]:
     """
-    Two-parameter critical power model: power = CP + W' / duration.
+    Two-parameter critical power model: power = CP + W' / duration. The physiological interpretation is
+    that the power at at or above CP can be sustained for a finite amount of work capacity, W'. the
+    curve is asymptotic to the horizontal line at CP. CP is determined in real life in an all-out test
+    for three minutes at VO2max. How long a rider can sustain power above sustainable Vo2max i.e. above CP
+    is determined by how much work capacity they have, W'.
 
     Algebra:
         The model starts from work rather than power. The work that can be done in a maximal effort of

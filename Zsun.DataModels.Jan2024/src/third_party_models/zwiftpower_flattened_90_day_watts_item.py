@@ -1,6 +1,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from constants import MIN_REQUIRED_COORDINATES
 from rider_stats_item import RiderStatsItem
 from zwift_id_base import ZwiftIdBase
 from zwiftpower_flattened_90_day_watts_dto import ZwiftPowerFlattened90DayWattsDTO
@@ -391,24 +392,27 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
 
         return answer
 
-    def export_x_y_ordinates_for_exponential_fatigue_modelling(self) -> dict[int, float]:
+    def export_x_y_ordinates_for_sprint_modelling(self) -> dict[int, float]:
         """
         In the sprint zone, an athlete's sprint is dominated by anaerobic
         and neuromuscular factors. The sport science literature suggests
         that the exponential fatigue formula is a good fit for sprint durations.
         There is no clarity on the operational range of the fit i.e.
-        the range of the sprint zone. Is it 10, 20, or 30 s or more?
+        the range of the sprint zone. Is it 10, 20, or 30 s?
 
         The challenge is to select a sample of Zwiftpower x-ordinates that do the fit well
-        in the target zone. This generally means including x-ordinates that lie outside
-        target zone, but not too far outside. I found that the model needs data out to the
-        4 minute mark at minimum to accurately identify a key parameter in the formula, which is
-        P_vo2max (the power the curve settles to). With a sample range of only 5 - 30 s x-ordinates
-        the asymptote of the y-ordinate is unidentifiable. Empirically, the range of 5 - 960 s
-        seems to be a reasonable compromisee.
+        in the target zone. The key parameter in the formula is Tau, the downward sloping
+        coefficient of the rapid rate of decline of power.
+
+        With a sample range of only 5 - 30 s x-ordinates the asymptote of the y-ordinate
+        is unreliable, and this is an important consideration.
 
         Map each datapoint to a dictionary entry where the key is the number of seconds
         corresponding to the attribute name and the value is the attribute's value.
+
+        MIN_REQUIRED_COORDINATES is a constant that defines the minimum number of coordinates required.
+        for a meaningful curve fit. If and when you retune the selected ordinates here, there must
+        always be at least MIN_REQUIRED_COORDINATES.
 
         Returns:
             dict[int, float]: A dictionary mapping attribute names to (int, float) values.
@@ -445,40 +449,40 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             # 28: self.bp_28,
             # 29: self.bp_29,
             30: self.bp_30,
-            # 35: self.bp_35,
-            # 40: self.bp_40,
-            # 45: self.bp_45,
-            # 50: self.bp_50,
-            # 55: self.bp_55,
+            35: self.bp_35,
+            40: self.bp_40,
+            45: self.bp_45,
+            50: self.bp_50,
+            55: self.bp_55,
             60: self.bp_60,
             # 70: self.bp_70,
             # 80: self.bp_80,
-            90: self.bp_90,
+            # 90: self.bp_90,
             # 100: self.bp_100,
             # 110: self.bp_110,
-            120: self.bp_120,
-            # 150: self.bp_150,
-            180: self.bp_180,
-            # 210: self.bp_210,
-            240: self.bp_240,
-            # 270: self.bp_270,
-            300: self.bp_300,
-            # 330: self.bp_330,
-            360: self.bp_360,
-            # 390: self.bp_390,
-            420: self.bp_420,
-            # 450: self.bp_450,
-            480: self.bp_480,
-            # 510: self.bp_510,
-            540: self.bp_540,
-            # 570: self.bp_570,
-            600: self.bp_600,
-            # 660: self.bp_660,
-            720: self.bp_720,
-            780: self.bp_780,
-            840: self.bp_840,
-            900: self.bp_900,
-            960: self.bp_960,  # cut off here
+            # 120: self.bp_120,
+            # # 150: self.bp_150,
+            # 180: self.bp_180,
+            # # 210: self.bp_210,
+            # 240: self.bp_240,
+            # # 270: self.bp_270,
+            # 300: self.bp_300,
+            # # 330: self.bp_330,
+            # 360: self.bp_360,
+            # # 390: self.bp_390,
+            # 420: self.bp_420,
+            # # 450: self.bp_450,
+            # 480: self.bp_480,
+            # # 510: self.bp_510,
+            # 540: self.bp_540,
+            # # 570: self.bp_570,
+            # 600: self.bp_600,
+            # # 660: self.bp_660,
+            # 720: self.bp_720,
+            # 780: self.bp_780,
+            # 840: self.bp_840,
+            # 900: self.bp_900,
+            # 960: self.bp_960,  # cut off here
             # 1020: self.bp_1020,
             # 1080: self.bp_1080,
             # 1140: self.bp_1140,
@@ -516,6 +520,13 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             # 7200: self.bp_7200,
         }
 
+        if len(answer) < MIN_REQUIRED_COORDINATES:
+            raise ValueError(
+                f"Insufficient coordinates for sprint modelling. Required: {MIN_REQUIRED_COORDINATES}, Found: {len(answer)}."
+                f"This is a coding error. Please ensure that the export_x_y_ordinates_for_sprint_modelling."
+                f"method returns at least {MIN_REQUIRED_COORDINATES} coordinates."
+            )
+
         # Filter out zero values (because they amount to invalid datapoints)
         answer = {k: v for k, v in answer.items() if v != 0}
 
@@ -529,16 +540,14 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
         """
         The standard test for critcal power and work in sports science is a 3 minute test to collapse.
         There is no clarity on the operational range of the fit i.e. the range of the CP/W' model.
-        Is it 3, 5, or 10 minutes or more? Take your pick.
-
-        The challenge is to select a sample of Zwiftpower x-ordinates that do the fit well
-        in the target zone. This generally means including x-ordinates that lie outside
-        target zone, but not too far outside. I found that the model does reasonably well
-        with a sample range from 90 to 600 s to find a pragmatic y-asymptote. The asymptote is
-        the power the curve settles to, which is a desired measure of critical power.
+        Is it 3, 5, or more minutes? Take your pick.
 
         Map each attribute to a dictionary entry where the key is the number of seconds
         corresponding to the attribute name and the value is the attribute's value.
+
+        MIN_REQUIRED_COORDINATES is a constant that defines the minimum number of coordinates required.
+        for a meaningful curve fit. If and when you retune the selected ordinates here, there must
+        always be at least MIN_REQUIRED_COORDINATES.
 
         Returns:
             dict[int, float]: A dictionary mapping attribute names to (int, float) values.
@@ -580,9 +589,9 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             # 45: self.bp_45,
             # 50: self.bp_50,
             # 55: self.bp_55,
-            # 60: self.bp_60,
-            # 70: self.bp_70,
-            # 80: self.bp_80,
+            60: self.bp_60,
+            70: self.bp_70,
+            80: self.bp_80,
             90: self.bp_90,  # cut off here
             100: self.bp_100,
             110: self.bp_110,
@@ -593,16 +602,16 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             240: self.bp_240,
             270: self.bp_270,
             300: self.bp_300,
-            330: self.bp_330,
-            360: self.bp_360,
-            390: self.bp_390,
-            420: self.bp_420,
-            450: self.bp_450,
-            480: self.bp_480,
-            510: self.bp_510,
-            540: self.bp_540,
-            570: self.bp_570,
-            600: self.bp_600,  # cut off here
+            # 330: self.bp_330,
+            # 360: self.bp_360,
+            # 390: self.bp_390,
+            # 420: self.bp_420,
+            # 450: self.bp_450,
+            # 480: self.bp_480,
+            # # 510: self.bp_510,
+            # # 540: self.bp_540,
+            # # 570: self.bp_570,
+            # # 600: self.bp_600,  # cut off here
             # 660: self.bp_660,
             # 720: self.bp_720,
             # 780: self.bp_780,
@@ -646,6 +655,13 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             # 7200: self.bp_7200,
         }
 
+        if len(answer) < MIN_REQUIRED_COORDINATES:
+            raise ValueError(
+                f"Insufficient coordinates for sprint modelling. Required: {MIN_REQUIRED_COORDINATES}, Found: {len(answer)}."
+                f"This is a coding error. Please ensure that the export_x_y_ordinates_for_sprint_modelling."
+                f"method returns at least {MIN_REQUIRED_COORDINATES} coordinates."
+            )
+
         # Filter out zero values (because they amount to invalid datapoints)
         answer = {k: v for k, v in answer.items() if v != 0}
 
@@ -655,17 +671,21 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
 
         return answer
 
-    def export_x_y_ordinates_for_decay_modelling(self) -> dict[int, float]:
+    def export_x_y_ordinates_for_endurance_modelling(self) -> dict[int, float]:
         """
         There is no physiological basis for the decay model, but it is a
         simple model that sports science literature refers to. There is no
         specificity on its operational range. Choosing the range and density
         of the sample points is a matter of judgement and trial and error.
         You can see the range I arrived at in the range below. My hope is that
-        the model does a decent job for most people in the 20 - 60 minute range.
+        the model does a decent job for most people in the 10 - 60 minute range.
 
         Map each datapoint to a dictionary entry where the key is the number of seconds
         corresponding to the attribute name and the value is the attribute's value.
+
+        MIN_REQUIRED_COORDINATES is a constant that defines the minimum number of coordinates required.
+        for a meaningful curve fit. If and when you retune the selected ordinates here, there must
+        always be at least MIN_REQUIRED_COORDINATES.
 
         Returns:
             dict[int, float]: A dictionary mapping attribute names to (int, float) values.
@@ -719,16 +739,16 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             # 210: self.bp_210,
             # 240: self.bp_240,
             # 270: self.bp_270,
-            300: self.bp_300,  # cut off here
-            330: self.bp_330,
-            360: self.bp_360,
-            390: self.bp_390,
-            420: self.bp_420,
-            450: self.bp_450,
-            480: self.bp_480,
-            510: self.bp_510,
-            540: self.bp_540,
-            570: self.bp_570,
+            # 300: self.bp_300,  # cut off here
+            # 330: self.bp_330,
+            # 360: self.bp_360,
+            # 390: self.bp_390,
+            # 420: self.bp_420,
+            # 450: self.bp_450,
+            # 480: self.bp_480,
+            # 510: self.bp_510,
+            # 540: self.bp_540,
+            # 570: self.bp_570,
             600: self.bp_600,
             660: self.bp_660,
             720: self.bp_720,
@@ -772,6 +792,13 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             # 6600: self.bp_6600,
             # 7200: self.bp_7200,
         }
+
+        if len(answer) < MIN_REQUIRED_COORDINATES:
+            raise ValueError(
+                f"Insufficient coordinates for endurance modelling. Required: {MIN_REQUIRED_COORDINATES}, Found: {len(answer)}."
+                f"This is a coding error. Please ensure that the export_x_y_ordinates_for_endurance_modelling."
+                f"method returns at least {MIN_REQUIRED_COORDINATES} coordinates."
+            )
 
         # Filter out zero values (because they amount to invalid datapoints)
         answer = {k: v for k, v in answer.items() if v != 0}

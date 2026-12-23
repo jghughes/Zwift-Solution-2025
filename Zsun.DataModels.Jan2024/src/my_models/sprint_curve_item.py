@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 from sprint_curve_dto import SprintCurveDTO
 
-REFERENCE_DURATION_FOR_RMSE_PERCENT_SECONDS = 10.0
+DENOMINATOR_FOR_RMSE_PERCENT_SECONDS = 10.0
 
 
 @dataclass
@@ -28,7 +28,7 @@ class SprintCurveItem:
         if self.tau_seconds <= 0.0:
             return 0.0
         return (self.p_max_watts - self.p_vo2max_watts) * math.exp(
-            -REFERENCE_DURATION_FOR_RMSE_PERCENT_SECONDS / self.tau_seconds
+            -DENOMINATOR_FOR_RMSE_PERCENT_SECONDS / self.tau_seconds
         ) + self.p_vo2max_watts
 
     @property

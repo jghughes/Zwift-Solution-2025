@@ -166,9 +166,9 @@ def fit_curves_for_rider(
     endurance_fit = curve_fitting_result.fitted_endurance_curve
 
     # the raw data the curves were fitted to, for plotting
-    x_y_coords_sprint = rider_flattened_watts_graph.export_x_y_ordinates_for_exponential_fatigue_modelling()
+    x_y_coords_sprint = rider_flattened_watts_graph.export_x_y_ordinates_for_sprint_modelling()
     x_y_coords_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
-    x_y_coords_endurance = rider_flattened_watts_graph.export_x_y_ordinates_for_decay_modelling()
+    x_y_coords_endurance = rider_flattened_watts_graph.export_x_y_ordinates_for_endurance_modelling()
 
     print(f"\nModelling completed for rider {nick_name} ({zwiftID}).")
 
@@ -179,7 +179,7 @@ def fit_curves_for_rider(
     print(
         f" - sprint_curve_rmse_percent_of_p_10_seconds_watts = {round(sprint_fit.rmse_percent_of_p_10_seconds_watts)}% of P(10) watts"
     )
-    print(f" - sprint P(10) = {round(_sprint_watts(sprint_fit, 10))} watts")
+    print(f" - sprint P(15) = {round(_sprint_watts(sprint_fit, 15))} watts")
     print(
         f" - sprint_curve_intersection_with_cp_wprime_curve_seconds = {round(sprint_fit.intersection_with_cp_wprime_curve_seconds)} seconds"
     )
@@ -317,7 +317,6 @@ def build_zone_curves_for_rider(
         fit_result.x_y_coords_endurance,
     ]
     all_x = [x for coords in zone_coords for x in coords]
-    # the models reject durations below 1 second
     lo = max(1.0, min(all_x) if x_ordinate_min is None else x_ordinate_min)
     hi = max(all_x) if x_ordinate_max is None else x_ordinate_max
     if lo >= hi:
@@ -347,7 +346,6 @@ def build_composite_curve_for_rider(fit_result: RiderCurveFitResult) -> list[Cur
     rider = fit_result.rider
     zone_curves = build_zone_curves_for_rider(fit_result, CurveSamplingEnum.RAW_POINTS)
     all_x = np.concatenate([curve.x_ordinates for curve in zone_curves])
-    # the models reject durations below 1 second
     x_axis_points = np.linspace(max(1, all_x.min()), all_x.max(), 500)
     y_axis_data = np.array([rider.get_n_second_curvefit_watts(x) for x in x_axis_points], dtype=float)
     composite_curve_summary = (
@@ -355,7 +353,6 @@ def build_composite_curve_for_rider(fit_result: RiderCurveFitResult) -> list[Cur
         f"{round(rider.get_n_second_curvefit_watts(300))} "
         f"{round(rider.get_n_second_curvefit_watts(3600))}w (15s-5min-60min)"
     )
-
     answer = [
         CurveToPlot(
             key=composite_curve_key,
@@ -368,7 +365,7 @@ def build_composite_curve_for_rider(fit_result: RiderCurveFitResult) -> list[Cur
     return answer
 
 
-def plot_three_in_one_chart_for_rider(
+def plot_composite_curve_for_rider(
     nick_name: str, fit_result: RiderCurveFitResult, curves_to_plot: list[CurveToPlot]
 ) -> None:
     """
@@ -408,19 +405,19 @@ def plot_three_in_one_chart_for_rider(
         x_ordinates_sprint,
         y_ordinates_sprint,
         color=sprint_curve_colour,
-        label="sprint coordinates (exponential fatigue formula)",
+        label="anaerobic sprint coordinates (exponential decay formula)",
     )
     plt.scatter(
         x_ordinates_cp_w_prime,
         y_ordinates_cp_w_prime,
         color=cp_w_prime_curve_colour,
-        label="critical power coordinates (cp_w' formula)",
+        label="VO2max coordinates (cp_w' formula)",
     )
     plt.scatter(
         x_ordinates_endurance,
         y_ordinates_endurance,
         color=endurance_curve_colour,
-        label="endurance coordinates (decay formula)",
+        label="Pseudo-FTP coordinates (endurance decay formula)",
     )
     plt.scatter(
         x_ordinates_ttt_proxies, y_ordinates_ttt_proxies, color=ttt_pull_dots_colour, label="TTT-pull coordinates"
@@ -579,17 +576,17 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
     # plot a single rider
     individual_nick_name = nick_names_by_zwiftID[zwiftID_of_rider_to_plot_individually]
     individual_fit_result = fit_results_by_zwiftID[zwiftID_of_rider_to_plot_individually]
-    plot_three_in_one_chart_for_rider(
+    plot_composite_curve_for_rider(
         individual_nick_name,
         individual_fit_result,
         build_zone_curves_for_rider(individual_fit_result, CurveSamplingEnum.RAW_POINTS),
     )
-    plot_three_in_one_chart_for_rider(
+    plot_composite_curve_for_rider(
         individual_nick_name,
         individual_fit_result,
         build_zone_curves_for_rider(individual_fit_result, CurveSamplingEnum.FULL_RANGE),
     )
-    plot_three_in_one_chart_for_rider(
+    plot_composite_curve_for_rider(
         individual_nick_name, individual_fit_result, build_composite_curve_for_rider(individual_fit_result)
     )
 
@@ -650,7 +647,7 @@ if __name__ == "__main__":
         jose_guzman = "212550"
 
         _team_name = "rangers"
-        _zwiftIDs_of_riders_to_model: list[str] = [
+        _zwiftIDs_of_riders_to_compare: list[str] = [
             # brent_huser,
             # josh_neil,
             # curtis_repen,
@@ -663,9 +660,9 @@ if __name__ == "__main__":
             # tony_chang,
             john_hughes,
         ]
-        _zwiftID_of_rider_to_plot_individually: str = brent_huser
+        _zwiftID_of_rider_to_plot_individually: str = mark_b
         start_time = time.time()
-        main(_team_name, _zwiftIDs_of_riders_to_model, _zwiftID_of_rider_to_plot_individually)
+        main(_team_name, _zwiftIDs_of_riders_to_compare, _zwiftID_of_rider_to_plot_individually)
         end_time = time.time()
 
         success_msg = f"Success: main execution completed successfully in {end_time - start_time:.2f} seconds."
