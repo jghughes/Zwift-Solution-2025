@@ -6,8 +6,6 @@ import numpy as np
 from cp_wprime_curve_dto import CpWprimeCurveDTO
 from power_curve_formulae import cp_wprime_formula
 
-DENOMINATOR_FOR_RMSE_PERCENT_SECONDS = 300.0
-
 
 @dataclass
 class CpWprimeCurveItem:
@@ -26,14 +24,9 @@ class CpWprimeCurveItem:
         return float(cp_wprime_formula(duration_seconds, self.critical_power_watts, self.work_capacity_joules)[0])
 
     @property
-    def p_5_minute_watts(self) -> float:
-        """The power the fitted curve predicts at 5 minutes, in watts. Zero if the curve is not fitted."""
-        return self.p_n_second_watts(DENOMINATOR_FOR_RMSE_PERCENT_SECONDS)
-
-    @property
     def rmse_percent_of_p_5_minute_watts(self) -> float:
         """The RMSE as a percentage of the power at 5 minutes, so fits of riders with very different powers can be compared."""
-        p_5_minute_watts = self.p_5_minute_watts
+        p_5_minute_watts = self.p_n_second_watts(300)
         if p_5_minute_watts <= 0.0:
             return 0.0
         return self.rmse / p_5_minute_watts * 100.0

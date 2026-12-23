@@ -358,7 +358,7 @@ def _sprint_curve_is_ok(sprint_curve: SprintCurveItem) -> bool:
     # A default (unfitted) sprint curve is all zeros
     if (
         sprint_curve.p_max_watts <= 0.0
-        or sprint_curve.p_15_seconds_watts <= 0.0
+        or sprint_curve.p_n_second_watts(15.0) <= 0.0
         or sprint_curve.p_vo2max_watts <= 0.0
         or sprint_curve.tau_seconds <= 0.0
     ):

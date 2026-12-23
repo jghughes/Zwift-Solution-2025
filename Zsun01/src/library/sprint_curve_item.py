@@ -6,8 +6,6 @@ import numpy as np
 from power_curve_formulae import sprint_formula
 from sprint_curve_dto import SprintCurveDTO
 
-DENOMINATOR_FOR_RMSE_PERCENT_SECONDS = 15.0
-
 
 @dataclass
 class SprintCurveItem:
@@ -30,14 +28,9 @@ class SprintCurveItem:
         return float(sprint_formula(duration_seconds, self.p_max_watts, self.p_vo2max_watts, self.tau_seconds)[0])
 
     @property
-    def p_15_seconds_watts(self) -> float:
-        """The power the fitted curve predicts at 15 seconds, in watts. Zero if the curve is not fitted."""
-        return self.p_n_second_watts(DENOMINATOR_FOR_RMSE_PERCENT_SECONDS)
-
-    @property
     def rmse_percent_of_p_15_seconds_watts(self) -> float:
         """The RMSE as a percentage of the power at 15 seconds, so fits of riders with very different powers can be compared."""
-        p_15_seconds_watts = self.p_15_seconds_watts
+        p_15_seconds_watts = self.p_n_second_watts(15)
         if p_15_seconds_watts <= 0.0:
             return 0.0
         return self.rmse / p_15_seconds_watts * 100.0

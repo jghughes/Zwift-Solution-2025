@@ -153,7 +153,7 @@ def fit_curves_for_rider(
     print(
         f" - sprint_curve_rmse_percent_of_p_15_seconds_watts = {round(sprint_fit.rmse_percent_of_p_15_seconds_watts)}% of P(15) watts"
     )
-    print(f" - sprint P(15) = {round(sprint_fit.p_15_seconds_watts)} watts")
+    print(f" - sprint P(15) = {round(sprint_fit.p_n_second_watts(15))} watts")
     print(
         f" - sprint (handover) to cp at P({round(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD, 1)}) = {round(sprint_fit.p_n_second_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD))} watts"
     )
