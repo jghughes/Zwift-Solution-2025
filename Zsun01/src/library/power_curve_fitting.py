@@ -6,6 +6,7 @@ from scipy.optimize import curve_fit
 from sklearn.metrics import mean_squared_error, r2_score
 
 from constants import (
+    CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD,
     DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
     LONG_RANGE_X_ORD,
     MAX_ACCEPTABLE_RMSE_PERCENT,
@@ -386,9 +387,15 @@ def _sprint_curve_is_compatible_with_cp_wprime(
         return False
 
     # cp_wprime watts go through the roof, so if the sprint watts curve is above CP/W' at the shortest duration, somethig is wrong.
-    sprint_watts = sprint_curve.n_second_watts(PEAK_WATTS_CLAMP_ZONE_X_ORD)
-    cp_wprime_watts = cp_wprime_curve.n_second_watts(PEAK_WATTS_CLAMP_ZONE_X_ORD)
-    return not sprint_watts > cp_wprime_watts
+    if sprint_curve.n_second_watts(PEAK_WATTS_CLAMP_ZONE_X_ORD) > cp_wprime_curve.n_second_watts(
+        PEAK_WATTS_CLAMP_ZONE_X_ORD
+    ):
+        return False
+
+    # ditch if VO2 max power is less than CP power, which is physiologically impossible after a few minutes.
+    return sprint_curve.n_second_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD) > cp_wprime_curve.n_second_watts(
+        CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD
+    )
 
 
 def _endurance_curve_is_compatible_with_cp_wprime(
