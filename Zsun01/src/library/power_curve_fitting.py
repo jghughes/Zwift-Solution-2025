@@ -1,13 +1,11 @@
 from collections.abc import Sequence
-from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.optimize import brentq, curve_fit
+from scipy.optimize import curve_fit
 from sklearn.metrics import mean_squared_error, r2_score
 
 from constants import (
-    CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD,
     DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
     LONG_RANGE_X_ORD,
     MAX_ACCEPTABLE_RMSE_PERCENT,
@@ -358,7 +356,7 @@ def _sprint_curve_is_ok(sprint_curve: SprintCurveItem) -> bool:
     # A default (unfitted) sprint curve is all zeros
     if (
         sprint_curve.p_max_watts <= 0.0
-        or sprint_curve.p_n_second_watts(15.0) <= 0.0
+        or sprint_curve.n_second_watts(15.0) <= 0.0
         or sprint_curve.p_vo2max_watts <= 0.0
         or sprint_curve.tau_seconds <= 0.0
     ):
@@ -388,15 +386,9 @@ def _sprint_curve_is_compatible_with_cp_wprime(
         return False
 
     # cp_wprime watts go through the roof, so if the sprint watts curve is above CP/W' at the shortest duration, somethig is wrong.
-    if sprint_curve.p_n_second_watts(PEAK_WATTS_CLAMP_ZONE_X_ORD) > cp_wprime_curve.p_n_second_watts(
-        PEAK_WATTS_CLAMP_ZONE_X_ORD
-    ):
-        return False
-
-    # ditch if VO2 max power is less than CP power, which is physiologically impossible after a few minutes.
-    return sprint_curve.p_n_second_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD) > cp_wprime_curve.p_n_second_watts(
-        CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD
-    )
+    sprint_watts = sprint_curve.n_second_watts(PEAK_WATTS_CLAMP_ZONE_X_ORD)
+    cp_wprime_watts = cp_wprime_curve.n_second_watts(PEAK_WATTS_CLAMP_ZONE_X_ORD)
+    return not sprint_watts > cp_wprime_watts
 
 
 def _endurance_curve_is_compatible_with_cp_wprime(
@@ -406,33 +398,33 @@ def _endurance_curve_is_compatible_with_cp_wprime(
     if _cp_wprime_curve_is_ok(cp_wprime_curve) is False:
         return False
 
-    endurance_curve_is_beneath_cp_wprime_eventually = endurance_curve.p_n_second_watts(
+    endurance_curve_is_beneath_cp_wprime_eventually = endurance_curve.n_second_watts(
         LONG_RANGE_X_ORD
-    ) < cp_wprime_curve.p_n_second_watts(LONG_RANGE_X_ORD)
+    ) < cp_wprime_curve.n_second_watts(LONG_RANGE_X_ORD)
 
     return endurance_curve_is_beneath_cp_wprime_eventually
 
 
-def _calculate_cp_to_endurance_intersection_x_ordinate(
-    cp_wprime_curve: CpWprimeCurveItem, endurance_curve: EnduranceCurveItem
-) -> float:
-    """
-    Calculate the x ordinate of the intersection of the CP/W' curve and the endurance curve.
-    Returns 0.0 if the curves do not intersect (the convention of CpWprimeCurveItem),
-    otherwise returns the x ordinate of the intersection (seconds). The search range
-    is across the full spectrum from peak watts x-ordinate to a long range x-ordinate.
-    The graph could conceivably intersect anywhere.
-    """
+# def _calculate_cp_to_endurance_intersection_x_ordinate(
+#     cp_wprime_curve: CpWprimeCurveItem, endurance_curve: EnduranceCurveItem
+# ) -> float:
+#     """
+#     Calculate the x ordinate of the intersection of the CP/W' curve and the endurance curve.
+#     Returns 0.0 if the curves do not intersect (the convention of CpWprimeCurveItem),
+#     otherwise returns the x ordinate of the intersection (seconds). The search range
+#     is across the full spectrum from peak watts x-ordinate to a long range x-ordinate.
+#     The graph could conceivably intersect anywhere.
+#     """
 
-    # Define a function that calculates the difference between the two curves at a given duration
-    def difference(duration: float) -> float:
-        return cp_wprime_curve.p_n_second_watts(duration) - endurance_curve.p_n_second_watts(duration)
+#     # Define a function that calculates the difference between the two curves at a given duration
+#     def difference(duration: float) -> float:
+#         return cp_wprime_curve.n_second_watts(duration) - endurance_curve.n_second_watts(duration)
 
-    # Use a numerical method to find the root of the difference function
-    try:
-        root: Any = brentq(difference, CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD, LONG_RANGE_X_ORD)
-        x_ordinate = float(root)
-        return x_ordinate
-    except ValueError:
-        # If no intersection is found in the range, return 0.0, which CpWprimeCurveItem defines as "no intersection"
-        return 0.0
+#     # Use a numerical method to find the root of the difference function
+#     try:
+#         root: Any = brentq(difference, CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD, LONG_RANGE_X_ORD)
+#         x_ordinate = float(root)
+#         return x_ordinate
+#     except ValueError:
+#         # If no intersection is found in the range, return 0.0, which CpWprimeCurveItem defines as "no intersection"
+#         return 0.0

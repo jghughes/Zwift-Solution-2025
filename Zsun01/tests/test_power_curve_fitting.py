@@ -177,28 +177,28 @@ def test_sprint_curve_rmse_is_expressed_as_a_percentage_of_the_power_at_15_secon
     sprint = _sprint_item(rmse=10.0)
     expected_p15 = (P_MAX_WATTS - P_VO2MAX_WATTS) * np.exp(-15.0 / TAU_SECONDS) + P_VO2MAX_WATTS
 
-    assert sprint.p_n_second_watts(15.0) == pytest.approx(expected_p15)
+    assert sprint.n_second_watts(15.0) == pytest.approx(expected_p15)
     assert sprint.rmse_percent_of_p_15_seconds_watts == pytest.approx(10.0 / expected_p15 * 100.0)
 
 
 def test_unfitted_sprint_curve_reports_zero_power_at_15_seconds_and_zero_rmse_percent() -> None:
     sprint = SprintCurveItem()
 
-    assert sprint.p_n_second_watts(15.0) == 0.0
+    assert sprint.n_second_watts(15.0) == 0.0
     assert sprint.rmse_percent_of_p_15_seconds_watts == 0.0
 
 
 def test_cp_wprime_curve_rmse_is_expressed_as_a_percentage_of_the_power_at_5_minutes() -> None:
     cp_wprime = _plausible_cp_wprime_item()
 
-    assert cp_wprime.p_n_second_watts(300.0) == pytest.approx(250.0 + 15000.0 / 300.0)
+    assert cp_wprime.n_second_watts(300.0) == pytest.approx(250.0 + 15000.0 / 300.0)
     assert cp_wprime.rmse_percent_of_p_5_minute_watts == pytest.approx(2.0 / 300.0 * 100.0)
 
 
 def test_unfitted_cp_wprime_curve_is_not_ok() -> None:
     cp_wprime = CpWprimeCurveItem()
 
-    assert cp_wprime.p_n_second_watts(300.0) == 0.0
+    assert cp_wprime.n_second_watts(300.0) == 0.0
     assert cp_wprime.rmse_percent_of_p_5_minute_watts == 0.0
     assert _cp_wprime_curve_is_ok(cp_wprime) is False
 
@@ -207,14 +207,14 @@ def test_endurance_curve_rmse_is_expressed_as_a_percentage_of_the_power_at_40_mi
     endurance = EnduranceCurveItem(coefficient=900.0, exponent=0.2, rmse=4.0)
     expected_p40 = 900.0 / 2400.0**0.2
 
-    assert endurance.p_n_second_watts(2400.0) == pytest.approx(expected_p40)
+    assert endurance.n_second_watts(2400.0) == pytest.approx(expected_p40)
     assert endurance.rmse_percent_of_40_minute_power == pytest.approx(4.0 / expected_p40 * 100.0)
 
 
 def test_unfitted_endurance_curve_is_not_ok() -> None:
     endurance = EnduranceCurveItem()
 
-    assert endurance.p_n_second_watts(2400.0) == 0.0
+    assert endurance.n_second_watts(2400.0) == 0.0
     assert endurance.rmse_percent_of_40_minute_power == 0.0
     assert _endurance_curve_is_ok(endurance) is False
 

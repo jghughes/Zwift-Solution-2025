@@ -19,7 +19,7 @@ class EnduranceCurveItem:
     isRecommended: bool = False
     actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
-    def p_n_second_watts(self, seconds: float) -> float:
+    def n_second_watts(self, seconds: float) -> float:
         """The power the fitted curve predicts at the given duration, in watts. Duration must be at least 1 second."""
         duration_seconds = np.array([seconds], dtype=float)
         return float(endurance_formula(duration_seconds, self.coefficient, self.exponent)[0])
@@ -27,7 +27,7 @@ class EnduranceCurveItem:
     @property
     def rmse_percent_of_40_minute_power(self) -> float:
         """The RMSE as a percentage of the power at 40 minutes"""
-        p_40_minute_watts = self.p_n_second_watts(2400)
+        p_40_minute_watts = self.n_second_watts(2400)
         if p_40_minute_watts <= 0.0:
             return 0.0
         return self.rmse / p_40_minute_watts * 100.0

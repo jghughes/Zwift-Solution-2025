@@ -19,7 +19,7 @@ class SprintCurveItem:
     isRecommended: bool = False
     actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
-    def p_n_second_watts(self, seconds: float) -> float:
+    def n_second_watts(self, seconds: float) -> float:
         """The power the fitted curve predicts at the given duration, in watts. Duration must be at least 1 second.
         Zero if the curve is not fitted."""
         if self.tau_seconds <= 0.0:
@@ -30,7 +30,7 @@ class SprintCurveItem:
     @property
     def rmse_percent_of_p_15_seconds_watts(self) -> float:
         """The RMSE as a percentage of the power at 15 seconds, so fits of riders with very different powers can be compared."""
-        p_15_seconds_watts = self.p_n_second_watts(15)
+        p_15_seconds_watts = self.n_second_watts(15)
         if p_15_seconds_watts <= 0.0:
             return 0.0
         return self.rmse / p_15_seconds_watts * 100.0

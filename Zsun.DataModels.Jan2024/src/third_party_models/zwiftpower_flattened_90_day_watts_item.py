@@ -423,7 +423,7 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             # 2: self.bp_2,
             # 3: self.bp_3,
             # 4: self.bp_4,
-            5: self.bp_5,  # cut off here
+            5: self.bp_5,
             # 6: self.bp_6,
             # 7: self.bp_7,
             # 8: self.bp_8,
@@ -482,7 +482,7 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             # 780: self.bp_780,
             # 840: self.bp_840,
             # 900: self.bp_900,
-            # 960: self.bp_960,  # cut off here
+            # 960: self.bp_960,
             # 1020: self.bp_1020,
             # 1080: self.bp_1080,
             # 1140: self.bp_1140,
@@ -592,7 +592,7 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             60: self.bp_60,
             70: self.bp_70,
             80: self.bp_80,
-            90: self.bp_90,  # cut off here
+            90: self.bp_90,
             100: self.bp_100,
             110: self.bp_110,
             120: self.bp_120,
@@ -611,7 +611,7 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             # # 510: self.bp_510,
             # # 540: self.bp_540,
             # # 570: self.bp_570,
-            # # 600: self.bp_600,  # cut off here
+            # # 600: self.bp_600,
             # 660: self.bp_660,
             # 720: self.bp_720,
             # 780: self.bp_780,
@@ -739,7 +739,7 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             # 210: self.bp_210,
             # 240: self.bp_240,
             # 270: self.bp_270,
-            # 300: self.bp_300,  # cut off here
+            # 300: self.bp_300,
             # 330: self.bp_330,
             # 360: self.bp_360,
             # 390: self.bp_390,
@@ -769,7 +769,7 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             2040: self.bp_2040,
             2160: self.bp_2160,
             2280: self.bp_2280,
-            2400: self.bp_2400,  # cut off here
+            2400: self.bp_2400,
             # 2520: self.bp_2520,
             # 2640: self.bp_2640,
             # 2760: self.bp_2760,
@@ -797,6 +797,140 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
             raise ValueError(
                 f"Insufficient coordinates for endurance modelling. Required: {MIN_REQUIRED_COORDINATES}, Found: {len(answer)}."
                 f"This is a coding error. Please ensure that the export_x_y_ordinates_for_endurance_modelling."
+                f"method returns at least {MIN_REQUIRED_COORDINATES} coordinates."
+            )
+
+        # Filter out zero values (because they amount to invalid datapoints)
+        answer = {k: v for k, v in answer.items() if v != 0}
+
+        # Sort by key (if the dictionary is not empty)
+        if answer:
+            answer = dict(sorted(answer.items(), key=lambda item: item[0]))
+
+        return answer
+
+    def export_x_y_ordinates_for_composite_graph_illustration(self) -> dict[int, float]:
+        """
+        Feel free to put anything you like in this method.
+        It is intended to illustrate the composite graph of the three models.
+        It is not used for anything in the production flow.
+        Choose whichever datapoints make the graph look pretty.
+
+
+        MIN_REQUIRED_COORDINATES is a constant that defines the minimum number of coordinates required.
+        for a meaningful curve fit. If and when you retune the selected ordinates here, there must
+        always be at least MIN_REQUIRED_COORDINATES.
+
+        Returns:
+            dict[int, float]: A dictionary mapping attribute names to (int, float) values.
+        """
+
+        answer: dict[int, float] = {
+            # 1: self.bp_1,
+            # 2: self.bp_2,
+            # 3: self.bp_3,
+            # 4: self.bp_4,
+            5: self.bp_5,
+            # 6: self.bp_6,
+            # 7: self.bp_7,
+            # 8: self.bp_8,
+            # 9: self.bp_9,
+            10: self.bp_10,
+            # 11: self.bp_11,
+            # 12: self.bp_12,
+            # 13: self.bp_13,
+            # 14: self.bp_14,
+            15: self.bp_15,
+            # 16: self.bp_16,
+            # 17: self.bp_17,
+            # 18: self.bp_18,
+            # 19: self.bp_19,
+            20: self.bp_20,
+            # 21: self.bp_21,
+            # 22: self.bp_22,
+            # 23: self.bp_23,
+            # 24: self.bp_24,
+            25: self.bp_25,
+            # 26: self.bp_26,
+            # 27: self.bp_27,
+            # 28: self.bp_28,
+            # 29: self.bp_29,
+            30: self.bp_30,
+            35: self.bp_35,
+            40: self.bp_40,
+            45: self.bp_45,
+            50: self.bp_50,
+            55: self.bp_55,
+            60: self.bp_60,
+            70: self.bp_70,
+            80: self.bp_80,
+            90: self.bp_90,
+            100: self.bp_100,
+            110: self.bp_110,
+            120: self.bp_120,
+            150: self.bp_150,
+            180: self.bp_180,
+            210: self.bp_210,
+            240: self.bp_240,
+            270: self.bp_270,
+            300: self.bp_300,
+            330: self.bp_330,
+            360: self.bp_360,
+            390: self.bp_390,
+            420: self.bp_420,
+            450: self.bp_450,
+            480: self.bp_480,
+            510: self.bp_510,
+            540: self.bp_540,
+            570: self.bp_570,
+            600: self.bp_600,
+            660: self.bp_660,
+            720: self.bp_720,
+            780: self.bp_780,
+            840: self.bp_840,
+            900: self.bp_900,
+            960: self.bp_960,
+            1020: self.bp_1020,
+            1080: self.bp_1080,
+            1140: self.bp_1140,
+            1200: self.bp_1200,
+            1320: self.bp_1320,
+            1440: self.bp_1440,
+            1560: self.bp_1560,
+            1680: self.bp_1680,
+            1800: self.bp_1800,
+            1920: self.bp_1920,
+            2040: self.bp_2040,
+            2160: self.bp_2160,
+            2280: self.bp_2280,
+            2400: self.bp_2400,
+            # 2520: self.bp_2520,
+            # 2640: self.bp_2640,
+            # 2760: self.bp_2760,
+            # 2880: self.bp_2880,
+            # 3000: self.bp_3000,
+            # 3120: self.bp_3120,
+            # 3240: self.bp_3240,
+            # 3360: self.bp_3360,
+            # 3480: self.bp_3480,
+            # 3600: self.bp_3600,
+            # 3900: self.bp_3900,
+            # 4200: self.bp_4200,
+            # 4500: self.bp_4500,
+            # 4800: self.bp_4800,
+            # 5100: self.bp_5100,
+            # 5400: self.bp_5400,
+            # 5700: self.bp_5700,
+            # 6000: self.bp_6000,
+            # 6300: self.bp_6300,
+            # 6600: self.bp_6600,
+            # 7200: self.bp_7200,
+        }
+
+        if len(answer) < MIN_REQUIRED_COORDINATES:
+            raise ValueError(
+                f"Insufficient coordinates for sprint modelling. Required: {MIN_REQUIRED_COORDINATES}, Found: {len(answer)}."
+                f"This is a coding error. Please ensure that the export_x_y_ordinates_for_sprint_modelling."
                 f"method returns at least {MIN_REQUIRED_COORDINATES} coordinates."
             )
 

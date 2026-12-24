@@ -18,7 +18,7 @@ class CpWprimeCurveItem:
     isRecommended: bool = False
     actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
-    def p_n_second_watts(self, seconds: float) -> float:
+    def n_second_watts(self, seconds: float) -> float:
         """The power the fitted curve predicts at the given duration, in watts. Duration must be at least 1 second."""
         duration_seconds = np.array([seconds], dtype=float)
         return float(cp_wprime_formula(duration_seconds, self.critical_power_watts, self.work_capacity_joules)[0])
@@ -26,7 +26,7 @@ class CpWprimeCurveItem:
     @property
     def rmse_percent_of_p_5_minute_watts(self) -> float:
         """The RMSE as a percentage of the power at 5 minutes, so fits of riders with very different powers can be compared."""
-        p_5_minute_watts = self.p_n_second_watts(300)
+        p_5_minute_watts = self.n_second_watts(300)
         if p_5_minute_watts <= 0.0:
             return 0.0
         return self.rmse / p_5_minute_watts * 100.0
