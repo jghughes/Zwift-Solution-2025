@@ -6,7 +6,6 @@ from scipy.optimize import curve_fit
 from sklearn.metrics import mean_squared_error, r2_score
 
 from constants import (
-    CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD,
     DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
     LONG_RANGE_X_ORD,
     MAX_ACCEPTABLE_RMSE_PERCENT,
@@ -24,62 +23,6 @@ from power_curve_formulae import (
 )
 from sprint_curve_item import SprintCurveItem
 from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
-
-
-def _use_specific_tau_to_fit_sprint_curve(
-    raw_xy_data: dict[int, float],
-    tau_seconds: float,
-) -> SprintCurveItem:
-    """
-    Fit only P_max and P_vo2max of the exponential fatigue model.
-    The data must already be free of zero durations and zero powers and hold at least 3 points.
-    """
-    duration_seconds: NDArray[np.float64] = np.array(list(raw_xy_data.keys()), dtype=float)
-    power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()), dtype=float)
-
-    def pinned_tau_model(t: NDArray[np.float64], p_max: float, p_vo2max: float) -> NDArray[np.float64]:
-        return sprint_formula(t, p_max, p_vo2max, tau_seconds)
-
-    # Starting guesses: P_max above the best power, P_vo2max below the weakest
-    initial_guess = [float(np.max(power_watts)) * 1.1, float(np.min(power_watts)) * 0.8]
-
-    # Bounds keep the parameters physically meaningful: powers >= 0
-    popt, _ = curve_fit(
-        pinned_tau_model,
-        duration_seconds,
-        power_watts,
-        p0=initial_guess,
-        bounds=([0.0, 0.0], [np.inf, np.inf]),
-        maxfev=10_000,
-    )
-
-    p_max_watts: float = float(popt[0])
-    p_vo2max_watts: float = float(popt[1])
-
-    predicted_power_watts: NDArray[np.float64] = sprint_formula(
-        duration_seconds,
-        p_max_watts,
-        p_vo2max_watts,
-        tau_seconds,
-    )
-
-    r2: float = float(r2_score(power_watts, predicted_power_watts))
-
-    rmse: float = float(np.sqrt(mean_squared_error(power_watts, predicted_power_watts)))
-
-    # Recombine the original data and predicted values into a dictionary
-    answer: dict[int, tuple[float, float]] = {
-        int(duration_seconds[i]): (power_watts[i], predicted_power_watts[i]) for i in range(len(duration_seconds))
-    }
-
-    return SprintCurveItem(
-        p_max_watts=p_max_watts,
-        p_vo2max_watts=p_vo2max_watts,
-        tau_seconds=tau_seconds,
-        r2=r2,
-        rmse=rmse,
-        actual_and_predicted_watts=answer,
-    )
 
 
 def do_curve_fit_using_sprint_formula(
@@ -334,6 +277,62 @@ def do_composite_curve_fit(
     return answer
 
 
+def _use_specific_tau_to_fit_sprint_curve(
+    raw_xy_data: dict[int, float],
+    tau_seconds: float,
+) -> SprintCurveItem:
+    """
+    Fit only P_max and P_vo2max of the exponential fatigue model.
+    The data must already be free of zero durations and zero powers and hold at least 3 points.
+    """
+    duration_seconds: NDArray[np.float64] = np.array(list(raw_xy_data.keys()), dtype=float)
+    power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()), dtype=float)
+
+    def pinned_tau_model(t: NDArray[np.float64], p_max: float, p_vo2max: float) -> NDArray[np.float64]:
+        return sprint_formula(t, p_max, p_vo2max, tau_seconds)
+
+    # Starting guesses: P_max above the best power, P_vo2max below the weakest
+    initial_guess = [float(np.max(power_watts)) * 1.1, float(np.min(power_watts)) * 0.8]
+
+    # Bounds keep the parameters physically meaningful: powers >= 0
+    popt, _ = curve_fit(
+        pinned_tau_model,
+        duration_seconds,
+        power_watts,
+        p0=initial_guess,
+        bounds=([0.0, 0.0], [np.inf, np.inf]),
+        maxfev=10_000,
+    )
+
+    p_max_watts: float = float(popt[0])
+    p_vo2max_watts: float = float(popt[1])
+
+    predicted_power_watts: NDArray[np.float64] = sprint_formula(
+        duration_seconds,
+        p_max_watts,
+        p_vo2max_watts,
+        tau_seconds,
+    )
+
+    r2: float = float(r2_score(power_watts, predicted_power_watts))
+
+    rmse: float = float(np.sqrt(mean_squared_error(power_watts, predicted_power_watts)))
+
+    # Recombine the original data and predicted values into a dictionary
+    answer: dict[int, tuple[float, float]] = {
+        int(duration_seconds[i]): (power_watts[i], predicted_power_watts[i]) for i in range(len(duration_seconds))
+    }
+
+    return SprintCurveItem(
+        p_max_watts=p_max_watts,
+        p_vo2max_watts=p_vo2max_watts,
+        tau_seconds=tau_seconds,
+        r2=r2,
+        rmse=rmse,
+        actual_and_predicted_watts=answer,
+    )
+
+
 def _cp_wprime_curve_is_ok(cp_wprime_curve: CpWprimeCurveItem) -> bool:
     # The CP/W' fit is unbounded, so it can return a negative CP or W', which are physiologically meaningless.
     # rmse_percent_of_p_5_minute_watts reports 0 when P(5 min) is not positive, which must not be mistaken for a perfect fit.
@@ -387,14 +386,8 @@ def _sprint_curve_is_compatible_with_cp_wprime(
         return False
 
     # cp_wprime watts go through the roof, so if the sprint watts curve is above CP/W' at the shortest duration, somethig is wrong.
-    if sprint_curve.n_second_watts(PEAK_WATTS_CLAMP_ZONE_X_ORD) > cp_wprime_curve.n_second_watts(
+    return sprint_curve.n_second_watts(PEAK_WATTS_CLAMP_ZONE_X_ORD) <= cp_wprime_curve.n_second_watts(
         PEAK_WATTS_CLAMP_ZONE_X_ORD
-    ):
-        return False
-
-    # ditch if VO2 max power is less than CP power, which is physiologically impossible after a few minutes.
-    return sprint_curve.n_second_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD) > cp_wprime_curve.n_second_watts(
-        CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD
     )
 
 
@@ -410,28 +403,3 @@ def _endurance_curve_is_compatible_with_cp_wprime(
     ) < cp_wprime_curve.n_second_watts(LONG_RANGE_X_ORD)
 
     return endurance_curve_is_beneath_cp_wprime_eventually
-
-
-# def _calculate_cp_to_endurance_intersection_x_ordinate(
-#     cp_wprime_curve: CpWprimeCurveItem, endurance_curve: EnduranceCurveItem
-# ) -> float:
-#     """
-#     Calculate the x ordinate of the intersection of the CP/W' curve and the endurance curve.
-#     Returns 0.0 if the curves do not intersect (the convention of CpWprimeCurveItem),
-#     otherwise returns the x ordinate of the intersection (seconds). The search range
-#     is across the full spectrum from peak watts x-ordinate to a long range x-ordinate.
-#     The graph could conceivably intersect anywhere.
-#     """
-
-#     # Define a function that calculates the difference between the two curves at a given duration
-#     def difference(duration: float) -> float:
-#         return cp_wprime_curve.n_second_watts(duration) - endurance_curve.n_second_watts(duration)
-
-#     # Use a numerical method to find the root of the difference function
-#     try:
-#         root: Any = brentq(difference, CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD, LONG_RANGE_X_ORD)
-#         x_ordinate = float(root)
-#         return x_ordinate
-#     except ValueError:
-#         # If no intersection is found in the range, return 0.0, which CpWprimeCurveItem defines as "no intersection"
-#         return 0.0

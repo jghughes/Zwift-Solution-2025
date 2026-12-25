@@ -70,6 +70,7 @@
     <Compile Include="src\main_tools\brute03_export_subset_of_RiderStatsItems.py" />
     <Compile Include="src\main_tools\brute11_analyse_endurance_curve_fit.py" />
     <Compile Include="src\main_tools\brute13_analyse_composite_curve_fit.py" />
+    <Compile Include="src\main_tools\handy_helpers.py" />
     <Compile Include="src\paceline_display\paceline_display_objects.py" />
     <Compile Include="src\formulae\jgh_formulae03.py" />
     <Compile Include="src\paceline_display\paceline_html_renderer.py" />

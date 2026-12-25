@@ -233,13 +233,13 @@ def test_rmse_percentages_are_written_to_the_data_transfer_objects() -> None:
     assert endurance_dto.rmse_percent_of_40_minute_power == endurance.rmse_percent_of_40_minute_power
 
 
-def test_sprint_curve_above_cp_wprime_at_the_handover_is_compatible() -> None:
+def test_sprint_curve_beneath_cp_wprime_at_the_shortest_duration_is_compatible() -> None:
     assert _sprint_curve_is_compatible_with_cp_wprime(_sprint_item(), _plausible_cp_wprime_item()) is True
 
 
-def test_sprint_curve_beneath_cp_wprime_at_the_handover_is_not_compatible() -> None:
+def test_sprint_curve_above_cp_wprime_at_the_shortest_duration_is_not_compatible() -> None:
     sprint = _sprint_item()
-    sprint.p_vo2max_watts = 200.0
+    sprint.p_max_watts = 100_000.0
 
     assert _sprint_curve_is_compatible_with_cp_wprime(sprint, _plausible_cp_wprime_item()) is False
 
