@@ -10,11 +10,10 @@ import matplotlib.pyplot as plt
 
 from handy_helpers import (
     CurveColorEnum,
-    CurveModelEnum,
     DesiredAppearanceOfChartEnum,
     DrawableCurveItem,
     RiderCurveFitItem,
-    do_fitting_of_three_curves_from_sample_coordinates,
+    do_fitting_of_sprint_cp_and_endurance_curves_from_sample_coordinates,
     get_rider_nick_name_from_zwiftID,
     load_dict_of_90day_best_graphs_for_team_watts,
     plot_chart_of_line_curves_for_multiple_riders,
@@ -112,37 +111,39 @@ def plot_and_show_chart_for_single_rider(
     plt.show()
 
 
-def plot_comparative_charts_for_riders(
-    fit_results_by_nick_name: dict[str, RiderCurveFitItem],
+def plot_comparative_charts_for_list_of_riders(
+    dict_of_fitted_riders: dict[str, RiderCurveFitItem],
 ) -> None:
     """
     Plot three charts, each comparing the specified curves for the several riders: 1) the exponential fatigue curve,
     2) the fatigue and cp-w' curves, and 3) the synthesized combined curve.
     """
-    zone_curves_by_nick_name = {
-        nick_name: fit_result.make_three_zone_curves(DesiredAppearanceOfChartEnum.SMOOTH)
-        for nick_name, fit_result in fit_results_by_nick_name.items()
-    }
-    plot_chart_of_line_curves_for_multiple_riders(
-        "Comparatives: exponential fatigue formula (sprint)",
-        {
-            nick_name: [curve for curve in curves if curve.curveModelEnum == CurveModelEnum.ENDURANCE]
-            for nick_name, curves in zone_curves_by_nick_name.items()
-        },
-        must_show_x_axis_in_seconds=True,
-    )
-    plot_chart_of_line_curves_for_multiple_riders(
-        "Comparatives: decay formula (endurance) and cp-w' formula (critical power)",
-        {
-            nick_name: [
-                curve for curve in curves if curve.curveModelEnum in (CurveModelEnum.SPRINT, CurveModelEnum.CP_WPRIME)
-            ]
-            for nick_name, curves in zone_curves_by_nick_name.items()
-        },
-    )
+    # following commented-out code is for the first two charts. I only show the combined chart because it is
+    # the most useful. The other two charts are available if needed.
+    # zone_curves_by_rider_name = {
+    #     rider_name: curve_fit.make_three_zone_curves(DesiredAppearanceOfChartEnum.SMOOTH)
+    #     for rider_name, curve_fit in dict_of_fitted_riders.items()
+    # }
+    # plot_chart_of_line_curves_for_multiple_riders(
+    #     "Comparatives: exponential fatigue formula (sprint)",
+    #     {
+    #         rider_name: [curve for curve in drawable_curves if curve.curveModelEnum == CurveModelEnum.ENDURANCE]
+    #         for rider_name, drawable_curves in zone_curves_by_rider_name.items()
+    #     },
+    #     must_show_x_axis_in_seconds=True,
+    # )
+    # plot_chart_of_line_curves_for_multiple_riders(
+    #     "Comparatives: decay formula (endurance) and cp-w' formula (critical power)",
+    #     {
+    #         rider_name: [
+    #             curve for curve in drawable_curves if curve.curveModelEnum in (CurveModelEnum.SPRINT, CurveModelEnum.CP_WPRIME)
+    #         ]
+    #         for rider_name, drawable_curves in zone_curves_by_rider_name.items()
+    #     },
+    # )
     plot_chart_of_line_curves_for_multiple_riders(
         "Comparatives: final three formulae stitched together (sprint, cp-w', endurance)",
-        {nick_name: fit_result.make_composite_curve() for nick_name, fit_result in fit_results_by_nick_name.items()},
+        {rider_name: fit_result.make_composite_curve() for rider_name, fit_result in dict_of_fitted_riders.items()},
     )
 
 
@@ -182,7 +183,7 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
 
     # fit each rider once
     fit_results_by_zwiftID = {
-        zwiftID: do_fitting_of_three_curves_from_sample_coordinates(
+        zwiftID: do_fitting_of_sprint_cp_and_endurance_curves_from_sample_coordinates(
             zwiftID, nick_names_by_zwiftID[zwiftID], dict_of_90day_best_graphs_for_team_watts[zwiftID]
         )
         for zwiftID in all_zwiftIDs
@@ -200,7 +201,7 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
     )
 
     # plot multiple riders on shared charts for side-by-side visual comparison
-    plot_comparative_charts_for_riders(
+    plot_comparative_charts_for_list_of_riders(
         {nick_names_by_zwiftID[zwiftID]: fit_results_by_zwiftID[zwiftID] for zwiftID in zwiftIDs_of_riders_to_model}
     )
 

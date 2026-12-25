@@ -231,7 +231,7 @@ def get_rider_nick_name_from_zwiftID(team_name: str, zwiftID: str) -> str:
     return nick_name
 
 
-def do_fitting_of_three_curves_from_sample_coordinates(
+def do_fitting_of_sprint_cp_and_endurance_curves_from_sample_coordinates(
     zwiftID: str, nick_name: str, rider_flattened_watts_graph: ZwiftPowerFlattened90dayWattsItem
 ) -> RiderCurveFitItem:
     """Fit the three curves for a rider once, and gather the raw coordinates and summaries for plotting."""
@@ -301,8 +301,8 @@ def print_summary_of_three_curve_fits(
     cp_to_endurance_x = CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD
     rows: list[list[str]] = [
         ["sprint curve: p_max", f"{round(sprint_fit.p_max_watts)}", "watts"],
-        ["sprint curve: p_vo2max", f"{round(sprint_fit.p_aer_watts)}", "watts"],
-        ["sprint curve: tau", f"{round(sprint_fit.tau_seconds)}", "seconds"],
+        ["sprint curve: p_aer", f"{round(sprint_fit.p_aer_watts)}", "watts"],
+        ["sprint curve: tau (time constant)", f"{round(sprint_fit.tau_seconds)}", "seconds"],
         [
             "sprint curve: rmse",
             f"{round(sprint_fit.rmse_percent_of_p_15_seconds_watts)}",
@@ -327,7 +327,7 @@ def print_summary_of_three_curve_fits(
             f"{round(cp_w_prime_fit.rmse_percent_of_p_5_minute_watts)}",
             "% of P(5 min) watts",
         ],
-        ["cp curve: P(10)", f"{round(cp_w_prime_fit.n_second_watts(10))}", "watts"],
+        ["cp curve: P(15)", f"{round(cp_w_prime_fit.n_second_watts(15))}", "watts"],
         [
             f"cp curve: handover to endurance at P({cp_to_endurance_x})",
             f"{round(cp_w_prime_fit.n_second_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD))}",
