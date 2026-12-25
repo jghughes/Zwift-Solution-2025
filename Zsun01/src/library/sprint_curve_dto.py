@@ -6,7 +6,7 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "zwift_id": AliasChoices("zwift_id", "zwiftID", "zwiftId"),
     "rider_name": AliasChoices("rider_name"),
     "p_max_watts": AliasChoices("p_max_watts"),
-    "p_vo2max_watts": AliasChoices("p_vo2max_watts"),
+    "p_aer_watts": AliasChoices("p_aer_watts"),
     "tau_seconds": AliasChoices("tau_seconds"),
     "r2": AliasChoices("r2"),
     "rmse": AliasChoices("rmse"),
@@ -29,7 +29,7 @@ class SprintCurveDTO(BaseModel):
     zwift_id: str = ""
     rider_name: str = ""
     p_max_watts: float = 0.0
-    p_vo2max_watts: float = 0.0
+    p_aer_watts: float = 0.0
     tau_seconds: float = 0.0
     r2: float = 0.0
     rmse: float = 0.0

@@ -256,7 +256,7 @@ def do_fitting_of_three_curves_from_sample_coordinates(
         zwift_id=zwiftID,
         name=nick_name,
         jgh_sprint_curve_p_max_watts=sprint_fit.p_max_watts,
-        jgh_sprint_curve_p_vo2max_watts=sprint_fit.p_vo2max_watts,
+        jgh_sprint_curve_p_vo2max_watts=sprint_fit.p_aer_watts,
         jgh_sprint_curve_tau_seconds=sprint_fit.tau_seconds,
         jgh_cp_w_prime_curve_cp_watts=cp_w_prime_fit.critical_power_watts,
         jgh_cp_w_prime_curve_w_joules=cp_w_prime_fit.work_capacity_joules,
@@ -301,7 +301,7 @@ def print_summary_of_three_curve_fits(
     cp_to_endurance_x = CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD
     rows: list[list[str]] = [
         ["sprint curve: p_max", f"{round(sprint_fit.p_max_watts)}", "watts"],
-        ["sprint curve: p_vo2max", f"{round(sprint_fit.p_vo2max_watts)}", "watts"],
+        ["sprint curve: p_vo2max", f"{round(sprint_fit.p_aer_watts)}", "watts"],
         ["sprint curve: tau", f"{round(sprint_fit.tau_seconds)}", "seconds"],
         [
             "sprint curve: rmse",

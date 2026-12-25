@@ -36,7 +36,7 @@ def test_exponential_fatigue_fit_recovers_parameters_from_exact_data() -> None:
     fit = do_curve_fit_using_sprint_formula(_model_data())
 
     assert fit.p_max_watts == pytest.approx(P_MAX_WATTS, rel=1e-3)
-    assert fit.p_vo2max_watts == pytest.approx(P_VO2MAX_WATTS, rel=1e-3)
+    assert fit.p_aer_watts == pytest.approx(P_VO2MAX_WATTS, rel=1e-3)
     assert fit.tau_seconds == pytest.approx(TAU_SECONDS, rel=1e-3)
     assert fit.r2 == pytest.approx(1.0, abs=1e-6)
     assert fit.rmse == pytest.approx(0.0, abs=1e-2)
@@ -46,7 +46,7 @@ def test_exponential_fatigue_fit_tolerates_noise() -> None:
     fit = do_curve_fit_using_sprint_formula(_model_data(noise_watts=3.0), [TAU_SECONDS])
 
     assert fit.p_max_watts == pytest.approx(P_MAX_WATTS, rel=0.05)
-    assert fit.p_vo2max_watts == pytest.approx(P_VO2MAX_WATTS, rel=0.1)
+    assert fit.p_aer_watts == pytest.approx(P_VO2MAX_WATTS, rel=0.1)
     assert fit.tau_seconds == TAU_SECONDS
     assert fit.r2 > 0.999
     assert fit.rmse < 10.0
@@ -86,7 +86,7 @@ def test_exponential_fatigue_fit_pins_tau_when_given_a_single_candidate() -> Non
 
     assert fit.tau_seconds == 60.0
     assert fit.p_max_watts == pytest.approx(P_MAX_WATTS, rel=1e-3)
-    assert fit.p_vo2max_watts == pytest.approx(P_VO2MAX_WATTS, rel=1e-3)
+    assert fit.p_aer_watts == pytest.approx(P_VO2MAX_WATTS, rel=1e-3)
 
 
 def test_exponential_fatigue_fit_finds_the_optimum_tau_within_the_range() -> None:
@@ -96,7 +96,7 @@ def test_exponential_fatigue_fit_finds_the_optimum_tau_within_the_range() -> Non
 
     assert fit.tau_seconds == 60.0
     assert fit.p_max_watts == pytest.approx(P_MAX_WATTS, rel=1e-3)
-    assert fit.p_vo2max_watts == pytest.approx(P_VO2MAX_WATTS, rel=1e-3)
+    assert fit.p_aer_watts == pytest.approx(P_VO2MAX_WATTS, rel=1e-3)
 
 
 def test_exponential_fatigue_fit_clamps_tau_to_the_edge_of_the_range() -> None:
@@ -120,10 +120,10 @@ def test_exponential_fatigue_fit_requires_a_candidate_tau() -> None:
 
 
 def test_exponential_fatigue_fit_plateau_is_identified_from_data_out_to_four_minutes() -> None:
-    # CP/W' hyperbola capped at a sprint peak: P_vo2max must land near the 4 minute power, not at zero or the 30 s power
+    # CP/W' hyperbola capped at a sprint peak: P_aer must land near the 4 minute power, not at zero or the 30 s power
     data = {d: min(1000.0, 230.0 + 13000.0 / d) for d in DURATIONS}
 
-    p_vo2max = do_curve_fit_using_sprint_formula(data).p_vo2max_watts
+    p_vo2max = do_curve_fit_using_sprint_formula(data).p_aer_watts
 
     assert data[240] * 0.75 < p_vo2max < data[240] * 1.05
 
@@ -163,7 +163,7 @@ def test_decay_fit_returns_an_item_that_recovers_parameters() -> None:
 def _sprint_item(rmse: float = 5.0) -> SprintCurveItem:
     return SprintCurveItem(
         p_max_watts=P_MAX_WATTS,
-        p_vo2max_watts=P_VO2MAX_WATTS,
+        p_aer_watts=P_VO2MAX_WATTS,
         tau_seconds=TAU_SECONDS,
         rmse=rmse,
     )

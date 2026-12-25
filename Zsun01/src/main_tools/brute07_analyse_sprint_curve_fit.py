@@ -103,7 +103,7 @@ def format_fit_table(riders: list[SprintCurveItem]) -> str:
         [
             rider.rider_name,
             f"{round(rider.p_max_watts, 1)}",
-            f"{round(rider.p_vo2max_watts, 1)}",
+            f"{round(rider.p_aer_watts, 1)}",
             f"{round(rider.tau_seconds, 0)}",
             f"{round(rider.rmse, 1)}",
             f"{round(rider.rmse_percent_of_p_15_seconds_watts, 1)}",
@@ -251,9 +251,9 @@ def plot_histogram_of_p_max(all_riders: list[SprintCurveItem]) -> Figure:
 
 def plot_histogram_of_p_vo2max(all_riders: list[SprintCurveItem]) -> Figure:
     """Plot a histogram of the Pvo2max in watts for all riders."""
-    p_vo2max_watts = [rider.p_vo2max_watts for rider in all_riders]
+    p_aer_watts = [rider.p_aer_watts for rider in all_riders]
     fig, ax = plt.subplots(figsize=(10, 6))
-    ax.hist(p_vo2max_watts, bins="auto", edgecolor="black")
+    ax.hist(p_aer_watts, bins="auto", edgecolor="black")
     ax.set_title("Histogram of VO2max (Pvo2max)")
     ax.set_xlabel("Pvo2max (watts)")
     ax.set_ylabel("Number of Riders")

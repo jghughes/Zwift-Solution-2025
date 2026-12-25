@@ -12,7 +12,7 @@ class SprintCurveItem:
     zwiftID: str = ""
     rider_name: str = ""
     p_max_watts: float = 0.0
-    p_vo2max_watts: float = 0.0
+    p_aer_watts: float = 0.0
     tau_seconds: float = 0.0
     r2: float = 0.0
     rmse: float = 0.0
@@ -25,7 +25,7 @@ class SprintCurveItem:
         if self.tau_seconds <= 0.0:
             return 0.0
         duration_seconds = np.array([seconds], dtype=float)
-        return float(sprint_formula(duration_seconds, self.p_max_watts, self.p_vo2max_watts, self.tau_seconds)[0])
+        return float(sprint_formula(duration_seconds, self.p_max_watts, self.p_aer_watts, self.tau_seconds)[0])
 
     @property
     def rmse_percent_of_p_15_seconds_watts(self) -> float:
@@ -43,7 +43,7 @@ class SprintCurveItem:
             zwift_id=item.zwiftID,
             rider_name=item.rider_name,
             p_max_watts=item.p_max_watts,
-            p_vo2max_watts=item.p_vo2max_watts,
+            p_aer_watts=item.p_aer_watts,
             tau_seconds=item.tau_seconds,
             r2=item.r2,
             rmse=item.rmse,
@@ -68,7 +68,7 @@ class SprintCurveItem:
             zwiftID=dto.zwift_id,
             rider_name=dto.rider_name,
             p_max_watts=dto.p_max_watts,
-            p_vo2max_watts=dto.p_vo2max_watts,
+            p_aer_watts=dto.p_aer_watts,
             tau_seconds=dto.tau_seconds,
             r2=dto.r2,
             rmse=dto.rmse,

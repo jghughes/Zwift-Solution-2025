@@ -30,15 +30,15 @@ def do_curve_fit_using_sprint_formula(
     taus_to_explore: Sequence[float] = DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
 ) -> SprintCurveItem:
     """
-    Fit the exponential fatigue model P(t) = (P_max - P_vo2max) * exp(-t / tau) + P_vo2max to duration and power
+    Fit the exponential fatigue model P(t) = (P_max - P_aer) * exp(-t / tau) + P_aer to duration and power
     data. The x axis is time in seconds and the y axis is power in watts.
-    P_max is the maximum power, P_vo2max the power at VO2max and tau the fatigue time constant.
+    P_max is the maximum power, P_aer the power at VO2max and tau the fatigue time constant.
 
     Tau is not identifiable from a handful of noisy best-power points by a free fit, so it is optimised by search:
-    for each candidate tau in taus_to_explore, P_max and P_vo2max are fitted with tau pinned, and the candidate with
+    for each candidate tau in taus_to_explore, P_max and P_aer are fitted with tau pinned, and the candidate with
     the lowest RMSE wins. The answer is therefore always one of the candidates, so tau is inside the range explored.
     If the best tau is the smallest or largest candidate, the true optimum probably lies beyond it. Pass a single
-    candidate to pin tau. P_vo2max is only identifiable when the data extends to about 4 minutes, so supply best
+    candidate to pin tau. P_aer is only identifiable when the data extends to about 4 minutes, so supply best
     powers from about 2 s out to 240 s. The model is validated in the literature for about 3 s to 15 min.
 
     Args:
@@ -46,7 +46,7 @@ def do_curve_fit_using_sprint_formula(
         taus_to_explore (Sequence[float]): The candidate fatigue time constants in seconds. Each must be > 0.
 
     Returns:
-        SprintCurveItem: The optimum P_max (watts), P_vo2max (watts) and tau (seconds, the optimum candidate),
+        SprintCurveItem: The optimum P_max (watts), P_aer (watts) and tau (seconds, the optimum candidate),
         the R-squared value, the RMSE, and the original data paired with the predicted values. The zwiftID and
         rider_name are left at their defaults for the caller to fill in.
 
@@ -282,7 +282,7 @@ def _use_specific_tau_to_fit_sprint_curve(
     tau_seconds: float,
 ) -> SprintCurveItem:
     """
-    Fit only P_max and P_vo2max of the exponential fatigue model.
+    Fit only P_max and P_aer of the exponential fatigue model.
     The data must already be free of zero durations and zero powers and hold at least 3 points.
     """
     duration_seconds: NDArray[np.float64] = np.array(list(raw_xy_data.keys()), dtype=float)
@@ -291,7 +291,7 @@ def _use_specific_tau_to_fit_sprint_curve(
     def pinned_tau_model(t: NDArray[np.float64], p_max: float, p_vo2max: float) -> NDArray[np.float64]:
         return sprint_formula(t, p_max, p_vo2max, tau_seconds)
 
-    # Starting guesses: P_max above the best power, P_vo2max below the weakest
+    # Starting guesses: P_max above the best power, P_aer below the weakest
     initial_guess = [float(np.max(power_watts)) * 1.1, float(np.min(power_watts)) * 0.8]
 
     # Bounds keep the parameters physically meaningful: powers >= 0
@@ -305,12 +305,12 @@ def _use_specific_tau_to_fit_sprint_curve(
     )
 
     p_max_watts: float = float(popt[0])
-    p_vo2max_watts: float = float(popt[1])
+    p_aer_watts: float = float(popt[1])
 
     predicted_power_watts: NDArray[np.float64] = sprint_formula(
         duration_seconds,
         p_max_watts,
-        p_vo2max_watts,
+        p_aer_watts,
         tau_seconds,
     )
 
@@ -325,7 +325,7 @@ def _use_specific_tau_to_fit_sprint_curve(
 
     return SprintCurveItem(
         p_max_watts=p_max_watts,
-        p_vo2max_watts=p_vo2max_watts,
+        p_aer_watts=p_aer_watts,
         tau_seconds=tau_seconds,
         r2=r2,
         rmse=rmse,
@@ -357,12 +357,12 @@ def _sprint_curve_is_ok(sprint_curve: SprintCurveItem) -> bool:
     if (
         sprint_curve.p_max_watts <= 0.0
         or sprint_curve.n_second_watts(15.0) <= 0.0
-        or sprint_curve.p_vo2max_watts <= 0.0
+        or sprint_curve.p_aer_watts <= 0.0
         or sprint_curve.tau_seconds <= 0.0
     ):
         return False
     # Sprint curve must be a declining curve, it's rejected if not. highly unlikely eventuality. belt and braces
-    return sprint_curve.p_max_watts > sprint_curve.p_vo2max_watts
+    return sprint_curve.p_max_watts > sprint_curve.p_aer_watts
 
 
 def _endurance_curve_is_ok(endurance_curve: EnduranceCurveItem) -> bool:
