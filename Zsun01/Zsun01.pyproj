@@ -56,7 +56,7 @@
     <Compile Include="src\library\datamodel_builders.py" />
     <Compile Include="src\library\cp_wprime_curve_dto.py" />
     <Compile Include="src\library\cp_wprime_curve_item.py" />
-    <Compile Include="src\library\curve_fitting_result_item.py" />
+    <Compile Include="src\library\bundle_of_fitted_curves.py" />
     <Compile Include="src\library\endurance_curve_dto.py" />
     <Compile Include="src\library\endurance_curve_item.py" />
     <Compile Include="src\library\sprint_curve_dto.py" />

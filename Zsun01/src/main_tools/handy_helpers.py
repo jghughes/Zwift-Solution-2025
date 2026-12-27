@@ -7,13 +7,13 @@ import numpy as np
 from numpy.typing import NDArray
 from tabulate import tabulate
 
+from bundle_of_fitted_curves import BundleOfFittedCurves
 from constants import CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD, SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
 from cp_wprime_curve_item import CpWprimeCurveItem
 from endurance_curve_item import EnduranceCurveItem
 from jgh_exceptions import AlertMessageError
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_x_axis_units_ticks, set_y_axis_units_ticks
-from power_curve_fitting import do_composite_curve_fit
 from power_curve_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_compute_item import RiderComputeItem
@@ -31,61 +31,65 @@ from zwiftpower_flattened_90_day_watts_item import (
 )
 
 
-class CurveColorEnum(Enum):
+class ColourEnum(Enum):
     COMPOSITE = "black"
     SPRINT = "red"
     CP_WPRIME = "orange"
+    BESPOKE = "green"
     ENDURANCE = "grey"
     TTT_PULL_PROXY_DOTS = "blue"
 
 
-class CurveModelEnum(Enum):
+class FittedModelEnum(Enum):
     COMPOSITE = "composite"
     SPRINT = "sprint"
     CP_WPRIME = "cp_w_prime"
     ENDURANCE = "endurance"
 
 
-class DesiredAppearanceOfChartEnum(Enum):
-    RAW_POINTS = "raw_points"  # each curve at the raw x values of the zone it was fitted to
-    SMOOTH = "smooth"  # each curve smooth, only across the x range of its own zone
-    FULL_RANGE = "full_range"  # all three curves smooth, across one shared x range
+class StyleEnum(Enum):
+    RAW_POINTS = "raw_points"  # each drawable curve at the raw x values of the zone it was fitted to
+    SMOOTH = "smooth"  # each drawable curve smooth, only across the x range of its own zone
+    FULL_RANGE = "full_range"  # all three drawable curves smooth, across one shared x range
 
 
 @dataclass(frozen=True)
-class DrawableCurveItem:
+class DrawableCurveToPlot:
     """One line ready to plot: its x and y values, label and colour."""
 
-    curveModelEnum: CurveModelEnum  # which model: sprint, cp_w_prime, endurance, composite
+    fitted_model_enum: FittedModelEnum  # which model: sprint, cp_w_prime, endurance, composite
     label: str = ""
     blurb: str = ""
-    appearance: DesiredAppearanceOfChartEnum = DesiredAppearanceOfChartEnum.SMOOTH
-    colour: CurveColorEnum = CurveColorEnum.COMPOSITE
+    appearance: StyleEnum = StyleEnum.SMOOTH
+    colour: ColourEnum = ColourEnum.COMPOSITE
     x_ordinates: NDArray[np.float64] = field(default_factory=lambda: np.array([], dtype=np.float64))
     y_ordinates: NDArray[np.float64] = field(default_factory=lambda: np.array([], dtype=np.float64))
 
 
 @dataclass(frozen=True)
-class RiderCurveFitItem:
+class DrawableCurvesSourceDataBundle:
     """A rider's fitted curves with the raw sample points they were fitted to, and the means to make drawable curves from them."""
 
     rider: RiderComputeItem
-    x_y_coords_sprint: dict[int, float]
-    x_y_coords_cp_w_prime: dict[int, float]
-    x_y_coords_endurance: dict[int, float]
-    blurb_sprint: str
-    blurb_cp_w_prime: str
-    blurb_endurance: str
-    blurb_tt_pull_scatterplot: str
+    x_ordinates_sprint: list[int]
+    x_ordinates_cp_w_prime: list[int]
+    x_ordinates_endurance: list[int]
+    y_ordinates_sprint: list[float]
+    y_ordinates_cp_w_prime: list[float]
+    y_ordinates_endurance: list[float]
+    label_sprint: str
+    label_cp_w_prime: str
+    label_endurance: str
+    label_tt_pull_scatterplot: str
 
-    def make_three_zone_curves(
+    def make_fitted_solid_lines_to_plot(
         self,
-        appearance: DesiredAppearanceOfChartEnum,
+        style: StyleEnum,
         x_ordinate_min: float | None = None,
         x_ordinate_max: float | None = None,
-    ) -> list[DrawableCurveItem]:
+    ) -> list[DrawableCurveToPlot]:
         """
-        Evaluate the three fitted curves according to appearance.
+        Evaluate the three fitted curves according to style.
 
         x_ordinate_min and x_ordinate_max default to the extent of the raw data (x_ordinate_min is never
         below 1 second). For RAW_POINTS and SMOOTH they clip each curve to its own zone; a curve left
@@ -93,30 +97,33 @@ class RiderCurveFitItem:
         extend beyond the raw data.
         """
         rider = self.rider
-        zone_coords = [self.x_y_coords_sprint, self.x_y_coords_cp_w_prime, self.x_y_coords_endurance]
-        all_x = [x for coords in zone_coords for x in coords]
-        lo = max(1.0, min(all_x) if x_ordinate_min is None else x_ordinate_min)
-        hi = max(all_x) if x_ordinate_max is None else x_ordinate_max
+        zone_x_ordinates = [self.x_ordinates_sprint, self.x_ordinates_cp_w_prime, self.x_ordinates_endurance]
+        all_x_ordinates = [x for x_ordinates in zone_x_ordinates for x in x_ordinates]
+        lo = max(1.0, min(all_x_ordinates) if x_ordinate_min is None else x_ordinate_min)
+        hi = max(all_x_ordinates) if x_ordinate_max is None else x_ordinate_max
         if lo >= hi:
             raise ValueError(f"x range is empty: x_ordinate_min {lo} must be less than x_ordinate_max {hi}.")
 
-        def x_for(coords: dict[int, float]) -> NDArray[np.float64]:
-            match appearance:
-                case DesiredAppearanceOfChartEnum.FULL_RANGE:
-                    return np.linspace(lo, hi, 500)
-                case DesiredAppearanceOfChartEnum.SMOOTH:
-                    zone_lo, zone_hi = max(lo, min(coords)), min(hi, max(coords))
-                    return np.linspace(zone_lo, zone_hi, 200) if zone_lo < zone_hi else np.array([], dtype=float)
-                case DesiredAppearanceOfChartEnum.RAW_POINTS:
-                    return np.array([x for x in coords if lo <= x <= hi], dtype=float)
+        def x_for(zone_x_ordinates_to_clip: list[int]) -> NDArray[np.float64]:
+            match style:
+                case StyleEnum.FULL_RANGE:
+                    return np.linspace(start=lo, stop=hi, num=500)
+                case StyleEnum.SMOOTH:
+                    zone_lo = max(lo, min(zone_x_ordinates_to_clip))
+                    zone_hi = min(hi, max(zone_x_ordinates_to_clip))
+                    if zone_lo < zone_hi:
+                        return np.linspace(start=zone_lo, stop=zone_hi, num=200)
+                    return np.array([], dtype=float)
+                case StyleEnum.RAW_POINTS:
+                    return np.array([x for x in zone_x_ordinates_to_clip if lo <= x <= hi], dtype=float)
 
-        x_sprint, x_cp_w_prime, x_endurance = (x_for(coords) for coords in zone_coords)
-        curves = [
-            DrawableCurveItem(
-                curveModelEnum=CurveModelEnum.SPRINT,
-                label=self.blurb_sprint,
-                appearance=appearance,
-                colour=CurveColorEnum.SPRINT,
+        x_sprint, x_cp_w_prime, x_endurance = (x_for(x_ordinates) for x_ordinates in zone_x_ordinates)
+        solid_lines_to_plot = [
+            DrawableCurveToPlot(
+                fitted_model_enum=FittedModelEnum.SPRINT,
+                label=self.label_sprint,
+                appearance=style,
+                colour=ColourEnum.SPRINT,
                 x_ordinates=x_sprint,
                 y_ordinates=sprint_formula(
                     x_sprint,
@@ -125,11 +132,11 @@ class RiderCurveFitItem:
                     rider.jgh_sprint_curve_tau_seconds,
                 ),
             ),
-            DrawableCurveItem(
-                curveModelEnum=CurveModelEnum.CP_WPRIME,
-                label=self.blurb_cp_w_prime,
-                appearance=appearance,
-                colour=CurveColorEnum.CP_WPRIME,
+            DrawableCurveToPlot(
+                fitted_model_enum=FittedModelEnum.CP_WPRIME,
+                label=self.label_cp_w_prime,
+                appearance=style,
+                colour=ColourEnum.CP_WPRIME,
                 x_ordinates=x_cp_w_prime,
                 y_ordinates=cp_wprime_formula(
                     x_cp_w_prime,
@@ -137,30 +144,36 @@ class RiderCurveFitItem:
                     rider.jgh_cp_w_prime_curve_w_joules,
                 ),
             ),
-            DrawableCurveItem(
-                curveModelEnum=CurveModelEnum.ENDURANCE,
-                label=self.blurb_endurance,
-                appearance=appearance,
-                colour=CurveColorEnum.ENDURANCE,
+            DrawableCurveToPlot(
+                fitted_model_enum=FittedModelEnum.ENDURANCE,
+                label=self.label_endurance,
+                appearance=style,
+                colour=ColourEnum.ENDURANCE,
                 x_ordinates=x_endurance,
                 y_ordinates=endurance_formula(
                     x_endurance, rider.jgh_endurance_curve_coefficient, rider.jgh_endurance_curve_exponent
                 ),
             ),
         ]
-        return [curve for curve in curves if curve.x_ordinates.size > 0]
+        return [solid_line for solid_line in solid_lines_to_plot if solid_line.x_ordinates.size > 0]
 
-    def make_composite_curve(self) -> list[DrawableCurveItem]:
+    def make_composite_solid_line_to_plot(self) -> list[DrawableCurveToPlot]:
         """
         Build a single combined curve spanning the x_ordinates of the zone curves.
         Generate power ordinates using the method get_n_second_curvefit_watts(..)
         of class RiderComputeItem(FrozenZwiftIdBase).
         """
         rider = self.rider
-        zone_curves = self.make_three_zone_curves(DesiredAppearanceOfChartEnum.RAW_POINTS)
-        aggregate_ordinates = np.concatenate([curve.x_ordinates for curve in zone_curves])
+        fitted_solid_lines = self.make_fitted_solid_lines_to_plot(StyleEnum.RAW_POINTS)
+        if not fitted_solid_lines:
+            raise AlertMessageError(f"Rider {rider.name} has no raw data points from which to build a composite curve.")
+        aggregate_ordinates = np.concatenate([solid_line.x_ordinates for solid_line in fitted_solid_lines])
 
-        x_ordinates = np.linspace(max(1, aggregate_ordinates.min()), aggregate_ordinates.max(), 500)
+        x_ordinates = np.linspace(
+            start=max(1, aggregate_ordinates.min()),
+            stop=aggregate_ordinates.max(),
+            num=500,
+        )
         y_ordinates = np.array([rider.get_n_second_curvefit_watts(x) for x in x_ordinates], dtype=float)
         label = (
             f"Composite curve: {round(rider.get_n_second_curvefit_watts(15))} "
@@ -168,11 +181,11 @@ class RiderCurveFitItem:
             f"{round(rider.get_n_second_curvefit_watts(3600))}w (15s-5min-60min)"
         )
         return [
-            DrawableCurveItem(
-                curveModelEnum=CurveModelEnum.COMPOSITE,
+            DrawableCurveToPlot(
+                fitted_model_enum=FittedModelEnum.COMPOSITE,
                 label=label,
-                appearance=DesiredAppearanceOfChartEnum.SMOOTH,
-                colour=CurveColorEnum.COMPOSITE,
+                appearance=StyleEnum.SMOOTH,
+                colour=ColourEnum.COMPOSITE,
                 x_ordinates=x_ordinates,
                 y_ordinates=y_ordinates,
             )
@@ -197,7 +210,7 @@ def validate_dirpaths_and_filenames() -> None:
 
 
 def validate_that_riders_are_on_team_in_repository(zwift_IDs: list[str], team_name: str) -> None:
-    team_member_IDs = RepositoryOfTeamRosters.get_IDs_of_riders_on_a_team(team_name)
+    team_member_IDs = RepositoryOfTeamRosters.get_unique_IDs_of_riders_on_a_team(team_name)
     for rider_ID in zwift_IDs:
         if rider_ID not in team_member_IDs:
             raise AlertMessageError(
@@ -221,7 +234,7 @@ def validate_that_riders_are_in_dict_of_90day_best_graphs_for_team_watts(
 ) -> None:
     for rider_ID in zwift_IDs:
         if rider_ID not in dict_of_90day_best_graphs:
-            raise Exception(
+            raise AlertMessageError(
                 f"Oh oh! No {ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW}-day best power graph was loaded for rider {rider_ID}."
             )
 
@@ -231,30 +244,27 @@ def get_rider_nick_name_from_zwiftID(team_name: str, zwiftID: str) -> str:
     return nick_name
 
 
-def do_fitting_of_sprint_cp_and_endurance_curves_from_sample_coordinates(
-    zwiftID: str, nick_name: str, rider_flattened_watts_graph: ZwiftPowerFlattened90dayWattsItem
-) -> RiderCurveFitItem:
-    """Fit the three curves for a rider once, and gather the raw coordinates and summaries for plotting."""
-    curve_fitting_result = do_composite_curve_fit(zwiftID, rider_flattened_watts_graph)
-    if curve_fitting_result is None:
+def make_drawable_curves_source_data_bundle(
+    zwiftID: str,
+    rider_name: str,
+    bundle_of_fitted_curves: BundleOfFittedCurves | None,
+    rider_flattened_watts_graph: ZwiftPowerFlattened90dayWattsItem | None,
+) -> DrawableCurvesSourceDataBundle:
+    """Gather a rider's fitted curves, raw coordinates and labels for plotting."""
+
+    if bundle_of_fitted_curves is None:
         raise AlertMessageError(
-            f"Rider {nick_name} ({zwiftID}) has too little data, or data that could not be fitted, for curve fitting."
+            f"Rider {rider_name} ({zwiftID}) has too little data, or data that could not be fitted, for curve fitting."
         )
-    sprint_fit = curve_fitting_result.fitted_sprint_curve
-    cp_w_prime_fit = curve_fitting_result.fitted_cp_w_prime_curve
-    endurance_fit = curve_fitting_result.fitted_endurance_curve
-
-    # the raw data the curves were fitted to, for plotting
-    x_y_coords_sprint = rider_flattened_watts_graph.export_x_y_ordinates_for_sprint_modelling()
-    x_y_coords_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
-    x_y_coords_endurance = rider_flattened_watts_graph.export_x_y_ordinates_for_endurance_modelling()
-
-    print(f"\nModelling completed for rider {nick_name} ({zwiftID}).")
-    print_summary_of_three_curve_fits(sprint_fit, cp_w_prime_fit, endurance_fit)
+    if rider_flattened_watts_graph is None:
+        raise AlertMessageError(f"Rider {rider_name} ({zwiftID}) has no data in the loaded 90-day best graphs.")
+    sprint_fit = bundle_of_fitted_curves.fitted_sprint_curve
+    cp_w_prime_fit = bundle_of_fitted_curves.fitted_cp_w_prime_curve
+    endurance_fit = bundle_of_fitted_curves.fitted_endurance_curve
 
     riderComputeItem = RiderComputeItem(
         zwift_id=zwiftID,
-        name=nick_name,
+        name=rider_name,
         jgh_sprint_curve_p_max_watts=sprint_fit.p_max_watts,
         jgh_sprint_curve_p_vo2max_watts=sprint_fit.p_aer_watts,
         jgh_sprint_curve_tau_seconds=sprint_fit.tau_seconds,
@@ -266,34 +276,49 @@ def do_fitting_of_sprint_cp_and_endurance_curves_from_sample_coordinates(
         sprint_curve_is_recommended=sprint_fit.isRecommended,
         cp_w_prime_curve_is_recommended=cp_w_prime_fit.isRecommended,
         endurance_curve_is_recommended=endurance_fit.isRecommended,
-        when_curves_fitted=curve_fitting_result.when_curves_fitted,
+        when_curves_fitted=bundle_of_fitted_curves.when_curves_fitted,
     )
+    # the raw scattered data the curves were originally fitted to, for plotting
+    x_y_coords_sprint = rider_flattened_watts_graph.export_x_y_ordinates_for_sprint_modelling()
+    x_y_coords_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
+    x_y_coords_endurance = rider_flattened_watts_graph.export_x_y_ordinates_for_endurance_modelling()
 
-    blurb_sprint = f"sprint: {round(riderComputeItem.get_n_second_curvefit_watts(10))}w (10s)"
-    blurb_cp_w_prime = (
+    x_ordinates_sprint: list[int] = list(x_y_coords_sprint.keys())
+    x_ordinates_cp_w_prime: list[int] = list(x_y_coords_cp_w_prime.keys())
+    x_ordinates_endurance: list[int] = list(x_y_coords_endurance.keys())
+
+    y_ordinates_sprint: list[float] = list(x_y_coords_sprint.values())
+    y_ordinates_cp_w_prime: list[float] = list(x_y_coords_cp_w_prime.values())
+    y_ordinates_endurance: list[float] = list(x_y_coords_endurance.values())
+
+    label_sprint = f"sprint: {round(riderComputeItem.get_n_second_curvefit_watts(10))}w (10s)"
+    label_cp_w_prime = (
         f"critical (cp): {round(riderComputeItem.jgh_cp_w_prime_curve_cp_watts)}w, "
         f"work capacity: {round(riderComputeItem.jgh_cp_w_prime_curve_w_joules)} joules (w')"
     )
-    blurb_endurance = f"one hour power: {round(riderComputeItem.get_1_hour_curvefit_watts())}w"
-    blurb_tt_pull_scatterplot = (
+    label_endurance = f"one hour power: {round(riderComputeItem.get_1_hour_curvefit_watts())}w"
+    label_tt_pull_scatterplot = (
         f"TTT pull: {round(riderComputeItem.get_proxy_30sec_pull_watts())} - "
         f"{round(riderComputeItem.get_proxy_1_minute_pull_watts())} - {round(riderComputeItem.get_proxy_2_minute_pull_watts())} - "
         f"{round(riderComputeItem.get_proxy_4_minute_pull_watts())}w (30-60-120-240 seconds)"
     )
 
-    return RiderCurveFitItem(
+    return DrawableCurvesSourceDataBundle(
         rider=riderComputeItem,
-        x_y_coords_sprint=x_y_coords_sprint,
-        x_y_coords_cp_w_prime=x_y_coords_cp_w_prime,
-        x_y_coords_endurance=x_y_coords_endurance,
-        blurb_sprint=blurb_sprint,
-        blurb_cp_w_prime=blurb_cp_w_prime,
-        blurb_endurance=blurb_endurance,
-        blurb_tt_pull_scatterplot=blurb_tt_pull_scatterplot,
+        x_ordinates_sprint=x_ordinates_sprint,
+        x_ordinates_cp_w_prime=x_ordinates_cp_w_prime,
+        x_ordinates_endurance=x_ordinates_endurance,
+        y_ordinates_sprint=y_ordinates_sprint,
+        y_ordinates_cp_w_prime=y_ordinates_cp_w_prime,
+        y_ordinates_endurance=y_ordinates_endurance,
+        label_sprint=label_sprint,
+        label_cp_w_prime=label_cp_w_prime,
+        label_endurance=label_endurance,
+        label_tt_pull_scatterplot=label_tt_pull_scatterplot,
     )
 
 
-def print_summary_of_three_curve_fits(
+def print_summary_of_three_fitted_curves(
     sprint_fit: SprintCurveItem, cp_w_prime_fit: CpWprimeCurveItem, endurance_fit: EnduranceCurveItem
 ) -> None:
     """Print a table to the console of the metrics of the three fitted curves: description, value, units."""
@@ -305,7 +330,7 @@ def print_summary_of_three_curve_fits(
         ["sprint curve: tau (time constant)", f"{round(sprint_fit.tau_seconds)}", "seconds"],
         [
             "sprint curve: rmse",
-            f"{round(sprint_fit.rmse_percent_of_p_15_seconds_watts)}",
+            f"{round(sprint_fit.rmse_percent_of_p_15_seconds_watts, 1)}",
             "% of P(15) watts",
         ],
         ["sprint curve: P(15)", f"{round(sprint_fit.n_second_watts(15))}", "watts"],
@@ -324,18 +349,18 @@ def print_summary_of_three_curve_fits(
         ["cp curve: work capacity (w')", f"{round(cp_w_prime_fit.work_capacity_joules)}", "joules"],
         [
             "cp curve: rmse",
-            f"{round(cp_w_prime_fit.rmse_percent_of_p_5_minute_watts)}",
+            f"{round(cp_w_prime_fit.rmse_percent_of_p_5_minute_watts, 1)}",
             "% of P(5 min) watts",
         ],
         ["cp curve: P(15)", f"{round(cp_w_prime_fit.n_second_watts(15))}", "watts"],
         [
-            f"cp curve: handover to endurance at P({cp_to_endurance_x})",
+            f"cp curve: handover to endurance at T({cp_to_endurance_x})",
             f"{round(cp_w_prime_fit.n_second_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD))}",
             "watts",
         ],
         ["", "", ""],
         [
-            f"endurance curve: takeover from cp at P({cp_to_endurance_x})",
+            f"endurance curve: takeover from cp at T({cp_to_endurance_x})",
             f"{round(endurance_fit.n_second_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD))}",
             "watts",
         ],
@@ -343,7 +368,7 @@ def print_summary_of_three_curve_fits(
         ["endurance curve: exponent", f"{round(endurance_fit.exponent, 4)}", "dimensionless"],
         [
             "endurance curve: rmse",
-            f"{round(endurance_fit.rmse_percent_of_40_minute_power)}",
+            f"{round(endurance_fit.rmse_percent_of_40_minute_power, 1)}",
             "% of 40 minute watts",
         ],
         ["endurance curve: one hour power", f"{round(endurance_fit.n_second_watts(3_600))}", "watts"],
@@ -364,9 +389,9 @@ def print_summary_of_three_curve_fits(
     )
 
 
-def plot_chart_of_line_curves_for_multiple_riders(
+def plot_chart_of_line_curves_for_list_of_riders(
     chart_title: str,
-    dict_of_curve_specs_by_rider: dict[str, list[DrawableCurveItem]],
+    dict_of_drawable_curve_specs_by_rider: dict[str, list[DrawableCurveToPlot]],
     must_show_x_axis_in_seconds: bool = False,
 ) -> None:
     """
@@ -376,9 +401,9 @@ def plot_chart_of_line_curves_for_multiple_riders(
 
     Args:
         chart_title: Title of the chart.
-        curves_by_nick_name: The curves to draw for each rider, keyed by rider nick name.
-        x_axis_in_seconds: If True, the x axis is in seconds with a tick every 5 seconds;
-            otherwise it is in minutes with a tick every 5 minutes.
+        dict_of_drawable_curve_specs_by_rider: The curves to draw for each rider, keyed by rider nick name.
+        must_show_x_axis_in_seconds: If True, the x axis is in seconds with a tick every 30 seconds;
+            otherwise it is in minutes.
     """
     # matplotlib's default colour cycle has 10 colours; riders beyond that reuse colours
     colour_cycle = plt.rcParams["axes.prop_cycle"].by_key()["color"]
@@ -389,7 +414,7 @@ def plot_chart_of_line_curves_for_multiple_riders(
     max_x = 0.0
     max_y = 0.0
 
-    for rider_idx, (rider_name, curves) in enumerate(dict_of_curve_specs_by_rider.items()):
+    for rider_idx, (rider_name, curves) in enumerate(dict_of_drawable_curve_specs_by_rider.items()):
         colour = colour_cycle[rider_idx % len(colour_cycle)]
         for curve_idx, curve in enumerate(curves):
             ax.plot(

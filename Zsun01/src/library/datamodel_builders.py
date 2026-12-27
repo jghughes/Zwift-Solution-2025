@@ -1,9 +1,9 @@
 import copy
 import math
 
+from bundle_of_fitted_curves import BundleOfFittedCurves
 from constants import DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS
 from cp_wprime_curve_item import CpWprimeCurveItem
-from curve_fitting_result_item import CurveFittingResultItem
 from endurance_curve_item import EnduranceCurveItem
 from jgh_formatting import (
     format_number_0dp_padded1,
@@ -32,8 +32,8 @@ def build_CurveFittingResultItem(
     fitted_sprint_curve: SprintCurveItem,
     fitted_cp_w_prime_curve: CpWprimeCurveItem,
     fitted_endurance_curve: EnduranceCurveItem,
-) -> CurveFittingResultItem:
-    answer = CurveFittingResultItem(
+) -> BundleOfFittedCurves:
+    answer = BundleOfFittedCurves(
         zwift_id=zwift_id,
         fitted_sprint_curve=fitted_sprint_curve,
         fitted_cp_w_prime_curve=fitted_cp_w_prime_curve,
@@ -46,7 +46,7 @@ def build_CurveFittingResultItem(
 def build_RiderComputeItem(
     zwiftItem: ZwiftItem,
     zwiftracingappItem: ZwiftRacingAppItem | None,
-    jghcurveItem: CurveFittingResultItem,
+    jghcurveItem: BundleOfFittedCurves,
 ) -> RiderComputeItem:
     """
     Constructs and returns a fully populated RiderComputeItem for a single rider.
@@ -63,7 +63,7 @@ def build_RiderComputeItem(
         zwiftracingappItem (ZwiftRacingAppItem | None):
             ZwiftRacingApp profile data. If None, a default ZwiftRacingAppItem() is used.
             Some racers will not have ZwiftRacingApp data.
-        jghcurveItem (CurveFittingResultItem):
+        jghcurveItem (BundleOfFittedCurves):
             Curve fitting result for the rider. Required -- callers must not pass None.
 
     Returns:

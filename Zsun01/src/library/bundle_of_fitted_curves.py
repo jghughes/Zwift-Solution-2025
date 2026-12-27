@@ -6,7 +6,7 @@ from sprint_curve_item import SprintCurveItem
 
 
 @dataclass
-class CurveFittingResultItem:
+class BundleOfFittedCurves:
     zwift_id: str = ""
     fitted_sprint_curve: SprintCurveItem = field(default_factory=SprintCurveItem)
     fitted_cp_w_prime_curve: CpWprimeCurveItem = field(default_factory=CpWprimeCurveItem)

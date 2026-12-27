@@ -3,7 +3,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from curve_fitting_result_item import CurveFittingResultItem
+from bundle_of_fitted_curves import BundleOfFittedCurves
 from custom_file_read_write import (
     read_team_member_list_todict_from_json,
 )
@@ -34,7 +34,7 @@ class RepositoryOfRiders:
     _dict_of_ZwiftPower90dayWattsItem: dict[str, ZwiftPowerFlattened90dayWattsItem] = field(default_factory=dict)
 
     _eligible_IDs: list[str] = field(default_factory=list)
-    _computed_dict_of_curveFitItem: dict[str, CurveFittingResultItem] = field(default_factory=dict)
+    _computed_dict_of_curveFitItem: dict[str, BundleOfFittedCurves] = field(default_factory=dict)
     _computed_dict_of_riderComputeItem: dict[str, RiderComputeItem] = field(default_factory=dict)
     _computed_dict_of_riderStatsItem: dict[str, RiderStatsItem] = field(default_factory=dict)
     _computed_dict_of_riderAliasesItem: dict[str, RiderAliasesItem] = field(default_factory=dict)
@@ -145,8 +145,8 @@ class RepositoryOfRiders:
 
         return True
 
-    def _do_power_graph_curve_fitting(self, zwift_ids: list[str] | None) -> dict[str, CurveFittingResultItem]:
-        answer: dict[str, CurveFittingResultItem] = {}
+    def _do_power_graph_curve_fitting(self, zwift_ids: list[str] | None) -> dict[str, BundleOfFittedCurves]:
+        answer: dict[str, BundleOfFittedCurves] = {}
         riders_skipped_completely: list[str] = []
         riders_with_inadequate_sprint_curve: list[str] = []
         riders_with_inadequate_cp_w_curve: list[str] = []
@@ -223,7 +223,7 @@ class RepositoryOfRiders:
 
         Returns:
             dict[str, RiderComputeItem]: Dictionary of RiderComputeItems keyed by zwift_id.
-            Only riders with both a ZwiftItem and a CurveFittingResultItem are included.
+            Only riders with both a ZwiftItem and a BundleOfFittedCurves are included.
         """
 
         answer: dict[str, RiderComputeItem] = {}
