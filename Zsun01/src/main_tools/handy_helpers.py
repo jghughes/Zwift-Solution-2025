@@ -47,7 +47,7 @@ class FittedModelEnum(Enum):
     ENDURANCE = "endurance"
 
 
-class StyleEnum(Enum):
+class PortrayalEnum(Enum):
     RAW_POINTS = "raw_points"  # each drawable curve at the raw x values of the zone it was fitted to
     SMOOTH = "smooth"  # each drawable curve smooth, only across the x range of its own zone
     FULL_RANGE = "full_range"  # all three drawable curves smooth, across one shared x range
@@ -59,32 +59,36 @@ class DrawableCurveToPlot:
 
     fitted_model_enum: FittedModelEnum  # which model: sprint, cp_w_prime, endurance, composite
     label: str = ""
-    blurb: str = ""
-    appearance: StyleEnum = StyleEnum.SMOOTH
+    # style: PortrayalEnum = PortrayalEnum.SMOOTH
     colour: ColourEnum = ColourEnum.COMPOSITE
     x_ordinates: NDArray[np.float64] = field(default_factory=lambda: np.array([], dtype=np.float64))
     y_ordinates: NDArray[np.float64] = field(default_factory=lambda: np.array([], dtype=np.float64))
 
 
 @dataclass(frozen=True)
-class DrawableCurvesSourceDataBundle:
+class BundleOfDrawableCurvesToPlot:
     """A rider's fitted curves with the raw sample points they were fitted to, and the means to make drawable curves from them."""
 
     rider: RiderComputeItem
     x_ordinates_sprint: list[int]
     x_ordinates_cp_w_prime: list[int]
     x_ordinates_endurance: list[int]
+    x_ordinates_ttt_proxies: list[int]
+    x_ordinates_bespoke: list[int]
     y_ordinates_sprint: list[float]
     y_ordinates_cp_w_prime: list[float]
     y_ordinates_endurance: list[float]
+    y_ordinates_ttt_proxies: list[float]
+    y_ordinates_bespoke: list[float]
     label_sprint: str
     label_cp_w_prime: str
     label_endurance: str
-    label_tt_pull_scatterplot: str
+    label_ttt_proxies: str
+    label_bespoke: str
 
     def make_fitted_solid_lines_to_plot(
         self,
-        style: StyleEnum,
+        style: PortrayalEnum,
         x_ordinate_min: float | None = None,
         x_ordinate_max: float | None = None,
     ) -> list[DrawableCurveToPlot]:
@@ -106,23 +110,24 @@ class DrawableCurvesSourceDataBundle:
 
         def x_for(zone_x_ordinates_to_clip: list[int]) -> NDArray[np.float64]:
             match style:
-                case StyleEnum.FULL_RANGE:
+                case PortrayalEnum.FULL_RANGE:
                     return np.linspace(start=lo, stop=hi, num=500)
-                case StyleEnum.SMOOTH:
+                case PortrayalEnum.SMOOTH:
                     zone_lo = max(lo, min(zone_x_ordinates_to_clip))
                     zone_hi = min(hi, max(zone_x_ordinates_to_clip))
                     if zone_lo < zone_hi:
                         return np.linspace(start=zone_lo, stop=zone_hi, num=200)
                     return np.array([], dtype=float)
-                case StyleEnum.RAW_POINTS:
+                case PortrayalEnum.RAW_POINTS:
                     return np.array([x for x in zone_x_ordinates_to_clip if lo <= x <= hi], dtype=float)
+                case _:
+                    raise ValueError("PortrayalEnum value. not recognised. this is a coding error.")
 
         x_sprint, x_cp_w_prime, x_endurance = (x_for(x_ordinates) for x_ordinates in zone_x_ordinates)
         solid_lines_to_plot = [
             DrawableCurveToPlot(
                 fitted_model_enum=FittedModelEnum.SPRINT,
                 label=self.label_sprint,
-                appearance=style,
                 colour=ColourEnum.SPRINT,
                 x_ordinates=x_sprint,
                 y_ordinates=sprint_formula(
@@ -135,7 +140,6 @@ class DrawableCurvesSourceDataBundle:
             DrawableCurveToPlot(
                 fitted_model_enum=FittedModelEnum.CP_WPRIME,
                 label=self.label_cp_w_prime,
-                appearance=style,
                 colour=ColourEnum.CP_WPRIME,
                 x_ordinates=x_cp_w_prime,
                 y_ordinates=cp_wprime_formula(
@@ -147,7 +151,6 @@ class DrawableCurvesSourceDataBundle:
             DrawableCurveToPlot(
                 fitted_model_enum=FittedModelEnum.ENDURANCE,
                 label=self.label_endurance,
-                appearance=style,
                 colour=ColourEnum.ENDURANCE,
                 x_ordinates=x_endurance,
                 y_ordinates=endurance_formula(
@@ -157,14 +160,14 @@ class DrawableCurvesSourceDataBundle:
         ]
         return [solid_line for solid_line in solid_lines_to_plot if solid_line.x_ordinates.size > 0]
 
-    def make_composite_solid_line_to_plot(self) -> list[DrawableCurveToPlot]:
+    def make_composite_solid_line_to_plot(self) -> DrawableCurveToPlot:
         """
         Build a single combined curve spanning the x_ordinates of the zone curves.
         Generate power ordinates using the method get_n_second_curvefit_watts(..)
         of class RiderComputeItem(FrozenZwiftIdBase).
         """
         rider = self.rider
-        fitted_solid_lines = self.make_fitted_solid_lines_to_plot(StyleEnum.RAW_POINTS)
+        fitted_solid_lines = self.make_fitted_solid_lines_to_plot(PortrayalEnum.RAW_POINTS)
         if not fitted_solid_lines:
             raise AlertMessageError(f"Rider {rider.name} has no raw data points from which to build a composite curve.")
         aggregate_ordinates = np.concatenate([solid_line.x_ordinates for solid_line in fitted_solid_lines])
@@ -180,16 +183,13 @@ class DrawableCurvesSourceDataBundle:
             f"{round(rider.get_n_second_curvefit_watts(300))} "
             f"{round(rider.get_n_second_curvefit_watts(3600))}w (15s-5min-60min)"
         )
-        return [
-            DrawableCurveToPlot(
-                fitted_model_enum=FittedModelEnum.COMPOSITE,
-                label=label,
-                appearance=StyleEnum.SMOOTH,
-                colour=ColourEnum.COMPOSITE,
-                x_ordinates=x_ordinates,
-                y_ordinates=y_ordinates,
-            )
-        ]
+        return DrawableCurveToPlot(
+            fitted_model_enum=FittedModelEnum.COMPOSITE,
+            label=label,
+            colour=ColourEnum.COMPOSITE,
+            x_ordinates=x_ordinates,
+            y_ordinates=y_ordinates,
+        )
 
 
 def validate_dirpaths_and_filenames() -> None:
@@ -249,7 +249,7 @@ def make_drawable_curves_source_data_bundle(
     rider_name: str,
     bundle_of_fitted_curves: BundleOfFittedCurves | None,
     rider_flattened_watts_graph: ZwiftPowerFlattened90dayWattsItem | None,
-) -> DrawableCurvesSourceDataBundle:
+) -> BundleOfDrawableCurvesToPlot:
     """Gather a rider's fitted curves, raw coordinates and labels for plotting."""
 
     if bundle_of_fitted_curves is None:
@@ -291,30 +291,46 @@ def make_drawable_curves_source_data_bundle(
     y_ordinates_cp_w_prime: list[float] = list(x_y_coords_cp_w_prime.values())
     y_ordinates_endurance: list[float] = list(x_y_coords_endurance.values())
 
+    x_ordinates_ttt_proxies = [30, 60, 120, 240]
+    y_ordinates_ttt_proxies = [
+        riderComputeItem.get_proxy_30sec_pull_watts(),
+        riderComputeItem.get_proxy_1_minute_pull_watts(),
+        riderComputeItem.get_proxy_2_minute_pull_watts(),
+        riderComputeItem.get_proxy_4_minute_pull_watts(),
+    ]
+    x_y_coords_bespoke = rider_flattened_watts_graph.export_x_y_ordinates_for_pretty_chart_drawing()
+    x_ordinates_bespoke = list(x_y_coords_bespoke.keys())
+    y_ordinates_bespoke = list(x_y_coords_bespoke.values())
+
     label_sprint = f"sprint: {round(riderComputeItem.get_n_second_curvefit_watts(10))}w (10s)"
     label_cp_w_prime = (
         f"critical (cp): {round(riderComputeItem.jgh_cp_w_prime_curve_cp_watts)}w, "
         f"work capacity: {round(riderComputeItem.jgh_cp_w_prime_curve_w_joules)} joules (w')"
     )
     label_endurance = f"one hour power: {round(riderComputeItem.get_1_hour_curvefit_watts())}w"
-    label_tt_pull_scatterplot = (
+    label_tt_proxies = (
         f"TTT pull: {round(riderComputeItem.get_proxy_30sec_pull_watts())} - "
         f"{round(riderComputeItem.get_proxy_1_minute_pull_watts())} - {round(riderComputeItem.get_proxy_2_minute_pull_watts())} - "
         f"{round(riderComputeItem.get_proxy_4_minute_pull_watts())}w (30-60-120-240 seconds)"
     )
-
-    return DrawableCurvesSourceDataBundle(
+    label_bespoke = "unused in curve-fitting"
+    return BundleOfDrawableCurvesToPlot(
         rider=riderComputeItem,
         x_ordinates_sprint=x_ordinates_sprint,
         x_ordinates_cp_w_prime=x_ordinates_cp_w_prime,
         x_ordinates_endurance=x_ordinates_endurance,
+        x_ordinates_ttt_proxies=x_ordinates_ttt_proxies,
+        x_ordinates_bespoke=x_ordinates_bespoke,
         y_ordinates_sprint=y_ordinates_sprint,
         y_ordinates_cp_w_prime=y_ordinates_cp_w_prime,
         y_ordinates_endurance=y_ordinates_endurance,
+        y_ordinates_ttt_proxies=y_ordinates_ttt_proxies,
+        y_ordinates_bespoke=y_ordinates_bespoke,
         label_sprint=label_sprint,
         label_cp_w_prime=label_cp_w_prime,
         label_endurance=label_endurance,
-        label_tt_pull_scatterplot=label_tt_pull_scatterplot,
+        label_ttt_proxies=label_tt_proxies,
+        label_bespoke=label_bespoke,
     )
 
 
@@ -391,7 +407,7 @@ def print_summary_of_three_fitted_curves(
 
 def plot_chart_of_line_curves_for_list_of_riders(
     chart_title: str,
-    dict_of_drawable_curve_specs_by_rider: dict[str, list[DrawableCurveToPlot]],
+    dict_of_drawable_curves_to_plot: dict[str, list[DrawableCurveToPlot]],
     must_show_x_axis_in_seconds: bool = False,
 ) -> None:
     """
@@ -414,7 +430,7 @@ def plot_chart_of_line_curves_for_list_of_riders(
     max_x = 0.0
     max_y = 0.0
 
-    for rider_idx, (rider_name, curves) in enumerate(dict_of_drawable_curve_specs_by_rider.items()):
+    for rider_idx, (rider_name, curves) in enumerate(dict_of_drawable_curves_to_plot.items()):
         colour = colour_cycle[rider_idx % len(colour_cycle)]
         for curve_idx, curve in enumerate(curves):
             ax.plot(

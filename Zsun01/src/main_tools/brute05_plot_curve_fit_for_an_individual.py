@@ -9,10 +9,10 @@ import time
 import matplotlib.pyplot as plt
 
 from handy_helpers import (
+    BundleOfDrawableCurvesToPlot,
     ColourEnum,
-    DrawableCurvesSourceDataBundle,
-    DrawableCurveToPlot,
-    StyleEnum,
+    FittedModelEnum,
+    PortrayalEnum,
     get_rider_nick_name_from_zwiftID,
     load_dict_of_90day_best_graphs_for_team_watts,
     make_drawable_curves_source_data_bundle,
@@ -31,14 +31,13 @@ from storage_config import (
 )
 from zwiftpower_flattened_90_day_watts_item import (
     ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW,
-    ZwiftPowerFlattened90dayWattsItem,
 )
 
 
 def plot_chart_for_single_rider(
-    source_data_bundle: DrawableCurvesSourceDataBundle,
-    line_curves_to_plot: list[DrawableCurveToPlot],
-    rider_flattened_watts_graph: ZwiftPowerFlattened90dayWattsItem,
+    bundle: BundleOfDrawableCurvesToPlot,
+    portrayal_enum: PortrayalEnum,
+    must_plot_composite_curve_only: bool = False,
 ) -> None:
     """
     Plot fitted power curves for a single rider over the raw zone data.
@@ -49,88 +48,70 @@ def plot_chart_for_single_rider(
     curve, runs off the top of the chart. The chart is shown in a blocking window.
 
     Args:
-        source_data_bundle: The rider's fitted curves and raw data. The rider's name is used as the chart title.
-        line_curves_to_plot: The curves to overlay, made by the make_.. methods of source_data_bundle.
-        rider_flattened_watts_graph: The rider's 90-day best graph, the source of the scatter points.
+        bundle: The rider's fitted curves and raw data. The rider's name is used as the chart title.
+        portrayal_enum: The style to use for plotting the curves.
+        must_plot_composite_curve_only: If True, only the composite curve is plotted.
     """
-    x_y_coords_sprint = rider_flattened_watts_graph.export_x_y_ordinates_for_sprint_modelling()
-    x_ordinates_sprint = list(x_y_coords_sprint.keys())
-    y_ordinates_sprint = list(x_y_coords_sprint.values())
-    x_y_coords_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
-    x_ordinates_cp_w_prime = list(x_y_coords_cp_w_prime.keys())
-    y_ordinates_cp_w_prime = list(x_y_coords_cp_w_prime.values())
-    x_y_coords_endurance = rider_flattened_watts_graph.export_x_y_ordinates_for_endurance_modelling()
-    x_ordinates_endurance = list(x_y_coords_endurance.keys())
-    y_ordinates_endurance = list(x_y_coords_endurance.values())
-
-    x_ordinates_ttt_proxies = [30, 60, 120, 240]
-    y_ordinates_ttt_proxies = [
-        source_data_bundle.rider.get_proxy_30sec_pull_watts(),
-        source_data_bundle.rider.get_proxy_1_minute_pull_watts(),
-        source_data_bundle.rider.get_proxy_2_minute_pull_watts(),
-        source_data_bundle.rider.get_proxy_4_minute_pull_watts(),
-    ]
-
-    x_y_coords_bespoke = rider_flattened_watts_graph.export_x_y_ordinates_for_pretty_chart_drawing()
-    x_ordinates_bespoke = list(x_y_coords_bespoke.keys())
-    y_ordinates_bespoke = list(x_y_coords_bespoke.values())
-
     max_x = max(
-        *x_ordinates_sprint,
-        *x_ordinates_cp_w_prime,
-        *x_ordinates_endurance,
-        *x_ordinates_ttt_proxies,
-        *x_ordinates_bespoke,
+        *bundle.x_ordinates_sprint,
+        *bundle.x_ordinates_cp_w_prime,
+        *bundle.x_ordinates_endurance,
+        *bundle.x_ordinates_ttt_proxies,
+        *bundle.x_ordinates_bespoke,
     )
     max_y = max(
-        *y_ordinates_sprint,
-        *y_ordinates_cp_w_prime,
-        *y_ordinates_endurance,
-        *y_ordinates_ttt_proxies,
-        *y_ordinates_bespoke,
+        *bundle.y_ordinates_sprint,
+        *bundle.y_ordinates_cp_w_prime,
+        *bundle.y_ordinates_endurance,
+        *bundle.y_ordinates_ttt_proxies,
+        *bundle.y_ordinates_bespoke,
     )
 
     plt.figure(figsize=(10, 6))
 
     # step 1: all the scatter plots
     plt.scatter(
-        x_ordinates_sprint,
-        y_ordinates_sprint,
+        bundle.x_ordinates_sprint,
+        bundle.y_ordinates_sprint,
         color=ColourEnum.SPRINT.value,
         label="Anaerobic sprint sample coordinates (exponential decay formula)",
     )
     plt.scatter(
-        x_ordinates_cp_w_prime,
-        y_ordinates_cp_w_prime,
+        bundle.x_ordinates_cp_w_prime,
+        bundle.y_ordinates_cp_w_prime,
         color=ColourEnum.CP_WPRIME.value,
         label="Critical power sample coordinates (cp_w' formula)",
     )
     plt.scatter(
-        x_ordinates_endurance,
-        y_ordinates_endurance,
+        bundle.x_ordinates_endurance,
+        bundle.y_ordinates_endurance,
         color=ColourEnum.ENDURANCE.value,
         label="Pseudo-ftp sample coordinates (decay formula)",
     )
     plt.scatter(
-        x_ordinates_ttt_proxies,
-        y_ordinates_ttt_proxies,
+        bundle.x_ordinates_ttt_proxies,
+        bundle.y_ordinates_ttt_proxies,
         color=ColourEnum.TTT_PULL_PROXY_DOTS.value,
-        label=source_data_bundle.label_tt_pull_scatterplot,
+        label=bundle.label_ttt_proxies,
     )
     plt.scatter(
-        x_ordinates_bespoke,
-        y_ordinates_bespoke,
+        bundle.x_ordinates_bespoke,
+        bundle.y_ordinates_bespoke,
         color=ColourEnum.BESPOKE.value,
         label="unused in curve-fitting",
     )
 
     # step 2: all the line curves
-    for curve in line_curves_to_plot:
+    if must_plot_composite_curve_only:
+        curve = bundle.make_composite_solid_line_to_plot()
         plt.plot(curve.x_ordinates, curve.y_ordinates, color=curve.colour.value, label=curve.label)
+    else:
+        for curve in bundle.make_fitted_solid_lines_to_plot(portrayal_enum):
+            plt.plot(curve.x_ordinates, curve.y_ordinates, color=curve.colour.value, label=curve.label)
 
     plt.xlabel("Duration (minutes)")
     plt.ylabel(f"ZwiftPower {ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW}-best graph (Watts)")
-    plt.title(source_data_bundle.rider.name)
+    plt.title(bundle.rider.name)
 
     plt.xlim(0, max_x * 1.05)
     plt.ylim(0, max_y * 1.05)
@@ -144,40 +125,42 @@ def plot_chart_for_single_rider(
 
 
 def plot_comparative_charts_for_list_of_riders(
-    dict_of_fitted_riders: dict[str, DrawableCurvesSourceDataBundle],
+    dict_of_bundles_to_plot: dict[str, BundleOfDrawableCurvesToPlot],
 ) -> None:
     """
     Plot one chart comparing the synthesized combined curves of the several riders. The code for two further
     charts (the exponential fatigue curve, and the fatigue and cp-w' curves) is retained in comments below.
     """
     # following commented-out code is for the first two charts. I only show the combined chart because it is
-    # the most useful. The other two charts are available if needed.
-    # zone_curves_by_rider_name = {
-    #     rider_name: curve_fit.make_fitted_solid_lines_to_plot(StyleEnum.SMOOTH)
-    #     for rider_name, curve_fit in dict_of_fitted_riders.items()
-    # }
-    # plot_chart_of_line_curves_for_multiple_riders(
-    #     "Comparatives: exponential fatigue formula (sprint)",
-    #     {
-    #         rider_name: [curve for curve in drawable_curves if curve.curveModelEnum == FittedModelEnum.ENDURANCE]
-    #         for rider_name, drawable_curves in zone_curves_by_rider_name.items()
-    #     },
-    #     must_show_x_axis_in_seconds=True,
-    # )
-    # plot_chart_of_line_curves_for_multiple_riders(
-    #     "Comparatives: decay formula (endurance) and cp-w' formula (critical power)",
-    #     {
-    #         rider_name: [
-    #             curve for curve in drawable_curves if curve.curveModelEnum in (FittedModelEnum.SPRINT, FittedModelEnum.CP_WPRIME)
-    #         ]
-    #         for rider_name, drawable_curves in zone_curves_by_rider_name.items()
-    #     },
-    # )
+    # the most useful. The other two charts are available if needed (import FittedModelEnum from handy_helpers).
+    dict_of_curves_to_plot = {
+        rider_name: bundle_to_plot.make_fitted_solid_lines_to_plot(PortrayalEnum.SMOOTH)
+        for rider_name, bundle_to_plot in dict_of_bundles_to_plot.items()
+    }
+    plot_chart_of_line_curves_for_list_of_riders(
+        "Comparatives: exponential fatigue formula (sprint)",
+        {
+            rider_name: [curve for curve in drawable_curves if curve.fitted_model_enum == FittedModelEnum.SPRINT]
+            for rider_name, drawable_curves in dict_of_curves_to_plot.items()
+        },
+        must_show_x_axis_in_seconds=True,
+    )
+    plot_chart_of_line_curves_for_list_of_riders(
+        "Comparatives: cp-w' formula (critical power) and decay formula (endurance)",
+        {
+            rider_name: [
+                curve
+                for curve in drawable_curves
+                if curve.fitted_model_enum in (FittedModelEnum.CP_WPRIME, FittedModelEnum.ENDURANCE)
+            ]
+            for rider_name, drawable_curves in dict_of_curves_to_plot.items()
+        },
+    )
     plot_chart_of_line_curves_for_list_of_riders(
         "Comparatives: final three formulae stitched together (sprint, cp-w', endurance)",
         {
-            rider_name: fit_result.make_composite_solid_line_to_plot()
-            for rider_name, fit_result in dict_of_fitted_riders.items()
+            rider_name: [bundle_to_plot.make_composite_solid_line_to_plot()]
+            for rider_name, bundle_to_plot in dict_of_bundles_to_plot.items()
         },
     )
 
@@ -216,7 +199,7 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
         all_zwiftIDs, dict_of_90day_best_graphs_for_team_watts
     )
 
-    dict_of_plotting_source_data_by_zwiftID: dict[str, DrawableCurvesSourceDataBundle] = {}
+    dict_of_data_bundles_to_plot_by_zwiftID: dict[str, BundleOfDrawableCurvesToPlot] = {}
 
     for zwiftID in all_zwiftIDs:
         rider_flattened_watts_graph = dict_of_90day_best_graphs_for_team_watts[zwiftID]
@@ -226,36 +209,34 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
                 f"Rider {rider_names_by_zwiftID[zwiftID]} ({zwiftID}) has too little data, "
                 "or data that could not be fitted, for curve fitting."
             )
-
         print(f"\nModelling completed for rider {rider_names_by_zwiftID[zwiftID]} ({zwiftID}).")
         print_summary_of_three_fitted_curves(
             bundle_of_fitted_curves.fitted_sprint_curve,
             bundle_of_fitted_curves.fitted_cp_w_prime_curve,
             bundle_of_fitted_curves.fitted_endurance_curve,
         )
-
-        source_data_bundle = make_drawable_curves_source_data_bundle(
+        bundle_to_plot = make_drawable_curves_source_data_bundle(
             zwiftID, rider_names_by_zwiftID[zwiftID], bundle_of_fitted_curves, rider_flattened_watts_graph
         )
-        dict_of_plotting_source_data_by_zwiftID[zwiftID] = source_data_bundle
+        dict_of_data_bundles_to_plot_by_zwiftID[zwiftID] = bundle_to_plot
 
     # plot a single rider
-    source_data_bundle = dict_of_plotting_source_data_by_zwiftID[zwiftID_of_rider_to_plot_individually]
+    bundle_to_plot = dict_of_data_bundles_to_plot_by_zwiftID[zwiftID_of_rider_to_plot_individually]
+
     plot_chart_for_single_rider(
-        source_data_bundle,
-        source_data_bundle.make_fitted_solid_lines_to_plot(StyleEnum.FULL_RANGE),
-        dict_of_90day_best_graphs_for_team_watts[zwiftID_of_rider_to_plot_individually],
+        bundle_to_plot,
+        PortrayalEnum.SMOOTH,
     )
     plot_chart_for_single_rider(
-        source_data_bundle,
-        source_data_bundle.make_composite_solid_line_to_plot(),
-        dict_of_90day_best_graphs_for_team_watts[zwiftID_of_rider_to_plot_individually],
+        bundle_to_plot,
+        PortrayalEnum.FULL_RANGE,
     )
+    plot_chart_for_single_rider(bundle_to_plot, PortrayalEnum.SMOOTH, must_plot_composite_curve_only=True)
 
     # plot multiple riders on shared charts for side-by-side visual comparison
     plot_comparative_charts_for_list_of_riders(
         {
-            rider_names_by_zwiftID[zwiftID]: dict_of_plotting_source_data_by_zwiftID[zwiftID]
+            rider_names_by_zwiftID[zwiftID]: dict_of_data_bundles_to_plot_by_zwiftID[zwiftID]
             for zwiftID in zwiftIDs_of_riders_to_model
         }
     )
@@ -314,18 +295,18 @@ if __name__ == "__main__":
         _team_name = "rangers"
         _zwiftIDs_of_riders_to_compare: list[str] = [
             # brent_huser,
-            # josh_neil,
-            # curtis_repen,
-            # david_evanetich,
-            kent_johnson,
-            bill_henson,
-            # dave_k,
+            josh_neil,
+            curtis_repen,
+            david_evanetich,
+            # kent_johnson,
+            # bill_henson,
             # mark_b,
-            # henry_llamas_iv,
+            henry_llamas_iv,
             # tony_chang,
             john_hughes,
+            deesh_bhattal,
         ]
-        _zwiftID_of_rider_to_plot_individually: str = mark_b
+        _zwiftID_of_rider_to_plot_individually: str = kent_johnson
         start_time = time.time()
         main(_team_name, _zwiftIDs_of_riders_to_compare, _zwiftID_of_rider_to_plot_individually)
         end_time = time.time()
