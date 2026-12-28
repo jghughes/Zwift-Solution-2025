@@ -130,13 +130,15 @@ def format_single_paceline_plan_as_html_fragment(
     """
     Render one plan as an HTML fragment (no <html> or <head>). Pass css only for a standalone fragment.
     """
+    # fmt: off
     model = PacelinePlanFragmentModel(
-        caption_left=plan_report.display_caption_left_aligned,
-        caption_right=plan_report.display_caption_right_aligned,
-        table_html=_make_rider_table_html(plan_report),
-        footnotes_html=html_footnotes,
-        css=css,
+        caption_left   = plan_report.display_caption_left_aligned,
+        caption_right  = plan_report.display_caption_right_aligned,
+        table_html     = _make_rider_table_html(plan_report),
+        footnotes_html = html_footnotes,
+        css            = css,
     )
+    # fmt: on
     return _get_renderer().render(TEMPLATE_NAME_PLAN_FRAGMENT, model)
 
 
@@ -152,10 +154,12 @@ def format_paceline_plans_as_one_page_html_doc(
         for plan_type in DISPLAY_ORDER_OF_PACELINE_PLANS
         if (solution := package_report_displayobject.solutions[plan_type]).rider_contributions_display_objects
     ]
+    # fmt: off
     model = OnePageSummaryModel(
-        title=package_report_displayobject.caption,
-        css=_read_asset_text(FILEPATH_OF_PACELINE_PLAN_SUMMARY_CSS),
-        footnotes_html=_read_asset_text(FILEPATH_OF_PACELINE_PLAN_FOOTNOTES_HTML),
-        plan_fragments=plan_fragments,
+        title          = package_report_displayobject.caption,
+        css            = _read_asset_text(FILEPATH_OF_PACELINE_PLAN_SUMMARY_CSS),
+        footnotes_html = _read_asset_text(FILEPATH_OF_PACELINE_PLAN_FOOTNOTES_HTML),
+        plan_fragments = plan_fragments,
     )
+    # fmt: on
     return _get_renderer().render(TEMPLATE_NAME_ONE_PAGE_SUMMARY, model)

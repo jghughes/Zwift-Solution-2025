@@ -11,20 +11,22 @@ from zwift_id_base import lookup_Items_by_ZwiftID
 
 
 def _make_rider(zwift_id: str, name: str, weight_kg: float, zftp_watts: float) -> RiderComputeItem:
+    # fmt: off
     return RiderComputeItem(
-        zwift_id=zwift_id,
-        name=name,
-        weight_kg=weight_kg,
-        height_cm=180.0,
-        velo_zwiftpower_zFTP_watts=zftp_watts,
-        jgh_sprint_curve_p_max_watts=900.0,
-        jgh_sprint_curve_p_vo2max_watts=500.0,
-        jgh_sprint_curve_tau_seconds=10.0,
-        jgh_cp_w_prime_curve_cp_watts=zftp_watts,
-        jgh_cp_w_prime_curve_w_joules=20_000.0,
-        jgh_endurance_curve_coefficient=zftp_watts * 1.3,
-        jgh_endurance_curve_exponent=-0.07,
+        zwift_id                        = zwift_id,
+        name                            = name,
+        weight_kg                       = weight_kg,
+        height_cm                       = 180.0,
+        velo_zwiftpower_zFTP_watts      = zftp_watts,
+        jgh_sprint_curve_p_max_watts    = 900.0,
+        jgh_sprint_curve_p_vo2max_watts = 500.0,
+        jgh_sprint_curve_tau_seconds    = 10.0,
+        jgh_cp_w_prime_curve_cp_watts   = zftp_watts,
+        jgh_cp_w_prime_curve_w_joules   = 20_000.0,
+        jgh_endurance_curve_coefficient = zftp_watts * 1.3,
+        jgh_endurance_curve_exponent    = -0.07,
     )
+    # fmt: on
 
 
 TONY = _make_rider("1", "tony", 70.0, 300.0)
@@ -33,13 +35,15 @@ AL = _make_rider("3", "al", 80.0, 220.0)
 
 
 def _make_ingredients(riders: list[RiderComputeItem]) -> PacelineIngredientsItem:
+    # fmt: off
     return PacelineIngredientsItem(
-        riders_list=riders,
-        pull_speeds_kph=[1.0] * len(riders),
-        max_exertion_intensity_factor=1.0,
-        sequence_of_pull_periods_sec=[30.0, 60.0],
-        slope_pc=0.0,
+        riders_list                   = riders,
+        pull_speeds_kph               = [1.0] * len(riders),
+        max_exertion_intensity_factor = 1.0,
+        sequence_of_pull_periods_sec  = [30.0, 60.0],
+        slope_pc                      = 0.0,
     )
+    # fmt: on
 
 
 def test_ttt_paceline_slot_defaults_to_zero() -> None:

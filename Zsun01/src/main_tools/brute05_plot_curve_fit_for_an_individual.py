@@ -15,7 +15,7 @@ from handy_helpers import (
     PortrayalEnum,
     get_rider_nick_name_from_zwiftID,
     load_dict_of_90day_best_graphs_for_team_watts,
-    make_drawable_curves_source_data_bundle,
+    make_bundle_of_data_to_plot_curves,
     plot_chart_of_line_curves_for_list_of_riders,
     print_summary_of_three_fitted_curves,
     validate_dirpaths_and_filenames,
@@ -25,7 +25,7 @@ from handy_helpers import (
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
 from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_y_axis_units_ticks
-from power_curve_fitting import do_composite_curve_fit
+from power_curve_fitting import compute_bundle_of_fitted_curves
 from storage_config import (
     DIRPATH_LOGGING,
 )
@@ -127,12 +127,6 @@ def plot_chart_for_single_rider(
 def plot_comparative_charts_for_list_of_riders(
     dict_of_bundles_to_plot: dict[str, BundleOfDrawableCurvesToPlot],
 ) -> None:
-    """
-    Plot one chart comparing the synthesized combined curves of the several riders. The code for two further
-    charts (the exponential fatigue curve, and the fatigue and cp-w' curves) is retained in comments below.
-    """
-    # following commented-out code is for the first two charts. I only show the combined chart because it is
-    # the most useful. The other two charts are available if needed (import FittedModelEnum from handy_helpers).
     dict_of_curves_to_plot = {
         rider_name: bundle_to_plot.make_fitted_solid_lines_to_plot(PortrayalEnum.SMOOTH)
         for rider_name, bundle_to_plot in dict_of_bundles_to_plot.items()
@@ -152,6 +146,17 @@ def plot_comparative_charts_for_list_of_riders(
                 curve
                 for curve in drawable_curves
                 if curve.fitted_model_enum in (FittedModelEnum.CP_WPRIME, FittedModelEnum.ENDURANCE)
+            ]
+            for rider_name, drawable_curves in dict_of_curves_to_plot.items()
+        },
+    )
+    plot_chart_of_line_curves_for_list_of_riders(
+        "Comparatives: sprint formula and cp-w' formula (critical power)",
+        {
+            rider_name: [
+                curve
+                for curve in drawable_curves
+                if curve.fitted_model_enum in (FittedModelEnum.SPRINT, FittedModelEnum.CP_WPRIME)
             ]
             for rider_name, drawable_curves in dict_of_curves_to_plot.items()
         },
@@ -203,19 +208,15 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
 
     for zwiftID in all_zwiftIDs:
         rider_flattened_watts_graph = dict_of_90day_best_graphs_for_team_watts[zwiftID]
-        bundle_of_fitted_curves = do_composite_curve_fit(zwiftID, rider_flattened_watts_graph)
+        bundle_of_fitted_curves = compute_bundle_of_fitted_curves(zwiftID, rider_flattened_watts_graph)
         if bundle_of_fitted_curves is None:
             raise AlertMessageError(
                 f"Rider {rider_names_by_zwiftID[zwiftID]} ({zwiftID}) has too little data, "
                 "or data that could not be fitted, for curve fitting."
             )
         print(f"\nModelling completed for rider {rider_names_by_zwiftID[zwiftID]} ({zwiftID}).")
-        print_summary_of_three_fitted_curves(
-            bundle_of_fitted_curves.fitted_sprint_curve,
-            bundle_of_fitted_curves.fitted_cp_w_prime_curve,
-            bundle_of_fitted_curves.fitted_endurance_curve,
-        )
-        bundle_to_plot = make_drawable_curves_source_data_bundle(
+        print_summary_of_three_fitted_curves(bundle_of_fitted_curves)
+        bundle_to_plot = make_bundle_of_data_to_plot_curves(
             zwiftID, rider_names_by_zwiftID[zwiftID], bundle_of_fitted_curves, rider_flattened_watts_graph
         )
         dict_of_data_bundles_to_plot_by_zwiftID[zwiftID] = bundle_to_plot
@@ -294,17 +295,18 @@ if __name__ == "__main__":
 
         _team_name = "rangers"
         _zwiftIDs_of_riders_to_compare: list[str] = [
-            # brent_huser,
+            henry_llamas_iv,
             josh_neil,
+            dayton_danielson,
+            # brent_huser,
             curtis_repen,
             david_evanetich,
             # kent_johnson,
             # bill_henson,
             # mark_b,
-            henry_llamas_iv,
             # tony_chang,
-            john_hughes,
             deesh_bhattal,
+            john_hughes,
         ]
         _zwiftID_of_rider_to_plot_individually: str = kent_johnson
         start_time = time.time()

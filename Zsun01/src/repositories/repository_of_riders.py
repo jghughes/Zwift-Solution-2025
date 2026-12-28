@@ -10,7 +10,7 @@ from custom_file_read_write import (
 from datamodel_builders import build_RiderComputeItem, build_RiderStatsItem
 from jgh_dictionary import JghDictionary
 from jgh_list import JghList
-from power_curve_fitting import do_composite_curve_fit
+from power_curve_fitting import compute_bundle_of_fitted_curves
 from rider_aliases_item import RiderAliasesItem
 from rider_compute_item import RiderComputeItem
 from rider_stats_item import RiderStatsItem
@@ -34,7 +34,7 @@ class RepositoryOfRiders:
     _dict_of_ZwiftPower90dayWattsItem: dict[str, ZwiftPowerFlattened90dayWattsItem] = field(default_factory=dict)
 
     _eligible_IDs: list[str] = field(default_factory=list)
-    _computed_dict_of_curveFitItem: dict[str, BundleOfFittedCurves] = field(default_factory=dict)
+    _computed_dict_of_bundleOfFittedCurvesItem: dict[str, BundleOfFittedCurves] = field(default_factory=dict)
     _computed_dict_of_riderComputeItem: dict[str, RiderComputeItem] = field(default_factory=dict)
     _computed_dict_of_riderStatsItem: dict[str, RiderStatsItem] = field(default_factory=dict)
     _computed_dict_of_riderAliasesItem: dict[str, RiderAliasesItem] = field(default_factory=dict)
@@ -122,7 +122,7 @@ class RepositoryOfRiders:
             self._dict_of_ZwiftRacingAppItem = future_racingapp.result()
             self._computed_dict_of_teamMemberItem = future_team_members.result()
 
-        print("\n5. Fitting curves to 90-day power watts datapoints.")
+        print("\n5. Fitting sprint, cp_w', and endurance curves to ZwiftPower 90-day-best data.")
 
         # now that we have read all the files that we could find, we need to determine the unique set of the union of zwiftIDs (dict keys) across all three datasets
         all_zwift_ids_as_set = set(self._dict_of_ZwiftItem.keys()).union(
@@ -130,7 +130,9 @@ class RepositoryOfRiders:
         )
         all_zwift_ids = JghList(all_zwift_ids_as_set).order_by(lambda zwift_id: zwift_id)
 
-        self._computed_dict_of_curveFitItem = self._do_power_graph_curve_fitting(all_zwift_ids)  # do first
+        self._computed_dict_of_bundleOfFittedCurvesItem = self._make_dict_of_BundleOfFittedCurvesItem(
+            all_zwift_ids
+        )  # do first
         print("\n6. Building RiderComputeItems.")
         self._computed_dict_of_riderComputeItem = self._make_dict_of_RiderComputeItem(all_zwift_ids)  # do second
         print("\n7. Making dict of team_members.")
@@ -145,7 +147,7 @@ class RepositoryOfRiders:
 
         return True
 
-    def _do_power_graph_curve_fitting(self, zwift_ids: list[str] | None) -> dict[str, BundleOfFittedCurves]:
+    def _make_dict_of_BundleOfFittedCurvesItem(self, zwift_ids: list[str] | None) -> dict[str, BundleOfFittedCurves]:
         answer: dict[str, BundleOfFittedCurves] = {}
         riders_skipped_completely: list[str] = []
         riders_with_inadequate_sprint_curve: list[str] = []
@@ -154,55 +156,58 @@ class RepositoryOfRiders:
         riders_with_all_curves_adequate: list[str] = []
         if zwift_ids is None:
             zwift_ids = []
-        print(f"Repository message: attempting power curvefits for {len(zwift_ids)} candidates.")
+        print(f"    {len(zwift_ids)} candidates being curve-fitted.")
         dict_of_90dayWattsItem = self._select_by_ids(self._dict_of_ZwiftPower90dayWattsItem, zwift_ids)
         for zwift_id, item in dict_of_90dayWattsItem.items():
             item.zwift_id = zwift_id
-            curve_fitting_result = do_composite_curve_fit(zwift_id, item)
-            if curve_fitting_result is None:
+            bundle = compute_bundle_of_fitted_curves(zwift_id, item)
+            if bundle is None:
                 riders_skipped_completely.append(zwift_id)
                 continue
-            if curve_fitting_result.fitted_sprint_curve.isRecommended is False:
+            if bundle.fitted_sprint_curve.isRecommended is False:
                 riders_with_inadequate_sprint_curve.append(zwift_id)
-            if curve_fitting_result.fitted_cp_w_prime_curve.isRecommended is False:
+            if bundle.fitted_cp_w_prime_curve.isRecommended is False:
                 riders_with_inadequate_cp_w_curve.append(zwift_id)
-            if curve_fitting_result.fitted_endurance_curve.isRecommended is False:
+            if bundle.fitted_endurance_curve.isRecommended is False:
                 riders_with_inadequate_endurance_curve.append(zwift_id)
             if (
-                curve_fitting_result.fitted_sprint_curve.isRecommended is not False
-                and curve_fitting_result.fitted_cp_w_prime_curve.isRecommended is not False
-                and curve_fitting_result.fitted_endurance_curve.isRecommended is not False
+                bundle.fitted_sprint_curve.isRecommended is not False
+                and bundle.fitted_cp_w_prime_curve.isRecommended is not False
+                and bundle.fitted_endurance_curve.isRecommended is not False
             ):
                 riders_with_all_curves_adequate.append(zwift_id)
-            answer[zwift_id] = curve_fitting_result
+            answer[zwift_id] = bundle
 
-        print(
-            f"Repository message: curve fitting completed. Total riders processed: {len(dict_of_90dayWattsItem)}. Riders with curve fits: {len(answer)}."
-        )
+        print(f"    {len(dict_of_90dayWattsItem)} riders processed. {len(answer)} riders with curve fits.")
+        print(f"    {len(riders_skipped_completely)} riders skipped due to insufficient data for curve fitting.")
+        print(f"    {len(riders_with_inadequate_sprint_curve)} riders had questionable sprint curves.")
+        print(f"    {len(riders_with_inadequate_cp_w_curve)} riders had questionable CP/ W' curves.")
+        print(f"    {len(riders_with_inadequate_endurance_curve)} riders had questionable endurance curves.")
+        print(f"    {len(riders_with_all_curves_adequate)} riders had adequate sprint, CP/ W' and endurance curves.")
 
-        print(
-            f"The following {len(riders_skipped_completely)} riders were skipped completely due to insufficient data for curve fitting:"
-        )
-        for zwift_id in riders_skipped_completely:
-            print(f" - {zwift_id}")
+        # print(
+        #     f"The following {len(riders_skipped_completely)} riders were skipped completely due to insufficient data for curve fitting:"
+        # )
+        # for zwift_id in riders_skipped_completely:
+        #     print(f" - {zwift_id}")
 
-        print(f"The following {len(riders_with_inadequate_sprint_curve)} riders had questionable sprint curves:")
-        for zwift_id in riders_with_inadequate_sprint_curve:
-            print(f" - {zwift_id}")
+        # print(f"The following {len(riders_with_inadequate_sprint_curve)} riders had questionable sprint curves:")
+        # for zwift_id in riders_with_inadequate_sprint_curve:
+        #     print(f" - {zwift_id}")
 
-        print(f"The following {len(riders_with_inadequate_cp_w_curve)} riders had questionable CP/ W' curves:")
-        for zwift_id in riders_with_inadequate_cp_w_curve:
-            print(f" - {zwift_id}")
+        # print(f"The following {len(riders_with_inadequate_cp_w_curve)} riders had questionable CP/ W' curves:")
+        # for zwift_id in riders_with_inadequate_cp_w_curve:
+        #     print(f" - {zwift_id}")
 
-        print(f"The following {len(riders_with_inadequate_endurance_curve)} riders had questionable endurance curves:")
-        for zwift_id in riders_with_inadequate_endurance_curve:
-            print(f" - {zwift_id}")
+        # print(f"The following {len(riders_with_inadequate_endurance_curve)} riders had questionable endurance curves:")
+        # for zwift_id in riders_with_inadequate_endurance_curve:
+        #     print(f" - {zwift_id}")
 
-        print(
-            f"The following {len(riders_with_all_curves_adequate)} riders had adequate sprint, CP/ W' and endurance curves:"
-        )
-        for zwift_id in riders_with_all_curves_adequate:
-            print(f" - {zwift_id}")
+        # print(
+        #     f"The following {len(riders_with_all_curves_adequate)} riders had adequate sprint, CP/ W' and endurance curves:"
+        # )
+        # for zwift_id in riders_with_all_curves_adequate:
+        #     print(f" - {zwift_id}")
 
         return answer
 
@@ -231,24 +236,24 @@ class RepositoryOfRiders:
         if zwift_ids is None:
             zwift_ids = []
 
-        print(f"Repository message: computing rider brute items for {len(zwift_ids)} candidates.")
+        print(f"    computing rider brute items for {len(zwift_ids)} candidates.")
 
         for key in zwift_ids:
             zwiftItem = self._dict_of_ZwiftItem.get(key)
             if zwiftItem is None:
                 continue  # skip this rider if no Zwift data
 
-            jghcurveItem = self._computed_dict_of_curveFitItem.get(key)
-            if jghcurveItem is None:
+            bundle_of_fitted_curves_item = self._computed_dict_of_bundleOfFittedCurvesItem.get(key)
+            if bundle_of_fitted_curves_item is None:
                 continue  # skip this rider if no curve fit data. by definition a Compute rider is someone with curve fit data
 
             answer[key] = build_RiderComputeItem(
                 zwiftItem,
                 self._dict_of_ZwiftRacingAppItem.get(key),
-                jghcurveItem,
+                bundle_of_fitted_curves_item,
             )
 
-        print(f"Repository message: completed computing brute items for {len(answer)} riders.")
+        print(f"    completed computing brute items for {len(answer)} riders.")
 
         return answer
 
@@ -285,7 +290,7 @@ class RepositoryOfRiders:
         if zwift_ids is None:
             zwift_ids = []
 
-        print(f"Repository message: computing rider stats items for {len(zwift_ids)} riders.")
+        print(f"    computing rider stats items for {len(zwift_ids)} riders.")
 
         for key in zwift_ids:
             zwiftItem = self._dict_of_ZwiftItem.get(key)
@@ -301,7 +306,7 @@ class RepositoryOfRiders:
                 self._routeItem,
             )
 
-        print(f"Repository message: completed computing rider stats items for {len(answer)} riders.")
+        print(f"    completed computing rider stats items for {len(answer)} riders.")
 
         return answer
 
@@ -329,7 +334,7 @@ class RepositoryOfRiders:
         if zwift_ids is None:
             zwift_ids = []
 
-        print(f"Repository message: computing rider aliases items for {len(zwift_ids)} riders.")
+        print(f"    computing rider aliases items for {len(zwift_ids)} riders.")
 
         for key in zwift_ids:
             zwiftItem = self._dict_of_ZwiftItem.get(key)
@@ -340,17 +345,19 @@ class RepositoryOfRiders:
             computeItem = self._computed_dict_of_riderComputeItem.get(key)
             racingAppItem = self._dict_of_ZwiftRacingAppItem.get(key)
 
+            # fmt: off
             answer[key] = RiderAliasesItem(
-                zwift_id=key,
-                alias_rider_stats_item=statsItem.name if statsItem is not None else "",
-                alias_rider_compute_item=computeItem.name if computeItem is not None else "",
-                zwift_country_code3=zwiftItem.country_code3,
-                alias_zwift_first_name=zwiftItem.first_name,
-                alias_zwift_last_name=zwiftItem.last_name,
-                alias_zwiftracing_app=racingAppItem.full_name if racingAppItem is not None else "",
+                zwift_id                 = key,
+                alias_rider_stats_item   = statsItem.name if statsItem is not None else "",
+                alias_rider_compute_item = computeItem.name if computeItem is not None else "",
+                zwift_country_code3      = zwiftItem.country_code3,
+                alias_zwift_first_name   = zwiftItem.first_name,
+                alias_zwift_last_name    = zwiftItem.last_name,
+                alias_zwiftracing_app    = racingAppItem.full_name if racingAppItem is not None else "",
             )
+            # fmt: on
 
-        print(f"Repository message: completed computing rider aliases items for {len(answer)} riders.")
+        print(f"    completed computing rider aliases items for {len(answer)} riders.")
 
         return answer
 
@@ -370,6 +377,9 @@ class RepositoryOfRiders:
         self, zwift_ids: list[str] | None
     ) -> dict[str, ZwiftPowerFlattened90dayWattsItem]:
         return deepcopy(self._select_by_ids(self._dict_of_ZwiftPower90dayWattsItem, zwift_ids))
+
+    def get_dict_of_BundleOfFittedCurves_by_ids(self, zwift_ids: list[str] | None) -> dict[str, BundleOfFittedCurves]:
+        return deepcopy(self._select_by_ids(self._computed_dict_of_bundleOfFittedCurvesItem, zwift_ids))
 
     def get_dict_of_RiderComputeItem_by_ids(self, zwift_ids: list[str] | None) -> dict[str, RiderComputeItem]:
         return deepcopy(self._select_by_ids(self._computed_dict_of_riderComputeItem, zwift_ids))

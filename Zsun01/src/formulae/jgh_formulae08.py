@@ -293,15 +293,17 @@ def solve_for_a_single_paceline_solution_complying_with_exertion_constraints_usi
         upper_bound_scan_iterations += 1
     else:
         # If we never find an upper_bound_for_next_search_iteration_kph bound, just bale and return the last result
+        # fmt: off
         return PacelineComputationReportItem(
-            algorithm_ran_to_completion=False,  # We did not run to completion, we hit the max iterations
-            exertion_intensity_constraint_used=paceline_ingredients.max_exertion_intensity_factor,
-            compute_iterations_performed_count=upper_bound_scan_iterations,
-            computational_time=time.perf_counter() - start_time,
-            calculated_average_speed_of_paceline_kph=0,
-            calculated_dispersion_of_intensity_of_effort=999,
-            rider_contributions=dict_of_rider_contributions,
+            algorithm_ran_to_completion                  = False,  # We did not run to completion, we hit the max iterations
+            exertion_intensity_constraint_used           = paceline_ingredients.max_exertion_intensity_factor,
+            compute_iterations_performed_count           = upper_bound_scan_iterations,
+            computational_time                           = time.perf_counter() - start_time,
+            calculated_average_speed_of_paceline_kph     = 0,
+            calculated_dispersion_of_intensity_of_effort = 999,
+            rider_contributions                          = dict_of_rider_contributions,
         )
+        # fmt: on
 
     # 2. Do binary-search.
 
@@ -348,17 +350,19 @@ def solve_for_a_single_paceline_solution_complying_with_exertion_constraints_usi
         )
     )
 
+    # fmt: off
     answer = PacelineComputationReportItem(
-        algorithm_ran_to_completion=True,
-        compute_iterations_performed_count=upper_bound_scan_iterations + binary_search_iterations,
-        computational_time=time.perf_counter() - start_time,
-        exertion_intensity_constraint_used=paceline_ingredients.max_exertion_intensity_factor,
-        calculated_average_speed_of_paceline_kph=speed_of_paceline,
-        calculated_dispersion_of_intensity_of_effort=calculate_dispersion_of_intensity_of_effort(
+        algorithm_ran_to_completion                  = True,
+        compute_iterations_performed_count           = upper_bound_scan_iterations + binary_search_iterations,
+        computational_time                           = time.perf_counter() - start_time,
+        exertion_intensity_constraint_used           = paceline_ingredients.max_exertion_intensity_factor,
+        calculated_average_speed_of_paceline_kph     = speed_of_paceline,
+        calculated_dispersion_of_intensity_of_effort = calculate_dispersion_of_intensity_of_effort(
             dict_of_rider_contributions
         ),
-        rider_contributions=dict_of_rider_contributions,
+        rider_contributions                          = dict_of_rider_contributions,
     )
+    # fmt: on
 
     return answer
 
@@ -392,12 +396,14 @@ def generate_paceline_solutions_using_serial_processing_algorithm(
         - For large numbers of alternatives, consider using parallel processing for improved performance.
         - Logging is performed in the main thread and is safe in this function.
     """
+    # fmt: off
     paceline_ingredients = PacelineIngredientsItem(
-        riders_list=paceline_ingredients.riders_list,
-        pull_speeds_kph=[paceline_ingredients.pull_speeds_kph[0]] * len(paceline_ingredients.riders_list),
-        slope_pc=paceline_ingredients.slope_pc,
-        max_exertion_intensity_factor=paceline_ingredients.max_exertion_intensity_factor,
+        riders_list                   = paceline_ingredients.riders_list,
+        pull_speeds_kph               = [paceline_ingredients.pull_speeds_kph[0]] * len(paceline_ingredients.riders_list),
+        slope_pc                      = paceline_ingredients.slope_pc,
+        max_exertion_intensity_factor = paceline_ingredients.max_exertion_intensity_factor,
     )
+    # fmt: on
 
     paceline_computation_reports: list[PacelineComputationReportItem] = []
 
@@ -407,16 +413,18 @@ def generate_paceline_solutions_using_serial_processing_algorithm(
             result = solve_for_a_single_paceline_solution_complying_with_exertion_constraints_using_binary_search(
                 paceline_ingredients
             )
+            # fmt: off
             answer = PacelineComputationReportItem(
-                algorithm_ran_to_completion=result.algorithm_ran_to_completion,
-                compute_iterations_performed_count=result.compute_iterations_performed_count,
-                exertion_intensity_constraint_used=paceline_ingredients.max_exertion_intensity_factor,
-                calculated_average_speed_of_paceline_kph=result.calculated_average_speed_of_paceline_kph,
-                calculated_dispersion_of_intensity_of_effort=calculate_dispersion_of_intensity_of_effort(
+                algorithm_ran_to_completion                  = result.algorithm_ran_to_completion,
+                compute_iterations_performed_count           = result.compute_iterations_performed_count,
+                exertion_intensity_constraint_used           = paceline_ingredients.max_exertion_intensity_factor,
+                calculated_average_speed_of_paceline_kph     = result.calculated_average_speed_of_paceline_kph,
+                calculated_dispersion_of_intensity_of_effort = calculate_dispersion_of_intensity_of_effort(
                     result.rider_contributions
                 ),
-                rider_contributions=result.rider_contributions,
+                rider_contributions                          = result.rider_contributions,
             )
+            # fmt: on
 
             paceline_computation_reports.append(answer)
 
@@ -456,12 +464,14 @@ def generate_paceline_solutions_using_parallel_workstealing_algorithm(
         - Invalid or incomplete results are logged as warnings and not included in the output list.
         - Logging must not be used in any function executed by the ProcessPoolExecutor to avoid output corruption.
     """
+    # fmt: off
     paceline_ingredients = PacelineIngredientsItem(
-        riders_list=paceline_ingredients.riders_list,
-        pull_speeds_kph=[paceline_ingredients.pull_speeds_kph[0]] * len(paceline_ingredients.riders_list),
-        slope_pc=paceline_ingredients.slope_pc,
-        max_exertion_intensity_factor=paceline_ingredients.max_exertion_intensity_factor,
+        riders_list                   = paceline_ingredients.riders_list,
+        pull_speeds_kph               = [paceline_ingredients.pull_speeds_kph[0]] * len(paceline_ingredients.riders_list),
+        slope_pc                      = paceline_ingredients.slope_pc,
+        max_exertion_intensity_factor = paceline_ingredients.max_exertion_intensity_factor,
     )
+    # fmt: on
 
     list_of_instructions: list[PacelineIngredientsItem] = []
 
@@ -482,16 +492,18 @@ def generate_paceline_solutions_using_parallel_workstealing_algorithm(
             try:
                 result = future.result()
 
+                # fmt: off
                 answer = PacelineComputationReportItem(
-                    algorithm_ran_to_completion=result.algorithm_ran_to_completion,
-                    compute_iterations_performed_count=result.compute_iterations_performed_count,
-                    exertion_intensity_constraint_used=paceline_ingredients.max_exertion_intensity_factor,
-                    calculated_average_speed_of_paceline_kph=result.calculated_average_speed_of_paceline_kph,
-                    calculated_dispersion_of_intensity_of_effort=calculate_dispersion_of_intensity_of_effort(
+                    algorithm_ran_to_completion                  = result.algorithm_ran_to_completion,
+                    compute_iterations_performed_count           = result.compute_iterations_performed_count,
+                    exertion_intensity_constraint_used           = paceline_ingredients.max_exertion_intensity_factor,
+                    calculated_average_speed_of_paceline_kph     = result.calculated_average_speed_of_paceline_kph,
+                    calculated_dispersion_of_intensity_of_effort = calculate_dispersion_of_intensity_of_effort(
                         result.rider_contributions
                     ),
-                    rider_contributions=result.rider_contributions,
+                    rider_contributions                          = result.rider_contributions,
                 )
+                # fmt: on
                 paceline_computation_reports.append(answer)
             except Exception as exc:
                 print(

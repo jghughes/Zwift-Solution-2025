@@ -39,18 +39,20 @@ class SprintCurveItem:
     def to_dataTransferObject(item: "SprintCurveItem | None") -> SprintCurveDTO:
         if item is None:
             return SprintCurveDTO()
+        # fmt: off
         return SprintCurveDTO(
-            zwift_id=item.zwiftID,
-            rider_name=item.rider_name,
-            p_max_watts=item.p_max_watts,
-            p_aer_watts=item.p_aer_watts,
-            tau_seconds=item.tau_seconds,
-            r2=item.r2,
-            rmse=item.rmse,
-            rmse_percent_of_p_15_seconds_watts=item.rmse_percent_of_p_15_seconds_watts,
-            isRecommended=item.isRecommended,
-            actual_and_predicted_watts=dict(item.actual_and_predicted_watts),
+            zwift_id                           = item.zwiftID,
+            rider_name                         = item.rider_name,
+            p_max_watts                        = item.p_max_watts,
+            p_aer_watts                        = item.p_aer_watts,
+            tau_seconds                        = item.tau_seconds,
+            r2                                 = item.r2,
+            rmse                               = item.rmse,
+            rmse_percent_of_p_15_seconds_watts = item.rmse_percent_of_p_15_seconds_watts,
+            isRecommended                      = item.isRecommended,
+            actual_and_predicted_watts         = dict(item.actual_and_predicted_watts),
         )
+        # fmt: on
 
     @staticmethod
     def to_dataTransferObjects(
@@ -64,17 +66,19 @@ class SprintCurveItem:
     def from_dataTransferObject(dto: "SprintCurveDTO | None") -> "SprintCurveItem":
         if dto is None:
             return SprintCurveItem()
+        # fmt: off
         return SprintCurveItem(
-            zwiftID=dto.zwift_id,
-            rider_name=dto.rider_name,
-            p_max_watts=dto.p_max_watts,
-            p_aer_watts=dto.p_aer_watts,
-            tau_seconds=dto.tau_seconds,
-            r2=dto.r2,
-            rmse=dto.rmse,
-            isRecommended=dto.isRecommended,
-            actual_and_predicted_watts=dict(dto.actual_and_predicted_watts),
+            zwiftID                    = dto.zwift_id,
+            rider_name                 = dto.rider_name,
+            p_max_watts                = dto.p_max_watts,
+            p_aer_watts                = dto.p_aer_watts,
+            tau_seconds                = dto.tau_seconds,
+            r2                         = dto.r2,
+            rmse                       = dto.rmse,
+            isRecommended              = dto.isRecommended,
+            actual_and_predicted_watts = dict(dto.actual_and_predicted_watts),
         )
+        # fmt: on
 
     @staticmethod
     def from_dataTransferObjects(

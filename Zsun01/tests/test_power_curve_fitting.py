@@ -10,7 +10,7 @@ from power_curve_fitting import (
     _endurance_curve_is_ok,
     _sprint_curve_is_compatible_with_cp_wprime,
     _sprint_curve_is_ok,
-    do_composite_curve_fit,
+    compute_bundle_of_fitted_curves,
     do_curve_fit_using_cp_wprime_formula,
     do_curve_fit_using_endurance_decay_formula,
     do_curve_fit_using_sprint_formula,
@@ -259,7 +259,7 @@ def test_unfitted_sprint_curve_is_not_ok() -> None:
 
 
 def test_composite_fit_of_empty_data_returns_none() -> None:
-    assert do_composite_curve_fit("1", ZwiftPowerFlattened90dayWattsItem()) is None
+    assert compute_bundle_of_fitted_curves("1", ZwiftPowerFlattened90dayWattsItem()) is None
 
 
 def test_sprint_curve_whose_power_rises_with_duration_is_not_ok() -> None:
@@ -286,4 +286,4 @@ def test_composite_fit_returns_none_when_no_curve_can_be_fitted() -> None:
     item.bp_10 = 800.0
     item.bp_60 = 500.0
 
-    assert do_composite_curve_fit("1", item) is None
+    assert compute_bundle_of_fitted_curves("1", item) is None

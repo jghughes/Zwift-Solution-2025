@@ -18,29 +18,33 @@ class RouteSegmentItem:
     def from_dataTransferObject(dto: RouteSegmentDTO | None) -> "RouteSegmentItem":
         if dto is None:
             return RouteSegmentItem()
+        # fmt: off
         return RouteSegmentItem(
-            segment_description=dto.segment_description,
-            segment_length_km=dto.segment_length_km,
-            segment_slope_pc=dto.segment_slope_pc,
-            calculated_segment_elevation_m=dto.calculated_segment_elevation_m,
-            calculated_segment_watts=dto.calculated_segment_watts,
-            calculated_segment_speed_kph=dto.calculated_segment_speed_kph,
-            calculated_segment_duration_sec=dto.calculated_segment_duration_sec,
+            segment_description             = dto.segment_description,
+            segment_length_km               = dto.segment_length_km,
+            segment_slope_pc                = dto.segment_slope_pc,
+            calculated_segment_elevation_m  = dto.calculated_segment_elevation_m,
+            calculated_segment_watts        = dto.calculated_segment_watts,
+            calculated_segment_speed_kph    = dto.calculated_segment_speed_kph,
+            calculated_segment_duration_sec = dto.calculated_segment_duration_sec,
         )
+        # fmt: on
 
     @staticmethod
     def to_dataTransferObject(item: "RouteSegmentItem | None") -> RouteSegmentDTO:
         if item is None:
             return RouteSegmentDTO()
+        # fmt: off
         return RouteSegmentDTO(
-            segment_description=item.segment_description,
-            segment_length_km=item.segment_length_km,
-            segment_slope_pc=item.segment_slope_pc,
-            calculated_segment_elevation_m=item.calculated_segment_elevation_m,
-            calculated_segment_watts=item.calculated_segment_watts,
-            calculated_segment_speed_kph=item.calculated_segment_speed_kph,
-            calculated_segment_duration_sec=item.calculated_segment_duration_sec,
+            segment_description             = item.segment_description,
+            segment_length_km               = item.segment_length_km,
+            segment_slope_pc                = item.segment_slope_pc,
+            calculated_segment_elevation_m  = item.calculated_segment_elevation_m,
+            calculated_segment_watts        = item.calculated_segment_watts,
+            calculated_segment_speed_kph    = item.calculated_segment_speed_kph,
+            calculated_segment_duration_sec = item.calculated_segment_duration_sec,
         )
+        # fmt: on
 
     @staticmethod
     def to_dataTransferObjects(items: Sequence["RouteSegmentItem | None"] | None) -> list[RouteSegmentDTO]:

@@ -20,15 +20,16 @@ class RepositoryOfRoutes:
             Returns a deep copy of the RouteItem for the given route name, or raises ValueError if not found.
     """
 
+    # fmt: off
     _routes_as_dict: ClassVar[dict[str, RouteItem]] = {
         "Template": RouteItem(
-            route_name="name",
-            zwift_world_name="world",
-            route_description="description",
-            route_length_km=0.0,
-            route_elevation_m=0,
-            route_lead_in_km=0.0,
-            route_segments=[
+            route_name        = "name",
+            zwift_world_name  = "world",
+            route_description = "description",
+            route_length_km   = 0.0,
+            route_elevation_m = 0,
+            route_lead_in_km  = 0.0,
+            route_segments    = [
                 RouteSegmentItem(
                     segment_description="minus 16% segment", segment_length_km=0.0, segment_slope_pc=-16.0
                 ),
@@ -79,35 +80,35 @@ class RepositoryOfRoutes:
             ],
         ),
         "castle_park_sprint": RouteItem(
-            route_name="Castle Park Sprint",
-            zwift_world_name="Watopia",
-            route_description="220m sprint",
-            route_length_km=0.22,
-            route_elevation_m=0,
-            route_lead_in_km=0.0,
-            route_segments=[
+            route_name        = "Castle Park Sprint",
+            zwift_world_name  = "Watopia",
+            route_description = "220m sprint",
+            route_length_km   = 0.22,
+            route_elevation_m = 0,
+            route_lead_in_km  = 0.0,
+            route_segments    = [
                 RouteSegmentItem(segment_description="sprint", segment_length_km=0.220, segment_slope_pc=-0.4),
             ],
         ),
         "champions_sprint": RouteItem(
-            route_name="Champions Sprint",
-            zwift_world_name="Scotland",
-            route_description="200m sprint",
-            route_length_km=0.2,
-            route_elevation_m=0,
-            route_lead_in_km=0.0,
-            route_segments=[
+            route_name        = "Champions Sprint",
+            zwift_world_name  = "Scotland",
+            route_description = "200m sprint",
+            route_length_km   = 0.2,
+            route_elevation_m = 0,
+            route_lead_in_km  = 0.0,
+            route_segments    = [
                 RouteSegmentItem(segment_description="sprint", segment_length_km=0.200, segment_slope_pc=-0.4),
             ],
         ),
         "royal_pump_room": RouteItem(
-            route_name="Royal Pump Room 8",
-            zwift_world_name="Yorkshire",
-            route_description="Puncheur",
-            route_length_km=27.5,
-            route_elevation_m=0,
-            route_lead_in_km=0.0,
-            route_segments=[
+            route_name        = "Royal Pump Room 8",
+            zwift_world_name  = "Yorkshire",
+            route_description = "Puncheur",
+            route_length_km   = 27.5,
+            route_elevation_m = 0,
+            route_lead_in_km  = 0.0,
+            route_segments    = [
                 RouteSegmentItem(segment_description="Yorkshire sprint", segment_length_km=0.400, segment_slope_pc=2.4),
                 RouteSegmentItem(
                     segment_description="Yorkshire KOM forward", segment_length_km=1.2, segment_slope_pc=5.5
@@ -118,17 +119,18 @@ class RepositoryOfRoutes:
             ],
         ),
         "crepe_escape": RouteItem(
-            route_name="Crepe Escape02",
-            zwift_world_name="Paris",
-            route_description="one lap",
-            route_length_km=13.9,
-            route_elevation_m=125,
-            route_lead_in_km=0.0,
-            route_segments=[
+            route_name        = "Crepe Escape02",
+            zwift_world_name  = "Paris",
+            route_description = "one lap",
+            route_length_km   = 13.9,
+            route_elevation_m = 125,
+            route_lead_in_km  = 0.0,
+            route_segments    = [
                 RouteSegmentItem(segment_description="Montmartre KOM", segment_length_km=1.2, segment_slope_pc=4.2),
             ],
         ),
     }
+    # fmt: on
 
     @staticmethod
     def get_RouteItems_as_dict() -> dict[str, RouteItem]:

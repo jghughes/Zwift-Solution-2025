@@ -19,16 +19,18 @@ class RiderAliasesItem(ZwiftIdBase):
     def to_dataTransferObject(item: "RiderAliasesItem | None") -> RiderAliasesDTO:
         if item is None:
             return RiderAliasesDTO()
+        # fmt: off
         return RiderAliasesDTO(
-            zwift_id=item.zwift_id,
-            alias_rider_stats_item=item.alias_rider_stats_item,
-            alias_rider_compute_item=item.alias_rider_compute_item,
-            zwift_country_code3=item.zwift_country_code3,
-            alias_zwift_first_name=item.alias_zwift_first_name,
-            alias_zwift_last_name=item.alias_zwift_last_name,
-            alias_zwiftpower=item.alias_zwiftpower,
-            alias_zwiftracing_app=item.alias_zwiftracing_app,
+            zwift_id                 = item.zwift_id,
+            alias_rider_stats_item   = item.alias_rider_stats_item,
+            alias_rider_compute_item = item.alias_rider_compute_item,
+            zwift_country_code3      = item.zwift_country_code3,
+            alias_zwift_first_name   = item.alias_zwift_first_name,
+            alias_zwift_last_name    = item.alias_zwift_last_name,
+            alias_zwiftpower         = item.alias_zwiftpower,
+            alias_zwiftracing_app    = item.alias_zwiftracing_app,
         )
+        # fmt: on
 
     @staticmethod
     def to_dataTransferObjects(items: Sequence["RiderAliasesItem | None"] | None) -> list[RiderAliasesDTO]:
@@ -41,14 +43,16 @@ class RiderAliasesItem(ZwiftIdBase):
         if dto is None:
             return RiderAliasesItem()
         item = RiderAliasesItem()
-        item.zwift_id = dto.zwift_id
-        item.alias_rider_stats_item = dto.alias_rider_stats_item
+        # fmt: off
+        item.zwift_id                 = dto.zwift_id
+        item.alias_rider_stats_item   = dto.alias_rider_stats_item
         item.alias_rider_compute_item = dto.alias_rider_compute_item
-        item.zwift_country_code3 = dto.zwift_country_code3
-        item.alias_zwift_first_name = dto.alias_zwift_first_name
-        item.alias_zwift_last_name = dto.alias_zwift_last_name
-        item.alias_zwiftpower = dto.alias_zwiftpower
-        item.alias_zwiftracing_app = dto.alias_zwiftracing_app
+        item.zwift_country_code3      = dto.zwift_country_code3
+        item.alias_zwift_first_name   = dto.alias_zwift_first_name
+        item.alias_zwift_last_name    = dto.alias_zwift_last_name
+        item.alias_zwiftpower         = dto.alias_zwiftpower
+        item.alias_zwiftracing_app    = dto.alias_zwiftracing_app
+        # fmt: on
         return item
 
     @staticmethod

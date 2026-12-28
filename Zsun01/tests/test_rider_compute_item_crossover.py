@@ -8,17 +8,19 @@ from rider_compute_item import RiderComputeItem
 
 
 def _make_rider(**overrides: object) -> RiderComputeItem:
+    # fmt: off
     rider = RiderComputeItem(
-        zwift_id="1",
-        name="tony",
-        jgh_sprint_curve_p_max_watts=1000.0,
-        jgh_sprint_curve_p_vo2max_watts=600.0,
-        jgh_sprint_curve_tau_seconds=10.0,
-        jgh_cp_w_prime_curve_cp_watts=300.0,
-        jgh_cp_w_prime_curve_w_joules=10_000.0,
-        sprint_curve_is_recommended=True,
-        cp_w_prime_curve_is_recommended=True,
+        zwift_id                        = "1",
+        name                            = "tony",
+        jgh_sprint_curve_p_max_watts    = 1000.0,
+        jgh_sprint_curve_p_vo2max_watts = 600.0,
+        jgh_sprint_curve_tau_seconds    = 10.0,
+        jgh_cp_w_prime_curve_cp_watts   = 300.0,
+        jgh_cp_w_prime_curve_w_joules   = 10_000.0,
+        sprint_curve_is_recommended     = True,
+        cp_w_prime_curve_is_recommended = True,
     )
+    # fmt: on
     return replace(rider, **overrides)  # type: ignore[arg-type]
 
 

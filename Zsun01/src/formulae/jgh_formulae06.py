@@ -98,20 +98,22 @@ def populate_rider_contributions(
     for rider, exertions in riders.items():
         p1w, p2w, p3w, p4w, p5w, p6w, p7w, p8w = extract_watts_sequentially(exertions)
         p1_speed_kph, p1_duration = extract_pull_metrics(exertions)
+        # fmt: off
         rider_contribution = RiderContributionItem(
-            speed_kph=p1_speed_kph,
-            p1_duration=p1_duration,
-            p1_w=p1w,
-            p2_w=p2w,
-            p3_w=p3w,
-            p4_w=p4w,
-            p5_w=p5w,
-            p6_w=p6w,
-            p7_w=p7w,
-            p8_w=p8w,
-            average_watts=calculate_overall_average_watts(exertions),
-            normalized_watts=calculate_overall_normalized_watts(exertions),
+            speed_kph        = p1_speed_kph,
+            p1_duration      = p1_duration,
+            p1_w             = p1w,
+            p2_w             = p2w,
+            p3_w             = p3w,
+            p4_w             = p4w,
+            p5_w             = p5w,
+            p6_w             = p6w,
+            p7_w             = p7w,
+            p8_w             = p8w,
+            average_watts    = calculate_overall_average_watts(exertions),
+            normalized_watts = calculate_overall_normalized_watts(exertions),
         )
+        # fmt: on
         rider_contribution.intensity_factor = safe_divide(
             rider_contribution.normalized_watts, rider.get_1_hour_curvefit_watts()
         )

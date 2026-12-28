@@ -131,42 +131,44 @@ class RiderContributionDisplayObject:
     ) -> "RiderContributionDisplayObject":
         if contribution is None:
             return RiderContributionDisplayObject()
+        # fmt: off
         return RiderContributionDisplayObject(
-            name=rider.name,
-            pretty_concatenated_racing_cat_descriptor=RiderContributionDisplayObject.make_pretty_consolidated_racing_cat_descriptor(
+            name                                      = rider.name,
+            pretty_concatenated_racing_cat_descriptor = RiderContributionDisplayObject.make_pretty_consolidated_racing_cat_descriptor(
                 rider
             ),
-            zwift_racing_score=rider.zwift_racing_score,
-            zwift_zrs_cat=RiderContributionDisplayObject.calculate_zwift_racing_score_cat(rider),
-            zwiftracingapp_zpFTP_cat=RiderContributionDisplayObject.calculate_zwiftracingapp_zpFTP_cat(rider),
-            zwiftracingapp_pretty_cat_descriptor=RiderContributionDisplayObject.make_pretty_zwiftracingapp_cat(rider),
-            velo_zpftp_watts=rider.velo_zwiftpower_zFTP_watts,
-            zwiftracingapp_zpFTP_wkg=RiderContributionDisplayObject.calculate_zwiftracingapp_zpFTP_wkg(rider),
-            pretty_zwiftracingapp_zpFTP_wkg=RiderContributionDisplayObject.make_pretty_zwiftracingapp_zpFTP_wkg(rider),
-            p1_duration=contribution.p1_duration,
-            p1_wkg=safe_divide(contribution.p1_w, rider.get_effective_weight_kg()),
-            pretty_pull=RiderContributionDisplayObject.make_pretty_pull(rider, contribution),
-            pretty_pull_comparison=RiderContributionDisplayObject.make_pretty_pull_comparison(rider, contribution),
-            p1_ratio_to_1hr_w=safe_divide(contribution.p1_w, rider.get_1_hour_curvefit_watts()),
-            p1_ratio_to_zwiftracingapp_zpFTP=safe_divide(contribution.p1_w, rider.velo_zwiftpower_zFTP_watts),
-            p1_w=contribution.p1_w,
-            p2_w=contribution.p2_w,
-            p3_w=contribution.p3_w,
-            p4_w=contribution.p4_w,
-            pretty_p1_2_3_4_w=RiderContributionDisplayObject.make_pretty_p1_2_3_4_w(
+            zwift_racing_score                        = rider.zwift_racing_score,
+            zwift_zrs_cat                             = RiderContributionDisplayObject.calculate_zwift_racing_score_cat(rider),
+            zwiftracingapp_zpFTP_cat                  = RiderContributionDisplayObject.calculate_zwiftracingapp_zpFTP_cat(rider),
+            zwiftracingapp_pretty_cat_descriptor      = RiderContributionDisplayObject.make_pretty_zwiftracingapp_cat(rider),
+            velo_zpftp_watts                          = rider.velo_zwiftpower_zFTP_watts,
+            zwiftracingapp_zpFTP_wkg                  = RiderContributionDisplayObject.calculate_zwiftracingapp_zpFTP_wkg(rider),
+            pretty_zwiftracingapp_zpFTP_wkg           = RiderContributionDisplayObject.make_pretty_zwiftracingapp_zpFTP_wkg(rider),
+            p1_duration                               = contribution.p1_duration,
+            p1_wkg                                    = safe_divide(contribution.p1_w, rider.get_effective_weight_kg()),
+            pretty_pull                               = RiderContributionDisplayObject.make_pretty_pull(rider, contribution),
+            pretty_pull_comparison                    = RiderContributionDisplayObject.make_pretty_pull_comparison(rider, contribution),
+            p1_ratio_to_1hr_w                         = safe_divide(contribution.p1_w, rider.get_1_hour_curvefit_watts()),
+            p1_ratio_to_zwiftracingapp_zpFTP          = safe_divide(contribution.p1_w, rider.velo_zwiftpower_zFTP_watts),
+            p1_w                                      = contribution.p1_w,
+            p2_w                                      = contribution.p2_w,
+            p3_w                                      = contribution.p3_w,
+            p4_w                                      = contribution.p4_w,
+            pretty_p1_2_3_4_w                         = RiderContributionDisplayObject.make_pretty_p1_2_3_4_w(
                 contribution.p1_w, contribution.p2_w, contribution.p3_w, contribution.p4_w
             ),
-            jgh_60_min_watts=rider.get_1_hour_curvefit_watts(),
-            average_watts=contribution.average_watts,
-            average_wkg=safe_divide(contribution.average_watts, rider.get_effective_weight_kg()),
-            pretty_average_watts=RiderContributionDisplayObject.make_pretty_average_watts(rider, contribution),
-            normalised_power_watts=contribution.normalized_watts,
-            pretty_normalised_power_watts=f"{round(contribution.normalized_watts)}w",
-            intensity_factor=contribution.intensity_factor,
-            pretty_intensity_factor=f"{round(100 * contribution.intensity_factor)}%",
-            effort_constraint_violation_reason=contribution.effort_constraint_violation_reason,
-            pretty_effort_constraint_violation_reason=contribution.effort_constraint_violation_reason or "",
+            jgh_60_min_watts                          = rider.get_1_hour_curvefit_watts(),
+            average_watts                             = contribution.average_watts,
+            average_wkg                               = safe_divide(contribution.average_watts, rider.get_effective_weight_kg()),
+            pretty_average_watts                      = RiderContributionDisplayObject.make_pretty_average_watts(rider, contribution),
+            normalised_power_watts                    = contribution.normalized_watts,
+            pretty_normalised_power_watts             = f"{round(contribution.normalized_watts)}w",
+            intensity_factor                          = contribution.intensity_factor,
+            pretty_intensity_factor                   = f"{round(100 * contribution.intensity_factor)}%",
+            effort_constraint_violation_reason        = contribution.effort_constraint_violation_reason,
+            pretty_effort_constraint_violation_reason = contribution.effort_constraint_violation_reason or "",
         )
+        # fmt: on
 
     @staticmethod
     def from_RiderContributionItems(
@@ -217,16 +219,18 @@ class PacelineComputationReportDisplayObject:
             else defaultdict(RiderContributionDisplayObject)
         )
 
+        # fmt: off
         answer = PacelineComputationReportDisplayObject(
-            guid=report.guid,
-            algorithm_ran_to_completion=report.algorithm_ran_to_completion,
-            compute_iterations_performed_count=report.compute_iterations_performed_count,
-            computational_time=report.computational_time,
-            exertion_intensity_constraint_used=report.exertion_intensity_constraint_used,
-            calculated_average_speed_of_paceline_kph=report.calculated_average_speed_of_paceline_kph,
-            calculated_dispersion_of_intensity_of_effort=report.calculated_dispersion_of_intensity_of_effort,
-            rider_contributions_display_objects=rider_contributions_display_objects,
+            guid                                         = report.guid,
+            algorithm_ran_to_completion                  = report.algorithm_ran_to_completion,
+            compute_iterations_performed_count           = report.compute_iterations_performed_count,
+            computational_time                           = report.computational_time,
+            exertion_intensity_constraint_used           = report.exertion_intensity_constraint_used,
+            calculated_average_speed_of_paceline_kph     = report.calculated_average_speed_of_paceline_kph,
+            calculated_dispersion_of_intensity_of_effort = report.calculated_dispersion_of_intensity_of_effort,
+            rider_contributions_display_objects          = rider_contributions_display_objects,
         )
+        # fmt: on
         return answer
 
     @staticmethod
@@ -268,11 +272,13 @@ class PackageOfPacelineComputationReportDisplayObject:
                 solution_item
             )
 
+        # fmt: off
         return PackageOfPacelineComputationReportDisplayObject(
-            total_pull_sequences_examined=report.total_pull_sequences_examined,
-            total_compute_iterations_performed=report.total_compute_iterations_performed,
-            solutions=solutions,
+            total_pull_sequences_examined      = report.total_pull_sequences_examined,
+            total_compute_iterations_performed = report.total_compute_iterations_performed,
+            solutions                          = solutions,
         )
+        # fmt: on
 
 
 DICT_OF_CAPTION_PARTS_FOREACH_PACELINE_PLAN: dict[PacelinePlanTypeEnum, tuple[str, str]] = defaultdict(

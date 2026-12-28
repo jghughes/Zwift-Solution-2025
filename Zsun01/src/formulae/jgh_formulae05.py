@@ -67,15 +67,17 @@ def populate_rider_exertions(
             )
             kilojoules = wattage * assignment.duration / 1_000  # Convert to kilojoules
 
+            # fmt: off
             dict_of_rider_exertions.append(
                 RiderExertionItem(
-                    current_location_in_paceline=assignment.position,
-                    speed_kph=assignment.speed,
-                    duration=assignment.duration,
-                    wattage=wattage,
-                    kilojoules=kilojoules,
+                    current_location_in_paceline = assignment.position,
+                    speed_kph                    = assignment.speed,
+                    duration                     = assignment.duration,
+                    wattage                      = wattage,
+                    kilojoules                   = kilojoules,
                 )
             )
+            # fmt: on
         rider_workloads[rider] = dict_of_rider_exertions
 
     return rider_workloads

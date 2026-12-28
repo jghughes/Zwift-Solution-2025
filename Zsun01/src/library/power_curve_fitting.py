@@ -134,13 +134,15 @@ def do_curve_fit_using_cp_wprime_formula(
         int(duration_seconds[i]): (power_watts[i], predicted_power_watts[i]) for i in range(len(duration_seconds))
     }
 
+    # fmt: off
     return CpWprimeCurveItem(
-        critical_power_watts=critical_power_parameter_watts,
-        work_capacity_joules=work_capacity_parameter_joules,
-        r2=r2,
-        rmse=rmse,
-        actual_and_predicted_watts=result,
+        critical_power_watts       = critical_power_parameter_watts,
+        work_capacity_joules       = work_capacity_parameter_joules,
+        r2                         = r2,
+        rmse                       = rmse,
+        actual_and_predicted_watts = result,
     )
+    # fmt: on
 
 
 def do_curve_fit_using_endurance_decay_formula(
@@ -197,17 +199,19 @@ def do_curve_fit_using_endurance_decay_formula(
         int(duration_seconds[i]): (power_watts[i], predicted_power_watts[i]) for i in range(len(duration_seconds))
     }
 
+    # fmt: off
     return EnduranceCurveItem(
-        coefficient=decay_curve_coefficient,
-        exponent=decay_curve_exponent,
-        r2=r2,
-        rmse=rmse,
-        one_hour_power_watts=one_hour_power_watts,
-        actual_and_predicted_watts=result,
+        coefficient                = decay_curve_coefficient,
+        exponent                   = decay_curve_exponent,
+        r2                         = r2,
+        rmse                       = rmse,
+        one_hour_power_watts       = one_hour_power_watts,
+        actual_and_predicted_watts = result,
     )
+    # fmt: on
 
 
-def do_composite_curve_fit(
+def compute_bundle_of_fitted_curves(
     zwiftId: str,
     item: ZwiftPowerFlattened90dayWattsItem,
     taus_to_explore: Sequence[float] = DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
@@ -268,12 +272,14 @@ def do_composite_curve_fit(
     if _endurance_curve_is_ok(endurance_curve) and cp_wprime_curve.isRecommended:
         endurance_curve.isRecommended = _endurance_curve_is_compatible_with_cp_wprime(endurance_curve, cp_wprime_curve)
 
+    # fmt: off
     answer = build_CurveFittingResultItem(
-        zwift_id=zwiftId,
-        fitted_sprint_curve=sprint_curve,
-        fitted_cp_w_prime_curve=cp_wprime_curve,
-        fitted_endurance_curve=endurance_curve,
+        zwift_id                = zwiftId,
+        fitted_sprint_curve     = sprint_curve,
+        fitted_cp_w_prime_curve = cp_wprime_curve,
+        fitted_endurance_curve  = endurance_curve,
     )
+    # fmt: on
     return answer
 
 
@@ -323,14 +329,16 @@ def _use_specific_tau_to_fit_sprint_curve(
         int(duration_seconds[i]): (power_watts[i], predicted_power_watts[i]) for i in range(len(duration_seconds))
     }
 
+    # fmt: off
     return SprintCurveItem(
-        p_max_watts=p_max_watts,
-        p_aer_watts=p_aer_watts,
-        tau_seconds=tau_seconds,
-        r2=r2,
-        rmse=rmse,
-        actual_and_predicted_watts=answer,
+        p_max_watts                = p_max_watts,
+        p_aer_watts                = p_aer_watts,
+        tau_seconds                = tau_seconds,
+        r2                         = r2,
+        rmse                       = rmse,
+        actual_and_predicted_watts = answer,
     )
+    # fmt: on
 
 
 def _cp_wprime_curve_is_ok(cp_wprime_curve: CpWprimeCurveItem) -> bool:

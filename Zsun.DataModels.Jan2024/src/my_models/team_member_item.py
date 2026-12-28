@@ -14,11 +14,13 @@ class TeamMemberItem(ZwiftIdBase):
     def to_dataTransferObject(item: "TeamMemberItem | None") -> TeamMemberDTO:
         if item is None:
             return TeamMemberDTO()
+        # fmt: off
         return TeamMemberDTO(
-            zwift_id=item.zwift_id,
-            rider_name=item.rider_name,
-            team_name=item.team_name,
+            zwift_id   = item.zwift_id,
+            rider_name = item.rider_name,
+            team_name  = item.team_name,
         )
+        # fmt: on
 
     @staticmethod
     def to_dataTransferObjects(items: Sequence["TeamMemberItem | None"] | None) -> list[TeamMemberDTO]:
@@ -31,9 +33,11 @@ class TeamMemberItem(ZwiftIdBase):
         if dto is None:
             return TeamMemberItem()
         item = TeamMemberItem()
-        item.zwift_id = dto.zwift_id
+        # fmt: off
+        item.zwift_id   = dto.zwift_id
         item.rider_name = dto.rider_name
-        item.team_name = dto.team_name
+        item.team_name  = dto.team_name
+        # fmt: on
         return item
 
     @staticmethod

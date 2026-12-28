@@ -20,29 +20,33 @@ class RouteItem:
     def from_dataTransferObject(dto: RouteDTO | None) -> "RouteItem":
         if dto is None:
             return RouteItem()
+        # fmt: off
         return RouteItem(
-            route_name=dto.route_name,
-            zwift_world_name=dto.zwift_world_name,
-            route_description=dto.route_description,
-            route_lead_in_km=dto.route_lead_in_km,
-            route_length_km=dto.route_length_km,
-            route_elevation_m=dto.route_elevation_m,
-            route_segments=RouteSegmentItem.from_dataTransferObjects(dto.route_segments),
+            route_name        = dto.route_name,
+            zwift_world_name  = dto.zwift_world_name,
+            route_description = dto.route_description,
+            route_lead_in_km  = dto.route_lead_in_km,
+            route_length_km   = dto.route_length_km,
+            route_elevation_m = dto.route_elevation_m,
+            route_segments    = RouteSegmentItem.from_dataTransferObjects(dto.route_segments),
         )
+        # fmt: on
 
     @staticmethod
     def to_dataTransferObject(item: "RouteItem | None") -> RouteDTO:
         if item is None:
             return RouteDTO()
+        # fmt: off
         return RouteDTO(
-            route_name=item.route_name,
-            zwift_world_name=item.zwift_world_name,
-            route_description=item.route_description,
-            route_lead_in_km=item.route_lead_in_km,
-            route_length_km=item.route_length_km,
-            route_elevation_m=item.route_elevation_m,
-            route_segments=RouteSegmentItem.to_dataTransferObjects(item.route_segments),
+            route_name        = item.route_name,
+            zwift_world_name  = item.zwift_world_name,
+            route_description = item.route_description,
+            route_lead_in_km  = item.route_lead_in_km,
+            route_length_km   = item.route_length_km,
+            route_elevation_m = item.route_elevation_m,
+            route_segments    = RouteSegmentItem.to_dataTransferObjects(item.route_segments),
         )
+        # fmt: on
 
     @staticmethod
     def to_dataTransferObjects(items: Sequence["RouteItem | None"] | None) -> list[RouteDTO]:
@@ -60,10 +64,12 @@ class RouteItem:
     def populate_riderStatsItem_with_routeItem(
         route_item: "RouteItem", rider_stats_item: RiderStatsItem
     ) -> RiderStatsItem:
-        rider_stats_item.route_name = route_item.route_name
+        # fmt: off
+        rider_stats_item.route_name             = route_item.route_name
         rider_stats_item.route_zwift_world_name = route_item.zwift_world_name
-        rider_stats_item.route_description = route_item.route_description
-        rider_stats_item.route_lead_in_km = route_item.route_lead_in_km
-        rider_stats_item.route_length_km = route_item.route_length_km
-        rider_stats_item.route_elevation_m = route_item.route_elevation_m
+        rider_stats_item.route_description      = route_item.route_description
+        rider_stats_item.route_lead_in_km       = route_item.route_lead_in_km
+        rider_stats_item.route_length_km        = route_item.route_length_km
+        rider_stats_item.route_elevation_m      = route_item.route_elevation_m
+        # fmt: on
         return rider_stats_item
