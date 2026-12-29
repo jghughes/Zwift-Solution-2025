@@ -16,18 +16,17 @@ from pathlib import Path
 import pandas as pd
 
 from jgh_enums import PacelinePlanTypeEnum
+from jgh_formatting import format_timestamp_as_yyyy_mm_dd
 from jgh_html_rendering import HtmlTemplateRenderer
 from jgh_read_write import read_text_from_path
 from paceline_display_objects import (
     PacelineComputationReportDisplayObject,
     PackageOfPacelineComputationReportDisplayObject,
 )
-from storage_config import (
-    FILEPATH_OF_PACELINE_PLAN_FOOTNOTES_HTML,
-    FILEPATH_OF_PACELINE_PLAN_SUMMARY_CSS,
-)
 
 TEMPLATE_DIRPATH = Path(__file__).parent / "templates"
+FILEPATH_OF_PACELINE_PLAN_SUMMARY_CSS = str(Path(__file__).parent / "paceline_plan_summary.css")
+FILEPATH_OF_PACELINE_PLAN_FOOTNOTES_HTML = str(Path(__file__).parent / "footnotes.html")
 TEMPLATE_NAME_ONE_PAGE_SUMMARY = "one_page_summary.html"
 TEMPLATE_NAME_PLAN_FRAGMENT = "paceline_plan_fragment.html"
 
@@ -40,6 +39,16 @@ DISPLAY_ORDER_OF_PACELINE_PLANS: list[PacelinePlanTypeEnum] = [
     PacelinePlanTypeEnum.FASTEST_STRONGEST_FIVE,
     PacelinePlanTypeEnum.FASTEST_STRONGEST_FOUR,
 ]
+
+DICT_OF_SAVE_FILE_NAMES_FOR_PACELINE_PLANS: dict[PacelinePlanTypeEnum, str] = {
+    PacelinePlanTypeEnum.THIRTY_SEC_PULL: "01_no_drop_thirty_second_pulls.html",
+    PacelinePlanTypeEnum.SIXTY_SEC_PULL: "02_no_drop_one_minute_pulls.html",
+    PacelinePlanTypeEnum.BALANCED_INTENSITY: "03_no_drop_most_balanced_intensity.html",
+    PacelinePlanTypeEnum.EVERYBODY_PULL_HARD: "04_no_drop_hardest_intensity.html",
+    PacelinePlanTypeEnum.FASTEST: "05_fastest_full_team.html",
+    PacelinePlanTypeEnum.FASTEST_STRONGEST_FIVE: "06_fastest_strongest_five_riders.html",
+    PacelinePlanTypeEnum.FASTEST_STRONGEST_FOUR: "07_fastest_strongest_four_riders.html",
+}
 
 RIDER_TABLE_COLUMN_HEADERS: list[str] = [
     "#",
@@ -90,6 +99,18 @@ def _get_renderer() -> HtmlTemplateRenderer:
 @cache
 def _read_asset_text(filepath: str) -> str:
     return read_text_from_path(Path(filepath))
+
+
+def format_save_filename_for_document_of_single_paceline_plan(team_name: str, plan_type: PacelinePlanTypeEnum) -> str:
+    created: str = format_timestamp_as_yyyy_mm_dd()
+    suffix = DICT_OF_SAVE_FILE_NAMES_FOR_PACELINE_PLANS.get(plan_type, "unknown_paceline_plan_type.html")
+    answer = f"{created}_{team_name}_{suffix}"
+    return answer
+
+
+def make_filename_for_one_page_summary_html_doc(team_name: str) -> str:
+    created: str = format_timestamp_as_yyyy_mm_dd()
+    return f"{created}_{team_name}.html"
 
 
 def _make_rider_table_html(plan_report: PacelineComputationReportDisplayObject) -> str:
@@ -147,7 +168,7 @@ def format_paceline_plans_as_one_page_html_doc(
 ) -> str:
     """
     Render all plans in the package as one complete HTML page. The css and footnotes
-    are read from the files named in storage_config.
+    are read from the asset files next to this module.
     """
     plan_fragments = [
         format_single_paceline_plan_as_html_fragment(solution)

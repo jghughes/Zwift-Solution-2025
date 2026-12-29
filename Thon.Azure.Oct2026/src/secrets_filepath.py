@@ -1,6 +1,6 @@
-_stuffByJghDirPathStem = "C:/Users/johng/holding_pen/StuffForZsun/!StuffFromDaveK_byJgh/"
+from jgh_data_roots import DIRPATH_STUFF_BY_JGH_ROOT
 
-DIRPATH_LOGGING = f"{_stuffByJghDirPathStem}/LOGGING/"
+DIRPATH_LOGGING = f"{DIRPATH_STUFF_BY_JGH_ROOT}/LOGGING/"
 
 CONNECTION_STRING_FILENAME: str = "connection_strings.txt"
-CONNECTION_STRING_DIRPATH: str = f"{_stuffByJghDirPathStem}/connectionstrings/"
+CONNECTION_STRING_DIRPATH: str = f"{DIRPATH_STUFF_BY_JGH_ROOT}/connectionstrings/"

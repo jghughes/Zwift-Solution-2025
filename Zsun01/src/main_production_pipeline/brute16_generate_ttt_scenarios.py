@@ -49,7 +49,10 @@ from paceline_display_objects import (
 #     populate_title_for_pace_plan,
 #     populate_compute_statistics_for_pace_plan,
 # )
-from paceline_html_renderer import format_paceline_plans_as_one_page_html_doc
+from paceline_html_renderer import (
+    format_paceline_plans_as_one_page_html_doc,
+    make_filename_for_one_page_summary_html_doc,
+)
 from paceline_modelling_items import PacelineComputationReportItem, PacelineIngredientsItem
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_compute_dto import RiderComputeDTO, RiderComputeDtoListModel
@@ -62,7 +65,6 @@ from storage_config import (
     DIRPATH_BRUTE_TTT_DOCS,
     DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT,
     FILENAME_RIDER_COMPUTE_DTO_JSON_DICT,
-    make_filename_for_one_page_summary_html_doc,
 )
 from zwift_id_base import lookup_Items_by_ZwiftID
 
