@@ -13,7 +13,7 @@ from tabulate import tabulate
 from bundle_of_curves_item import BundleOfCurvesItem
 from bundle_of_drawable_curves_to_plot import BundleOfDrawableCurvesToPlot, PortrayalEnum
 from constants import CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD, SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
-from drawable_curve_to_plot import ColourEnum, FittedModelEnum
+from drawable_curve_to_plot import FittedModelEnum
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
@@ -79,52 +79,52 @@ def plot_chart_for_single_rider(
         must_plot_composite_curve_only: If True, only the composite curve is plotted.
     """
     max_x = max(
-        *bundle.x_ordinates_sprint,
-        *bundle.x_ordinates_cp_w_prime,
-        *bundle.x_ordinates_endurance,
-        *bundle.x_ordinates_ttt_proxies,
-        *bundle.x_ordinates_bespoke,
+        bundle.sprint_curve.x_ordinates.max(),
+        bundle.cp_w_prime_curve.x_ordinates.max(),
+        bundle.endurance_curve.x_ordinates.max(),
+        bundle.ttt_proxies_curve.x_ordinates.max(),
+        bundle.bespoke_curve.x_ordinates.max(),
     )
     max_y = max(
-        *bundle.y_ordinates_sprint,
-        *bundle.y_ordinates_cp_w_prime,
-        *bundle.y_ordinates_endurance,
-        *bundle.y_ordinates_ttt_proxies,
-        *bundle.y_ordinates_bespoke,
+        bundle.sprint_curve.y_ordinates.max(),
+        bundle.cp_w_prime_curve.y_ordinates.max(),
+        bundle.endurance_curve.y_ordinates.max(),
+        bundle.ttt_proxies_curve.y_ordinates.max(),
+        bundle.bespoke_curve.y_ordinates.max(),
     )
 
     plt.figure(figsize=(10, 6))
 
     # step 1: all the scatter plots
     plt.scatter(
-        bundle.x_ordinates_sprint,
-        bundle.y_ordinates_sprint,
-        color=ColourEnum.SPRINT.value,
+        bundle.sprint_curve.x_ordinates,
+        bundle.sprint_curve.y_ordinates,
+        color=bundle.sprint_curve.colour.value,
         label="Anaerobic sprint sample coordinates (exponential decay formula)",
     )
     plt.scatter(
-        bundle.x_ordinates_cp_w_prime,
-        bundle.y_ordinates_cp_w_prime,
-        color=ColourEnum.CP_WPRIME.value,
+        bundle.cp_w_prime_curve.x_ordinates,
+        bundle.cp_w_prime_curve.y_ordinates,
+        color=bundle.cp_w_prime_curve.colour.value,
         label="Critical power sample coordinates (cp_w' formula)",
     )
     plt.scatter(
-        bundle.x_ordinates_endurance,
-        bundle.y_ordinates_endurance,
-        color=ColourEnum.ENDURANCE.value,
+        bundle.endurance_curve.x_ordinates,
+        bundle.endurance_curve.y_ordinates,
+        color=bundle.endurance_curve.colour.value,
         label="Pseudo-ftp sample coordinates (decay formula)",
     )
     plt.scatter(
-        bundle.x_ordinates_ttt_proxies,
-        bundle.y_ordinates_ttt_proxies,
-        color=ColourEnum.TTT_PULL_PROXY_DOTS.value,
-        label=bundle.label_ttt_proxies,
+        bundle.ttt_proxies_curve.x_ordinates,
+        bundle.ttt_proxies_curve.y_ordinates,
+        color=bundle.ttt_proxies_curve.colour.value,
+        label=bundle.ttt_proxies_curve.label,
     )
     plt.scatter(
-        bundle.x_ordinates_bespoke,
-        bundle.y_ordinates_bespoke,
-        color=ColourEnum.BESPOKE.value,
-        label="unused in curve-fitting",
+        bundle.bespoke_curve.x_ordinates,
+        bundle.bespoke_curve.y_ordinates,
+        color=bundle.bespoke_curve.colour.value,
+        label=bundle.bespoke_curve.label,
     )
 
     # step 2: all the line curves

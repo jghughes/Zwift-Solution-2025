@@ -15,6 +15,7 @@ class ColourEnum(Enum):
 
 
 class FittedModelEnum(Enum):
+    NONE = "none"  # standalone coordinates with no fitted curve
     COMPOSITE = "composite"
     SPRINT = "sprint"
     CP_WPRIME = "cp_w_prime"
@@ -25,7 +26,7 @@ class FittedModelEnum(Enum):
 class DrawableCurveToPlot:
     """One line ready to plot: its x and y values, label and colour."""
 
-    fitted_model_enum: FittedModelEnum  # which model: sprint, cp_w_prime, endurance, composite
+    fitted_model_enum: FittedModelEnum  # which model: sprint, cp_w_prime, endurance, composite, or none
     label: str = ""
     # style: PortrayalEnum = PortrayalEnum.SMOOTH
     colour: ColourEnum = ColourEnum.COMPOSITE

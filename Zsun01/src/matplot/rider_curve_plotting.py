@@ -56,15 +56,7 @@ def make_bundle_of_drawable_curves_to_plot(
     x_y_coords_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
     x_y_coords_endurance = rider_flattened_watts_graph.export_x_y_ordinates_for_endurance_modelling()
 
-    x_ordinates_sprint: list[int] = list(x_y_coords_sprint.keys())
-    x_ordinates_cp_w_prime: list[int] = list(x_y_coords_cp_w_prime.keys())
-    x_ordinates_endurance: list[int] = list(x_y_coords_endurance.keys())
-
-    y_ordinates_sprint: list[float] = list(x_y_coords_sprint.values())
-    y_ordinates_cp_w_prime: list[float] = list(x_y_coords_cp_w_prime.values())
-    y_ordinates_endurance: list[float] = list(x_y_coords_endurance.values())
-
-    x_ordinates_ttt_proxies = [30, 60, 120, 240]
+    x_ordinates_ttt_proxies = np.array([30, 60, 120, 240], dtype=np.float64)
     y_ordinates_ttt_proxies = [
         riderComputeItem.get_proxy_30sec_pull_watts(),
         riderComputeItem.get_proxy_1_minute_pull_watts(),
@@ -72,8 +64,6 @@ def make_bundle_of_drawable_curves_to_plot(
         riderComputeItem.get_proxy_4_minute_pull_watts(),
     ]
     x_y_coords_bespoke = rider_flattened_watts_graph.export_x_y_ordinates_for_pretty_chart_drawing()
-    x_ordinates_bespoke = list(x_y_coords_bespoke.keys())
-    y_ordinates_bespoke = list(x_y_coords_bespoke.values())
 
     label_sprint = f"sprint: {round(riderComputeItem.get_n_second_curvefit_watts(10))}w (10s)"
     label_cp_w_prime = (
@@ -90,21 +80,41 @@ def make_bundle_of_drawable_curves_to_plot(
     # fmt: off
     return BundleOfDrawableCurvesToPlot(
         rider                   = riderComputeItem,
-        x_ordinates_sprint      = x_ordinates_sprint,
-        x_ordinates_cp_w_prime  = x_ordinates_cp_w_prime,
-        x_ordinates_endurance   = x_ordinates_endurance,
-        x_ordinates_ttt_proxies = x_ordinates_ttt_proxies,
-        x_ordinates_bespoke     = x_ordinates_bespoke,
-        y_ordinates_sprint      = y_ordinates_sprint,
-        y_ordinates_cp_w_prime  = y_ordinates_cp_w_prime,
-        y_ordinates_endurance   = y_ordinates_endurance,
-        y_ordinates_ttt_proxies = y_ordinates_ttt_proxies,
-        y_ordinates_bespoke     = y_ordinates_bespoke,
-        label_sprint            = label_sprint,
-        label_cp_w_prime        = label_cp_w_prime,
-        label_endurance         = label_endurance,
-        label_ttt_proxies       = label_tt_proxies,
-        label_bespoke           = label_bespoke,
+        sprint_curve            = DrawableCurveToPlot(
+            fitted_model_enum = FittedModelEnum.SPRINT,
+            label             = label_sprint,
+            colour            = ColourEnum.SPRINT,
+            x_ordinates       = np.array(list(x_y_coords_sprint.keys()), dtype=np.float64),
+            y_ordinates       = np.array(list(x_y_coords_sprint.values()), dtype=np.float64),
+        ),
+        cp_w_prime_curve        = DrawableCurveToPlot(
+            fitted_model_enum = FittedModelEnum.CP_WPRIME,
+            label             = label_cp_w_prime,
+            colour            = ColourEnum.CP_WPRIME,
+            x_ordinates       = np.array(list(x_y_coords_cp_w_prime.keys()), dtype=np.float64),
+            y_ordinates       = np.array(list(x_y_coords_cp_w_prime.values()), dtype=np.float64),
+        ),
+        endurance_curve         = DrawableCurveToPlot(
+            fitted_model_enum = FittedModelEnum.ENDURANCE,
+            label             = label_endurance,
+            colour            = ColourEnum.ENDURANCE,
+            x_ordinates       = np.array(list(x_y_coords_endurance.keys()), dtype=np.float64),
+            y_ordinates       = np.array(list(x_y_coords_endurance.values()), dtype=np.float64),
+        ),
+        ttt_proxies_curve       = DrawableCurveToPlot(
+            fitted_model_enum = FittedModelEnum.NONE,
+            label             = label_tt_proxies,
+            colour            = ColourEnum.TTT_PULL_PROXY_DOTS,
+            x_ordinates       = x_ordinates_ttt_proxies,
+            y_ordinates       = np.array(y_ordinates_ttt_proxies, dtype=np.float64),
+        ),
+        bespoke_curve           = DrawableCurveToPlot(
+            fitted_model_enum = FittedModelEnum.NONE,
+            label             = label_bespoke,
+            colour            = ColourEnum.BESPOKE,
+            x_ordinates       = np.array(list(x_y_coords_bespoke.keys()), dtype=np.float64),
+            y_ordinates       = np.array(list(x_y_coords_bespoke.values()), dtype=np.float64),
+        ),
     )
     # fmt: on
 
@@ -124,25 +134,29 @@ def make_fitted_solid_lines_to_plot(
     extend beyond the raw data.
     """
     rider = self.rider
-    zone_x_ordinates = [self.x_ordinates_sprint, self.x_ordinates_cp_w_prime, self.x_ordinates_endurance]
-    all_x_ordinates = [x for x_ordinates in zone_x_ordinates for x in x_ordinates]
-    lo = max(1.0, min(all_x_ordinates) if x_ordinate_min is None else x_ordinate_min)
-    hi = max(all_x_ordinates) if x_ordinate_max is None else x_ordinate_max
+    zone_x_ordinates = [
+        self.sprint_curve.x_ordinates,
+        self.cp_w_prime_curve.x_ordinates,
+        self.endurance_curve.x_ordinates,
+    ]
+    all_x_ordinates = np.concatenate(zone_x_ordinates)
+    lo = max(1.0, float(all_x_ordinates.min()) if x_ordinate_min is None else x_ordinate_min)
+    hi = float(all_x_ordinates.max()) if x_ordinate_max is None else x_ordinate_max
     if lo >= hi:
         raise ValueError(f"x range is empty: x_ordinate_min {lo} must be less than x_ordinate_max {hi}.")
 
-    def x_for(zone_x_ordinates_to_clip: list[int]) -> NDArray[np.float64]:
+    def x_for(zone_x_ordinates_to_clip: NDArray[np.float64]) -> NDArray[np.float64]:
         match style:
             case PortrayalEnum.FULL_RANGE:
                 return np.linspace(start=lo, stop=hi, num=500)
             case PortrayalEnum.SMOOTH:
-                zone_lo = max(lo, min(zone_x_ordinates_to_clip))
-                zone_hi = min(hi, max(zone_x_ordinates_to_clip))
+                zone_lo = max(lo, float(zone_x_ordinates_to_clip.min()))
+                zone_hi = min(hi, float(zone_x_ordinates_to_clip.max()))
                 if zone_lo < zone_hi:
                     return np.linspace(start=zone_lo, stop=zone_hi, num=200)
                 return np.array([], dtype=float)
             case PortrayalEnum.RAW_POINTS:
-                return np.array([x for x in zone_x_ordinates_to_clip if lo <= x <= hi], dtype=float)
+                return zone_x_ordinates_to_clip[(zone_x_ordinates_to_clip >= lo) & (zone_x_ordinates_to_clip <= hi)]
             case _:
                 raise ValueError("PortrayalEnum value. not recognised. this is a coding error.")
 
@@ -151,7 +165,7 @@ def make_fitted_solid_lines_to_plot(
     solid_lines_to_plot = [
         DrawableCurveToPlot(
             fitted_model_enum = FittedModelEnum.SPRINT,
-            label             = self.label_sprint,
+            label             = self.sprint_curve.label,
             colour            = ColourEnum.SPRINT,
             x_ordinates       = x_sprint,
             y_ordinates       = sprint_formula(
@@ -163,7 +177,7 @@ def make_fitted_solid_lines_to_plot(
         ),
         DrawableCurveToPlot(
             fitted_model_enum = FittedModelEnum.CP_WPRIME,
-            label             = self.label_cp_w_prime,
+            label             = self.cp_w_prime_curve.label,
             colour            = ColourEnum.CP_WPRIME,
             x_ordinates       = x_cp_w_prime,
             y_ordinates       = cp_wprime_formula(
@@ -174,7 +188,7 @@ def make_fitted_solid_lines_to_plot(
         ),
         DrawableCurveToPlot(
             fitted_model_enum = FittedModelEnum.ENDURANCE,
-            label             = self.label_endurance,
+            label             = self.endurance_curve.label,
             colour            = ColourEnum.ENDURANCE,
             x_ordinates       = x_endurance,
             y_ordinates       = endurance_formula(

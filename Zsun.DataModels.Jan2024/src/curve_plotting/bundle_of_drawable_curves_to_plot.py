@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from enum import Enum
 
+from drawable_curve_to_plot import DrawableCurveToPlot
 from rider_compute_item import RiderComputeItem
 
 
@@ -12,21 +13,16 @@ class PortrayalEnum(Enum):
 
 @dataclass(frozen=True)
 class BundleOfDrawableCurvesToPlot:
-    """A rider's fitted curves with the raw sample points they were fitted to, and the means to make drawable curves from them."""
+    """A rider's fitted curves with the raw sample points they were fitted to, and the means to make drawable curves from them.
+
+    In sprint_curve, cp_w_prime_curve and endurance_curve, x_ordinates and y_ordinates are the raw sample
+    points of the zone, and label is the label of the fitted line to draw through them. ttt_proxies_curve and
+    bespoke_curve are standalone coordinates with no fitted curve (FittedModelEnum.NONE).
+    """
 
     rider: RiderComputeItem
-    x_ordinates_sprint: list[int]
-    x_ordinates_cp_w_prime: list[int]
-    x_ordinates_endurance: list[int]
-    x_ordinates_ttt_proxies: list[int]
-    x_ordinates_bespoke: list[int]
-    y_ordinates_sprint: list[float]
-    y_ordinates_cp_w_prime: list[float]
-    y_ordinates_endurance: list[float]
-    y_ordinates_ttt_proxies: list[float]
-    y_ordinates_bespoke: list[float]
-    label_sprint: str
-    label_cp_w_prime: str
-    label_endurance: str
-    label_ttt_proxies: str
-    label_bespoke: str
+    sprint_curve: DrawableCurveToPlot
+    cp_w_prime_curve: DrawableCurveToPlot
+    endurance_curve: DrawableCurveToPlot
+    ttt_proxies_curve: DrawableCurveToPlot
+    bespoke_curve: DrawableCurveToPlot
