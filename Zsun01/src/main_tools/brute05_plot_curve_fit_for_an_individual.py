@@ -11,19 +11,20 @@ import matplotlib.pyplot as plt
 from tabulate import tabulate
 
 from bundle_of_curves_item import BundleOfCurvesItem
-from bundle_of_drawable_curves_to_plot import BundleOfDrawableCurvesToPlot, PortrayalEnum
+from bundle_of_datasets_to_plot import BundleOfDatasetsToPlot, PortrayalEnum
 from constants import CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD, SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
-from drawable_curve_to_plot import FittedModelEnum
+from dataset_to_plot import FittedModelEnum
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_y_axis_units_ticks
 from power_curve_fitting import compute_bundle_of_fitted_curves
 from rider_curve_plotting import (
-    make_bundle_of_drawable_curves_to_plot,
-    make_composite_solid_line_to_plot,
-    make_fitted_solid_lines_to_plot,
-    plot_chart_of_line_curves_for_list_of_riders,
+    make_bundle_of_datasets_to_plot,
+    make_composite_line_dataset_to_plot,
+    make_fitted_line_datasets_to_plot,
+    plot_chart_of_line_datasets_for_list_of_riders,
+    plot_dataset,
 )
 from storage_config import (
     DIRPATH_LOGGING,
@@ -61,7 +62,7 @@ def validate_dirpaths_and_filenames() -> None:
 
 
 def plot_chart_for_single_rider(
-    bundle: BundleOfDrawableCurvesToPlot,
+    bundle: BundleOfDatasetsToPlot,
     portrayal_enum: PortrayalEnum,
     must_plot_composite_curve_only: bool = False,
 ) -> None:
@@ -78,62 +79,31 @@ def plot_chart_for_single_rider(
         portrayal_enum: The style to use for plotting the curves.
         must_plot_composite_curve_only: If True, only the composite curve is plotted.
     """
-    max_x = max(
-        bundle.sprint_curve.x_ordinates.max(),
-        bundle.cp_w_prime_curve.x_ordinates.max(),
-        bundle.endurance_curve.x_ordinates.max(),
-        bundle.ttt_proxies_curve.x_ordinates.max(),
-        bundle.bespoke_curve.x_ordinates.max(),
-    )
-    max_y = max(
-        bundle.sprint_curve.y_ordinates.max(),
-        bundle.cp_w_prime_curve.y_ordinates.max(),
-        bundle.endurance_curve.y_ordinates.max(),
-        bundle.ttt_proxies_curve.y_ordinates.max(),
-        bundle.bespoke_curve.y_ordinates.max(),
-    )
+    raw_datasets = [
+        bundle.sprint_dataset,
+        bundle.cp_w_prime_dataset,
+        bundle.endurance_dataset,
+        bundle.ttt_proxies_dataset,
+        bundle.bespoke_dataset,
+    ]
+    max_x = max(dataset.x_ordinates.max() for dataset in raw_datasets)
+    max_y = max(dataset.y_ordinates.max() for dataset in raw_datasets)
 
     plt.figure(figsize=(10, 6))
 
-    # step 1: all the scatter plots
-    plt.scatter(
-        bundle.sprint_curve.x_ordinates,
-        bundle.sprint_curve.y_ordinates,
-        color=bundle.sprint_curve.colour.value,
-        label="Anaerobic sprint sample coordinates (exponential decay formula)",
-    )
-    plt.scatter(
-        bundle.cp_w_prime_curve.x_ordinates,
-        bundle.cp_w_prime_curve.y_ordinates,
-        color=bundle.cp_w_prime_curve.colour.value,
-        label="Critical power sample coordinates (cp_w' formula)",
-    )
-    plt.scatter(
-        bundle.endurance_curve.x_ordinates,
-        bundle.endurance_curve.y_ordinates,
-        color=bundle.endurance_curve.colour.value,
-        label="Pseudo-ftp sample coordinates (decay formula)",
-    )
-    plt.scatter(
-        bundle.ttt_proxies_curve.x_ordinates,
-        bundle.ttt_proxies_curve.y_ordinates,
-        color=bundle.ttt_proxies_curve.colour.value,
-        label=bundle.ttt_proxies_curve.label,
-    )
-    plt.scatter(
-        bundle.bespoke_curve.x_ordinates,
-        bundle.bespoke_curve.y_ordinates,
-        color=bundle.bespoke_curve.colour.value,
-        label=bundle.bespoke_curve.label,
-    )
+    # step 1: all the raw datasets
+    plot_dataset(bundle.sprint_dataset, label="Anaerobic sprint sample coordinates (exponential decay formula)")
+    plot_dataset(bundle.cp_w_prime_dataset, label="Critical power sample coordinates (cp_w' formula)")
+    plot_dataset(bundle.endurance_dataset, label="Pseudo-ftp sample coordinates (decay formula)")
+    plot_dataset(bundle.ttt_proxies_dataset)
+    plot_dataset(bundle.bespoke_dataset)
 
-    # step 2: all the line curves
+    # step 2: all the line datasets
     if must_plot_composite_curve_only:
-        curve = make_composite_solid_line_to_plot(bundle)
-        plt.plot(curve.x_ordinates, curve.y_ordinates, color=curve.colour.value, label=curve.label)
+        plot_dataset(make_composite_line_dataset_to_plot(bundle))
     else:
-        for curve in make_fitted_solid_lines_to_plot(bundle, portrayal_enum):
-            plt.plot(curve.x_ordinates, curve.y_ordinates, color=curve.colour.value, label=curve.label)
+        for line_dataset in make_fitted_line_datasets_to_plot(bundle, portrayal_enum):
+            plot_dataset(line_dataset)
 
     plt.xlabel("Duration (minutes)")
     plt.ylabel(f"ZwiftPower {ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW}-best graph (Watts)")
@@ -151,46 +121,46 @@ def plot_chart_for_single_rider(
 
 
 def plot_comparative_charts_for_list_of_riders(
-    dict_of_bundles_to_plot: dict[str, BundleOfDrawableCurvesToPlot],
+    dict_of_bundles_to_plot: dict[str, BundleOfDatasetsToPlot],
 ) -> None:
-    dict_of_curves_to_plot = {
-        rider_name: make_fitted_solid_lines_to_plot(bundle_to_plot, PortrayalEnum.SMOOTH)
+    dict_of_line_datasets_to_plot = {
+        rider_name: make_fitted_line_datasets_to_plot(bundle_to_plot, PortrayalEnum.SMOOTH)
         for rider_name, bundle_to_plot in dict_of_bundles_to_plot.items()
     }
-    plot_chart_of_line_curves_for_list_of_riders(
+    plot_chart_of_line_datasets_for_list_of_riders(
         "Comparatives: exponential fatigue formula (sprint)",
         {
-            rider_name: [curve for curve in drawable_curves if curve.fitted_model_enum == FittedModelEnum.SPRINT]
-            for rider_name, drawable_curves in dict_of_curves_to_plot.items()
+            rider_name: [dataset for dataset in line_datasets if dataset.fitted_model_enum == FittedModelEnum.SPRINT]
+            for rider_name, line_datasets in dict_of_line_datasets_to_plot.items()
         },
         must_show_x_axis_in_seconds=True,
     )
-    plot_chart_of_line_curves_for_list_of_riders(
+    plot_chart_of_line_datasets_for_list_of_riders(
         "Comparatives: cp-w' formula (critical power) and decay formula (endurance)",
         {
             rider_name: [
-                curve
-                for curve in drawable_curves
-                if curve.fitted_model_enum in (FittedModelEnum.CP_WPRIME, FittedModelEnum.ENDURANCE)
+                dataset
+                for dataset in line_datasets
+                if dataset.fitted_model_enum in (FittedModelEnum.CP_WPRIME, FittedModelEnum.ENDURANCE)
             ]
-            for rider_name, drawable_curves in dict_of_curves_to_plot.items()
+            for rider_name, line_datasets in dict_of_line_datasets_to_plot.items()
         },
     )
-    plot_chart_of_line_curves_for_list_of_riders(
+    plot_chart_of_line_datasets_for_list_of_riders(
         "Comparatives: sprint formula and cp-w' formula (critical power)",
         {
             rider_name: [
-                curve
-                for curve in drawable_curves
-                if curve.fitted_model_enum in (FittedModelEnum.SPRINT, FittedModelEnum.CP_WPRIME)
+                dataset
+                for dataset in line_datasets
+                if dataset.fitted_model_enum in (FittedModelEnum.SPRINT, FittedModelEnum.CP_WPRIME)
             ]
-            for rider_name, drawable_curves in dict_of_curves_to_plot.items()
+            for rider_name, line_datasets in dict_of_line_datasets_to_plot.items()
         },
     )
-    plot_chart_of_line_curves_for_list_of_riders(
+    plot_chart_of_line_datasets_for_list_of_riders(
         "Comparatives: final three formulae stitched together (sprint, cp-w', endurance)",
         {
-            rider_name: [make_composite_solid_line_to_plot(bundle_to_plot)]
+            rider_name: [make_composite_line_dataset_to_plot(bundle_to_plot)]
             for rider_name, bundle_to_plot in dict_of_bundles_to_plot.items()
         },
     )
@@ -307,7 +277,7 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
         all_zwiftIDs, dict_of_90day_best_graphs_for_team_watts
     )
 
-    dict_of_data_bundles_to_plot_by_zwiftID: dict[str, BundleOfDrawableCurvesToPlot] = {}
+    dict_of_data_bundles_to_plot_by_zwiftID: dict[str, BundleOfDatasetsToPlot] = {}
 
     for zwiftID in all_zwiftIDs:
         rider_flattened_watts_graph = dict_of_90day_best_graphs_for_team_watts[zwiftID]
@@ -319,7 +289,7 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
             )
         print(f"\nModelling completed for rider {rider_names_by_zwiftID[zwiftID]} ({zwiftID}).")
         print_summary_of_three_fitted_curves(bundle_of_fitted_curves)
-        bundle_to_plot = make_bundle_of_drawable_curves_to_plot(
+        bundle_to_plot = make_bundle_of_datasets_to_plot(
             zwiftID, rider_names_by_zwiftID[zwiftID], bundle_of_fitted_curves, rider_flattened_watts_graph
         )
         dict_of_data_bundles_to_plot_by_zwiftID[zwiftID] = bundle_to_plot
