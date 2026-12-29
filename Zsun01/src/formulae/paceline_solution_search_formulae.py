@@ -63,17 +63,6 @@ from jgh_formatting import (
     truncate,
 )
 from jgh_number import safe_divide
-from paceline_modelling_formulae import (
-    calculate_dispersion_of_intensity_of_effort,
-    # solve_for_lower_bound_paceline_speed,
-    # solve_for_lower_bound_paceline_speed_at_one_hour_watts,
-    calculate_overall_average_speed_of_paceline_kph,
-    # solve_for_upper_bound_paceline_speed,
-    # solve_for_upper_bound_paceline_speed_at_one_hour_watts,
-    generate_all_suitable_paceline_rotation_sequences_in_the_solution_space,
-    solve_for_proxy_30sec_pull_speed_for_all_riders,
-    solve_for_speed_at_one_hour_watts_for_all_riders,
-)
 from paceline_modelling_items import (
     PacelineComputationReportItem,
     PacelineIngredientsItem,
@@ -81,8 +70,19 @@ from paceline_modelling_items import (
     RiderContributionItem,
     WorthyCandidateSolutionItem,
 )
+from paceline_physics_formulae import (
+    calculate_dispersion_of_intensity_of_effort,
+    # solve_for_lower_bound_paceline_speed,
+    # solve_for_lower_bound_paceline_speed_at_one_hour_watts,
+    calculate_overall_average_speed_of_paceline_kph,
+    # solve_for_upper_bound_paceline_speed,
+    # solve_for_upper_bound_paceline_speed_at_one_hour_watts,
+    solve_for_proxy_30sec_pull_speed_for_all_riders,
+    solve_for_speed_at_one_hour_watts_for_all_riders,
+)
 from paceline_rider_contribution_formulae import populate_rider_contributions
 from paceline_rider_exertion_formulae import populate_rider_exertions
+from paceline_rotation_planning_formulae import generate_all_suitable_paceline_rotation_sequences_in_the_solution_space
 from paceline_work_assignment_formulae import populate_rider_work_assignments
 from rider_compute_item import RiderComputeItem
 

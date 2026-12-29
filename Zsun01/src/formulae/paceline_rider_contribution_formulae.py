@@ -42,8 +42,8 @@ from collections import defaultdict
 from tabulate import tabulate
 
 from jgh_number import safe_divide
-from paceline_modelling_formulae import calculate_overall_average_watts, calculate_overall_normalized_watts
 from paceline_modelling_items import RiderContributionItem, RiderExertionItem
+from paceline_physics_formulae import calculate_overall_average_watts, calculate_overall_normalized_watts
 from rider_compute_item import RiderComputeItem
 
 

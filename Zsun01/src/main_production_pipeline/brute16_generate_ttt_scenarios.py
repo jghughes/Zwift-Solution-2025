@@ -42,12 +42,12 @@ from paceline_html_renderer import (
     format_paceline_plans_as_one_page_html_doc,
     make_filename_for_one_page_summary_html_doc,
 )
-from paceline_modelling_formulae import (
+from paceline_modelling_items import PacelineComputationReportItem, PacelineIngredientsItem
+from paceline_physics_formulae import solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph
+from paceline_rotation_planning_formulae import (
     order_paceline_by_desired_order_of_riders,
     select_n_riders_at_the_top_of_the_list,
-    solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph,
 )
-from paceline_modelling_items import PacelineComputationReportItem, PacelineIngredientsItem
 from paceline_solution_search_formulae import (
     generate_package_of_paceline_solutions,
     show_table_of_standard_proxy_speeds_for_all_riders,

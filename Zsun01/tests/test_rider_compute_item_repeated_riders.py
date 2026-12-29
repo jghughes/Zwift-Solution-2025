@@ -1,11 +1,11 @@
 import pytest
 
-from paceline_modelling_formulae import (
+from paceline_modelling_items import PacelineIngredientsItem
+from paceline_rotation_planning_formulae import (
     generate_all_suitable_paceline_rotation_sequences_in_the_solution_space,
     order_paceline_by_desired_order_of_riders,
     select_n_riders_at_the_top_of_the_list,
 )
-from paceline_modelling_items import PacelineIngredientsItem
 from rider_compute_item import RiderComputeItem
 from zwift_id_base import lookup_Items_by_ZwiftID
 

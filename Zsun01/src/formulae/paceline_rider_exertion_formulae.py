@@ -36,8 +36,8 @@ Example Usage:
 
 from collections import defaultdict
 
-from paceline_modelling_formulae import calculate_power_riding_in_the_paceline
 from paceline_modelling_items import RiderExertionItem, RiderWorkAssignmentItem
+from paceline_physics_formulae import calculate_power_riding_in_the_paceline
 from rider_compute_item import RiderComputeItem
 
 
