@@ -39,7 +39,6 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="src\jgh_logging.py" />
-    <Compile Include="src\zwift_id_base.py" />
     <Compile Include="tests\test_jgh_dictionary.py" />
     <Compile Include="tests\test_jgh_formatting.py" />
     <Compile Include="tests\test_jgh_list.py" />

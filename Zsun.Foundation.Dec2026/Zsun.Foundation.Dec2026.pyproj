@@ -28,6 +28,7 @@
     <Compile Include="src\jgh_formulae00.py" />
     <Compile Include="src\jgh_formulae01.py" />
     <Compile Include="src\power_curve_formulae.py" />
+    <Compile Include="src\zwift_id_base.py" />
     <Compile Include="tests\test_jgh_formulae00.py" />
     <Compile Include="tests\test_power_curve_formulae.py" />
   </ItemGroup>
