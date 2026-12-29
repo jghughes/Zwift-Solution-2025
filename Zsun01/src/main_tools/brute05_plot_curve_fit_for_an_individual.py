@@ -5,6 +5,7 @@
 
 import logging
 import time
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 from tabulate import tabulate
@@ -13,27 +14,50 @@ from bundle_of_curves_item import BundleOfCurvesItem
 from bundle_of_drawable_curves_to_plot import BundleOfDrawableCurvesToPlot, PortrayalEnum
 from constants import CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD, SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
 from drawable_curve_to_plot import ColourEnum, FittedModelEnum
-from handy_helpers import (
-    get_rider_nick_name_from_zwiftID,
-    load_dict_of_90day_best_graphs_for_team_watts,
+from jgh_exceptions import AlertMessageError
+from jgh_logging import log_event, setup_json_logging
+from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
+from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_y_axis_units_ticks
+from power_curve_fitting import compute_bundle_of_fitted_curves
+from rider_curve_plotting import (
     make_bundle_of_drawable_curves_to_plot,
     make_composite_solid_line_to_plot,
     make_fitted_solid_lines_to_plot,
     plot_chart_of_line_curves_for_list_of_riders,
-    validate_dirpaths_and_filenames,
-    validate_that_riders_are_in_dict_of_90day_best_graphs_for_team_watts,
-    validate_that_riders_are_on_team_in_repository,
 )
-from jgh_exceptions import AlertMessageError
-from jgh_logging import log_event, setup_json_logging
-from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_y_axis_units_ticks
-from power_curve_fitting import compute_bundle_of_fitted_curves
 from storage_config import (
     DIRPATH_LOGGING,
+    DIRPATH_RUBBISH_SCRATCHPAD,
+    DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT,
+    DIRPATH_ZWIFTPOWER_90_DAY_BEST_FILES,
+    FILENAME_RIDER_COMPUTE_DTO_JSON_DICT,
+)
+from team_rider_lookups import (
+    get_rider_nick_name_from_zwiftID,
+    load_dict_of_90day_best_graphs_for_team_watts,
+    validate_that_riders_are_in_dict_of_90day_best_graphs_for_team_watts,
+    validate_that_riders_are_on_team_in_repository,
 )
 from zwiftpower_flattened_90_day_watts_item import (
     ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW,
 )
+
+
+def validate_dirpaths_and_filenames() -> None:
+    """
+    Prepare the environment for plotting curve fits for an individual rider.
+    This function checks the validity of required directories and filenames.
+    Raises:
+        Exception: If any required directory or filename is invalid or does not exist.
+    """
+    throw_if_any_dirpath_invalid_or_not_exists(
+        [
+            Path(DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT),
+            Path(DIRPATH_ZWIFTPOWER_90_DAY_BEST_FILES),
+            Path(DIRPATH_RUBBISH_SCRATCHPAD),
+        ]
+    )
+    throw_if_any_filename_invalid([FILENAME_RIDER_COMPUTE_DTO_JSON_DICT])
 
 
 def plot_chart_for_single_rider(
