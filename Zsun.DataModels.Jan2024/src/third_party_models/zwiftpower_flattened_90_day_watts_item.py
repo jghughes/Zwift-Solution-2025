@@ -2,7 +2,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from constants import MIN_REQUIRED_COORDINATES
-from rider_stats_item import RiderStatsItem
 from zwift_id_base import ZwiftIdBase
 from zwiftpower_flattened_90_day_watts_dto import ZwiftPowerFlattened90DayWattsDTO
 from zwiftpower_graph_watts_dto import EffortDTO, ZwiftPowerGraphWattsDTO
@@ -1057,47 +1056,6 @@ class ZwiftPowerFlattened90dayWattsItem(ZwiftIdBase):
         for key, value in input_data.items():
             if key in mapping:
                 setattr(self, mapping[key], value)
-
-    @staticmethod
-    def populate_riderStatsItem_with_90dayWattsItem(
-        rider_stats_item: RiderStatsItem,
-        zwiftpower_watts_90_day_item: "ZwiftPowerFlattened90dayWattsItem",
-        weight_kg: float,
-    ) -> RiderStatsItem:
-        # Arbitrary cut-off to avoid division by zero or unrealistic weight values
-        valid_weight = weight_kg and weight_kg > 10
-
-        # ZwiftPower attributes (wkg)
-        rider_stats_item.wkg_05sec = zwiftpower_watts_90_day_item.bp_5 / weight_kg if valid_weight else 0.0
-        rider_stats_item.wkg_15sec = zwiftpower_watts_90_day_item.bp_15 / weight_kg if valid_weight else 0.0
-        rider_stats_item.wkg_30sec = zwiftpower_watts_90_day_item.bp_30 / weight_kg if valid_weight else 0.0
-        rider_stats_item.wkg_01min = zwiftpower_watts_90_day_item.bp_60 / weight_kg if valid_weight else 0.0
-        rider_stats_item.wkg_02min = zwiftpower_watts_90_day_item.bp_120 / weight_kg if valid_weight else 0.0
-        rider_stats_item.wkg_03min = zwiftpower_watts_90_day_item.bp_180 / weight_kg if valid_weight else 0.0
-        rider_stats_item.wkg_05min = zwiftpower_watts_90_day_item.bp_300 / weight_kg if valid_weight else 0.0
-        rider_stats_item.wkg_10min = zwiftpower_watts_90_day_item.bp_600 / weight_kg if valid_weight else 0.0
-        rider_stats_item.wkg_12min = zwiftpower_watts_90_day_item.bp_720 / weight_kg if valid_weight else 0.0
-        rider_stats_item.wkg_15min = zwiftpower_watts_90_day_item.bp_900 / weight_kg if valid_weight else 0.0
-        rider_stats_item.wkg_20min = zwiftpower_watts_90_day_item.bp_1200 / weight_kg if valid_weight else 0.0
-        rider_stats_item.wkg_30min = zwiftpower_watts_90_day_item.bp_1800 / weight_kg if valid_weight else 0.0
-        rider_stats_item.wkg_40min = zwiftpower_watts_90_day_item.bp_2400 / weight_kg if valid_weight else 0.0
-
-        # ZwiftPower attributes (w)
-        rider_stats_item.w_05sec = zwiftpower_watts_90_day_item.bp_5
-        rider_stats_item.w_15sec = zwiftpower_watts_90_day_item.bp_15
-        rider_stats_item.w_30sec = zwiftpower_watts_90_day_item.bp_30
-        rider_stats_item.w_01min = zwiftpower_watts_90_day_item.bp_60
-        rider_stats_item.w_02min = zwiftpower_watts_90_day_item.bp_120
-        rider_stats_item.w_03min = zwiftpower_watts_90_day_item.bp_180
-        rider_stats_item.w_05min = zwiftpower_watts_90_day_item.bp_300
-        rider_stats_item.w_10min = zwiftpower_watts_90_day_item.bp_600
-        rider_stats_item.w_12min = zwiftpower_watts_90_day_item.bp_720
-        rider_stats_item.w_15min = zwiftpower_watts_90_day_item.bp_900
-        rider_stats_item.w_20min = zwiftpower_watts_90_day_item.bp_1200
-        rider_stats_item.w_30min = zwiftpower_watts_90_day_item.bp_1800
-        rider_stats_item.w_40min = zwiftpower_watts_90_day_item.bp_2400
-
-        return rider_stats_item
 
     @staticmethod
     def to_dataTransferObject(item: "ZwiftPowerFlattened90dayWattsItem") -> ZwiftPowerFlattened90DayWattsDTO:

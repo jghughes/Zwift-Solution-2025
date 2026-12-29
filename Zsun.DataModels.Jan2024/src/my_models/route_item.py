@@ -1,7 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from rider_stats_item import RiderStatsItem
 from route_dto import RouteDTO
 from route_segment_item import RouteSegmentItem
 
@@ -59,17 +58,3 @@ class RouteItem:
         if dtos is None:
             return []
         return [RouteItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
-
-    @staticmethod
-    def populate_riderStatsItem_with_routeItem(
-        route_item: "RouteItem", rider_stats_item: RiderStatsItem
-    ) -> RiderStatsItem:
-        # fmt: off
-        rider_stats_item.route_name             = route_item.route_name
-        rider_stats_item.route_zwift_world_name = route_item.zwift_world_name
-        rider_stats_item.route_description      = route_item.route_description
-        rider_stats_item.route_lead_in_km       = route_item.route_lead_in_km
-        rider_stats_item.route_length_km        = route_item.route_length_km
-        rider_stats_item.route_elevation_m      = route_item.route_elevation_m
-        # fmt: on
-        return rider_stats_item

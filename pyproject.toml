@@ -18,7 +18,10 @@ src = [
     "Zsun.DataTransferObjects.Jan2024/src/curve_DTO",
     "Zsun.DataTransferObjects.Jan2024/src/my_DTO",
     "Zsun.DataTransferObjects.Jan2024/src/third_party_DTO",
+    "Zsun.Foundation.Dec2026/src",
+    "Zsun.Foundation.Dec2026/tests",
     "Zsun01/src",
+    "Zsun01/src/builders",
     "Zsun01/src/custom_file_io",
     "Zsun01/src/formulae",
     "Zsun01/src/library",
@@ -71,7 +74,10 @@ mypy_path = [
     "$MYPY_CONFIG_FILE_DIR/Zsun.DataTransferObjects.Jan2024/src/curve_DTO",
     "$MYPY_CONFIG_FILE_DIR/Zsun.DataTransferObjects.Jan2024/src/my_DTO",
     "$MYPY_CONFIG_FILE_DIR/Zsun.DataTransferObjects.Jan2024/src/third_party_DTO",
+    "$MYPY_CONFIG_FILE_DIR/Zsun.Foundation.Dec2026/src",
+    "$MYPY_CONFIG_FILE_DIR/Zsun.Foundation.Dec2026/tests",
     "$MYPY_CONFIG_FILE_DIR/Zsun01/src",
+    "$MYPY_CONFIG_FILE_DIR/Zsun01/src/builders",
     "$MYPY_CONFIG_FILE_DIR/Zsun01/src/custom_file_io",
     "$MYPY_CONFIG_FILE_DIR/Zsun01/src/formulae",
     "$MYPY_CONFIG_FILE_DIR/Zsun01/src/library",
@@ -115,7 +121,7 @@ disallow_any_unimported = false
 # Tests live in a tests/ folder next to each project's src/ folder.
 [tool.pytest.ini_options]
 minversion = "9.0"
-testpaths = ["Thon.Goodies.Jan2025/tests", "Zsun01/tests"]
+testpaths = ["Thon.Goodies.Jan2025/tests", "Zsun.Foundation.Dec2026/tests", "Zsun01/tests"]
 addopts = "-ra --strict-markers --strict-config"
 pythonpath = [
     "Thon.Azure.Oct2026/src",
@@ -129,7 +135,10 @@ pythonpath = [
     "Zsun.DataTransferObjects.Jan2024/src/curve_DTO",
     "Zsun.DataTransferObjects.Jan2024/src/my_DTO",
     "Zsun.DataTransferObjects.Jan2024/src/third_party_DTO",
+    "Zsun.Foundation.Dec2026/src",
+    "Zsun.Foundation.Dec2026/tests",
     "Zsun01/src",
+    "Zsun01/src/builders",
     "Zsun01/src/custom_file_io",
     "Zsun01/src/formulae",
     "Zsun01/src/library",
@@ -163,7 +172,10 @@ extraPaths = [
     "Zsun.DataTransferObjects.Jan2024/src/curve_DTO",
     "Zsun.DataTransferObjects.Jan2024/src/my_DTO",
     "Zsun.DataTransferObjects.Jan2024/src/third_party_DTO",
+    "Zsun.Foundation.Dec2026/src",
+    "Zsun.Foundation.Dec2026/tests",
     "Zsun01/src",
+    "Zsun01/src/builders",
     "Zsun01/src/custom_file_io",
     "Zsun01/src/formulae",
     "Zsun01/src/library",

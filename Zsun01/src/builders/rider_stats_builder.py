@@ -1,0 +1,198 @@
+import copy
+import math
+
+from constants import DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS
+from jgh_formatting import (
+    format_number_0dp_padded1,
+    format_number_0dp_padded3,
+    format_number_0dp_padded4,
+    format_number_2dp,
+    get_current_utc_iso8601_timestamp,
+)
+from jgh_formulae02 import (
+    solve_for_route_duration_as_aggregate_of_segment_durations_at_max_individual_power,
+)
+from jgh_number import safe_divide
+from jgh_string import cleanup_name_string, format_seconds_to_hh_mm_ss
+from rider_compute_item import RiderComputeItem
+from rider_stats_item import RiderStatsItem
+from route_item import RouteItem
+from team_member_item import TeamMemberItem
+from zwift_item import ZwiftItem
+from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
+from zwiftracingapp_item import ZwiftRacingAppItem
+
+
+def populate_riderStatsItem_with_routeItem(route_item: RouteItem, rider_stats_item: RiderStatsItem) -> RiderStatsItem:
+    # fmt: off
+    rider_stats_item.route_name             = route_item.route_name
+    rider_stats_item.route_zwift_world_name = route_item.zwift_world_name
+    rider_stats_item.route_description      = route_item.route_description
+    rider_stats_item.route_lead_in_km       = route_item.route_lead_in_km
+    rider_stats_item.route_length_km        = route_item.route_length_km
+    rider_stats_item.route_elevation_m      = route_item.route_elevation_m
+    # fmt: on
+    return rider_stats_item
+
+
+def populate_riderStatsItem_with_90dayWattsItem(
+    rider_stats_item: RiderStatsItem,
+    zwiftpower_watts_90_day_item: ZwiftPowerFlattened90dayWattsItem,
+    weight_kg: float,
+) -> RiderStatsItem:
+    # Arbitrary cut-off to avoid division by zero or unrealistic weight values
+    valid_weight = weight_kg and weight_kg > 10
+
+    # ZwiftPower attributes (wkg)
+    rider_stats_item.wkg_05sec = zwiftpower_watts_90_day_item.bp_5 / weight_kg if valid_weight else 0.0
+    rider_stats_item.wkg_15sec = zwiftpower_watts_90_day_item.bp_15 / weight_kg if valid_weight else 0.0
+    rider_stats_item.wkg_30sec = zwiftpower_watts_90_day_item.bp_30 / weight_kg if valid_weight else 0.0
+    rider_stats_item.wkg_01min = zwiftpower_watts_90_day_item.bp_60 / weight_kg if valid_weight else 0.0
+    rider_stats_item.wkg_02min = zwiftpower_watts_90_day_item.bp_120 / weight_kg if valid_weight else 0.0
+    rider_stats_item.wkg_03min = zwiftpower_watts_90_day_item.bp_180 / weight_kg if valid_weight else 0.0
+    rider_stats_item.wkg_05min = zwiftpower_watts_90_day_item.bp_300 / weight_kg if valid_weight else 0.0
+    rider_stats_item.wkg_10min = zwiftpower_watts_90_day_item.bp_600 / weight_kg if valid_weight else 0.0
+    rider_stats_item.wkg_12min = zwiftpower_watts_90_day_item.bp_720 / weight_kg if valid_weight else 0.0
+    rider_stats_item.wkg_15min = zwiftpower_watts_90_day_item.bp_900 / weight_kg if valid_weight else 0.0
+    rider_stats_item.wkg_20min = zwiftpower_watts_90_day_item.bp_1200 / weight_kg if valid_weight else 0.0
+    rider_stats_item.wkg_30min = zwiftpower_watts_90_day_item.bp_1800 / weight_kg if valid_weight else 0.0
+    rider_stats_item.wkg_40min = zwiftpower_watts_90_day_item.bp_2400 / weight_kg if valid_weight else 0.0
+
+    # ZwiftPower attributes (w)
+    rider_stats_item.w_05sec = zwiftpower_watts_90_day_item.bp_5
+    rider_stats_item.w_15sec = zwiftpower_watts_90_day_item.bp_15
+    rider_stats_item.w_30sec = zwiftpower_watts_90_day_item.bp_30
+    rider_stats_item.w_01min = zwiftpower_watts_90_day_item.bp_60
+    rider_stats_item.w_02min = zwiftpower_watts_90_day_item.bp_120
+    rider_stats_item.w_03min = zwiftpower_watts_90_day_item.bp_180
+    rider_stats_item.w_05min = zwiftpower_watts_90_day_item.bp_300
+    rider_stats_item.w_10min = zwiftpower_watts_90_day_item.bp_600
+    rider_stats_item.w_12min = zwiftpower_watts_90_day_item.bp_720
+    rider_stats_item.w_15min = zwiftpower_watts_90_day_item.bp_900
+    rider_stats_item.w_20min = zwiftpower_watts_90_day_item.bp_1200
+    rider_stats_item.w_30min = zwiftpower_watts_90_day_item.bp_1800
+    rider_stats_item.w_40min = zwiftpower_watts_90_day_item.bp_2400
+
+    return rider_stats_item
+
+
+def build_RiderStatsItem(
+    zwiftItem: ZwiftItem,
+    zraItem: ZwiftRacingAppItem | None,
+    computeItem: RiderComputeItem | None,
+    watts_90_day_item: ZwiftPowerFlattened90dayWattsItem | None,
+    team_member_item: TeamMemberItem | None,
+    routeItem: RouteItem | None,
+) -> RiderStatsItem:
+    """
+    Constructs and returns a fully populated RiderStatsItem for a single rider.
+
+    This is the sole place in the codebase where a RiderStatsItem is instantiated.
+    The optional data sources (zraItem, computeItem, watts_90_day_item,
+    team_member_item and routeItem) may be passed as None; the first three are silently
+    replaced with a default empty instance so that the rest of the function can
+    operate unconditionally on non-None values. A None routeItem means no route statistics.
+
+    The function performs the following steps in order:
+        1. Resolves None inputs to safe defaults.
+        2. Instantiates RiderStatsItem from zwiftItem, zraItem, and computeItem.
+        3. Computes derived fields: zwift_zftp_wkg, zwift_cat_label, and velo_cat_label.
+        4. Populates all wkg/w power fields from watts_90_day_item.
+
+    Returns:
+        RiderStatsItem: A fully populated rider statistics item.
+    """
+
+    if zraItem is None:
+        zraItem = (
+            ZwiftRacingAppItem()
+        )  # proceed with default values, not deemed critical. many/most riders will not have zwiftracingapp data
+
+    if computeItem is None:
+        computeItem = RiderComputeItem()  # proceed with empty values, not deemed critical for rider stats. many riders will not have riderCompute items because they are not curve fitted because they lack zwiftpower90daywatts data
+
+    if watts_90_day_item is None:
+        watts_90_day_item = (
+            ZwiftPowerFlattened90dayWattsItem()
+        )  # proceed with default values, not deemed critical. many riders will not have zwiftpower 90-day watts data
+
+    name = zraItem.full_name or f"{zwiftItem.first_name} {zwiftItem.last_name}"
+    weight_kg = round((zwiftItem.weight_grams or 0.0) / 1_000.0, 1)
+
+    # fmt: off
+    answer = RiderStatsItem(
+        zwift_id              = zwiftItem.zwift_id,
+        name                  = cleanup_name_string(name),
+        zwift_country_code3   = zwiftItem.country_code3,
+        age                   = zwiftItem.age_years,
+        height_cm             = round((zwiftItem.height_mm or 0.0) / 10.0, 0),
+        weight_kg             = weight_kg,
+        gender_code           = "m" if zwiftItem.is_male else "f",
+        cat_open              = zwiftItem.competition_metrics.zwift_category_open,
+        cat_women             = zwiftItem.competition_metrics.zwift_category_women,
+        achievement_level     = int(zwiftItem.achievement_level / 100.0),
+        team_names            = team_member_item.team_name if team_member_item is not None else "",
+        zwift_racing_score    = round(zwiftItem.competition_metrics.zwift_racing_score, 0),
+        zwift_ftp_w           = round(zwiftItem.ftp_on_zwift, 0),
+        zwift_zftp_w          = round(zraItem.zp_FTP, 0),
+        velo_age_group        = zraItem.age_group,
+        velo_cat_num_30_days  = zraItem.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_num,
+        velo_cat_name_30_days = zraItem.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_name,
+        velo_rating_30_days   = round(zraItem.veloitem.racing_score_max30_obj.velo_rating, 0),
+        wkg_60min_curvefit    = round(computeItem.get_1_hour_curvefit_wkg(), 2),
+        w_60min_curvefit      = round(computeItem.get_1_hour_curvefit_watts(), 2),
+        timestamp             = get_current_utc_iso8601_timestamp(),
+    )
+    # fmt: on
+
+    answer.zwift_zftp_wkg = safe_divide(zraItem.zp_FTP, answer.weight_kg)
+
+    if answer.cat_open == "":
+        answer.cat_open = "?"
+        answer.cat_women = "?"
+    if answer.cat_women == "" and answer.gender_code != "m":
+        answer.cat_women = "?"
+
+    cat_combo_text = answer.cat_open if answer.gender_code == "m" else answer.cat_open + "/" + answer.cat_women
+
+    zftp_wkg_text = f"{format_number_2dp(round(answer.zwift_zftp_wkg, 2))}wkg"
+    zwift_racing_score_text = f"{format_number_0dp_padded3(answer.zwift_racing_score)}zrs"
+    answer.zwift_cat_label = f"{zftp_wkg_text} - {zwift_racing_score_text} - {cat_combo_text}"
+
+    velo_cat_num_text = format_number_0dp_padded1(answer.velo_cat_num_30_days)
+    velo_rating_text = format_number_0dp_padded4(answer.velo_rating_30_days)
+
+    answer.velo_cat_label = (
+        "# none"
+        if answer.velo_rating_30_days == 0
+        else f"{velo_rating_text} {answer.velo_cat_name_30_days} - {velo_cat_num_text}"
+    )
+
+    answer = populate_riderStatsItem_with_90dayWattsItem(answer, watts_90_day_item, weight_kg)
+    if routeItem is None:
+        return answer
+
+    # print(f"Lead-in length={routeItem.route_lead_in_km}km")
+    answer = populate_riderStatsItem_with_routeItem(routeItem, answer)
+    # the solver mutates the segments in place, so give each rider a private copy of the shared route
+    routeItem = solve_for_route_duration_as_aggregate_of_segment_durations_at_max_individual_power(
+        computeItem, copy.deepcopy(routeItem), DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS
+    )
+    route_time_sec = sum(segment.calculated_segment_duration_sec for segment in routeItem.route_segments)
+
+    if not math.isfinite(route_time_sec):
+        answer.route_sec = 0.0
+        answer.route_hh_mm_ss = "n/a"
+    else:
+        answer.route_sec = round(route_time_sec, 1)
+        answer.route_hh_mm_ss = format_seconds_to_hh_mm_ss(route_time_sec)
+
+    route_watts = routeItem.route_segments[0].calculated_segment_watts if len(routeItem.route_segments) > 0 else 0.0
+    route_wkg = safe_divide(route_watts, answer.weight_kg)
+    route_kph = safe_divide(routeItem.route_lead_in_km + routeItem.route_length_km, route_time_sec / 3600.0)
+
+    answer.route_watts = round(route_watts, 1)
+    answer.route_wkg = round(route_wkg, 2)
+    answer.route_kph = round(route_kph, 0)
+
+    return answer

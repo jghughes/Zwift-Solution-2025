@@ -12,7 +12,8 @@ from jgh_list import JghList
 from power_curve_fitting import compute_bundle_of_fitted_curves
 from rider_aliases_item import RiderAliasesItem
 from rider_compute_item import RiderComputeItem, build_RiderComputeItem
-from rider_stats_item import RiderStatsItem, build_RiderStatsItem
+from rider_stats_builder import build_RiderStatsItem
+from rider_stats_item import RiderStatsItem
 from route_item import RouteItem
 from route_segment_item import RouteSegmentItem
 from team_member_item import TeamMemberItem

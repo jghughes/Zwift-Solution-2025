@@ -15,6 +15,8 @@ Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "Thon.Azure.Oct2026", "Thon.
 EndProject
 Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "Thon.SolutionTools.Nov2026", "Thon.SolutionTools.Nov2026\Thon.SolutionTools.Nov2026.pyproj", "{230175E9-11B7-4A5F-85F6-54B0AD684906}"
 EndProject
+Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "Zsun.Foundation.Dec2026", "Zsun.Foundation.Dec2026\Zsun.Foundation.Dec2026.pyproj", "{17B3F242-523A-408C-B0B5-ADE2852913B9}"
+EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution-Items", "Solution-Items", "{2FEAE416-4B56-4BF4-A887-D1B6E817F9D8}"
 	ProjectSection(SolutionItems) = preProject
 		README - how to reinitialise Git+Github repo.txt = README - how to reinitialise Git+Github repo.txt
@@ -45,6 +47,8 @@ Global
 		{9728580D-3A94-48A4-BF3C-20CF83300A45}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{230175E9-11B7-4A5F-85F6-54B0AD684906}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{230175E9-11B7-4A5F-85F6-54B0AD684906}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{17B3F242-523A-408C-B0B5-ADE2852913B9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{17B3F242-523A-408C-B0B5-ADE2852913B9}.Release|Any CPU.ActiveCfg = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

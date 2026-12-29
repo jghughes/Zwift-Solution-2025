@@ -12,3 +12,7 @@ Applies only to the domain-model project. The repository-wide rules in `copilot-
   See `my_models/team_member_item.py` for the pattern.
 - Items depend on DTOs (import the `*DTO` class); DTOs never import items.
 - Keep conversion logic in the converters; do not put I/O or Azure calls in models.
+- Models may import only from `Thon.Goodies.Jan2025`, `Zsun.DataTransferObjects.Jan2024` and `Zsun.Foundation.Dec2026`,
+  never from `Zsun01`. Code that assembles several items (for example `Zsun01/src/builders/rider_stats_builder.py`) or
+  calls solvers belongs in `Zsun01`, not in a model. Do not use `TYPE_CHECKING` or function-level imports to hide a
+  cycle; `Zsun01/tests/test_project_layering.py` fails on both layering breaches and cycles.
