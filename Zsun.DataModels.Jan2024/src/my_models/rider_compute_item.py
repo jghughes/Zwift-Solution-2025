@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
+from bundle_of_curves_item import BundleOfCurvesItem
 from constants import (
     AERO_POSITION_FACTOR_DEFAULT,
     CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD,
@@ -16,9 +17,12 @@ from constants import (
 )
 from jgh_formulae01 import calculate_rider_kph_from_watts
 from jgh_number import safe_divide
+from jgh_string import cleanup_name_string
 from power_curve_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from rider_compute_dto import RiderComputeDTO
 from zwift_id_base import FrozenZwiftIdBase
+from zwift_item import ZwiftItem
+from zwiftracingapp_item import ZwiftRacingAppItem
 
 
 def _round_or_zero(value: float, ndigits: int = 0) -> float:
@@ -365,3 +369,73 @@ class RiderComputeItem(FrozenZwiftIdBase):
             )
             return 0.0
         return kph if math.isfinite(kph) else 0.0
+
+
+def build_RiderComputeItem(
+    zwiftItem: ZwiftItem,
+    zraItem: ZwiftRacingAppItem | None,
+    bundle: BundleOfCurvesItem,
+) -> RiderComputeItem:
+    """
+    Constructs and returns a fully populated RiderComputeItem for a single rider.
+
+    This is the sole place in the codebase where a RiderComputeItem is instantiated.
+    zwiftItem and bundle are required -- callers must not pass None for either.
+    By definition, a RiderComputeItem only exists for riders who have curve fit data.
+    zraItem may be None, in which case it is replaced with a default
+    empty instance so that the rest of the function can operate unconditionally.
+
+    Args:
+        zwiftItem (ZwiftItem):
+            Core Zwift profile data. Required -- callers must not pass None.
+        zraItem (ZwiftRacingAppItem | None):
+            ZwiftRacingApp profile data. If None, a default ZwiftRacingAppItem() is used.
+            Some racers will not have ZwiftRacingApp data.
+        bundle (BundleOfCurvesItem):
+            Curve fitting result for the rider. Required -- callers must not pass None.
+
+    Returns:
+        RiderComputeItem: A fully populated rider riderCompute item.
+    """
+
+    if zraItem is None:
+        zraItem = (
+            ZwiftRacingAppItem()
+        )  # proceed with default values, not deemed critical. some racers will not have zwiftracingapp data
+
+    name = zraItem.full_name or f"{zwiftItem.first_name} {zwiftItem.last_name}"
+
+    # fmt: off
+    return RiderComputeItem(
+        zwift_id                           = zwiftItem.zwift_id,
+        name                               = cleanup_name_string(name),
+        weight_kg                          = round((zwiftItem.weight_grams or 0.0) / 1_000.0, 1),
+        zwift_country_code3                = zwiftItem.country_code3,
+        height_cm                          = round((zwiftItem.height_mm or 0.0) / 10.0, 0),
+        gender                             = "m" if zwiftItem.is_male else "f",
+        age_years                          = zwiftItem.age_years,
+        age_group                          = zraItem.age_group,
+        zwift_FTP_watts                    = round(zwiftItem.ftp_on_zwift, 0),
+        velo_zwiftpower_zFTP_watts         = round(zraItem.zp_FTP, 0),
+        zwift_racing_score                 = round(zwiftItem.competition_metrics.zwift_racing_score, 0),
+        zwift_cat_open                     = zwiftItem.competition_metrics.zwift_category_open,
+        zwift_cat_women                    = zwiftItem.competition_metrics.zwift_category_women,
+        velo_rating_30_days                = round(zraItem.veloitem.racing_score_max30_obj.velo_rating, 0),
+        velo_cat_num_30_days               = zraItem.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_num,
+        velo_cat_name_30_days              = zraItem.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_name,
+        jgh_sprint_curve_p_max_watts       = bundle.fitted_sprint_curve.p_max_watts,
+        jgh_sprint_curve_p_vo2max_watts    = bundle.fitted_sprint_curve.p_aer_watts,
+        jgh_sprint_curve_tau_seconds       = bundle.fitted_sprint_curve.tau_seconds,
+        jgh_sprint_curve_fit_r_squared     = bundle.fitted_sprint_curve.r2,
+        jgh_cp_w_prime_curve_cp_watts      = bundle.fitted_cp_w_prime_curve.critical_power_watts,
+        jgh_cp_w_prime_curve_w_joules      = bundle.fitted_cp_w_prime_curve.work_capacity_joules,
+        jgh_cp_w_prime_curve_fit_r_squared = bundle.fitted_cp_w_prime_curve.r2,
+        jgh_endurance_curve_coefficient    = bundle.fitted_endurance_curve.coefficient,
+        jgh_endurance_curve_exponent       = bundle.fitted_endurance_curve.exponent,
+        jgh_endurance_curve_fit_r_squared  = bundle.fitted_endurance_curve.r2,
+        sprint_curve_is_recommended        = bundle.fitted_sprint_curve.isRecommended,
+        cp_w_prime_curve_is_recommended    = bundle.fitted_cp_w_prime_curve.isRecommended,
+        endurance_curve_is_recommended     = bundle.fitted_endurance_curve.isRecommended,
+        when_curves_fitted                 = bundle.when_curves_fitted,
+    )
+    # fmt: on

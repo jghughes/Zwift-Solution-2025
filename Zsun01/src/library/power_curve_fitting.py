@@ -5,7 +5,7 @@ from numpy.typing import NDArray
 from scipy.optimize import curve_fit
 from sklearn.metrics import mean_squared_error, r2_score
 
-from bundle_of_fitted_curves import BundleOfFittedCurves
+from bundle_of_curves_item import BundleOfCurvesItem, build_BundleOfCurvesItem
 from constants import (
     DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
     LONG_RANGE_X_ORD,
@@ -14,7 +14,6 @@ from constants import (
     PEAK_WATTS_CLAMP_ZONE_X_ORD,
 )
 from cp_wprime_curve_item import CpWprimeCurveItem
-from datamodel_builders import build_CurveFittingResultItem
 from endurance_curve_item import EnduranceCurveItem
 from power_curve_formulae import (
     cp_wprime_formula,
@@ -215,7 +214,7 @@ def compute_bundle_of_fitted_curves(
     zwiftId: str,
     item: ZwiftPowerFlattened90dayWattsItem,
     taus_to_explore: Sequence[float] = DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
-) -> BundleOfFittedCurves | None:
+) -> BundleOfCurvesItem | None:
     """
     Perform curve fitting on the given ZwiftPowerFlattened90dayWattsItem and return the results.
     Returns None if the data is empty or none of the three curves could be fitted (too sparse or no convergence).
@@ -273,7 +272,7 @@ def compute_bundle_of_fitted_curves(
         endurance_curve.isRecommended = _endurance_curve_is_compatible_with_cp_wprime(endurance_curve, cp_wprime_curve)
 
     # fmt: off
-    answer = build_CurveFittingResultItem(
+    answer = build_BundleOfCurvesItem(
         zwift_id                = zwiftId,
         fitted_sprint_curve     = sprint_curve,
         fitted_cp_w_prime_curve = cp_wprime_curve,

@@ -24,9 +24,17 @@
   <ItemGroup>
     <Folder Include="src\" />
     <Folder Include="src\my_models\" />
+    <Folder Include="src\curve_models\" />
+    <Folder Include="src\curve_plotting\" />
     <Folder Include="src\third_party_models\" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="src\curve_models\bundle_of_curves_item.py" />
+    <Compile Include="src\curve_models\cp_wprime_curve_item.py" />
+    <Compile Include="src\curve_models\endurance_curve_item.py" />
+    <Compile Include="src\curve_models\sprint_curve_item.py" />
+    <Compile Include="src\curve_plotting\bundle_of_drawable_curves_to_plot.py" />
+    <Compile Include="src\curve_plotting\drawable_curve_to_plot.py" />
     <Compile Include="src\my_models\paceline_modelling_items.py" />
     <Compile Include="src\my_models\regression_modelling_item.py" />
     <Compile Include="src\my_models\rider_aliases_item.py" />

@@ -7,17 +7,19 @@ import logging
 import time
 
 import matplotlib.pyplot as plt
+from tabulate import tabulate
 
+from bundle_of_curves_item import BundleOfCurvesItem
+from bundle_of_drawable_curves_to_plot import BundleOfDrawableCurvesToPlot, PortrayalEnum
+from constants import CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD, SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
+from drawable_curve_to_plot import ColourEnum, FittedModelEnum
 from handy_helpers import (
-    BundleOfDrawableCurvesToPlot,
-    ColourEnum,
-    FittedModelEnum,
-    PortrayalEnum,
     get_rider_nick_name_from_zwiftID,
     load_dict_of_90day_best_graphs_for_team_watts,
-    make_bundle_of_data_to_plot_curves,
+    make_bundle_of_drawable_curves_to_plot,
+    make_composite_solid_line_to_plot,
+    make_fitted_solid_lines_to_plot,
     plot_chart_of_line_curves_for_list_of_riders,
-    print_summary_of_three_fitted_curves,
     validate_dirpaths_and_filenames,
     validate_that_riders_are_in_dict_of_90day_best_graphs_for_team_watts,
     validate_that_riders_are_on_team_in_repository,
@@ -103,10 +105,10 @@ def plot_chart_for_single_rider(
 
     # step 2: all the line curves
     if must_plot_composite_curve_only:
-        curve = bundle.make_composite_solid_line_to_plot()
+        curve = make_composite_solid_line_to_plot(bundle)
         plt.plot(curve.x_ordinates, curve.y_ordinates, color=curve.colour.value, label=curve.label)
     else:
-        for curve in bundle.make_fitted_solid_lines_to_plot(portrayal_enum):
+        for curve in make_fitted_solid_lines_to_plot(bundle, portrayal_enum):
             plt.plot(curve.x_ordinates, curve.y_ordinates, color=curve.colour.value, label=curve.label)
 
     plt.xlabel("Duration (minutes)")
@@ -128,7 +130,7 @@ def plot_comparative_charts_for_list_of_riders(
     dict_of_bundles_to_plot: dict[str, BundleOfDrawableCurvesToPlot],
 ) -> None:
     dict_of_curves_to_plot = {
-        rider_name: bundle_to_plot.make_fitted_solid_lines_to_plot(PortrayalEnum.SMOOTH)
+        rider_name: make_fitted_solid_lines_to_plot(bundle_to_plot, PortrayalEnum.SMOOTH)
         for rider_name, bundle_to_plot in dict_of_bundles_to_plot.items()
     }
     plot_chart_of_line_curves_for_list_of_riders(
@@ -164,7 +166,7 @@ def plot_comparative_charts_for_list_of_riders(
     plot_chart_of_line_curves_for_list_of_riders(
         "Comparatives: final three formulae stitched together (sprint, cp-w', endurance)",
         {
-            rider_name: [bundle_to_plot.make_composite_solid_line_to_plot()]
+            rider_name: [make_composite_solid_line_to_plot(bundle_to_plot)]
             for rider_name, bundle_to_plot in dict_of_bundles_to_plot.items()
         },
     )
@@ -193,6 +195,83 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
             or if a required path or filename is invalid.
     """
 
+    def print_summary_of_three_fitted_curves(bundle_of_fitted_curves: BundleOfCurvesItem) -> None:
+        """Print a table to the console of the metrics of the three fitted curves: description, value, units."""
+        sprint_to_cp_x = round(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD, 1)
+        cp_to_endurance_x = round(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD, 1)
+
+        sprint_fit = bundle_of_fitted_curves.fitted_sprint_curve
+        cp_w_prime_fit = bundle_of_fitted_curves.fitted_cp_w_prime_curve
+        endurance_fit = bundle_of_fitted_curves.fitted_endurance_curve
+
+        rows: list[list[str]] = [
+            ["sprint curve: p_max", f"{round(sprint_fit.p_max_watts)}", "watts"],
+            ["sprint curve: p_aer", f"{round(sprint_fit.p_aer_watts)}", "watts"],
+            ["sprint curve: tau (time constant)", f"{round(sprint_fit.tau_seconds)}", "seconds"],
+            [
+                "sprint curve: rmse",
+                f"{round(sprint_fit.rmse_percent_of_p_15_seconds_watts, 1)}",
+                "% of P(15) watts",
+            ],
+            ["sprint curve: P(15)", f"{round(sprint_fit.n_second_watts(15))}", "watts"],
+            [
+                f"sprint curve: handover to cp at P({sprint_to_cp_x})",
+                f"{round(sprint_fit.n_second_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD))}",
+                "watts",
+            ],
+            ["", "", ""],
+            [
+                f"cp curve: takeover from sprint at P({sprint_to_cp_x})",
+                f"{round(cp_w_prime_fit.n_second_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD))}",
+                "watts",
+            ],
+            ["cp curve: critical power (cp)", f"{round(cp_w_prime_fit.critical_power_watts)}", "watts"],
+            ["cp curve: work capacity (w')", f"{round(cp_w_prime_fit.work_capacity_joules)}", "joules"],
+            [
+                "cp curve: rmse",
+                f"{round(cp_w_prime_fit.rmse_percent_of_p_5_minute_watts, 1)}",
+                "% of P(5 min) watts",
+            ],
+            ["cp curve: P(15)", f"{round(cp_w_prime_fit.n_second_watts(15))}", "watts"],
+            [
+                f"cp curve: handover to endurance at T({cp_to_endurance_x})",
+                f"{round(cp_w_prime_fit.n_second_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD))}",
+                "watts",
+            ],
+            ["", "", ""],
+            [
+                f"endurance curve: takeover from cp at T({cp_to_endurance_x})",
+                f"{round(endurance_fit.n_second_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD))}",
+                "watts",
+            ],
+            [
+                "endurance curve: coefficient",
+                f"{round(endurance_fit.coefficient)}",
+                "watts at intersection with Y-axis",
+            ],
+            ["endurance curve: exponent", f"{round(endurance_fit.exponent, 4)}", "dimensionless"],
+            [
+                "endurance curve: rmse",
+                f"{round(endurance_fit.rmse_percent_of_40_minute_power, 1)}",
+                "% of 40 minute watts",
+            ],
+            ["endurance curve: one hour power", f"{round(endurance_fit.n_second_watts(3_600))}", "watts"],
+            ["", "", ""],
+            ["sprint curve is recommended", f"{sprint_fit.isRecommended}", ""],
+            ["cp curve is recommended", f"{cp_w_prime_fit.isRecommended}", ""],
+            ["endurance curve is recommended", f"{endurance_fit.isRecommended}", ""],
+        ]
+        print()
+        print(
+            tabulate(
+                rows,
+                headers=["Description", "Value", "Units"],
+                tablefmt="psql",
+                disable_numparse=True,
+                colalign=("left", "right", "left"),
+            )
+        )
+
     validate_dirpaths_and_filenames()
 
     all_zwiftIDs = list(dict.fromkeys([*zwiftIDs_of_riders_to_model, zwiftID_of_rider_to_plot_individually]))
@@ -216,7 +295,7 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
             )
         print(f"\nModelling completed for rider {rider_names_by_zwiftID[zwiftID]} ({zwiftID}).")
         print_summary_of_three_fitted_curves(bundle_of_fitted_curves)
-        bundle_to_plot = make_bundle_of_data_to_plot_curves(
+        bundle_to_plot = make_bundle_of_drawable_curves_to_plot(
             zwiftID, rider_names_by_zwiftID[zwiftID], bundle_of_fitted_curves, rider_flattened_watts_graph
         )
         dict_of_data_bundles_to_plot_by_zwiftID[zwiftID] = bundle_to_plot
