@@ -26,7 +26,7 @@ editing; apply the general and Azure sections everywhere.
   `E501` is deliberately ignored; do not hand-wrap long strings just to satisfy it.
 - Use timezone-aware datetimes (`DTZ` rules). Do not shadow builtins. Do not leave unused awaitables.
 - Module layout: there are no `__init__.py` packages. Every source folder is an import root, so modules are imported by
-  bare name (for example `import jgh_formulae01`), not by package path. The import roots are listed identically in
+  bare name (for example `import rider_speed_power_formulae`), not by package path. The import roots are listed identically in
   `[tool.ruff] src`, `[tool.mypy] mypy_path`, `[tool.pyright] extraPaths` and each `.pyproj` `SearchPath`.
   A root is any folder that directly contains `.py` files. When adding or renaming a source folder, run
   `python Thon.SolutionTools.Nov2026\src\check_import_roots.py --fix` (it rewrites all of those lists; plain run =

@@ -1,6 +1,6 @@
 import pytest
 
-from jgh_formulae00 import calculate_power_from_velocity, solve_for_velocity_from_power_using_binary_search
+from cycling_physics_formulae import calculate_power_from_velocity, solve_for_velocity_from_power_using_binary_search
 
 
 def test_zero_height_raises_clear_error_instead_of_failing_to_bracket() -> None:

@@ -15,13 +15,13 @@ from constants import (
     PULL_DURATION_OPTIONS_SEC,
     SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD,
 )
-from jgh_formulae01 import calculate_rider_kph_from_watts
 from jgh_number import safe_divide
 from jgh_string import cleanup_name_string
-from power_curve_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from rider_compute_dto import RiderComputeDTO
+from rider_speed_power_formulae import calculate_rider_kph_from_watts
 from zwift_id_base import FrozenZwiftIdBase
 from zwift_item import ZwiftItem
+from zwiftpower_90day_best_curve_fitting_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from zwiftracingapp_item import ZwiftRacingAppItem
 
 

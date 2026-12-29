@@ -23,17 +23,6 @@ from constants import DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC, PULL_DURAT
 from jgh_azure_storage_service_client import AzureStorageServiceClient
 from jgh_enums import PacelinePlanTypeEnum
 from jgh_exceptions import AlertMessageError
-from jgh_formulae03 import (
-    order_paceline_by_desired_order_of_riders,
-    select_n_riders_at_the_top_of_the_list,
-    solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph,
-)
-from jgh_formulae08 import (
-    generate_package_of_paceline_solutions,
-    show_table_of_standard_proxy_speeds_for_all_riders,
-    show_workload_suffix_message,
-    solve_for_a_single_paceline_solution_complying_with_exertion_constraints_using_binary_search,
-)
 from jgh_internet_helpers import throw_if_no_internet_connection
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from jgh_read_write import write_text_with_html_file_extension
@@ -53,7 +42,18 @@ from paceline_html_renderer import (
     format_paceline_plans_as_one_page_html_doc,
     make_filename_for_one_page_summary_html_doc,
 )
+from paceline_modelling_formulae import (
+    order_paceline_by_desired_order_of_riders,
+    select_n_riders_at_the_top_of_the_list,
+    solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph,
+)
 from paceline_modelling_items import PacelineComputationReportItem, PacelineIngredientsItem
+from paceline_solution_search_formulae import (
+    generate_package_of_paceline_solutions,
+    show_table_of_standard_proxy_speeds_for_all_riders,
+    show_workload_suffix_message,
+    solve_for_a_single_paceline_solution_complying_with_exertion_constraints_using_binary_search,
+)
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_compute_dto import RiderComputeDTO, RiderComputeDtoListModel
 from rider_compute_item import RiderComputeItem

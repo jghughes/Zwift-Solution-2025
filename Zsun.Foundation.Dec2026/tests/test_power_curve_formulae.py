@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
-from power_curve_formulae import (
+from zwiftpower_90day_best_curve_fitting_formulae import (
     cp_wprime_formula,
     endurance_formula,
     solve_cp_wprime_formula_for_duration_seconds,

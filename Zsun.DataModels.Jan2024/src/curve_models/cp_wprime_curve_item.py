@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from cp_wprime_curve_dto import CpWprimeCurveDTO
-from power_curve_formulae import cp_wprime_formula
+from zwiftpower_90day_best_curve_fitting_formulae import cp_wprime_formula
 
 
 @dataclass

@@ -7,8 +7,8 @@ from bundle_of_drawable_curves_to_plot import BundleOfDrawableCurvesToPlot, Port
 from drawable_curve_to_plot import ColourEnum, DrawableCurveToPlot, FittedModelEnum
 from jgh_exceptions import AlertMessageError
 from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_x_axis_units_ticks, set_y_axis_units_ticks
-from power_curve_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from rider_compute_item import RiderComputeItem
+from zwiftpower_90day_best_curve_fitting_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from zwiftpower_flattened_90_day_watts_item import (
     ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW,
     ZwiftPowerFlattened90dayWattsItem,

@@ -36,7 +36,7 @@ Example Usage:
 
 from collections import defaultdict
 
-from jgh_formulae03 import calculate_power_riding_in_the_paceline
+from paceline_modelling_formulae import calculate_power_riding_in_the_paceline
 from paceline_modelling_items import RiderExertionItem, RiderWorkAssignmentItem
 from rider_compute_item import RiderComputeItem
 

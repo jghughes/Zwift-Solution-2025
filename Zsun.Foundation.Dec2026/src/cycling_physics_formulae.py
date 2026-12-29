@@ -186,7 +186,7 @@ def solve_for_velocity_from_power_using_binary_search(
 
     if not math.isfinite(total_mass_kg) or total_mass_kg <= 0.0:
         raise ValueError(
-            f"solve_for_velocity_from_power_using_binary_search in jgh_formulae00.py cannot solve for velocity: "
+            f"solve_for_velocity_from_power_using_binary_search in cycling_physics_formulae.py cannot solve for velocity: "
             f"total_mass_kg must be a positive finite number but is {total_mass_kg}. "
             f"\nInputs:  (1) power {power_watts:.1f} W, (2) rider height_cm {height_cm}, (3) total_mass_kg {total_mass_kg}, and (4) slope {slope_pc}%."
         )
@@ -194,7 +194,7 @@ def solve_for_velocity_from_power_using_binary_search(
     CdA: float = calculate_CdA(height_cm, aero_factor)
     if not math.isfinite(CdA) or CdA <= 0.0:
         raise ValueError(
-            f"solve_for_velocity_from_power_using_binary_search in jgh_formulae00.py cannot solve for velocity: "
+            f"solve_for_velocity_from_power_using_binary_search in cycling_physics_formulae.py cannot solve for velocity: "
             f"CdA is {CdA} (from height_cm {height_cm} and aero_factor {aero_factor}) but must be positive. "
             f"With no aerodynamic drag, power never rises with speed, so no steady-state speed exists. "
             f"Check that the rider's height_cm is present and greater than zero."
@@ -228,7 +228,7 @@ def solve_for_velocity_from_power_using_binary_search(
 
     if bounds is None:
         raise ValueError(
-            f"solve_for_velocity_from_power_using_binary_search in jgh_formulae00.py failed to find an upper bound after {SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND} iterations. "
+            f"solve_for_velocity_from_power_using_binary_search in cycling_physics_formulae.py failed to find an upper bound after {SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND} iterations. "
             f"\nInputs:  (1) power {power_watts:.1f} W, (2) rider height_cm {height_cm}, (3) total_mass_kg {total_mass_kg}, and (4) slope {slope_pc}%."
             f"\nMaximum speed scanned: {CHUNK_OF_KPH_PER_ITERATION * SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND:.1f} kph."
         )

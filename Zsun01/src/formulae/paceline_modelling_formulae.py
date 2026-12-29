@@ -6,15 +6,15 @@ from constants import (
     POWER_CURVE_IN_PACELINE,
     ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL,
 )
-from jgh_formulae01 import calculate_rider_kph_from_watts, calculate_rider_watts_from_kph
-from jgh_formulae02 import solve_for_speed_at_one_hour_watts, solve_for_speed_at_proxy_30sec_pull_watts
 from jgh_list import JghList
 from jgh_number import safe_divide
 from paceline_modelling_items import PacelineIngredientsItem, RiderContributionItem, RiderExertionItem
 
-# from power_curve_formulae import decay_formula
+# from zwiftpower_90day_best_curve_fitting_formulae import decay_formula
 # from jgh_rolling_average import calculate_rolling_averages
 from rider_compute_item import RiderComputeItem
+from rider_solo_effort_formulae import solve_for_speed_at_one_hour_watts, solve_for_speed_at_proxy_30sec_pull_watts
+from rider_speed_power_formulae import calculate_rider_kph_from_watts, calculate_rider_watts_from_kph
 
 # All of these functions are called during parallel processing. Logging forbidden
 

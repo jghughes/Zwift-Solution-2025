@@ -3,7 +3,7 @@ from constants import (
     DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
     COEFFICIENT_bike_weight_kg,
 )
-from jgh_formulae00 import calculate_power_from_velocity, calculate_velocity_from_power
+from cycling_physics_formulae import calculate_power_from_velocity, calculate_velocity_from_power
 
 
 def calculate_rider_watts_from_kph(

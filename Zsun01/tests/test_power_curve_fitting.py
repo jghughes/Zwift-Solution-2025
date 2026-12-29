@@ -15,8 +15,8 @@ from power_curve_fitting import (
     do_curve_fit_using_endurance_decay_formula,
     do_curve_fit_using_sprint_formula,
 )
-from power_curve_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from sprint_curve_item import SprintCurveItem
+from zwiftpower_90day_best_curve_fitting_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
 
 P_MAX_WATTS = 1200.0

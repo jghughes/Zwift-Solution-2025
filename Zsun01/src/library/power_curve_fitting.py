@@ -15,12 +15,12 @@ from constants import (
 )
 from cp_wprime_curve_item import CpWprimeCurveItem
 from endurance_curve_item import EnduranceCurveItem
-from power_curve_formulae import (
+from sprint_curve_item import SprintCurveItem
+from zwiftpower_90day_best_curve_fitting_formulae import (
     cp_wprime_formula,
     endurance_formula,
     sprint_formula,
 )
-from sprint_curve_item import SprintCurveItem
 from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
 
 

@@ -1,5 +1,5 @@
 """
-Module: jgh_formulae08
+Module: paceline_solution_search_formulae
 ======================
 
 Advanced algorithms and utilities for computing optimal paceline solutions for cycling teams,
@@ -26,7 +26,7 @@ and parallel processing performance and the impact of solution space pruning.
 
 Example:
 --------
-    from jgh_formulae08 import generate_package_of_paceline_solutions
+    from paceline_solution_search_formulae import generate_package_of_paceline_solutions
     result = generate_package_of_paceline_solutions(paceline_ingredients)
     print(result)
 
@@ -62,7 +62,8 @@ from jgh_formatting import (
     format_number_with_comma_separators,
     truncate,
 )
-from jgh_formulae03 import (
+from jgh_number import safe_divide
+from paceline_modelling_formulae import (
     calculate_dispersion_of_intensity_of_effort,
     # solve_for_lower_bound_paceline_speed,
     # solve_for_lower_bound_paceline_speed_at_one_hour_watts,
@@ -73,10 +74,6 @@ from jgh_formulae03 import (
     solve_for_proxy_30sec_pull_speed_for_all_riders,
     solve_for_speed_at_one_hour_watts_for_all_riders,
 )
-from jgh_formulae04 import populate_rider_work_assignments
-from jgh_formulae05 import populate_rider_exertions
-from jgh_formulae06 import populate_rider_contributions
-from jgh_number import safe_divide
 from paceline_modelling_items import (
     PacelineComputationReportItem,
     PacelineIngredientsItem,
@@ -84,6 +81,9 @@ from paceline_modelling_items import (
     RiderContributionItem,
     WorthyCandidateSolutionItem,
 )
+from paceline_rider_contribution_formulae import populate_rider_contributions
+from paceline_rider_exertion_formulae import populate_rider_exertions
+from paceline_work_assignment_formulae import populate_rider_work_assignments
 from rider_compute_item import RiderComputeItem
 
 # CRUCIAL WARNING. AT NO STAGE USE LOGGING STATEMENTS DIRECTLY OR INDIRECTLY INSIDE ANY CODE CALLED WITHIN THE ProcessPoolExecutor.

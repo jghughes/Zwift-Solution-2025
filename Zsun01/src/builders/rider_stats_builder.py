@@ -9,12 +9,12 @@ from jgh_formatting import (
     format_number_2dp,
     get_current_utc_iso8601_timestamp,
 )
-from jgh_formulae02 import (
-    solve_for_route_duration_as_aggregate_of_segment_durations_at_max_individual_power,
-)
 from jgh_number import safe_divide
 from jgh_string import cleanup_name_string, format_seconds_to_hh_mm_ss
 from rider_compute_item import RiderComputeItem
+from rider_solo_effort_formulae import (
+    solve_for_route_duration_as_aggregate_of_segment_durations_at_max_individual_power,
+)
 from rider_stats_item import RiderStatsItem
 from route_item import RouteItem
 from team_member_item import TeamMemberItem

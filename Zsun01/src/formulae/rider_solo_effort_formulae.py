@@ -1,10 +1,10 @@
 from collections.abc import Callable
 
 from constants import AERO_POSITION_FACTOR_DEFAULT
-from jgh_formulae00 import find_highest_value_that_is_not_too_high_using_binary_search
-from jgh_formulae01 import calculate_rider_kph_from_watts
+from cycling_physics_formulae import find_highest_value_that_is_not_too_high_using_binary_search
 from jgh_list import JghList
 from rider_compute_item import RiderComputeItem
+from rider_speed_power_formulae import calculate_rider_kph_from_watts
 from route_item import RouteItem
 from route_segment_item import RouteSegmentItem
 

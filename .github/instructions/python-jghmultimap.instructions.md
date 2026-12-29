@@ -37,7 +37,7 @@ Evidence for these rules comes from the two production consumers:
 ## Keep the built-ins when
 
 - **A `defaultdict(list)` is used only as a plain dict whose lists are assigned or replaced whole.** That is the
-  case in `jgh_formulae04` and `jgh_formulae05`; there is no multi-map behaviour to gain.
+  case in `paceline_work_assignment_formulae` and `paceline_rider_exertion_formulae`; there is no multi-map behaviour to gain.
 - **The grouping is a single step whose groups are then chained on.** Use `JghList.group_by(key)`; it already returns
   `dict[K, JghList[T]]` and keeps `None` keys.
 - **The data is static or hand-written**, such as `repository_of_team_rosters`. A literal `dict[str, list[...]]` is

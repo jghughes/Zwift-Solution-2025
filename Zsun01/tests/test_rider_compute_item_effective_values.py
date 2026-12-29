@@ -3,8 +3,8 @@ import math
 import pytest
 
 from constants import DEFAULT_RIDER_HEIGHT_CM, DEFAULT_RIDER_MASS_KG
-from jgh_formulae01 import calculate_rider_kph_from_watts
 from rider_compute_item import RiderComputeItem
+from rider_speed_power_formulae import calculate_rider_kph_from_watts
 
 
 @pytest.mark.parametrize("bad_value", [0.0, -5.0, math.nan, math.inf])

@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from endurance_curve_dto import EnduranceCurveDTO
-from power_curve_formulae import endurance_formula
+from zwiftpower_90day_best_curve_fitting_formulae import endurance_formula
 
 
 @dataclass

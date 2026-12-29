@@ -3,8 +3,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from power_curve_formulae import sprint_formula
 from sprint_curve_dto import SprintCurveDTO
+from zwiftpower_90day_best_curve_fitting_formulae import sprint_formula
 
 
 @dataclass
