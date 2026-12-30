@@ -8,7 +8,7 @@ from zwiftpower_90day_best_curve_fitting_formulae import cp_wprime_formula
 
 
 @dataclass
-class CpWprimeCurveItem:
+class FittedCpWprimeCurveItem:
     zwiftID: str = ""
     rider_name: str = ""
     critical_power_watts: float = 0.0
@@ -32,7 +32,7 @@ class CpWprimeCurveItem:
         return self.rmse / p_5_minute_watts * 100.0
 
     @staticmethod
-    def to_dataTransferObject(item: "CpWprimeCurveItem | None") -> CpWprimeCurveDTO:
+    def to_dataTransferObject(item: "FittedCpWprimeCurveItem | None") -> CpWprimeCurveDTO:
         if item is None:
             return CpWprimeCurveDTO()
         # fmt: off
@@ -51,18 +51,18 @@ class CpWprimeCurveItem:
 
     @staticmethod
     def to_dataTransferObjects(
-        items: Sequence["CpWprimeCurveItem | None"] | None,
+        items: Sequence["FittedCpWprimeCurveItem | None"] | None,
     ) -> list[CpWprimeCurveDTO]:
         if items is None:
             return []
-        return [CpWprimeCurveItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [FittedCpWprimeCurveItem.to_dataTransferObject(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObject(dto: "CpWprimeCurveDTO | None") -> "CpWprimeCurveItem":
+    def from_dataTransferObject(dto: "CpWprimeCurveDTO | None") -> "FittedCpWprimeCurveItem":
         if dto is None:
-            return CpWprimeCurveItem()
+            return FittedCpWprimeCurveItem()
         # fmt: off
-        return CpWprimeCurveItem(
+        return FittedCpWprimeCurveItem(
             zwiftID                    = dto.zwiftID,
             rider_name                 = dto.rider_name,
             critical_power_watts       = dto.critical_power_watts,
@@ -77,7 +77,7 @@ class CpWprimeCurveItem:
     @staticmethod
     def from_dataTransferObjects(
         dtos: Sequence[CpWprimeCurveDTO | None] | None,
-    ) -> list["CpWprimeCurveItem"]:
+    ) -> list["FittedCpWprimeCurveItem"]:
         if dtos is None:
             return []
-        return [CpWprimeCurveItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [FittedCpWprimeCurveItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]

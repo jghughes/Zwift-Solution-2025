@@ -3,7 +3,7 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from bundle_of_curves_item import BundleOfCurvesItem
+from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
 from custom_file_read_write import (
     read_team_member_list_todict_from_json,
 )
@@ -34,7 +34,7 @@ class RepositoryOfRiders:
     _dict_of_ZwiftPower90dayWattsItem: dict[str, ZwiftPowerFlattened90dayWattsItem] = field(default_factory=dict)
 
     _eligible_IDs: list[str] = field(default_factory=list)
-    _computed_dict_of_bundleOfFittedCurvesItem: dict[str, BundleOfCurvesItem] = field(default_factory=dict)
+    _computed_dict_of_bundleOfFittedCurvesItem: dict[str, BundleOfFittedCurvesItem] = field(default_factory=dict)
     _computed_dict_of_riderComputeItem: dict[str, RiderComputeItem] = field(default_factory=dict)
     _computed_dict_of_riderStatsItem: dict[str, RiderStatsItem] = field(default_factory=dict)
     _computed_dict_of_riderAliasesItem: dict[str, RiderAliasesItem] = field(default_factory=dict)
@@ -147,8 +147,10 @@ class RepositoryOfRiders:
 
         return True
 
-    def _make_dict_of_BundleOfFittedCurvesItem(self, zwift_ids: list[str] | None) -> dict[str, BundleOfCurvesItem]:
-        answer: dict[str, BundleOfCurvesItem] = {}
+    def _make_dict_of_BundleOfFittedCurvesItem(
+        self, zwift_ids: list[str] | None
+    ) -> dict[str, BundleOfFittedCurvesItem]:
+        answer: dict[str, BundleOfFittedCurvesItem] = {}
         riders_skipped_completely: list[str] = []
         riders_with_inadequate_sprint_curve: list[str] = []
         riders_with_inadequate_cp_w_curve: list[str] = []
@@ -204,7 +206,7 @@ class RepositoryOfRiders:
 
         Returns:
             dict[str, RiderComputeItem]: Dictionary of RiderComputeItems keyed by zwift_id.
-            Only riders with both a ZwiftItem and a BundleOfCurvesItem are included.
+            Only riders with both a ZwiftItem and a BundleOfFittedCurvesItem are included.
         """
 
         answer: dict[str, RiderComputeItem] = {}
@@ -354,7 +356,9 @@ class RepositoryOfRiders:
     ) -> dict[str, ZwiftPowerFlattened90dayWattsItem]:
         return deepcopy(self._select_by_ids(self._dict_of_ZwiftPower90dayWattsItem, zwift_ids))
 
-    def get_dict_of_BundleOfFittedCurves_by_ids(self, zwift_ids: list[str] | None) -> dict[str, BundleOfCurvesItem]:
+    def get_dict_of_BundleOfFittedCurves_by_ids(
+        self, zwift_ids: list[str] | None
+    ) -> dict[str, BundleOfFittedCurvesItem]:
         return deepcopy(self._select_by_ids(self._computed_dict_of_bundleOfFittedCurvesItem, zwift_ids))
 
     def get_dict_of_RiderComputeItem_by_ids(self, zwift_ids: list[str] | None) -> dict[str, RiderComputeItem]:

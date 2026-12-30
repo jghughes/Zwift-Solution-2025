@@ -10,8 +10,8 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 from tabulate import tabulate
 
-from bundle_of_curves_item import BundleOfCurvesItem
 from bundle_of_datasets_to_plot import BundleOfDatasetsToPlot, PortrayalEnum
+from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
 from constants import CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD, SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
 from dataset_to_plot import FittedModelEnum
 from jgh_exceptions import AlertMessageError
@@ -189,7 +189,7 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
             or if a required path or filename is invalid.
     """
 
-    def print_summary_of_three_fitted_curves(bundle_of_fitted_curves: BundleOfCurvesItem) -> None:
+    def print_summary_of_three_fitted_curves(bundle_of_fitted_curves: BundleOfFittedCurvesItem) -> None:
         """Print a table to the console of the metrics of the three fitted curves: description, value, units."""
         sprint_to_cp_x = round(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD, 1)
         cp_to_endurance_x = round(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD, 1)

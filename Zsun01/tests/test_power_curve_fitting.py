@@ -3,8 +3,9 @@ import pytest
 from numpy.typing import NDArray
 
 from constants import DEFAULT_RANGE_OF_TAU_TO_EXPLORE
-from cp_wprime_curve_item import CpWprimeCurveItem
-from endurance_curve_item import EnduranceCurveItem
+from fitted_cp_wprime_curve_item import FittedCpWprimeCurveItem
+from fitted_endurance_curve_item import FittedEnduranceCurveItem
+from fitted_sprint_curve_item import FittedSprintCurveItem
 from power_curve_fitting import (
     _cp_wprime_curve_is_ok,
     _endurance_curve_is_ok,
@@ -15,7 +16,6 @@ from power_curve_fitting import (
     do_curve_fit_using_endurance_decay_formula,
     do_curve_fit_using_sprint_formula,
 )
-from sprint_curve_item import SprintCurveItem
 from zwiftpower_90day_best_curve_fitting_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
 
@@ -160,8 +160,8 @@ def test_decay_fit_returns_an_item_that_recovers_parameters() -> None:
     assert sorted(fit.actual_and_predicted_watts) == sorted(data)
 
 
-def _sprint_item(rmse: float = 5.0) -> SprintCurveItem:
-    return SprintCurveItem(
+def _sprint_item(rmse: float = 5.0) -> FittedSprintCurveItem:
+    return FittedSprintCurveItem(
         p_max_watts=P_MAX_WATTS,
         p_aer_watts=P_VO2MAX_WATTS,
         tau_seconds=TAU_SECONDS,
@@ -169,8 +169,8 @@ def _sprint_item(rmse: float = 5.0) -> SprintCurveItem:
     )
 
 
-def _plausible_cp_wprime_item() -> CpWprimeCurveItem:
-    return CpWprimeCurveItem(critical_power_watts=250.0, work_capacity_joules=15000.0, rmse=2.0)
+def _plausible_cp_wprime_item() -> FittedCpWprimeCurveItem:
+    return FittedCpWprimeCurveItem(critical_power_watts=250.0, work_capacity_joules=15000.0, rmse=2.0)
 
 
 def test_sprint_curve_rmse_is_expressed_as_a_percentage_of_the_power_at_15_seconds() -> None:
@@ -182,7 +182,7 @@ def test_sprint_curve_rmse_is_expressed_as_a_percentage_of_the_power_at_15_secon
 
 
 def test_unfitted_sprint_curve_reports_zero_power_at_15_seconds_and_zero_rmse_percent() -> None:
-    sprint = SprintCurveItem()
+    sprint = FittedSprintCurveItem()
 
     assert sprint.n_second_watts(15.0) == 0.0
     assert sprint.rmse_percent_of_p_15_seconds_watts == 0.0
@@ -196,7 +196,7 @@ def test_cp_wprime_curve_rmse_is_expressed_as_a_percentage_of_the_power_at_5_min
 
 
 def test_unfitted_cp_wprime_curve_is_not_ok() -> None:
-    cp_wprime = CpWprimeCurveItem()
+    cp_wprime = FittedCpWprimeCurveItem()
 
     assert cp_wprime.n_second_watts(300.0) == 0.0
     assert cp_wprime.rmse_percent_of_p_5_minute_watts == 0.0
@@ -204,7 +204,7 @@ def test_unfitted_cp_wprime_curve_is_not_ok() -> None:
 
 
 def test_endurance_curve_rmse_is_expressed_as_a_percentage_of_the_power_at_40_minutes() -> None:
-    endurance = EnduranceCurveItem(coefficient=900.0, exponent=0.2, rmse=4.0)
+    endurance = FittedEnduranceCurveItem(coefficient=900.0, exponent=0.2, rmse=4.0)
     expected_p40 = 900.0 / 2400.0**0.2
 
     assert endurance.n_second_watts(2400.0) == pytest.approx(expected_p40)
@@ -212,7 +212,7 @@ def test_endurance_curve_rmse_is_expressed_as_a_percentage_of_the_power_at_40_mi
 
 
 def test_unfitted_endurance_curve_is_not_ok() -> None:
-    endurance = EnduranceCurveItem()
+    endurance = FittedEnduranceCurveItem()
 
     assert endurance.n_second_watts(2400.0) == 0.0
     assert endurance.rmse_percent_of_40_minute_power == 0.0
@@ -222,11 +222,11 @@ def test_unfitted_endurance_curve_is_not_ok() -> None:
 def test_rmse_percentages_are_written_to_the_data_transfer_objects() -> None:
     sprint = _sprint_item()
     cp_wprime = _plausible_cp_wprime_item()
-    endurance = EnduranceCurveItem(coefficient=900.0, exponent=0.2, rmse=4.0)
+    endurance = FittedEnduranceCurveItem(coefficient=900.0, exponent=0.2, rmse=4.0)
 
-    sprint_dto = SprintCurveItem.to_dataTransferObject(sprint)
-    cp_wprime_dto = CpWprimeCurveItem.to_dataTransferObject(cp_wprime)
-    endurance_dto = EnduranceCurveItem.to_dataTransferObject(endurance)
+    sprint_dto = FittedSprintCurveItem.to_dataTransferObject(sprint)
+    cp_wprime_dto = FittedCpWprimeCurveItem.to_dataTransferObject(cp_wprime)
+    endurance_dto = FittedEnduranceCurveItem.to_dataTransferObject(endurance)
 
     assert sprint_dto.rmse_percent_of_p_15_seconds_watts == sprint.rmse_percent_of_p_15_seconds_watts
     assert cp_wprime_dto.rmse_percent_of_p_5_minute_watts == cp_wprime.rmse_percent_of_p_5_minute_watts
@@ -255,7 +255,7 @@ def test_sprint_curve_with_good_fit_is_ok() -> None:
 
 
 def test_unfitted_sprint_curve_is_not_ok() -> None:
-    assert _sprint_curve_is_ok(SprintCurveItem()) is False
+    assert _sprint_curve_is_ok(FittedSprintCurveItem()) is False
 
 
 def test_composite_fit_of_empty_data_returns_none() -> None:
@@ -270,7 +270,7 @@ def test_sprint_curve_whose_power_rises_with_duration_is_not_ok() -> None:
 
 
 def test_endurance_curve_whose_power_rises_with_duration_is_not_ok() -> None:
-    endurance = EnduranceCurveItem(coefficient=100.0, exponent=-0.1, one_hour_power_watts=150.0, rmse=1.0)
+    endurance = FittedEnduranceCurveItem(coefficient=100.0, exponent=-0.1, one_hour_power_watts=150.0, rmse=1.0)
 
     assert _endurance_curve_is_ok(endurance) is False
 

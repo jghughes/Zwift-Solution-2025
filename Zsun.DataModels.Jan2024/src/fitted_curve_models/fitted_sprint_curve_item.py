@@ -8,7 +8,7 @@ from zwiftpower_90day_best_curve_fitting_formulae import sprint_formula
 
 
 @dataclass
-class SprintCurveItem:
+class FittedSprintCurveItem:
     zwiftID: str = ""
     rider_name: str = ""
     p_max_watts: float = 0.0
@@ -36,7 +36,7 @@ class SprintCurveItem:
         return self.rmse / p_15_seconds_watts * 100.0
 
     @staticmethod
-    def to_dataTransferObject(item: "SprintCurveItem | None") -> SprintCurveDTO:
+    def to_dataTransferObject(item: "FittedSprintCurveItem | None") -> SprintCurveDTO:
         if item is None:
             return SprintCurveDTO()
         # fmt: off
@@ -56,18 +56,18 @@ class SprintCurveItem:
 
     @staticmethod
     def to_dataTransferObjects(
-        items: Sequence["SprintCurveItem | None"] | None,
+        items: Sequence["FittedSprintCurveItem | None"] | None,
     ) -> list[SprintCurveDTO]:
         if items is None:
             return []
-        return [SprintCurveItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [FittedSprintCurveItem.to_dataTransferObject(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObject(dto: "SprintCurveDTO | None") -> "SprintCurveItem":
+    def from_dataTransferObject(dto: "SprintCurveDTO | None") -> "FittedSprintCurveItem":
         if dto is None:
-            return SprintCurveItem()
+            return FittedSprintCurveItem()
         # fmt: off
-        return SprintCurveItem(
+        return FittedSprintCurveItem(
             zwiftID                    = dto.zwift_id,
             rider_name                 = dto.rider_name,
             p_max_watts                = dto.p_max_watts,
@@ -83,7 +83,7 @@ class SprintCurveItem:
     @staticmethod
     def from_dataTransferObjects(
         dtos: Sequence[SprintCurveDTO | None] | None,
-    ) -> list["SprintCurveItem"]:
+    ) -> list["FittedSprintCurveItem"]:
         if dtos is None:
             return []
-        return [SprintCurveItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [FittedSprintCurveItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]

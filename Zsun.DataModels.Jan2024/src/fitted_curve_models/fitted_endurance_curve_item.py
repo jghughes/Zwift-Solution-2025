@@ -8,7 +8,7 @@ from zwiftpower_90day_best_curve_fitting_formulae import endurance_formula
 
 
 @dataclass
-class EnduranceCurveItem:
+class FittedEnduranceCurveItem:
     zwiftID: str = ""
     rider_name: str = ""
     coefficient: float = 0.0
@@ -33,7 +33,7 @@ class EnduranceCurveItem:
         return self.rmse / p_40_minute_watts * 100.0
 
     @staticmethod
-    def to_dataTransferObject(item: "EnduranceCurveItem | None") -> EnduranceCurveDTO:
+    def to_dataTransferObject(item: "FittedEnduranceCurveItem | None") -> EnduranceCurveDTO:
         if item is None:
             return EnduranceCurveDTO()
         # fmt: off
@@ -53,18 +53,18 @@ class EnduranceCurveItem:
 
     @staticmethod
     def to_dataTransferObjects(
-        items: Sequence["EnduranceCurveItem | None"] | None,
+        items: Sequence["FittedEnduranceCurveItem | None"] | None,
     ) -> list[EnduranceCurveDTO]:
         if items is None:
             return []
-        return [EnduranceCurveItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [FittedEnduranceCurveItem.to_dataTransferObject(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObject(dto: "EnduranceCurveDTO | None") -> "EnduranceCurveItem":
+    def from_dataTransferObject(dto: "EnduranceCurveDTO | None") -> "FittedEnduranceCurveItem":
         if dto is None:
-            return EnduranceCurveItem()
+            return FittedEnduranceCurveItem()
         # fmt: off
-        return EnduranceCurveItem(
+        return FittedEnduranceCurveItem(
             zwiftID                    = dto.zwiftID,
             rider_name                 = dto.rider_name,
             coefficient                = dto.coefficient,
@@ -80,7 +80,7 @@ class EnduranceCurveItem:
     @staticmethod
     def from_dataTransferObjects(
         dtos: Sequence[EnduranceCurveDTO | None] | None,
-    ) -> list["EnduranceCurveItem"]:
+    ) -> list["FittedEnduranceCurveItem"]:
         if dtos is None:
             return []
-        return [EnduranceCurveItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [FittedEnduranceCurveItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]

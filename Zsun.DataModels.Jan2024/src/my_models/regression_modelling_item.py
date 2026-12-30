@@ -33,8 +33,8 @@ class RegressionModellingItem(ZwiftIdBase):
     bp_1200: float = 0.0
     bp_1800: float = 0.0
     bp_2400: float = 0.0
-    jgh_endurance_curve_coefficient: float = 0.0
-    jgh_endurance_curve_exponent: float = 0.0
+    endurance_curve_coefficient: float = 0.0
+    endurance_curve_exponent: float = 0.0
 
     @staticmethod
     def from_dataTransferObject(dto: RegressionModellingDTO) -> "RegressionModellingItem":
@@ -67,8 +67,8 @@ class RegressionModellingItem(ZwiftIdBase):
             bp_1200                         = dto.bp_1200 or 0.0,
             bp_1800                         = dto.bp_1800 or 0.0,
             bp_2400                         = dto.bp_2400 or 0.0,
-            jgh_endurance_curve_coefficient = dto.jgh_endurance_curve_coefficient or 0.0,
-            jgh_endurance_curve_exponent    = dto.jgh_endurance_curve_exponent or 0.0,
+            endurance_curve_coefficient = dto.endurance_curve_coefficient or 0.0,
+            endurance_curve_exponent    = dto.endurance_curve_exponent or 0.0,
         )
         # fmt: on
 
@@ -111,8 +111,8 @@ class RegressionModellingItem(ZwiftIdBase):
             bp_1200                         = item.bp_1200,
             bp_1800                         = item.bp_1800,
             bp_2400                         = item.bp_2400,
-            jgh_endurance_curve_coefficient = item.jgh_endurance_curve_coefficient,
-            jgh_endurance_curve_exponent    = item.jgh_endurance_curve_exponent,
+            endurance_curve_coefficient = item.endurance_curve_coefficient,
+            endurance_curve_exponent    = item.endurance_curve_exponent,
         )
         # fmt: on
 

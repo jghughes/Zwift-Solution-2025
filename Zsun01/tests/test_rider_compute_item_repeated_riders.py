@@ -19,12 +19,12 @@ def _make_rider(zwift_id: str, name: str, weight_kg: float, zftp_watts: float) -
         height_cm                       = 180.0,
         velo_zwiftpower_zFTP_watts      = zftp_watts,
         jgh_sprint_curve_p_max_watts    = 900.0,
-        jgh_sprint_curve_p_vo2max_watts = 500.0,
-        jgh_sprint_curve_tau_seconds    = 10.0,
-        jgh_cp_w_prime_curve_cp_watts   = zftp_watts,
-        jgh_cp_w_prime_curve_w_joules   = 20_000.0,
-        jgh_endurance_curve_coefficient = zftp_watts * 1.3,
-        jgh_endurance_curve_exponent    = -0.07,
+        sprint_curve_p_vo2max_watts = 500.0,
+        sprint_curve_tau_seconds    = 10.0,
+        cpwprime_curve_cp_watts   = zftp_watts,
+        cpwprime_curve_w_joules   = 20_000.0,
+        endurance_curve_coefficient = zftp_watts * 1.3,
+        endurance_curve_exponent    = -0.07,
     )
     # fmt: on
 
