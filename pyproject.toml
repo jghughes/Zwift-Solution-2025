@@ -43,7 +43,7 @@ select = [
 ]
 # Repo-wide deferral only for a rule with hundreds of hits. Remove it as the code is cleaned up.
 ignore = [
-    "E501",   # line length: `ruff format` handles code; 113 long strings/comments remain that it cannot wrap
+    "E501",   # line length: `ruff format` handles code; long strings/comments remain that it cannot wrap
 ]
 
 [tool.ruff.lint.per-file-ignores]
