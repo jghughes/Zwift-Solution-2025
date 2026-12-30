@@ -33,11 +33,6 @@ from paceline_display_objects import (
     populate_compute_statistics_for_pace_plan,
     populate_title_for_pace_plan,
 )
-
-# from jgh_formulae09 import (
-#     populate_title_for_pace_plan,
-#     populate_compute_statistics_for_pace_plan,
-# )
 from paceline_html_renderer import (
     format_paceline_plans_as_one_page_html_doc,
     make_filename_for_one_page_summary_html_doc,

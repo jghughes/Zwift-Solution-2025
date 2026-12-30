@@ -14,7 +14,7 @@ from storage_config import DIRPATH_LOGGING
 from zwift_dto import ZwiftDTO
 from zwift_id_base import HasZwiftID
 from zwift_item import ZwiftItem
-from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
+from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayBestWattsItem
 from zwiftpower_graph_watts_dto import ZwiftPowerGraphWattsDTO
 from zwiftracingapp_dto import ZwiftRacingAppDTO
 from zwiftracingapp_item import ZwiftRacingAppItem
@@ -154,12 +154,12 @@ def read_zwiftracingappdto_files_to_item_dict_sync(
 
 def read_zwiftpower90daywattsdto_files_to_item_dict_sync(
     dirpath: Path, specified_zwiftIDs: list[str] | None
-) -> dict[str, ZwiftPowerFlattened90dayWattsItem]:
+) -> dict[str, ZwiftPowerFlattened90dayBestWattsItem]:
     answer = read_many_files_named_by_zwiftId_to_dict_sync(
         dirpath,
         specified_zwiftIDs,
         ZwiftPowerGraphWattsDTO,
-        ZwiftPowerFlattened90dayWattsItem,
-        ZwiftPowerFlattened90dayWattsItem.from_ZwiftPowerWattsDTO,
+        ZwiftPowerFlattened90dayBestWattsItem,
+        ZwiftPowerFlattened90dayBestWattsItem.from_ZwiftPowerWattsDTO,
     )
     return answer

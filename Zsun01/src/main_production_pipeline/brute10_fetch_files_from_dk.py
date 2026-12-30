@@ -75,8 +75,8 @@ async def fetch_and_save_files(
     Args:
         list_of_fetch_urls (list[str]): List of file URLs to download.
         save_dirpath (str): Directory path to save the files.
-        save_folder_name (str): Name of the folder for display/logging purposes.
-        concurrency (int, optional): Number of concurrent downloads. Defaults to 5.
+        concurrency (int, optional): Number of concurrent downloads. Defaults to 20.
+        http_client (httpx.AsyncClient | None, optional): Shared client to reuse across fetches.
 
     Returns:
         list[Path]: List of Path objects for the discovered files.

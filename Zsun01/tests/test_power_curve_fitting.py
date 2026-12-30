@@ -17,7 +17,7 @@ from power_curve_fitting import (
     do_curve_fit_using_sprint_formula,
 )
 from zwiftpower_90day_best_curve_fitting_formulae import cp_wprime_formula, endurance_formula, sprint_formula
-from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
+from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayBestWattsItem
 
 P_MAX_WATTS = 1200.0
 P_VO2MAX_WATTS = 300.0
@@ -259,7 +259,7 @@ def test_unfitted_sprint_curve_is_not_ok() -> None:
 
 
 def test_composite_fit_of_empty_data_returns_none() -> None:
-    assert compute_bundle_of_fitted_curves("1", ZwiftPowerFlattened90dayWattsItem()) is None
+    assert compute_bundle_of_fitted_curves("1", ZwiftPowerFlattened90dayBestWattsItem()) is None
 
 
 def test_sprint_curve_whose_power_rises_with_duration_is_not_ok() -> None:
@@ -282,7 +282,7 @@ def test_endurance_curve_whose_power_rises_with_duration_is_not_ok() -> None:
 
 
 def test_composite_fit_returns_none_when_no_curve_can_be_fitted() -> None:
-    item = ZwiftPowerFlattened90dayWattsItem()
+    item = ZwiftPowerFlattened90dayBestWattsItem()
     item.bp_10 = 800.0
     item.bp_60 = 500.0
 

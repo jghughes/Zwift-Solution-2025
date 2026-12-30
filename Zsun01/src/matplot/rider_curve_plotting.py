@@ -11,7 +11,7 @@ from rider_compute_item import RiderComputeItem
 from zwiftpower_90day_best_curve_fitting_formulae import cp_wprime_formula, endurance_formula, sprint_formula
 from zwiftpower_flattened_90_day_watts_item import (
     ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW,
-    ZwiftPowerFlattened90dayWattsItem,
+    ZwiftPowerFlattened90dayBestWattsItem,
 )
 
 
@@ -19,7 +19,7 @@ def make_bundle_of_datasets_to_plot(
     zwiftID: str,
     rider_name: str,
     bundle_of_fitted_curves: BundleOfFittedCurvesItem | None,
-    rider_flattened_watts_graph: ZwiftPowerFlattened90dayWattsItem | None,
+    rider_flattened_watts_graph: ZwiftPowerFlattened90dayBestWattsItem | None,
 ) -> BundleOfDatasetsToPlot:
     """Gather a rider's fitted curves, raw coordinates (rider_flattened_watts_graph), and labels for plotting."""
 

@@ -25,7 +25,7 @@ from storage_config import (
     DIRPATH_RUBBISH_SCRATCHPAD,
 )
 from zwiftpower_flattened_90_day_watts_item import (
-    ZwiftPowerFlattened90dayWattsItem,
+    ZwiftPowerFlattened90dayBestWattsItem,
 )
 
 SAVE_FILENAME_STEM = "decay_curve_fit_analysis"
@@ -217,10 +217,10 @@ def save_results_and_display_plots(all_riders: list[FittedEnduranceCurveItem]) -
 
 
 def run_endurance_decay_curve_fit_analysis_for_all_riders(
-    riders_by_zwiftID: dict[str, ZwiftPowerFlattened90dayWattsItem], names_by_zwiftID: dict[str, str]
+    riders_by_zwiftID: dict[str, ZwiftPowerFlattened90dayBestWattsItem], names_by_zwiftID: dict[str, str]
 ) -> list[FittedEnduranceCurveItem]:
     """
-    Run the decay curve fitting and return the successful curve fits.
+    Run the endurance curve fitting and return the successful curve fits.
     Riders whose data is too sparse or cannot be fitted (no convergence) are skipped.
     """
 
@@ -251,7 +251,7 @@ def run_endurance_decay_curve_fit_analysis_for_all_riders(
 
 def main() -> None:
     """
-    Main function to run the decay curve fit optimisation for all riders.
+    Main function to run the endurance curve fit optimisation for all riders.
     """
     validate_dirpaths_and_filenames()
     watts_graphs_by_zwiftID, _names_by_zwiftID = load_90day_watts_graphs_and_names_of_active_racers()

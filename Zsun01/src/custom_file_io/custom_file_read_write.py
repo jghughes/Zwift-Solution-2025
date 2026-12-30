@@ -24,8 +24,8 @@ from rider_stats_dto import RiderStatsDtoListModel
 from rider_stats_item import RiderStatsItem
 from team_member_dto import TeamMemberDtoListModel
 from team_member_item import TeamMemberItem
-from zwiftpower_flattened_90_day_watts_dto import ZwiftPower90DayWattsDTODictModel, ZwiftPowerFlattened90DayWattsDTO
-from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
+from zwiftpower_flattened_90_day_watts_dto import ZwiftPower90DayWattsDTODictModel, ZwiftPowerFlattened90DayBestWattsDTO
+from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayBestWattsItem
 
 
 def read_rider_compute_dict_from_json(dirpath: Path, filename: str) -> dict[str, RiderComputeItem]:
@@ -106,17 +106,17 @@ def read_team_member_list_todict_from_json(dirpath: Path, filename: str) -> dict
 
 def read_zwiftpower_90day_watts_dict_from_json(
     dirpath: Path, filename: str
-) -> dict[str, ZwiftPowerFlattened90dayWattsItem]:
+) -> dict[str, ZwiftPowerFlattened90dayBestWattsItem]:
     """
-    Reads a JSON file and deserializes its contents into a dictionary of ZwiftPowerFlattened90dayWattsItem domain objects.
+    Reads a JSON file and deserializes its contents into a dictionary of ZwiftPowerFlattened90dayBestWattsItem domain objects.
 
     Args:
         dirpath: Directory path containing the target file.
         filename: Name of the JSON file (without extension).
 
     Returns:
-        A defaultdict of ZwiftPowerFlattened90dayWattsItem instances keyed by rider ID string,
-        defaulting to an empty ZwiftPowerFlattened90dayWattsItem for missing keys.
+        A defaultdict of ZwiftPowerFlattened90dayBestWattsItem instances keyed by rider ID string,
+        defaulting to an empty ZwiftPowerFlattened90dayBestWattsItem for missing keys.
 
     Raises:
         ValueError: If the directory or file path is invalid or the file does not exist.
@@ -129,8 +129,8 @@ def read_zwiftpower_90day_watts_dict_from_json(
     something = json.loads(text)
     answer = ZwiftPower90DayWattsDTODictModel.model_validate(something, strict=True).root
     return defaultdict(
-        ZwiftPowerFlattened90dayWattsItem,
-        JghDictionary(answer).map_values(ZwiftPowerFlattened90dayWattsItem.from_dataTransferObject),
+        ZwiftPowerFlattened90dayBestWattsItem,
+        JghDictionary(answer).map_values(ZwiftPowerFlattened90dayBestWattsItem.from_dataTransferObject),
     )
 
 
@@ -163,15 +163,15 @@ def read_regression_modelling_dict_from_json(dirpath: Path, filename: str) -> di
 
 
 def write_zwiftpower_90day_watts_dict_to_json(
-    dirpath: Path, filename: str, data: dict[str, ZwiftPowerFlattened90dayWattsItem]
+    dirpath: Path, filename: str, data: dict[str, ZwiftPowerFlattened90dayBestWattsItem]
 ) -> None:
     """
-    Serializes and writes a dictionary of ZwiftPowerFlattened90dayWattsItem domain objects to a JSON file.
+    Serializes and writes a dictionary of ZwiftPowerFlattened90dayBestWattsItem domain objects to a JSON file.
 
     Args:
         dirpath: Directory path where the output file will be written.
         filename: Name of the JSON file (without extension).
-        data: Dictionary of ZwiftPowerFlattened90dayWattsItem instances keyed by rider ID string.
+        data: Dictionary of ZwiftPowerFlattened90dayBestWattsItem instances keyed by rider ID string.
 
     Returns:
         None.
@@ -183,8 +183,8 @@ def write_zwiftpower_90day_watts_dict_to_json(
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    dataAsDictDTO: JghDictionary[str, ZwiftPowerFlattened90DayWattsDTO] = JghDictionary(data).map_values(
-        ZwiftPowerFlattened90dayWattsItem.to_dataTransferObject
+    dataAsDictDTO: JghDictionary[str, ZwiftPowerFlattened90DayBestWattsDTO] = JghDictionary(data).map_values(
+        ZwiftPowerFlattened90dayBestWattsItem.to_dataTransferObject
     )
     myObj = ZwiftPower90DayWattsDTODictModel(dataAsDictDTO)
     text = myObj.model_dump_json(exclude_none=False)

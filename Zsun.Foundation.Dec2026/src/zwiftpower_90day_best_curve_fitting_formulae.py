@@ -84,14 +84,14 @@ def cp_wprime_formula(
         asymptote CP as t grows. It never drops below CP. The same relationship is often written
         t = W' / (P - CP).
 
-    How this differs from decay_formula (power = coefficient / t^exponent):
-        - decay_formula is a power law (not strictly an exponential: an exponential would be
+    How this differs from endurance_formula (power = coefficient / t^exponent):
+        - endurance_formula is a power law (not strictly an exponential: an exponential would be
           coefficient * exp(-exponent * t)).
           It is a straight line on log-log axes, ln(power) = ln(coefficient) - exponent * ln(t), and it keeps
           falling towards zero as t grows. It has no floor.
         - This model has a floor, CP, and is a straight line against 1/t, not against ln(t).
         - The parameters of this model have physical units and meaning (CP in watts, W' in joules).
-          In decay_formula, the coefficient is simply the power at t = 1 s (watts * seconds^exponent) and
+          In endurance_formula, the coefficient is simply the power at t = 1 s (watts * seconds^exponent) and
           the exponent is dimensionless; neither has a physiological meaning.
 
     Args:
@@ -162,7 +162,7 @@ def solve_sprint_formula_for_duration_seconds(
     specified_power_watts: NDArray[np.float64],
 ) -> NDArray[np.float64]:
     """
-    Inverse of exponential_fatigue_formula: t = -tau * ln((P - P_aer) / (P_max - P_aer)).
+    Inverse of sprint_formula: t = -tau * ln((P - P_aer) / (P_max - P_aer)).
     Valid for P between P_aer (exclusive) and P_max (inclusive); outside that range the logarithm is
     undefined (NaN) or t is negative. If P_max == P_aer the model is degenerate and NaN is returned.
     """
@@ -170,7 +170,7 @@ def solve_sprint_formula_for_duration_seconds(
         return np.full(specified_power_watts.shape, np.nan, dtype=float)
 
     if tau_seconds <= 0:
-        tau_seconds = 15.0  # Same fallback as exponential_fatigue_formula, so the two remain inverses
+        tau_seconds = 15.0  # Same fallback as sprint_formula, so the two remain inverses
     duration_seconds: NDArray[np.float64] = -tau_seconds * np.log(
         (specified_power_watts - p_aer_watts) / (p_max_watts - p_aer_watts)
     )
@@ -198,7 +198,7 @@ def solve_endurance_formula_for_duration_seconds(
     specified_power_watts: NDArray[np.float64],
 ) -> NDArray[np.float64]:
     """
-    Inverse of decay_formula: t = (coefficient / P) ** (1 / exponent).
+    Inverse of endurance_formula: t = (coefficient / P) ** (1 / exponent).
     Valid for P > 0; for P <= 0 the duration is undefined, so NaN is returned.
 
     Raises:

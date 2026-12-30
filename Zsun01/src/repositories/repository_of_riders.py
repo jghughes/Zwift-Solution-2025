@@ -23,7 +23,7 @@ from zwiftid_named_file_reader import (
     read_zwiftpower90daywattsdto_files_to_item_dict_sync,
     read_zwiftracingappdto_files_to_item_dict_sync,
 )
-from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
+from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayBestWattsItem
 from zwiftracingapp_item import ZwiftRacingAppItem
 
 
@@ -31,7 +31,7 @@ from zwiftracingapp_item import ZwiftRacingAppItem
 class RepositoryOfRiders:
     _dict_of_ZwiftItem: dict[str, ZwiftItem] = field(default_factory=dict)
     _dict_of_ZwiftRacingAppItem: dict[str, ZwiftRacingAppItem] = field(default_factory=dict)
-    _dict_of_ZwiftPower90dayWattsItem: dict[str, ZwiftPowerFlattened90dayWattsItem] = field(default_factory=dict)
+    _dict_of_ZwiftPower90dayWattsItem: dict[str, ZwiftPowerFlattened90dayBestWattsItem] = field(default_factory=dict)
 
     _eligible_IDs: list[str] = field(default_factory=list)
     _computed_dict_of_bundleOfFittedCurvesItem: dict[str, BundleOfFittedCurvesItem] = field(default_factory=dict)
@@ -55,20 +55,19 @@ class RepositoryOfRiders:
         routeItem: RouteItem | None = None,
     ) -> bool:
         """
-        Loads rider data from all three data sources, performs curve fitting, and computes rider
+        Loads rider data from all four data sources, performs curve fitting, and computes rider
         statistics. This is the single entry point for populating the repository and must be called
         before any getter methods are used.
 
         This method is synchronous/blocking and can typically take up to a minute to complete.
         It executes the following steps in strict order:
-            1. Reads Zwift profile files from disk.
-            2. Reads ZwiftPower 90-day power watts files from disk.
-            3. Reads ZwiftRacingApp profile files from disk.
-            4. Reads the launch-date snapshot file for the accelerated levelling-up scheme.
-            5. Fits decay and CP/W-prime curves to the 90-day power watts data.
-            6. Computes RiderComputeItems for riders who have curve fit data.
-            7. Computes RiderStatsItems for all riders with a Zwift profile.
-            8. Computes RiderAliasesItems for all riders with a Zwift profile.
+            1. Reads Zwift profile files, ZwiftPower 90-day best power files, ZwiftRacingApp profile files
+               and the team member list from disk (in parallel).
+            2. Fits sprint, CP/W-prime and endurance curves to the ZwiftPower 90-day best power data.
+            3. Computes RiderComputeItems for riders who have curve fit data.
+            4. Builds the dict of TeamMemberItems.
+            5. Computes RiderStatsItems for all riders with a Zwift profile.
+            6. Computes RiderAliasesItems for all riders with a Zwift profile.
 
         File presence is best-effort: file_names defines the candidate set of Zwift IDs to attempt.
         Individual files may be missing on disk without causing a failure -- missing data sources
@@ -84,10 +83,12 @@ class RepositoryOfRiders:
                 Directory path containing ZwiftRacingApp profile files.
             zwiftpower_90day_graph_watts_dir_path (str):
                 Directory path containing ZwiftPower 90-day best-power graph files.
-            filepath_snapshot_of__RiderStatsItems_when_accelerated_levelling_up_launched (str | None):
-                Full file path to the JSON snapshot of RiderStatsItems captured at the launch date
-                of the accelerated levelling-up scheme. Used to compute projected_accelerated_level
-                for eligible riders.
+            team_member_list_dir_path (str):
+                Directory path containing the team member list file.
+            team_member_filename (str):
+                Filename of the team member list JSON file.
+            routeItem (RouteItem | None):
+                Route used to populate the route statistics of each RiderStatsItem. None means no route statistics.
 
         Returns:
             bool: True if the repository was populated successfully.
@@ -101,7 +102,7 @@ class RepositoryOfRiders:
         def _read_zwift() -> dict[str, ZwiftItem]:
             return read_zwiftdto_files_to_item_dict_sync(Path(zwift_dir_path), file_names)
 
-        def _read_zwiftpower() -> dict[str, ZwiftPowerFlattened90dayWattsItem]:
+        def _read_zwiftpower() -> dict[str, ZwiftPowerFlattened90dayBestWattsItem]:
             return read_zwiftpower90daywattsdto_files_to_item_dict_sync(
                 Path(zwiftpower_90day_graph_watts_dir_path), file_names
             )
@@ -195,7 +196,7 @@ class RepositoryOfRiders:
         that has both a Zwift profile and curve fit data. Riders missing either data source
         are skipped -- by definition a RiderComputeItem only exists for curve-fitted riders.
 
-        Construction of each item is delegated to build_RiderComputeItem in datamodel_builders.py.
+        Construction of each item is delegated to build_RiderComputeItem in rider_compute_item.py.
         ZwiftRacingApp data is passed through as-is and may be None; riders without it receive default
         empty values inside the builder.
 
@@ -247,11 +248,7 @@ class RepositoryOfRiders:
         ZwiftRacingApp data, RiderComputeItem data, and ZwiftPower 90-day watts data are all
         passed through as-is and may be None; riders missing any of these receive default empty values
         inside the builder. Construction of each item is delegated to build_RiderStatsItem
-        in model_builders.py.
-
-        The projected_accelerated_level for each rider is resolved here before the builder
-        is called, as it requires access to the launch-date snapshot dictionary which is
-        repository state and not available inside the builder.
+        in rider_stats_builder.py.
 
         Args:
             zwift_ids (list[str] | None):
@@ -353,7 +350,7 @@ class RepositoryOfRiders:
 
     def get_dict_of_ZwiftPower90dayWattsItem_by_ids(
         self, zwift_ids: list[str] | None
-    ) -> dict[str, ZwiftPowerFlattened90dayWattsItem]:
+    ) -> dict[str, ZwiftPowerFlattened90dayBestWattsItem]:
         return deepcopy(self._select_by_ids(self._dict_of_ZwiftPower90dayWattsItem, zwift_ids))
 
     def get_dict_of_BundleOfFittedCurves_by_ids(

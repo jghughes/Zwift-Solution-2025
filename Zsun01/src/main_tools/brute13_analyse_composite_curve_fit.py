@@ -107,7 +107,7 @@ def print_all_transitions_from_cp_wprime_to_endurance(riders: list[RiderComputeI
 
 def main() -> None:
     """
-    Main function to run the monotonicty anlysis for the combined curve fit.
+    Main function to run the monotonicty anlysis for the composite curve fit.
     """
     validate_dirpaths_and_filenames()
     dict_of_compute_items_by_zwiftID, _names_by_zwiftID = load_rider_compute_items_and_names_of_active_racers()

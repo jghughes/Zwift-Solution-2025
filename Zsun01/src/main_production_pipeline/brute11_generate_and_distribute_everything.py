@@ -2,7 +2,7 @@
 N.B. THIS CONCISE TOOL IS USED DIRECTLY IN THE BRUTE PRODUCTION
 PIPELINE. It builds on all the previous tools.
 
-Each time a batch of raw data is received from DaveK, run this generate_everything_and_save_and_upload
+Each time a batch of raw data is received from DaveK, run this script (main)
 to generate a master JSON dictionary file of all actively racing club
 members, with all relevant data aggregated in a RiderComputeItem for each
 rider. A batch of raw data consists of several thousand files.
@@ -10,7 +10,7 @@ The master JSON dictionary file for July 2025 data contains 431 riders.
 
 Copy the JSON file manually into the data folder in Zsun01,
 carefully following the naming convention there and updating
-filenames.py accordingly. Older JSON files remain in the data folder
+storage_config.py accordingly. Older JSON files remain in the data folder
 for posterity.
 
 This tool aggregates, models, and exports comprehensive rider data for
@@ -34,9 +34,9 @@ The script performs the following steps:
 
 Important note about ordering and responsibilities:
 - Sorting of domain items and mapping to DTOs is performed by the caller
-  (`generate_everything_and_save_and_upload`). This function expects an
+  (`main`). `export_and_upload_dtos` expects an
   insertion-ordered dict whose values are DTO instances (pydantic models).
-- `process_and_distribute_items` is responsible only for building root models
+- `export_and_upload_dtos` is responsible only for building root models
   (dict-root and list-root), writing the JSON/XLSX files and uploading the
   JSON blobs (including dated archive copies) to Azure. It intentionally does
   not perform sorting or domain->DTO mapping; those responsibilities belong

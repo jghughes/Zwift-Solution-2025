@@ -21,7 +21,7 @@ from zwiftpower_90day_best_curve_fitting_formulae import (
     endurance_formula,
     sprint_formula,
 )
-from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
+from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayBestWattsItem
 
 
 def do_curve_fit_using_sprint_formula(
@@ -91,7 +91,7 @@ def do_curve_fit_using_cp_wprime_formula(
     cp_watts is the critical power parameter, and w' is the work capacity parameter (joules).
 
     Args:
-        raw_xy_data_cp (dict[int, float]): Dictionary where keys are durations (seconds) and values are power (watts).
+        raw_xy_data (dict[int, float]): Dictionary where keys are durations (seconds) and values are power (watts).
 
     Returns:
         FittedCpWprimeCurveItem: The values of cp_watts and w', the R-squared value, the RMSE, and the original
@@ -107,7 +107,7 @@ def do_curve_fit_using_cp_wprime_formula(
     if len(raw_xy_data) < 2:
         raise ValueError("The input dictionary must contain at least 2 elements.")
 
-    # Convert keys and values of raw_xy_data_cp to NumPy arrays
+    # Convert keys and values of raw_xy_data to NumPy arrays
     duration_seconds: NDArray[np.float64] = np.array(list(raw_xy_data.keys()), dtype=float)
     power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()), dtype=float)
 
@@ -117,7 +117,7 @@ def do_curve_fit_using_cp_wprime_formula(
     critical_power_parameter_watts: float = float(popt[0])
     work_capacity_parameter_joules: float = float(popt[1])
 
-    # Use the cp_w_prime_formula to calculate predicted y values based on the fitted parameters
+    # Use the cp_wprime_formula to calculate predicted y values based on the fitted parameters
     predicted_power_watts: NDArray[np.float64] = cp_wprime_formula(
         duration_seconds, critical_power_parameter_watts, work_capacity_parameter_joules
     )
@@ -152,7 +152,7 @@ def do_curve_fit_using_endurance_decay_formula(
     typically positive so that power falls as duration increases.
 
     Args:
-        raw_xy_data_cp (dict[int, float]): Dictionary where keys are durations (seconds) and values are power (watts).
+        raw_xy_data (dict[int, float]): Dictionary where keys are durations (seconds) and values are power (watts).
 
     Returns:
         FittedEnduranceCurveItem: The values of coefficient and exponent, the R-squared value, the RMSE, the extrapolated
@@ -161,24 +161,24 @@ def do_curve_fit_using_endurance_decay_formula(
     Raises:
         ValueError: If fewer than 2 data points remain after removing zero durations and zero powers.
     """
-    # Remove all elements from the dict raw_xy_data_cp where either the key is zero or the value is zero
+    # Remove all elements from the dict raw_xy_data where either the key is zero or the value is zero
     raw_xy_data = {k: v for k, v in raw_xy_data.items() if k != 0 and v != 0}
 
     # Two parameters cannot be fitted to fewer than 2 points
     if len(raw_xy_data) < 2:
         raise ValueError("The input dictionary must contain at least 2 elements.")
 
-    # Convert keys and values of raw_xy_data_cp to float NumPy arrays (the keys are ints)
+    # Convert keys and values of raw_xy_data to float NumPy arrays (the keys are ints)
     duration_seconds: NDArray[np.float64] = np.array(list(raw_xy_data.keys()), dtype=float)
     power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()), dtype=float)
 
-    # Perform curve fitting using the decay model
+    # Perform curve fitting using the endurance model
     popt, _ = curve_fit(endurance_formula, duration_seconds, power_watts)
 
     decay_curve_coefficient: float = float(popt[0])
     decay_curve_exponent: float = float(popt[1])
 
-    # Use the decay_formula to calculate predicted y values based on the fitted parameters
+    # Use the endurance_formula to calculate predicted y values based on the fitted parameters
     predicted_power_watts: NDArray[np.float64] = endurance_formula(
         duration_seconds, decay_curve_coefficient, decay_curve_exponent
     )
@@ -212,11 +212,11 @@ def do_curve_fit_using_endurance_decay_formula(
 
 def compute_bundle_of_fitted_curves(
     zwiftId: str,
-    item: ZwiftPowerFlattened90dayWattsItem,
+    item: ZwiftPowerFlattened90dayBestWattsItem,
     taus_to_explore: Sequence[float] = DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
 ) -> BundleOfFittedCurvesItem | None:
     """
-    Perform curve fitting on the given ZwiftPowerFlattened90dayWattsItem and return the results.
+    Perform curve fitting on the given ZwiftPowerFlattened90dayBestWattsItem and return the results.
     Returns None if the data is empty or none of the three curves could be fitted (too sparse or no convergence).
     A curve that could not be fitted while another could is left at its zeroed default and is not recommended.
     A sprint curve whose tau is at a limit of taus_to_explore is still recommended.

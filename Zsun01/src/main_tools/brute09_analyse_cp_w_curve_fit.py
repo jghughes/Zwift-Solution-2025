@@ -25,7 +25,7 @@ from storage_config import (
     DIRPATH_RUBBISH_SCRATCHPAD,
 )
 from zwiftpower_flattened_90_day_watts_item import (
-    ZwiftPowerFlattened90dayWattsItem,
+    ZwiftPowerFlattened90dayBestWattsItem,
 )
 
 SAVE_FILENAME_STEM = "cp_w_curve_fit_analysis"
@@ -234,7 +234,7 @@ def save_results_and_display_plots(all_riders: list[FittedCpWprimeCurveItem]) ->
 
 
 def run_cp_w_zone_curve_fit_analysis_for_all_riders(
-    riders_by_zwiftID: dict[str, ZwiftPowerFlattened90dayWattsItem], names_by_zwiftID: dict[str, str]
+    riders_by_zwiftID: dict[str, ZwiftPowerFlattened90dayBestWattsItem], names_by_zwiftID: dict[str, str]
 ) -> list[FittedCpWprimeCurveItem]:
     """
     Run the critical power curve fitting and return the successful curve fits.

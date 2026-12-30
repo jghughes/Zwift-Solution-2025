@@ -245,7 +245,7 @@ def _solve_for_single_segment_duration_based_on_n_second_power_using_binary_sear
 
     Args:
         rider (RiderComputeItem): The rider, supplying weight_kg, height_cm and the
-            fitted decay-curve used by get_n_second_curvefit_watts.
+            fitted composite curve (sprint, CP/W' and endurance) used by get_n_second_curvefit_watts.
         segmentItem (RouteSegmentItem): The segment, supplying segment_length_km and segment_slope_pc.
         intensity_factor (float): The factor to apply to the rider's best 90-day power
             for the duration of the segment.

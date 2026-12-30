@@ -13,16 +13,14 @@ Key Features:
 - Generates all feasible paceline rotation sequences and prunes the solution space.
 - Computes rider work assignments, exertions, and contributions for each solution.
 - Supports both serial and parallel (process pool) computation strategies.
-- Selects optimal solutions for several categories: simple (30s/60s), balanced, tempo, and drop.
-- Provides benchmarking and visualization tools for performance analysis.
+- Selects optimal solutions for several categories: balanced, everybody-pull-hard (tempo), and fastest (race, with a possible drop).
 - Includes robust validation and error handling for input parameters and solutions.
 
 Usage:
 ------
 Import this module and use the main function `generate_package_of_paceline_solutions`
 to compute and select optimal paceline strategies for a given set of riders and
-pull periods. Use the benchmarking functions (`test01`, `test02`) to compare serial
-and parallel processing performance and the impact of solution space pruning.
+pull periods.
 
 Example:
 --------
@@ -72,11 +70,7 @@ from paceline_modelling_items import (
 )
 from paceline_physics_formulae import (
     calculate_dispersion_of_intensity_of_effort,
-    # solve_for_lower_bound_paceline_speed,
-    # solve_for_lower_bound_paceline_speed_at_one_hour_watts,
     calculate_overall_average_speed_of_paceline_kph,
-    # solve_for_upper_bound_paceline_speed,
-    # solve_for_upper_bound_paceline_speed_at_one_hour_watts,
     solve_for_proxy_30sec_pull_speed_for_all_riders,
     solve_for_speed_at_one_hour_watts_for_all_riders,
 )
@@ -810,10 +804,9 @@ def generate_package_of_paceline_solutions(
 
     This function explores a large space of possible paceline rotation schedules, evaluates each under exertion constraints,
     and selects the best solutions for several categories:
-      - Simple: All riders pull for equal, nonzero durations.
       - Balanced: The solution with the lowest standard deviation of rider intensity factors (most balanced effort).
-      - Tempo: The fastest solution where all riders contribute nonzero pulls.
-      - Drop: The fastest solution where at least one rider does not pull.
+      - Everybody pull hard (tempo): The fastest solution where all riders contribute nonzero pulls.
+      - Fastest (race): The fastest solution where at least one rider does not pull.
 
     The function leverages efficient serial or parallel computation depending on the number of alternatives, and returns a detailed
     computation report including timing and iteration statistics.
@@ -828,11 +821,9 @@ def generate_package_of_paceline_solutions(
             An object containing:
                 - total_pull_sequences_examined (int): Number of candidate paceline rotation schedules evaluated.
                 - total_compute_iterations_performed (int): Total number of compute iterations performed across all solutions.
-                - computational_time (float): Total time taken for the computation (seconds).
-                - sixty_sec_solution (PacelineComputationReportItem): The best simple solution found.
-                - balanced_intensity_of_effort_solution (PacelineComputationReportItem): The most balanced solution found.
-                - everybody_pull_hard_solution (PacelineComputationReportItem): The best tempo solution found.
-                - race_solution_with_possible_drop (PacelineComputationReportItem): The best drop solution found.
+                - dict_of_solutions (dict[PacelinePlanTypeEnum, PacelineComputationReportItem]): The best solution found
+                  for each category that has one: BALANCED_INTENSITY (the most balanced solution),
+                  EVERYBODY_PULL_HARD (the best tempo solution) and FASTEST (the best solution with a possible drop).
 
     Raises:
         ValueError: If required input parameters are missing or invalid.

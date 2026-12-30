@@ -29,7 +29,7 @@ from storage_config import (
     FILENAME_TEAM_MEMBER_DTO_JSON_LIST,
 )
 from zwiftpower_flattened_90_day_watts_item import (
-    ZwiftPowerFlattened90dayWattsItem,
+    ZwiftPowerFlattened90dayBestWattsItem,
 )
 
 SAVE_FILENAME_STEM = "fatigue_curve_fit_tau_analysis"
@@ -59,7 +59,7 @@ def validate_dirpaths_and_filenames() -> None:
 
 
 def load_90day_watts_graphs_and_names_of_active_racers() -> tuple[
-    dict[str, ZwiftPowerFlattened90dayWattsItem], dict[str, str]
+    dict[str, ZwiftPowerFlattened90dayBestWattsItem], dict[str, str]
 ]:
     start_time = time.time()
     rider_repository: RepositoryOfRiders = RepositoryOfRiders()
@@ -410,7 +410,7 @@ def save_results_and_display_plots(all_riders: list[FittedSprintCurveItem]) -> N
 
 
 def run_sprint_zone_curve_fit_analysis_for_all_riders(
-    riders_by_zwiftID: dict[str, ZwiftPowerFlattened90dayWattsItem], names_by_zwiftID: dict[str, str]
+    riders_by_zwiftID: dict[str, ZwiftPowerFlattened90dayBestWattsItem], names_by_zwiftID: dict[str, str]
 ) -> list[FittedSprintCurveItem]:
     """
     Run the fatigue time constant optimisation in the sprint zone and return the successful curve fits.

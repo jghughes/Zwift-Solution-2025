@@ -1,6 +1,6 @@
 """
 - Plots the fitted curves of one rider on individual charts, and of several riders
-  on shared comparative charts: exponential fatigue, one-hour and cp-w', and combined.
+  on shared comparative charts: the sprint, cp-w' and endurance curves, and the composite of the three.
 """
 
 import logging
@@ -94,7 +94,7 @@ def plot_chart_for_single_rider(
     # step 1: all the raw datasets
     plot_dataset(bundle.sprint_dataset, label="Anaerobic sprint sample coordinates (exponential decay formula)")
     plot_dataset(bundle.cp_w_prime_dataset, label="Critical power sample coordinates (cp_w' formula)")
-    plot_dataset(bundle.endurance_dataset, label="Pseudo-ftp sample coordinates (decay formula)")
+    plot_dataset(bundle.endurance_dataset, label="Pseudo-ftp sample coordinates (endurance formula)")
     plot_dataset(bundle.ttt_proxies_dataset)
     plot_dataset(bundle.bespoke_dataset)
 
@@ -136,7 +136,7 @@ def plot_comparative_charts_for_list_of_riders(
         must_show_x_axis_in_seconds=True,
     )
     plot_chart_of_line_datasets_for_list_of_riders(
-        "Comparatives: cp-w' formula (critical power) and decay formula (endurance)",
+        "Comparatives: cp-w' formula (critical power) and endurance formula (endurance)",
         {
             rider_name: [
                 dataset

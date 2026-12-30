@@ -19,7 +19,7 @@ from rider_stats_item import RiderStatsItem
 from route_item import RouteItem
 from team_member_item import TeamMemberItem
 from zwift_item import ZwiftItem
-from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayWattsItem
+from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayBestWattsItem
 from zwiftracingapp_item import ZwiftRacingAppItem
 
 
@@ -37,7 +37,7 @@ def populate_riderStatsItem_with_routeItem(route_item: RouteItem, rider_stats_it
 
 def populate_riderStatsItem_with_90dayWattsItem(
     rider_stats_item: RiderStatsItem,
-    zwiftpower_watts_90_day_item: ZwiftPowerFlattened90dayWattsItem,
+    zwiftpower_watts_90_day_item: ZwiftPowerFlattened90dayBestWattsItem,
     weight_kg: float,
 ) -> RiderStatsItem:
     # Arbitrary cut-off to avoid division by zero or unrealistic weight values
@@ -80,7 +80,7 @@ def build_RiderStatsItem(
     zwiftItem: ZwiftItem,
     zraItem: ZwiftRacingAppItem | None,
     computeItem: RiderComputeItem | None,
-    watts_90_day_item: ZwiftPowerFlattened90dayWattsItem | None,
+    watts_90_day_item: ZwiftPowerFlattened90dayBestWattsItem | None,
     team_member_item: TeamMemberItem | None,
     routeItem: RouteItem | None,
 ) -> RiderStatsItem:
@@ -113,7 +113,7 @@ def build_RiderStatsItem(
 
     if watts_90_day_item is None:
         watts_90_day_item = (
-            ZwiftPowerFlattened90dayWattsItem()
+            ZwiftPowerFlattened90dayBestWattsItem()
         )  # proceed with default values, not deemed critical. many riders will not have zwiftpower 90-day watts data
 
     name = zraItem.full_name or f"{zwiftItem.first_name} {zwiftItem.last_name}"

@@ -6,7 +6,7 @@ from storage_config import DIRPATH_ZWIFTPOWER_90_DAY_BEST_FILES
 from zwiftid_named_file_reader import read_zwiftpower90daywattsdto_files_to_item_dict_sync
 from zwiftpower_flattened_90_day_watts_item import (
     ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW,
-    ZwiftPowerFlattened90dayWattsItem,
+    ZwiftPowerFlattened90dayBestWattsItem,
 )
 
 
@@ -19,7 +19,7 @@ def validate_that_riders_are_on_team_in_repository(zwift_IDs: list[str], team_na
             )
 
 
-def load_dict_of_90day_best_graphs_for_team_watts(team_name: str) -> dict[str, ZwiftPowerFlattened90dayWattsItem]:
+def load_dict_of_90day_best_graphs_for_team_watts(team_name: str) -> dict[str, ZwiftPowerFlattened90dayBestWattsItem]:
     team_member_IDs: list[str] = RepositoryOfTeamRosters.get_unique_IDs_of_riders_on_a_team(team_name)
     item_dict = read_zwiftpower90daywattsdto_files_to_item_dict_sync(
         Path(DIRPATH_ZWIFTPOWER_90_DAY_BEST_FILES), team_member_IDs
@@ -31,7 +31,7 @@ def load_dict_of_90day_best_graphs_for_team_watts(team_name: str) -> dict[str, Z
 
 
 def validate_that_riders_are_in_dict_of_90day_best_graphs_for_team_watts(
-    zwift_IDs: list[str], dict_of_90day_best_graphs: dict[str, ZwiftPowerFlattened90dayWattsItem]
+    zwift_IDs: list[str], dict_of_90day_best_graphs: dict[str, ZwiftPowerFlattened90dayBestWattsItem]
 ) -> None:
     for rider_ID in zwift_IDs:
         if rider_ID not in dict_of_90day_best_graphs:
