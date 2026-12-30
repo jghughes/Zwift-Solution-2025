@@ -144,7 +144,7 @@ def do_curve_fit_using_cp_wprime_formula(
     # fmt: on
 
 
-def do_curve_fit_using_endurance_decay_formula(
+def do_curve_fit_using_endurance_formula(
     raw_xy_data: dict[int, float],
 ) -> FittedEnduranceCurveItem:
     """
@@ -175,12 +175,12 @@ def do_curve_fit_using_endurance_decay_formula(
     # Perform curve fitting using the endurance model
     popt, _ = curve_fit(endurance_formula, duration_seconds, power_watts)
 
-    decay_curve_coefficient: float = float(popt[0])
-    decay_curve_exponent: float = float(popt[1])
+    endurance_curve_coefficient: float = float(popt[0])
+    endurance_curve_exponent: float = float(popt[1])
 
     # Use the endurance_formula to calculate predicted y values based on the fitted parameters
     predicted_power_watts: NDArray[np.float64] = endurance_formula(
-        duration_seconds, decay_curve_coefficient, decay_curve_exponent
+        duration_seconds, endurance_curve_coefficient, endurance_curve_exponent
     )
 
     # Calculate the R-squared value
@@ -190,7 +190,7 @@ def do_curve_fit_using_endurance_decay_formula(
     rmse: float = float(np.sqrt(mean_squared_error(power_watts, predicted_power_watts)))
 
     one_hour_power_watts: float = float(
-        endurance_formula(np.array([3600.0]), decay_curve_coefficient, decay_curve_exponent)[0]
+        endurance_formula(np.array([3600.0]), endurance_curve_coefficient, endurance_curve_exponent)[0]
     )
 
     # Recombine the original duration, power and predicted power values into a dictionary
@@ -200,8 +200,8 @@ def do_curve_fit_using_endurance_decay_formula(
 
     # fmt: off
     return FittedEnduranceCurveItem(
-        coefficient                = decay_curve_coefficient,
-        exponent                   = decay_curve_exponent,
+        coefficient                = endurance_curve_coefficient,
+        exponent                   = endurance_curve_exponent,
         r2                         = r2,
         rmse                       = rmse,
         one_hour_power_watts       = one_hour_power_watts,
@@ -251,7 +251,7 @@ def compute_bundle_of_fitted_curves(
             cp_wprime_curve = FittedCpWprimeCurveItem()
     if len(xy_coords_endurance) >= MIN_REQUIRED_COORDINATES:
         try:
-            endurance_curve = do_curve_fit_using_endurance_decay_formula(xy_coords_endurance)
+            endurance_curve = do_curve_fit_using_endurance_formula(xy_coords_endurance)
             any_curve_fitted = True
         except (ValueError, RuntimeError):
             endurance_curve = FittedEnduranceCurveItem()

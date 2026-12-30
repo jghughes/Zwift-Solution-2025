@@ -92,7 +92,7 @@ def plot_chart_for_single_rider(
     plt.figure(figsize=(10, 6))
 
     # step 1: all the raw datasets
-    plot_dataset(bundle.sprint_dataset, label="Anaerobic sprint sample coordinates (exponential decay formula)")
+    plot_dataset(bundle.sprint_dataset, label="Anaerobic sprint sample coordinates (sprint formula)")
     plot_dataset(bundle.cp_w_prime_dataset, label="Critical power sample coordinates (cp_w' formula)")
     plot_dataset(bundle.endurance_dataset, label="Pseudo-ftp sample coordinates (endurance formula)")
     plot_dataset(bundle.ttt_proxies_dataset)

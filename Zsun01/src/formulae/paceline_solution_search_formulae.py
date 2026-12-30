@@ -581,7 +581,7 @@ def is_valid_solution(this_solution: PacelineComputationReportItem) -> bool:
     return bool(np.isfinite(dispersion) and dispersion != 100)
 
 
-def raise_error_if_any_solutions_missingV2(
+def raise_error_if_any_solutions_missing(
     balanced_intensity_candidate: WorthyCandidateSolutionItem,
     everybody_pulls_hard_candidate: WorthyCandidateSolutionItem,
     race_candidate: WorthyCandidateSolutionItem,
@@ -594,14 +594,14 @@ def raise_error_if_any_solutions_missingV2(
         and everybody_pulls_hard_candidate.solution is None
         and race_candidate.solution is None
     ):
-        raise RuntimeError("No valid solutions found for simple, balanced-IF, tempo, and drop solutions.")
+        raise RuntimeError("No valid solutions found for balanced, everybody-pulls-hard, and race solutions.")
 
     if everybody_pulls_hard_candidate.solution is None:
-        raise RuntimeError("No valid this_solution found (everybody_pull_hard_solution is None)")
+        raise RuntimeError("No valid everybody-pulls-hard solution found")
     if balanced_intensity_candidate.solution is None:
-        raise RuntimeError("No valid this_solution found (balanced_intensity_solution is None)")
+        raise RuntimeError("No valid balanced-intensity solution found")
     if race_candidate.solution is None:
-        raise RuntimeError("No valid this_solution found (race_solution is None)")
+        raise RuntimeError("No valid race solution found")
 
 
 def is_zero_dispersion_permissible_for_simple_solution(this_solution: PacelineComputationReportItem) -> bool:
@@ -880,7 +880,7 @@ def generate_package_of_paceline_solutions(
         if is_race_solution_with_possibility_of_drop_candidate(this_solution, race_with_possible_drop_candidate):
             update_candidate_solution(this_solution, race_with_possible_drop_candidate)
 
-    raise_error_if_any_solutions_missingV2(
+    raise_error_if_any_solutions_missing(
         balanced_intensity_candidate, everybody_pulls_hard_candidate, race_with_possible_drop_candidate
     )
 

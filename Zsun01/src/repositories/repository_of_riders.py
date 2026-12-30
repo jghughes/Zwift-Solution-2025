@@ -97,7 +97,7 @@ class RepositoryOfRiders:
         self._routeItem = routeItem
 
         print("Repository to read raw data is populating itself. This will take up to a minute.")
-        print("\n1-3. Reading Zwift, ZwiftPower 90-day, and ZwiftRacingApp files in parallel.")
+        print("\n1. Reading Zwift, ZwiftPower 90-day, ZwiftRacingApp and team member files in parallel.")
 
         def _read_zwift() -> dict[str, ZwiftItem]:
             return read_zwiftdto_files_to_item_dict_sync(Path(zwift_dir_path), file_names)
@@ -123,7 +123,7 @@ class RepositoryOfRiders:
             self._dict_of_ZwiftRacingAppItem = future_racingapp.result()
             self._computed_dict_of_teamMemberItem = future_team_members.result()
 
-        print("\n5. Fitting sprint, cp_w', and endurance curves to ZwiftPower 90-day-best data.")
+        print("\n2. Fitting sprint, cp_w', and endurance curves to ZwiftPower 90-day-best data.")
 
         # now that we have read all the files that we could find, we need to determine the unique set of the union of zwiftIDs (dict keys) across all three datasets
         all_zwift_ids_as_set = set(self._dict_of_ZwiftItem.keys()).union(
@@ -134,15 +134,15 @@ class RepositoryOfRiders:
         self._computed_dict_of_bundleOfFittedCurvesItem = self._make_dict_of_BundleOfFittedCurvesItem(
             all_zwift_ids
         )  # do first
-        print("\n6. Building RiderComputeItems.")
+        print("\n3. Building RiderComputeItems.")
         self._computed_dict_of_riderComputeItem = self._make_dict_of_RiderComputeItem(all_zwift_ids)  # do second
-        print("\n7. Making dict of team_members.")
+        print("\n4. Making dict of team_members.")
         self._computed_dict_of_teamMemberItem = self._make_dict_of_TeamMemberItem(
             Path(team_member_list_dir_path), team_member_filename
         )  # do third
-        print("\n8. Building RiderStatsItems.")
+        print("\n5. Building RiderStatsItems.")
         self._computed_dict_of_riderStatsItem = self._make_dict_of_RiderStatsItem(all_zwift_ids)  # do fourth
-        print("\n9. Building RiderAliasesItems.")
+        print("\n6. Building RiderAliasesItems.")
         self._computed_dict_of_riderAliasesItem = self._make_dict_of_RiderAliasesItem(all_zwift_ids)  # do fifth
         print("\nRepository successfully populated.")
 

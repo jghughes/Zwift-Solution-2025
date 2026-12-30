@@ -60,8 +60,6 @@ FILENAME_RIDER_ALIASES_DTO_JSON_LIST = f"{_riderAliasesDtoFileNamePrefix}_as_lis
 FILENAME_RIDER_ALIASES_DTO_XLSX_LIST = f"{_riderAliasesDtoFileNamePrefix}_as_list.xlsx"
 FILENAME_RIDER_ALIASES_DTO_CSV_LIST = f"{_riderAliasesDtoFileNamePrefix}_as_list.csv"
 
-# DIRPATH_TO_LOOK_FOR_TEAM_NAMES_PER_RIDER = r"C:\Users\johng\holding_pen\StuffForZsun\DIRT\13\generated"
-
 AZURE_ACCOUNTNAME_ZSUN = "customerzsun"
 AZURE_CONTAINERNAME_BRUTE = "brute"
 AZURE_CONTAINERNAME_ZSUN = "zsun"

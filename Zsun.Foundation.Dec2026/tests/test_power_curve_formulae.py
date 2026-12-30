@@ -49,7 +49,7 @@ def test_power_law_solver_is_inverse_of_model() -> None:
     np.testing.assert_allclose(recovered, durations)
 
 
-def test_decay_formula_accepts_integer_durations_with_negative_integer_exponent() -> None:
+def test_endurance_formula_accepts_integer_durations_with_negative_integer_exponent() -> None:
     durations = np.array([1, 10, 100])
 
     power = endurance_formula(durations, 900.0, -1)

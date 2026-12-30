@@ -13,7 +13,7 @@ from power_curve_fitting import (
     _sprint_curve_is_ok,
     compute_bundle_of_fitted_curves,
     do_curve_fit_using_cp_wprime_formula,
-    do_curve_fit_using_endurance_decay_formula,
+    do_curve_fit_using_endurance_formula,
     do_curve_fit_using_sprint_formula,
 )
 from zwiftpower_90day_best_curve_fitting_formulae import cp_wprime_formula, endurance_formula, sprint_formula
@@ -147,12 +147,12 @@ def test_critical_power_fit_returns_an_item_that_recovers_parameters() -> None:
     assert sorted(fit.actual_and_predicted_watts) == sorted(data)
 
 
-def test_decay_fit_returns_an_item_that_recovers_parameters() -> None:
+def test_endurance_fit_returns_an_item_that_recovers_parameters() -> None:
     durations = np.array([60, 120, 300, 600, 1200, 3600], dtype=float)
     power = endurance_formula(durations, 900.0, 0.2)
     data = {int(d): float(p) for d, p in zip(durations, power, strict=True)}
 
-    fit = do_curve_fit_using_endurance_decay_formula(data)
+    fit = do_curve_fit_using_endurance_formula(data)
 
     assert fit.coefficient == pytest.approx(900.0, rel=1e-2)
     assert fit.exponent == pytest.approx(0.2, rel=1e-2)

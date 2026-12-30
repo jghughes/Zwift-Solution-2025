@@ -32,7 +32,7 @@ from zwiftpower_flattened_90_day_watts_item import (
     ZwiftPowerFlattened90dayBestWattsItem,
 )
 
-SAVE_FILENAME_STEM = "fatigue_curve_fit_tau_analysis"
+SAVE_FILENAME_STEM = "sprint_curve_fit_tau_analysis"
 
 # The upper end must sit well beyond the bulk of the riders, or the riders whose best tau lies past it all pile up
 # in the last bin. Those who still land on the upper end have a best tau at or beyond it.

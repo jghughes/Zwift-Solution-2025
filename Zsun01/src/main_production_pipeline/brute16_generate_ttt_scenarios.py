@@ -143,8 +143,6 @@ async def generate_ttt_scenarios_with_brute(codeNameOfTeam: str) -> None:
     show_table_of_standard_proxy_speeds_for_all_riders(riders)
     show_workload_suffix_message()
 
-    # BRUTE_FOOTNOTES_HTML = read_text_from_path(Path(FILEPATH_OF_PACELINE_PLAN_FOOTNOTES_HTML))
-
     # ===========================
     print("\nTask #1: computing 1st scenario - 30_sec pull full team")
     # ===========================
@@ -175,14 +173,6 @@ async def generate_ttt_scenarios_with_brute(codeNameOfTeam: str) -> None:
     populate_compute_statistics_for_pace_plan(1, report_30sec_plan_display_object)
 
     # ===========================
-    # log_single_paceline_plan_as_pretty_table(report_30sec_plan_display_object)
-    # filename = format_save_filename_for_document_of_single_paceline_plan(codeNameOfTeam, PacelinePlanTypeEnum.THIRTY_SEC_PULL)
-    # html_doc = format_single_paceline_plan_as_html_document(report_30sec_plan_display_object, BRUTE_FOOTNOTES_HTML, True)
-    # saved_file_path = save_html_document_to_hard_drive(Path(DIRPATH_BRUTE_TTT_DOCS), filename, html_doc)
-    # print(f"\nPaceline plan saved to:\n{saved_file_path}\n")
-    # ===========================
-
-    # ===========================
     print("Task #2: computing 2nd scenario - 60_sec pull full team")
     # ===========================
 
@@ -210,14 +200,6 @@ async def generate_ttt_scenarios_with_brute(codeNameOfTeam: str) -> None:
     )
     populate_title_for_pace_plan(PacelinePlanTypeEnum.SIXTY_SEC_PULL, report_60sec_plan_display_object)
     populate_compute_statistics_for_pace_plan(1, report_60sec_plan_display_object)
-
-    # ===========================
-    # log_single_paceline_plan_as_pretty_table(report_60sec_plan_display_object)
-    # filename = format_save_filename_for_document_of_single_paceline_plan(codeNameOfTeam, PacelinePlanTypeEnum.SIXTY_SEC_PULL)
-    # html_doc = format_single_paceline_plan_as_html_document(report_60sec_plan_display_object, BRUTE_FOOTNOTES_HTML, True)
-    # saved_file_path = save_html_document_to_hard_drive(Path(DIRPATH_BRUTE_TTT_DOCS), filename, html_doc)
-    # print(f"\nPaceline plan saved to:\n{saved_file_path}\n")
-    # ===========================
 
     # ===========================
     print("Task #3: computing 3rd to 5th scenarios - full team")

@@ -28,9 +28,9 @@ from zwiftpower_flattened_90_day_watts_item import (
     ZwiftPowerFlattened90dayBestWattsItem,
 )
 
-SAVE_FILENAME_STEM = "decay_curve_fit_analysis"
+SAVE_FILENAME_STEM = "endurance_curve_fit_analysis"
 
-FOOTNOTE_ON_UNITS_OF_MEASURE = "Note A) P60 (w): The extrapolated one hour power derived from 5 to 40 minute datapoints on ZwiftPower. Note B) P0 (w): The coefficient of the decay curve, where the curve cuts the y-axis. Power at t=1 second. Note C) Exponent: The dimensionless exponent of the decay curve. Note D) P40: The 40 minute power on the fitted decay curve."
+FOOTNOTE_ON_UNITS_OF_MEASURE = "Note A) P60 (w): The extrapolated one hour power derived from 5 to 40 minute datapoints on ZwiftPower. Note B) P0 (w): The coefficient of the endurance curve, where the curve cuts the y-axis. Power at t=1 second. Note C) Exponent: The dimensionless exponent of the endurance curve. Note D) P40: The 40 minute power on the fitted endurance curve."
 FIT_TABLE_HEADERS = [
     "Rider",
     "P60 (w)",
@@ -68,7 +68,7 @@ def format_fit_table(riders: list[FittedEnduranceCurveItem]) -> str:
 
 
 def print_all_curve_fits_in_name_order(all_riders: list[FittedEnduranceCurveItem]) -> None:
-    table_description = "Decay curve coefficient, exponent, and RMSE for all riders"
+    table_description = "Endurance curve coefficient, exponent, and RMSE for all riders"
     print(f"{table_description}:\n" + format_fit_table(sorted(all_riders, key=lambda r: r.rider_name)))
     print(f"\n{FOOTNOTE_ON_UNITS_OF_MEASURE}")
 
@@ -216,7 +216,7 @@ def save_results_and_display_plots(all_riders: list[FittedEnduranceCurveItem]) -
     print(f"\nSaved .pdf file: {filename_pdf}\n\n")
 
 
-def run_endurance_decay_curve_fit_analysis_for_all_riders(
+def run_endurance_zone_curve_fit_analysis_for_all_riders(
     riders_by_zwiftID: dict[str, ZwiftPowerFlattened90dayBestWattsItem], names_by_zwiftID: dict[str, str]
 ) -> list[FittedEnduranceCurveItem]:
     """
