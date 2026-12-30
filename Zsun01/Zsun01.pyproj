@@ -54,7 +54,7 @@
     <Content Include="src\paceline_display\templates\paceline_plan_fragment.html" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="src\main_tools\brute09_analyse_cp_w_curve_fit.py" />
+    <Compile Include="src\main_tools\brute09_analyse_cp_w_prime_curve_fit.py" />
     <Compile Include="src\main_little_utilities\map_json_list_to_xlsx_and_csv.py" />
     <Compile Include="src\main_little_utilities\zrl_inhibited_million_dollar_challenge_targets.py" />
     <Compile Include="src\main_little_utilities\make_team_member_lookup_lists.py" />

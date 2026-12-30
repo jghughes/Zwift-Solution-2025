@@ -28,7 +28,7 @@
     <Folder Include="src\third_party_DTO\" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="src\curve_DTO\cp_wprime_curve_dto.py" />
+    <Compile Include="src\curve_DTO\cp_w_prime_curve_dto.py" />
     <Compile Include="src\curve_DTO\endurance_curve_dto.py" />
     <Compile Include="src\curve_DTO\sprint_curve_dto.py" />
     <Compile Include="src\my_DTO\regression_modelling_dto.py" />
@@ -37,7 +37,7 @@
     <Compile Include="src\my_DTO\rider_stats_dto.py" />
     <Compile Include="src\my_DTO\route_dto.py" />
     <Compile Include="src\my_DTO\route_segment_dto.py" />
-    <Compile Include="src\my_DTO\zwiftpower_flattened_90_day_watts_dto.py" />
+    <Compile Include="src\my_DTO\zwiftpower_90_day_best_watts_dto.py" />
     <Compile Include="src\third_party_DTO\zwiftpower_graph_watts_dto.py" />
     <Compile Include="src\third_party_DTO\zwiftracingapp_dto.py" />
     <Compile Include="src\my_DTO\rider_compute_dto.py">
