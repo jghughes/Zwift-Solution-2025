@@ -126,7 +126,7 @@ class RiderContributionDisplayObject:
         return f"{round(av_wkg, 1)}wkg {round(contribution.average_watts)}w"
 
     @staticmethod
-    def from_RiderContributionItem(
+    def from_rider_contribution_item(
         rider: RiderComputeItem, contribution: RiderContributionItem | None
     ) -> "RiderContributionDisplayObject":
         if contribution is None:
@@ -171,7 +171,7 @@ class RiderContributionDisplayObject:
         # fmt: on
 
     @staticmethod
-    def from_RiderContributionItems(
+    def from_rider_contribution_items(
         riders: dict[RiderComputeItem, RiderContributionItem],
     ) -> dict[RiderComputeItem, "RiderContributionDisplayObject"]:
         if not riders:
@@ -180,7 +180,7 @@ class RiderContributionDisplayObject:
         answer: dict[RiderComputeItem, RiderContributionDisplayObject] = defaultdict(RiderContributionDisplayObject)
 
         for rider, item in riders.items():
-            rider_contribution_display_object = RiderContributionDisplayObject.from_RiderContributionItem(rider, item)
+            rider_contribution_display_object = RiderContributionDisplayObject.from_rider_contribution_item(rider, item)
             answer[rider] = rider_contribution_display_object
 
         index = 1
@@ -207,14 +207,14 @@ class PacelineComputationReportDisplayObject:
     )
 
     @staticmethod
-    def from_PacelineComputationReportItem(
+    def from_paceline_computation_report_item(
         report: PacelineComputationReportItem | None,
     ) -> "PacelineComputationReportDisplayObject":
         if report is None:
             return PacelineComputationReportDisplayObject()
 
         rider_contributions_display_objects: dict[RiderComputeItem, RiderContributionDisplayObject] = (
-            RiderContributionDisplayObject.from_RiderContributionItems(report.rider_contributions)
+            RiderContributionDisplayObject.from_rider_contribution_items(report.rider_contributions)
             if report.rider_contributions
             else defaultdict(RiderContributionDisplayObject)
         )
@@ -234,12 +234,14 @@ class PacelineComputationReportDisplayObject:
         return answer
 
     @staticmethod
-    def from_PacelineComputationReportItems(
+    def from_paceline_computation_report_items(
         reports: list[PacelineComputationReportItem] | None,
     ) -> list["PacelineComputationReportDisplayObject"]:
         if not reports:
             return []
-        return [PacelineComputationReportDisplayObject.from_PacelineComputationReportItem(report) for report in reports]
+        return [
+            PacelineComputationReportDisplayObject.from_paceline_computation_report_item(report) for report in reports
+        ]
 
 
 @dataclass
@@ -252,7 +254,7 @@ class PackageOfPacelineComputationReportDisplayObject:
     )
 
     @staticmethod
-    def from_PackageOfPacelineComputationReportItem(
+    def from_package_of_paceline_computation_report_item(
         report: "PackageOfPacelineComputationReportItem | None",
     ) -> "PackageOfPacelineComputationReportDisplayObject":
         """
@@ -268,7 +270,7 @@ class PackageOfPacelineComputationReportDisplayObject:
 
         for plan_type in PacelinePlanTypeEnum:
             solution_item = report.dict_of_solutions.get(plan_type)
-            solutions[plan_type] = PacelineComputationReportDisplayObject.from_PacelineComputationReportItem(
+            solutions[plan_type] = PacelineComputationReportDisplayObject.from_paceline_computation_report_item(
                 solution_item
             )
 

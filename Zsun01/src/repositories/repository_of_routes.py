@@ -14,9 +14,9 @@ class RepositoryOfRoutes:
             Maps route names to their corresponding RouteItem.
 
     Methods:
-        get_RouteItems_as_dict():
+        get_route_items_by_route_name():
             Returns a deep copy of the dictionary of all routes.
-        get_RouteItem(name_as_key):
+        get_route_item(route_name):
             Returns a deep copy of the RouteItem for the given route name, or raises ValueError if not found.
     """
 
@@ -133,14 +133,14 @@ class RepositoryOfRoutes:
     # fmt: on
 
     @staticmethod
-    def get_RouteItems_as_dict() -> dict[str, RouteItem]:
+    def get_route_items_by_route_name() -> dict[str, RouteItem]:
         return deepcopy(RepositoryOfRoutes._routes_as_dict)
 
     @staticmethod
-    def get_RouteItem(name_as_key: str) -> RouteItem:
-        if name_as_key in RepositoryOfRoutes._routes_as_dict:
-            return deepcopy(RepositoryOfRoutes._routes_as_dict[name_as_key])
+    def get_route_item(route_name: str) -> RouteItem:
+        if route_name in RepositoryOfRoutes._routes_as_dict:
+            return deepcopy(RepositoryOfRoutes._routes_as_dict[route_name])
         else:
             raise ValueError(
-                f"Route '{name_as_key}' not found. Available routes: {list(RepositoryOfRoutes._routes_as_dict.keys())}"
+                f"Route '{route_name}' not found. Available routes: {list(RepositoryOfRoutes._routes_as_dict.keys())}"
             )

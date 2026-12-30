@@ -111,7 +111,7 @@ def solve_for_speed_at_one_hour_watts(rider: RiderComputeItem, slope_pc: float =
 
 
 def solve_for_route_duration_at_constant_tt_power_throughout(
-    rider: RiderComputeItem, routeItem: RouteItem, intensity_factor: float = 1.0
+    rider: RiderComputeItem, route_item: RouteItem, intensity_factor: float = 1.0
 ) -> RouteItem:
     """
     Time-trial model: finds the single highest constant power output the rider can just barely
@@ -149,7 +149,7 @@ def solve_for_route_duration_at_constant_tt_power_throughout(
     Args:
         rider (RiderComputeItem): The rider, supplying weight_kg, height_cm and the
             fitted power curve used by get_n_second_curvefit_watts.
-        routeItem (RouteItem): The route, supplying route_lead_in_km, route_length_km and an ordered
+        route_item (RouteItem): The route, supplying route_lead_in_km, route_length_km and an ordered
             list of segments (RouteSegmentItem), each supplying segment_length_km and segment_slope_pc.
         intensity_factor (float): The factor to apply to the rider's best 90-day power
             for the duration of the route.
@@ -157,14 +157,14 @@ def solve_for_route_duration_at_constant_tt_power_throughout(
     Returns:
         RouteItem: The same instance, mutated. The route duration is the sum of the segment durations.
     """
-    if not routeItem.route_segments:
-        return routeItem
+    if not route_item.route_segments:
+        return route_item
 
-    _add_residual_distance_to_route_segments(routeItem)
+    _add_residual_distance_to_route_segments(route_item)
 
     def simulate_route_duration_sec(power_watts: float) -> float:
-        # Note: This mutates routeItem in-place.
-        simulated_route = _calculate_route_duration_at_constant_watts(rider, routeItem, power_watts)
+        # Note: This mutates route_item in-place.
+        simulated_route = _calculate_route_duration_at_constant_watts(rider, route_item, power_watts)
         if any(segment.calculated_segment_duration_sec == float("inf") for segment in simulated_route.route_segments):
             return float("inf")  # stalled: power too low to overcome gravity on at least one segment
         return sum(segment.calculated_segment_duration_sec for segment in simulated_route.route_segments)
@@ -173,18 +173,18 @@ def solve_for_route_duration_at_constant_tt_power_throughout(
         rider, simulate_route_duration_sec, intensity_factor
     )
 
-    # Failsafe: no solution found, so return the routeItem as-is.
+    # Failsafe: no solution found, so return the route_item as-is.
     if max_sustainable_watts is None:
-        return routeItem
+        return route_item
 
-    for segment in routeItem.route_segments:
+    for segment in route_item.route_segments:
         _populate_segment_at_watts(rider, segment, max_sustainable_watts)
 
-    return routeItem
+    return route_item
 
 
 def solve_for_route_duration_as_aggregate_of_segment_durations_at_max_individual_power(
-    rider: RiderComputeItem, routeItem: RouteItem, intensity_factor: float = 1.0
+    rider: RiderComputeItem, route_item: RouteItem, intensity_factor: float = 1.0
 ) -> RouteItem:
     """
     Solves every segment of the route independently, each at the highest power the rider could just
@@ -206,26 +206,26 @@ def solve_for_route_duration_as_aggregate_of_segment_durations_at_max_individual
 
     Args:
         rider (RiderComputeItem): The rider, supplying weight_kg, height_cm and the fitted power curve.
-        routeItem (RouteItem): The route, supplying route_lead_in_km, route_length_km and its segments.
+        route_item (RouteItem): The route, supplying route_lead_in_km, route_length_km and its segments.
         intensity_factor (float): The factor to apply to the rider's best 90-day power
             for the duration of each segment.
 
     Returns:
         RouteItem: The same instance, mutated.
     """
-    if not routeItem.route_segments:
-        return routeItem
+    if not route_item.route_segments:
+        return route_item
 
-    _add_residual_distance_to_route_segments(routeItem)
+    _add_residual_distance_to_route_segments(route_item)
 
-    for segment in routeItem.route_segments:
+    for segment in route_item.route_segments:
         _solve_for_single_segment_duration_based_on_n_second_power_using_binary_search(rider, segment, intensity_factor)
 
-    return routeItem
+    return route_item
 
 
 def _solve_for_single_segment_duration_based_on_n_second_power_using_binary_search(
-    rider: RiderComputeItem, segmentItem: RouteSegmentItem, intensity_factor: float = 1.0
+    rider: RiderComputeItem, segment_item: RouteSegmentItem, intensity_factor: float = 1.0
 ) -> RouteSegmentItem:
     """
     Finds the highest constant power output the rider can just barely sustain over a
@@ -246,24 +246,24 @@ def _solve_for_single_segment_duration_based_on_n_second_power_using_binary_sear
     Args:
         rider (RiderComputeItem): The rider, supplying weight_kg, height_cm and the
             fitted composite curve (sprint, CP/W' and endurance) used by get_n_second_curvefit_watts.
-        segmentItem (RouteSegmentItem): The segment, supplying segment_length_km and segment_slope_pc.
+        segment_item (RouteSegmentItem): The segment, supplying segment_length_km and segment_slope_pc.
         intensity_factor (float): The factor to apply to the rider's best 90-day power
             for the duration of the segment.
     """
-    if segmentItem.segment_length_km <= 0:
-        segmentItem.calculated_segment_watts = 0.0
-        segmentItem.calculated_segment_speed_kph = 0.0
-        segmentItem.calculated_segment_duration_sec = 0.0
-        return segmentItem
+    if segment_item.segment_length_km <= 0:
+        segment_item.calculated_segment_watts = 0.0
+        segment_item.calculated_segment_speed_kph = 0.0
+        segment_item.calculated_segment_duration_sec = 0.0
+        return segment_item
 
-    distance_meters = segmentItem.segment_length_km * 1000.0
+    distance_meters = segment_item.segment_length_km * 1000.0
 
     def simulate_duration_sec(power_watts: float) -> float:
         speed_kph = calculate_rider_kph_from_watts(
             power_watts,
             rider.get_effective_weight_kg(),
             rider.get_effective_height_cm(),
-            segmentItem.segment_slope_pc,
+            segment_item.segment_slope_pc,
             AERO_POSITION_FACTOR_DEFAULT,
         )
         if speed_kph <= 0:
@@ -276,11 +276,11 @@ def _solve_for_single_segment_duration_based_on_n_second_power_using_binary_sear
 
     # Failsafe: no solution found, so return the segment as-is.
     if max_sustainable_watts is None:
-        return segmentItem
+        return segment_item
 
-    _populate_segment_at_watts(rider, segmentItem, max_sustainable_watts)
+    _populate_segment_at_watts(rider, segment_item, max_sustainable_watts)
 
-    return segmentItem
+    return segment_item
 
 
 def _find_max_sustainable_watts_using_binary_search(

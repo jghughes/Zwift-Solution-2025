@@ -6,7 +6,7 @@ from pathlib import Path
 import httpx
 
 from jgh_internet_helpers import throw_if_no_internet_connection
-from jgh_read_write import list_filePaths_recursive, read_text
+from jgh_read_write import list_file_paths_recursive, read_text
 from jgh_string import format_seconds_to_hh_mm_ss
 from storage_config import (
     DIRPATH_CLUB_MEMBERSHIP_LIST,
@@ -23,31 +23,31 @@ from zwiftid_named_file_fetcher import download_and_save_many_files_to_hard_driv
 
 
 # HEAP POWERFUL TOOL
-async def go_fetch_thousands_of_files_from_dk_V2() -> None:
+async def go_fetch_thousands_of_files_from_dk_v2() -> None:
     print(
         "\nfetch single file from daveK of active members on discord (he uses this list to scrape files from Zwift, ZwiftPower, and ZwiftRacingApp websites\n"
     )
     urls_for_dummy_array_of_one_file = [URL_OF_CLUB_MEMBERSHIP_LIST]
     _ = await fetch_and_save_files(urls_for_dummy_array_of_one_file, DIRPATH_CLUB_MEMBERSHIP_LIST, concurrency=1)
-    json_array_of_zwiftId = read_text(Path(DIRPATH_CLUB_MEMBERSHIP_LIST), FILENAME_OF_CLUB_MEMBERSHIP_LIST)
-    array_of_cobbled_together_zwiftId: list[str] = json.loads(json_array_of_zwiftId)
+    json_array_of_zwift_id = read_text(Path(DIRPATH_CLUB_MEMBERSHIP_LIST), FILENAME_OF_CLUB_MEMBERSHIP_LIST)
+    array_of_cobbled_together_zwift_id: list[str] = json.loads(json_array_of_zwift_id)
     print(
-        f"\nzwiftIds of active members: {len(array_of_cobbled_together_zwiftId)} (we use these zwiftIDs to look for Zwift, ZwiftPower90Day, and ZwiftRacingApp files on daveK server)"
+        f"\nzwift_ids of active members: {len(array_of_cobbled_together_zwift_id)} (we use these zwift_ids to look for Zwift, ZwiftPower90DayBestWatts, and ZwiftRacingApp files on daveK server)"
     )
 
     urls_for_zwift_files: list[str] = [
-        f"{URL_ROOT_FOR_ZWIFT_FILES}{zwift_id}.json" for zwift_id in array_of_cobbled_together_zwiftId
+        f"{URL_ROOT_FOR_ZWIFT_FILES}{zwift_id}.json" for zwift_id in array_of_cobbled_together_zwift_id
     ]
     urls_for_zwiftpower_90_day_best_files: list[str] = [
-        f"{URL_ROOT_FOR_ZWIFTPOWER_90_DAY_BEST_FILES}{zwift_id}.json" for zwift_id in array_of_cobbled_together_zwiftId
+        f"{URL_ROOT_FOR_ZWIFTPOWER_90_DAY_BEST_FILES}{zwift_id}.json" for zwift_id in array_of_cobbled_together_zwift_id
     ]
     urls_for_racing_app_files: list[str] = [
-        f"{URL_ROOT_FOR_ZWIFTRACINGAPP_FILES}{zwift_id}.json" for zwift_id in array_of_cobbled_together_zwiftId
+        f"{URL_ROOT_FOR_ZWIFTRACINGAPP_FILES}{zwift_id}.json" for zwift_id in array_of_cobbled_together_zwift_id
     ]
 
     limits = httpx.Limits(max_connections=60, max_keepalive_connections=30)
     async with httpx.AsyncClient(limits=limits) as shared_client:
-        print("\nsearch for Zwift, ZwiftPower90Day, and ZwiftRacingApp files concurrently")
+        print("\nsearch for Zwift, ZwiftPower90DayBestWatts, and ZwiftRacingApp files concurrently")
         await asyncio.gather(
             fetch_and_save_files(urls_for_zwift_files, DIRPATH_ZWIFT_FILES, concurrency=20, http_client=shared_client),
             fetch_and_save_files(
@@ -90,7 +90,7 @@ async def fetch_and_save_files(
     )
     elapsed = time.time() - start_time
 
-    files_in_save_destination = list_filePaths_recursive(Path(save_dirpath), "*.json")
+    files_in_save_destination = list_file_paths_recursive(Path(save_dirpath), "*.json")
     print(f"I/O duration        : {format_seconds_to_hh_mm_ss(elapsed)}")
     print(f"files in save folder: {len(files_in_save_destination)}")
     print(f"save dirpath        : {save_dirpath}")
@@ -113,7 +113,7 @@ if __name__ == "__main__":
         throw_if_no_internet_connection()
 
         start_time = time.time()
-        asyncio.run(go_fetch_thousands_of_files_from_dk_V2())
+        asyncio.run(go_fetch_thousands_of_files_from_dk_v2())
         end_time = time.time()
 
         success_msg = f"Success: Main execution completed successfully in {end_time - start_time:.2f} seconds. All fetches executed without error."

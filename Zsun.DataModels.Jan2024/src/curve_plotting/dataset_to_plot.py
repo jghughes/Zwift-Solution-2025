@@ -9,7 +9,7 @@ from numpy.typing import NDArray
 class ColourEnum(Enum):
     COMPOSITE = "black"
     SPRINT = "red"
-    CP_WPRIME = "orange"
+    CP_W_PRIME = "orange"
     BESPOKE = "green"
     ENDURANCE = "grey"
     TTT_PULL_PROXY_DOTS = "blue"
@@ -19,7 +19,7 @@ class FittedModelEnum(Enum):
     NONE = "none"  # standalone coordinates with no fitted curve
     COMPOSITE = "composite"
     SPRINT = "sprint"
-    CP_WPRIME = "cp_w_prime"
+    CP_W_PRIME = "cp_w_prime"
     ENDURANCE = "endurance"
 
 

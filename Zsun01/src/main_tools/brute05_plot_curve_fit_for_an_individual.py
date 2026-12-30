@@ -12,7 +12,7 @@ from tabulate import tabulate
 
 from bundle_of_datasets_to_plot import BundleOfDatasetsToPlot, PortrayalEnum
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
-from constants import CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD, SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
+from constants import CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD, SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD
 from dataset_to_plot import FittedModelEnum
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
@@ -34,12 +34,12 @@ from storage_config import (
     FILENAME_RIDER_COMPUTE_DTO_JSON_DICT,
 )
 from team_rider_lookups import (
-    get_rider_nick_name_from_zwiftID,
-    load_dict_of_90day_best_graphs_for_team_watts,
-    validate_that_riders_are_in_dict_of_90day_best_graphs_for_team_watts,
+    get_rider_nick_name_from_zwift_id,
+    load_zwiftpower_90_day_best_watts_for_team,
     validate_that_riders_are_on_team_in_repository,
+    validate_that_riders_have_zwiftpower_90_day_best_watts,
 )
-from zwiftpower_flattened_90_day_watts_item import (
+from zwiftpower_90_day_best_watts_item import (
     ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW,
 )
 
@@ -141,7 +141,7 @@ def plot_comparative_charts_for_list_of_riders(
             rider_name: [
                 dataset
                 for dataset in line_datasets
-                if dataset.fitted_model_enum in (FittedModelEnum.CP_WPRIME, FittedModelEnum.ENDURANCE)
+                if dataset.fitted_model_enum in (FittedModelEnum.CP_W_PRIME, FittedModelEnum.ENDURANCE)
             ]
             for rider_name, line_datasets in dict_of_line_datasets_to_plot.items()
         },
@@ -152,7 +152,7 @@ def plot_comparative_charts_for_list_of_riders(
             rider_name: [
                 dataset
                 for dataset in line_datasets
-                if dataset.fitted_model_enum in (FittedModelEnum.SPRINT, FittedModelEnum.CP_WPRIME)
+                if dataset.fitted_model_enum in (FittedModelEnum.SPRINT, FittedModelEnum.CP_W_PRIME)
             ]
             for rider_name, line_datasets in dict_of_line_datasets_to_plot.items()
         },
@@ -166,7 +166,7 @@ def plot_comparative_charts_for_list_of_riders(
     )
 
 
-def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_rider_to_plot_individually: str) -> None:
+def main(team_name: str, zwift_ids_of_riders_to_model: list[str], zwift_id_of_rider_to_plot_individually: str) -> None:
     """
     Run the whole workflow: validate, load, then plot.
 
@@ -179,10 +179,10 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
 
     Args:
         team_name: Name of the team in RepositoryOfTeamRosters.
-        zwiftIDs_of_riders_to_model: Zwift IDs of riders for the comparative charts.
-        zwiftID_of_rider_to_plot_individually: Zwift ID of the rider for the
+        zwift_ids_of_riders_to_model: Zwift IDs of riders for the comparative charts.
+        zwift_id_of_rider_to_plot_individually: Zwift ID of the rider for the
             detailed individual charts. This rider must be on the team and have
-            loaded data, but need not be in zwiftIDs_of_riders_to_model.
+            loaded data, but need not be in zwift_ids_of_riders_to_model.
 
     Raises:
         Exception: If any rider is missing from the roster or the loaded data,
@@ -191,8 +191,8 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
 
     def print_summary_of_three_fitted_curves(bundle_of_fitted_curves: BundleOfFittedCurvesItem) -> None:
         """Print a table to the console of the metrics of the three fitted curves: description, value, units."""
-        sprint_to_cp_x = round(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD, 1)
-        cp_to_endurance_x = round(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD, 1)
+        sprint_to_cp_x = round(SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD, 1)
+        cp_to_endurance_x = round(CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD, 1)
 
         sprint_fit = bundle_of_fitted_curves.fitted_sprint_curve
         cp_w_prime_fit = bundle_of_fitted_curves.fitted_cp_w_prime_curve
@@ -200,7 +200,7 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
 
         rows: list[list[str]] = [
             ["sprint curve: p_max", f"{round(sprint_fit.p_max_watts)}", "watts"],
-            ["sprint curve: p_aer", f"{round(sprint_fit.p_aer_watts)}", "watts"],
+            ["sprint curve: p_vo2max", f"{round(sprint_fit.p_vo2max_watts)}", "watts"],
             ["sprint curve: tau (time constant)", f"{round(sprint_fit.tau_seconds)}", "seconds"],
             [
                 "sprint curve: rmse",
@@ -210,17 +210,17 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
             ["sprint curve: P(15)", f"{round(sprint_fit.n_second_watts(15))}", "watts"],
             [
                 f"sprint curve: handover to cp at P({sprint_to_cp_x})",
-                f"{round(sprint_fit.n_second_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD))}",
+                f"{round(sprint_fit.n_second_watts(SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD))}",
                 "watts",
             ],
             ["", "", ""],
             [
                 f"cp curve: takeover from sprint at P({sprint_to_cp_x})",
-                f"{round(cp_w_prime_fit.n_second_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD))}",
+                f"{round(cp_w_prime_fit.n_second_watts(SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD))}",
                 "watts",
             ],
             ["cp curve: critical power (cp)", f"{round(cp_w_prime_fit.critical_power_watts)}", "watts"],
-            ["cp curve: work capacity (w')", f"{round(cp_w_prime_fit.work_capacity_joules)}", "joules"],
+            ["cp curve: w prime (w')", f"{round(cp_w_prime_fit.w_prime_joules)}", "joules"],
             [
                 "cp curve: rmse",
                 f"{round(cp_w_prime_fit.rmse_percent_of_p_5_minute_watts, 1)}",
@@ -229,13 +229,13 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
             ["cp curve: P(15)", f"{round(cp_w_prime_fit.n_second_watts(15))}", "watts"],
             [
                 f"cp curve: handover to endurance at T({cp_to_endurance_x})",
-                f"{round(cp_w_prime_fit.n_second_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD))}",
+                f"{round(cp_w_prime_fit.n_second_watts(CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD))}",
                 "watts",
             ],
             ["", "", ""],
             [
                 f"endurance curve: takeover from cp at T({cp_to_endurance_x})",
-                f"{round(endurance_fit.n_second_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD))}",
+                f"{round(endurance_fit.n_second_watts(CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD))}",
                 "watts",
             ],
             [
@@ -251,9 +251,9 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
             ],
             ["endurance curve: one hour power", f"{round(endurance_fit.n_second_watts(3_600))}", "watts"],
             ["", "", ""],
-            ["sprint curve is recommended", f"{sprint_fit.isRecommended}", ""],
-            ["cp curve is recommended", f"{cp_w_prime_fit.isRecommended}", ""],
-            ["endurance curve is recommended", f"{endurance_fit.isRecommended}", ""],
+            ["sprint curve is recommended", f"{sprint_fit.is_recommended}", ""],
+            ["cp curve is recommended", f"{cp_w_prime_fit.is_recommended}", ""],
+            ["endurance curve is recommended", f"{endurance_fit.is_recommended}", ""],
         ]
         print()
         print(
@@ -268,34 +268,34 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
 
     validate_dirpaths_and_filenames()
 
-    all_zwiftIDs = list(dict.fromkeys([*zwiftIDs_of_riders_to_model, zwiftID_of_rider_to_plot_individually]))
+    all_zwift_ids = list(dict.fromkeys([*zwift_ids_of_riders_to_model, zwift_id_of_rider_to_plot_individually]))
 
-    validate_that_riders_are_on_team_in_repository(all_zwiftIDs, team_name)
-    rider_names_by_zwiftID = {zwiftID: get_rider_nick_name_from_zwiftID(team_name, zwiftID) for zwiftID in all_zwiftIDs}
-    dict_of_90day_best_graphs_for_team_watts = load_dict_of_90day_best_graphs_for_team_watts(team_name)
-    validate_that_riders_are_in_dict_of_90day_best_graphs_for_team_watts(
-        all_zwiftIDs, dict_of_90day_best_graphs_for_team_watts
-    )
+    validate_that_riders_are_on_team_in_repository(all_zwift_ids, team_name)
+    rider_names_by_zwift_id = {
+        zwift_id: get_rider_nick_name_from_zwift_id(team_name, zwift_id) for zwift_id in all_zwift_ids
+    }
+    zwiftpower_90_day_best_watts_by_zwift_id = load_zwiftpower_90_day_best_watts_for_team(team_name)
+    validate_that_riders_have_zwiftpower_90_day_best_watts(all_zwift_ids, zwiftpower_90_day_best_watts_by_zwift_id)
 
-    dict_of_data_bundles_to_plot_by_zwiftID: dict[str, BundleOfDatasetsToPlot] = {}
+    dict_of_data_bundles_to_plot_by_zwift_id: dict[str, BundleOfDatasetsToPlot] = {}
 
-    for zwiftID in all_zwiftIDs:
-        rider_flattened_watts_graph = dict_of_90day_best_graphs_for_team_watts[zwiftID]
-        bundle_of_fitted_curves = compute_bundle_of_fitted_curves(zwiftID, rider_flattened_watts_graph)
+    for zwift_id in all_zwift_ids:
+        zwiftpower_90_day_best_watts_item = zwiftpower_90_day_best_watts_by_zwift_id[zwift_id]
+        bundle_of_fitted_curves = compute_bundle_of_fitted_curves(zwift_id, zwiftpower_90_day_best_watts_item)
         if bundle_of_fitted_curves is None:
             raise AlertMessageError(
-                f"Rider {rider_names_by_zwiftID[zwiftID]} ({zwiftID}) has too little data, "
+                f"Rider {rider_names_by_zwift_id[zwift_id]} ({zwift_id}) has too little data, "
                 "or data that could not be fitted, for curve fitting."
             )
-        print(f"\nModelling completed for rider {rider_names_by_zwiftID[zwiftID]} ({zwiftID}).")
+        print(f"\nModelling completed for rider {rider_names_by_zwift_id[zwift_id]} ({zwift_id}).")
         print_summary_of_three_fitted_curves(bundle_of_fitted_curves)
         bundle_to_plot = make_bundle_of_datasets_to_plot(
-            zwiftID, rider_names_by_zwiftID[zwiftID], bundle_of_fitted_curves, rider_flattened_watts_graph
+            zwift_id, rider_names_by_zwift_id[zwift_id], bundle_of_fitted_curves, zwiftpower_90_day_best_watts_item
         )
-        dict_of_data_bundles_to_plot_by_zwiftID[zwiftID] = bundle_to_plot
+        dict_of_data_bundles_to_plot_by_zwift_id[zwift_id] = bundle_to_plot
 
     # plot a single rider
-    bundle_to_plot = dict_of_data_bundles_to_plot_by_zwiftID[zwiftID_of_rider_to_plot_individually]
+    bundle_to_plot = dict_of_data_bundles_to_plot_by_zwift_id[zwift_id_of_rider_to_plot_individually]
 
     plot_chart_for_single_rider(
         bundle_to_plot,
@@ -310,8 +310,8 @@ def main(team_name: str, zwiftIDs_of_riders_to_model: list[str], zwiftID_of_ride
     # plot multiple riders on shared charts for side-by-side visual comparison
     plot_comparative_charts_for_list_of_riders(
         {
-            rider_names_by_zwiftID[zwiftID]: dict_of_data_bundles_to_plot_by_zwiftID[zwiftID]
-            for zwiftID in zwiftIDs_of_riders_to_model
+            rider_names_by_zwift_id[zwift_id]: dict_of_data_bundles_to_plot_by_zwift_id[zwift_id]
+            for zwift_id in zwift_ids_of_riders_to_model
         }
     )
 
@@ -367,7 +367,7 @@ if __name__ == "__main__":
         jose_guzman = "212550"
 
         _team_name = "rangers"
-        _zwiftIDs_of_riders_to_compare: list[str] = [
+        _zwift_ids_of_riders_to_compare: list[str] = [
             henry_llamas_iv,
             josh_neil,
             dayton_danielson,
@@ -381,9 +381,9 @@ if __name__ == "__main__":
             deesh_bhattal,
             john_hughes,
         ]
-        _zwiftID_of_rider_to_plot_individually: str = kent_johnson
+        _zwift_id_of_rider_to_plot_individually: str = kent_johnson
         start_time = time.time()
-        main(_team_name, _zwiftIDs_of_riders_to_compare, _zwiftID_of_rider_to_plot_individually)
+        main(_team_name, _zwift_ids_of_riders_to_compare, _zwift_id_of_rider_to_plot_individually)
         end_time = time.time()
 
         success_msg = f"Success: main execution completed successfully in {end_time - start_time:.2f} seconds."

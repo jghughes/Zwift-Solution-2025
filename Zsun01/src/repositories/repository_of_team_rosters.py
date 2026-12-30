@@ -20,9 +20,9 @@ class RepositoryOfTeamRosters:
     Methods:
         get_dict_of_teams_and_their_riders():
             Returns a deep copy of the dictionary of all teams and their riders.
-        get_IDs_of_riders_on_a_team(team_nickname):
+        get_zwift_ids_of_riders_on_a_team(team_nickname):
             Returns a list of Zwift IDs for the slots on the specified team, repeats included.
-        get_unique_IDs_of_riders_on_a_team(team_nickname):
+        get_unique_zwift_ids_of_riders_on_a_team(team_nickname):
             Returns a list of distinct Zwift IDs for riders on the specified team, in roster order.
         get_exertion_intensity_factor_for_team(team_nickname):
             Returns the exertion intensity factor for the specified team.
@@ -260,10 +260,10 @@ class RepositoryOfTeamRosters:
                 ("7460730", "tony_chang"),
             ],
             "rangers": [
-                ("5530045", "mark_b"),
-                ("212550", "jose_guzman"),
-                ("404252", "urs_zimmerman"),
-                ("6180303", "will_jordan"),
+                # ("5530045", "mark_b"),
+                # ("212550", "jose_guzman"),
+                # ("404252", "urs_zimmerman"),
+                # ("6180303", "will_jordan"),
                 ("5726145", "bill_henson"),
                 ("480698", "brent_huser"),
                 ("456545", "carrie_merrit"),
@@ -292,7 +292,7 @@ class RepositoryOfTeamRosters:
         return deepcopy(dict(RepositoryOfTeamRosters._team_rosters_as_dict_of_list))
 
     @staticmethod
-    def get_IDs_of_riders_on_a_team(team_nickname: str) -> JghList[str]:
+    def get_zwift_ids_of_riders_on_a_team(team_nickname: str) -> JghList[str]:
         """Zwift IDs in roster order, one per slot. A rider filling two slots appears twice."""
         if team_nickname in RepositoryOfTeamRosters._team_rosters_as_dict_of_list:
             return JghList(RepositoryOfTeamRosters._team_rosters_as_dict_of_list[team_nickname]).map(
@@ -304,9 +304,9 @@ class RepositoryOfTeamRosters:
             )
 
     @staticmethod
-    def get_unique_IDs_of_riders_on_a_team(team_nickname: str) -> JghList[str]:
+    def get_unique_zwift_ids_of_riders_on_a_team(team_nickname: str) -> JghList[str]:
         """Distinct Zwift IDs in order of first appearance on the roster."""
-        return JghList(RepositoryOfTeamRosters.get_IDs_of_riders_on_a_team(team_nickname)).distinct()
+        return JghList(RepositoryOfTeamRosters.get_zwift_ids_of_riders_on_a_team(team_nickname)).distinct()
 
     @staticmethod
     def get_exertion_intensity_factor_for_team(team_nickname: str) -> float:

@@ -53,7 +53,7 @@ class AppErrorBase(Exception):
         if self.details:
             self.details = flatten_dict(self.details)
 
-    def toDict(self) -> dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         result: dict[str, Any] = {}
         for k, v in self.__dict__.items():
             if v not in ("", {}, None, [], ()):
@@ -67,7 +67,7 @@ class AppErrorBase(Exception):
         return result
 
     def as_json(self) -> str:
-        return json.dumps(self.toDict(), indent=2, default=str)
+        return json.dumps(self.to_dict(), indent=2, default=str)
 
     def __str__(self) -> str:
         return self.as_json()

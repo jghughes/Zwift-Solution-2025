@@ -61,15 +61,15 @@ def validate_that_teams_are_in_repository(team_names: list[str]) -> None:
 
 
 def save_as_excel_file(
-    output_dirPath: Path,
+    output_dirpath: Path,
     output_filename: str,
     rider_stats_items: list[RiderStatsItem],
 ) -> None:
     """
-    Serialize riderStatsItems to DTO and save as an Excel file.
+    Serialize rider_stats_items to DTO and save as an Excel file.
     Args:
         rider_stats_items: List of RiderStatsItems to be saved.
-        output_dirPath: Directory where the Excel file will be saved.
+        output_dirpath: Directory where the Excel file will be saved.
         output_filename: Name of the Excel file to be saved.
     """
     dto_list = RiderStatsItem.to_dataTransferObjects(rider_stats_items)
@@ -78,8 +78,9 @@ def save_as_excel_file(
         "full_name",
         "team_names",
         # "zwift_country_code3",
-        # "zwift_zftp_wkg",
-        # "velo_cat_label",
+        "zwift_racing_score",
+        "zwift_zftp_wkg",
+        "velo_cat_label",
         # "route_name",
         "w_15sec",
         "route_sec",
@@ -91,7 +92,7 @@ def save_as_excel_file(
     # dto_list_dataframe_column_order = list(dto_list[0].model_fields.keys()) #print all columns in the order they are defined in the DTO
     dto_list_dataframe_rows = [dto.model_dump(exclude_none=False) for dto in dto_list]
     df = pd.DataFrame(dto_list_dataframe_rows, columns=dto_list_dataframe_column_order)
-    write_dataframe_as_xlsx_file(output_dirPath, output_filename, df)
+    write_dataframe_as_xlsx_file(output_dirpath, output_filename, df)
 
 
 def main(team_names: list[str]) -> None:

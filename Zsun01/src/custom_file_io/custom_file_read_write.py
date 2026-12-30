@@ -10,7 +10,7 @@ from jgh_list import JghList
 from jgh_multimap import JghMultimap
 from jgh_path_helpers import throw_if_file_path_ingredients_invalid_or_not_exists
 from jgh_read_write import (
-    list_filePaths_recursive,
+    list_file_paths_recursive,
     read_text,
     write_dataframe_as_csv_file,
     write_dataframe_as_xlsx_file,
@@ -24,8 +24,8 @@ from rider_stats_dto import RiderStatsDtoListModel
 from rider_stats_item import RiderStatsItem
 from team_member_dto import TeamMemberDtoListModel
 from team_member_item import TeamMemberItem
-from zwiftpower_flattened_90_day_watts_dto import ZwiftPower90DayWattsDTODictModel, ZwiftPowerFlattened90DayBestWattsDTO
-from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayBestWattsItem
+from zwiftpower_90_day_best_watts_dto import ZwiftPower90DayBestWattsDTO, ZwiftPower90DayBestWattsDtoDictModel
+from zwiftpower_90_day_best_watts_item import ZwiftPower90DayBestWattsItem
 
 
 def read_rider_compute_dict_from_json(dirpath: Path, filename: str) -> dict[str, RiderComputeItem]:
@@ -104,19 +104,19 @@ def read_team_member_list_todict_from_json(dirpath: Path, filename: str) -> dict
     return {z.zwift_id: z for z in answer_as_list}
 
 
-def read_zwiftpower_90day_watts_dict_from_json(
+def read_zwiftpower_90_day_best_watts_dict_from_json(
     dirpath: Path, filename: str
-) -> dict[str, ZwiftPowerFlattened90dayBestWattsItem]:
+) -> dict[str, ZwiftPower90DayBestWattsItem]:
     """
-    Reads a JSON file and deserializes its contents into a dictionary of ZwiftPowerFlattened90dayBestWattsItem domain objects.
+    Reads a JSON file and deserializes its contents into a dictionary of ZwiftPower90DayBestWattsItem domain objects.
 
     Args:
         dirpath: Directory path containing the target file.
         filename: Name of the JSON file (without extension).
 
     Returns:
-        A defaultdict of ZwiftPowerFlattened90dayBestWattsItem instances keyed by rider ID string,
-        defaulting to an empty ZwiftPowerFlattened90dayBestWattsItem for missing keys.
+        A defaultdict of ZwiftPower90DayBestWattsItem instances keyed by rider ID string,
+        defaulting to an empty ZwiftPower90DayBestWattsItem for missing keys.
 
     Raises:
         ValueError: If the directory or file path is invalid or the file does not exist.
@@ -127,10 +127,10 @@ def read_zwiftpower_90day_watts_dict_from_json(
     )
     text = read_text(dirpath, filename)
     something = json.loads(text)
-    answer = ZwiftPower90DayWattsDTODictModel.model_validate(something, strict=True).root
+    answer = ZwiftPower90DayBestWattsDtoDictModel.model_validate(something, strict=True).root
     return defaultdict(
-        ZwiftPowerFlattened90dayBestWattsItem,
-        JghDictionary(answer).map_values(ZwiftPowerFlattened90dayBestWattsItem.from_dataTransferObject),
+        ZwiftPower90DayBestWattsItem,
+        JghDictionary(answer).map_values(ZwiftPower90DayBestWattsItem.from_dataTransferObject),
     )
 
 
@@ -162,16 +162,16 @@ def read_regression_modelling_dict_from_json(dirpath: Path, filename: str) -> di
     )
 
 
-def write_zwiftpower_90day_watts_dict_to_json(
-    dirpath: Path, filename: str, data: dict[str, ZwiftPowerFlattened90dayBestWattsItem]
+def write_zwiftpower_90_day_best_watts_dict_to_json(
+    dirpath: Path, filename: str, data: dict[str, ZwiftPower90DayBestWattsItem]
 ) -> None:
     """
-    Serializes and writes a dictionary of ZwiftPowerFlattened90dayBestWattsItem domain objects to a JSON file.
+    Serializes and writes a dictionary of ZwiftPower90DayBestWattsItem domain objects to a JSON file.
 
     Args:
         dirpath: Directory path where the output file will be written.
         filename: Name of the JSON file (without extension).
-        data: Dictionary of ZwiftPowerFlattened90dayBestWattsItem instances keyed by rider ID string.
+        data: Dictionary of ZwiftPower90DayBestWattsItem instances keyed by rider ID string.
 
     Returns:
         None.
@@ -183,11 +183,11 @@ def write_zwiftpower_90day_watts_dict_to_json(
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    dataAsDictDTO: JghDictionary[str, ZwiftPowerFlattened90DayBestWattsDTO] = JghDictionary(data).map_values(
-        ZwiftPowerFlattened90dayBestWattsItem.to_dataTransferObject
+    data_as_dict_dto: JghDictionary[str, ZwiftPower90DayBestWattsDTO] = JghDictionary(data).map_values(
+        ZwiftPower90DayBestWattsItem.to_dataTransferObject
     )
-    myObj = ZwiftPower90DayWattsDTODictModel(dataAsDictDTO)
-    text = myObj.model_dump_json(exclude_none=False)
+    model = ZwiftPower90DayBestWattsDtoDictModel(data_as_dict_dto)
+    text = model.model_dump_json(exclude_none=False)
     write_text_with_json_file_extension(dirpath, filename, text)
 
 
@@ -212,11 +212,11 @@ def write_regression_modelling_dict_to_json(
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    dataAsDictDTO: JghDictionary[str, RegressionModellingDTO] = JghDictionary(data).map_values(
+    data_as_dict_dto: JghDictionary[str, RegressionModellingDTO] = JghDictionary(data).map_values(
         RegressionModellingItem.to_dataTransferObject
     )
-    myObj = RegressionModellingDTODictModel(dataAsDictDTO)
-    text = myObj.model_dump_json(exclude_none=False)
+    model = RegressionModellingDTODictModel(data_as_dict_dto)
+    text = model.model_dump_json(exclude_none=False)
     write_text_with_json_file_extension(dirpath, filename, text)
 
 
@@ -238,9 +238,9 @@ def write_rider_stats_list_to_json(dirpath: Path, filename: str, data: list[Ride
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    dataAsListDTO = RiderStatsItem.to_dataTransferObjects(data)
-    myObj = RiderStatsDtoListModel(dataAsListDTO)
-    text = myObj.model_dump_json(exclude_none=False)
+    data_as_list_dto = RiderStatsItem.to_dataTransferObjects(data)
+    model = RiderStatsDtoListModel(data_as_list_dto)
+    text = model.model_dump_json(exclude_none=False)
     write_text_with_json_file_extension(dirpath, filename, text)
 
 
@@ -262,9 +262,9 @@ def write_team_member_list_to_json(dirpath: Path, filename: str, data: list[Team
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    dataAsListDTO = TeamMemberItem.to_dataTransferObjects(data)
-    myObj = TeamMemberDtoListModel(dataAsListDTO)
-    text = myObj.model_dump_json(exclude_none=False)
+    data_as_list_dto = TeamMemberItem.to_dataTransferObjects(data)
+    model = TeamMemberDtoListModel(data_as_list_dto)
+    text = model.model_dump_json(exclude_none=False)
     write_text_with_json_file_extension(dirpath, filename, text)
 
 
@@ -306,7 +306,7 @@ def read_universe_of_riders_from_multiple_events_by_zwift_id(dirpath: Path) -> J
     Raises:
         ValueError: If the directory or any file path is invalid or a file does not exist.
     """
-    file_paths: list[Path] = list_filePaths_recursive(dirpath, "*.json")
+    file_paths: list[Path] = list_file_paths_recursive(dirpath, "*.json")
 
     answer_as_list_dict: JghMultimap[str, TeamMemberItem] = JghMultimap()
 
@@ -336,7 +336,7 @@ def read_universe_of_riders_from_multiple_events_by_rider_name(dirpath: Path) ->
     Raises:
         ValueError: If the directory or any file path is invalid or a file does not exist.
     """
-    file_paths: list[Path] = list_filePaths_recursive(dirpath, "*.json")
+    file_paths: list[Path] = list_file_paths_recursive(dirpath, "*.json")
 
     answer_as_list_dict: JghMultimap[str, TeamMemberItem] = JghMultimap()
 

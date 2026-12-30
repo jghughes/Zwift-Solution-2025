@@ -8,46 +8,46 @@ from dataset_to_plot import ColourEnum, DatasetToPlot, FittedModelEnum, PlotKind
 from jgh_exceptions import AlertMessageError
 from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_x_axis_units_ticks, set_y_axis_units_ticks
 from rider_compute_item import RiderComputeItem
-from zwiftpower_90day_best_curve_fitting_formulae import cp_wprime_formula, endurance_formula, sprint_formula
-from zwiftpower_flattened_90_day_watts_item import (
+from zwiftpower_90_day_best_curve_fitting_formulae import cp_w_prime_formula, endurance_formula, sprint_formula
+from zwiftpower_90_day_best_watts_item import (
     ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW,
-    ZwiftPowerFlattened90dayBestWattsItem,
+    ZwiftPower90DayBestWattsItem,
 )
 
 
 def make_bundle_of_datasets_to_plot(
-    zwiftID: str,
+    zwift_id: str,
     rider_name: str,
     bundle_of_fitted_curves: BundleOfFittedCurvesItem | None,
-    rider_flattened_watts_graph: ZwiftPowerFlattened90dayBestWattsItem | None,
+    rider_flattened_watts_graph: ZwiftPower90DayBestWattsItem | None,
 ) -> BundleOfDatasetsToPlot:
     """Gather a rider's fitted curves, raw coordinates (rider_flattened_watts_graph), and labels for plotting."""
 
     if bundle_of_fitted_curves is None:
         raise AlertMessageError(
-            f"Rider {rider_name} ({zwiftID}) has too little data, or data that could not be fitted, for curve fitting."
+            f"Rider {rider_name} ({zwift_id}) has too little data, or data that could not be fitted, for curve fitting."
         )
     if rider_flattened_watts_graph is None:
-        raise AlertMessageError(f"Rider {rider_name} ({zwiftID}) has no data in the loaded 90-day best graphs.")
+        raise AlertMessageError(f"Rider {rider_name} ({zwift_id}) has no data in the loaded 90-day best graphs.")
     sprint_fit = bundle_of_fitted_curves.fitted_sprint_curve
     cp_w_prime_fit = bundle_of_fitted_curves.fitted_cp_w_prime_curve
     endurance_fit = bundle_of_fitted_curves.fitted_endurance_curve
 
     # fmt: off
-    riderComputeItem = RiderComputeItem(
-        zwift_id                          = zwiftID,
+    rider_compute_item = RiderComputeItem(
+        zwift_id                          = zwift_id,
         name                              = rider_name,
         jgh_sprint_curve_p_max_watts      = sprint_fit.p_max_watts,
-        sprint_curve_p_vo2max_watts   = sprint_fit.p_aer_watts,
+        sprint_curve_p_vo2max_watts   = sprint_fit.p_vo2max_watts,
         sprint_curve_tau_seconds      = sprint_fit.tau_seconds,
-        cpwprime_curve_cp_watts     = cp_w_prime_fit.critical_power_watts,
-        cpwprime_curve_w_joules     = cp_w_prime_fit.work_capacity_joules,
+        cp_w_prime_curve_critical_power_watts = cp_w_prime_fit.critical_power_watts,
+        cp_w_prime_curve_w_prime_joules       = cp_w_prime_fit.w_prime_joules,
         endurance_curve_coefficient   = endurance_fit.coefficient,
         endurance_curve_exponent      = endurance_fit.exponent,
         endurance_curve_fit_r_squared = endurance_fit.r2,
-        sprint_curve_is_recommended       = sprint_fit.isRecommended,
-        cpwprime_curve_is_recommended   = cp_w_prime_fit.isRecommended,
-        endurance_curve_is_recommended    = endurance_fit.isRecommended,
+        sprint_curve_is_recommended       = sprint_fit.is_recommended,
+        cp_w_prime_curve_is_recommended   = cp_w_prime_fit.is_recommended,
+        endurance_curve_is_recommended    = endurance_fit.is_recommended,
         when_curves_fitted                = bundle_of_fitted_curves.when_curves_fitted,
     )
     # fmt: on
@@ -57,28 +57,28 @@ def make_bundle_of_datasets_to_plot(
     x_y_coords_endurance = rider_flattened_watts_graph.export_x_y_ordinates_for_endurance_modelling()
 
     x_y_coords_ttt_proxies: dict[float, float] = {
-        30.0: riderComputeItem.get_proxy_30sec_pull_watts(),
-        60.0: riderComputeItem.get_proxy_1_minute_pull_watts(),
-        120.0: riderComputeItem.get_proxy_2_minute_pull_watts(),
-        240.0: riderComputeItem.get_proxy_4_minute_pull_watts(),
+        30.0: rider_compute_item.get_proxy_30sec_pull_watts(),
+        60.0: rider_compute_item.get_proxy_1_minute_pull_watts(),
+        120.0: rider_compute_item.get_proxy_2_minute_pull_watts(),
+        240.0: rider_compute_item.get_proxy_4_minute_pull_watts(),
     }
     x_y_coords_bespoke = rider_flattened_watts_graph.export_x_y_ordinates_for_pretty_chart_drawing()
 
-    label_sprint = f"sprint: {round(riderComputeItem.get_n_second_curvefit_watts(10))}w (10s)"
+    label_sprint = f"sprint: {round(rider_compute_item.get_n_second_curvefit_watts(10))}w (10s)"
     label_cp_w_prime = (
-        f"critical (cp): {round(riderComputeItem.cpwprime_curve_cp_watts)}w, "
-        f"work capacity: {round(riderComputeItem.cpwprime_curve_w_joules)} joules (w')"
+        f"critical (cp): {round(rider_compute_item.cp_w_prime_curve_critical_power_watts)}w, "
+        f"work capacity: {round(rider_compute_item.cp_w_prime_curve_w_prime_joules)} joules (w')"
     )
-    label_endurance = f"one hour power: {round(riderComputeItem.get_1_hour_curvefit_watts())}w"
+    label_endurance = f"one hour power: {round(rider_compute_item.get_1_hour_curvefit_watts())}w"
     label_tt_proxies = (
-        f"TTT pull: {round(riderComputeItem.get_proxy_30sec_pull_watts())} - "
-        f"{round(riderComputeItem.get_proxy_1_minute_pull_watts())} - {round(riderComputeItem.get_proxy_2_minute_pull_watts())} - "
-        f"{round(riderComputeItem.get_proxy_4_minute_pull_watts())}w (30-60-120-240 seconds)"
+        f"TTT pull: {round(rider_compute_item.get_proxy_30sec_pull_watts())} - "
+        f"{round(rider_compute_item.get_proxy_1_minute_pull_watts())} - {round(rider_compute_item.get_proxy_2_minute_pull_watts())} - "
+        f"{round(rider_compute_item.get_proxy_4_minute_pull_watts())}w (30-60-120-240 seconds)"
     )
     label_bespoke = "unused in curve-fitting"
     # fmt: off
     return BundleOfDatasetsToPlot(
-        rider                   = riderComputeItem,
+        rider                   = rider_compute_item,
         sprint_dataset          = DatasetToPlot(
             fitted_model_enum = FittedModelEnum.SPRINT,
             label             = label_sprint,
@@ -87,9 +87,9 @@ def make_bundle_of_datasets_to_plot(
             x_y_ordinates     = {float(x): float(y) for x, y in x_y_coords_sprint.items()},
         ),
         cp_w_prime_dataset      = DatasetToPlot(
-            fitted_model_enum = FittedModelEnum.CP_WPRIME,
+            fitted_model_enum = FittedModelEnum.CP_W_PRIME,
             label             = label_cp_w_prime,
-            colour            = ColourEnum.CP_WPRIME,
+            colour            = ColourEnum.CP_W_PRIME,
             plot_kind_enum    = PlotKindEnum.SCATTER,
             x_y_ordinates     = {float(x): float(y) for x, y in x_y_coords_cp_w_prime.items()},
         ),
@@ -178,16 +178,16 @@ def make_fitted_line_datasets_to_plot(
             ),
         ),
         DatasetToPlot(
-            fitted_model_enum = FittedModelEnum.CP_WPRIME,
+            fitted_model_enum = FittedModelEnum.CP_W_PRIME,
             label             = self.cp_w_prime_dataset.label,
-            colour            = ColourEnum.CP_WPRIME,
+            colour            = ColourEnum.CP_W_PRIME,
             plot_kind_enum    = PlotKindEnum.LINE,
             x_y_ordinates     = DatasetToPlot.zip_x_y_ordinates(
                 x_cp_w_prime,
-                cp_wprime_formula(
+                cp_w_prime_formula(
                     x_cp_w_prime,
-                    rider.cpwprime_curve_cp_watts,
-                    rider.cpwprime_curve_w_joules,
+                    rider.cp_w_prime_curve_critical_power_watts,
+                    rider.cp_w_prime_curve_w_prime_joules,
                 ),
             ),
         ),

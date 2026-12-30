@@ -1,7 +1,7 @@
 from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field, RootModel
 
 validation_alias_choices_map: dict[str, AliasChoices] = {
-    "zwiftID": AliasChoices("zwiftID"),
+    "zwift_id": AliasChoices("zwift_id"),
     "rider_name": AliasChoices("rider_name"),
     "coefficient": AliasChoices("coefficient"),
     "exponent": AliasChoices("exponent"),
@@ -9,22 +9,22 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "rmse": AliasChoices("rmse"),
     "one_hour_power_watts": AliasChoices("one_hour_power_watts"),
     "rmse_percent_of_40_minute_power": AliasChoices("rmse_percent_of_40_minute_power"),
-    "isRecommended": AliasChoices("isRecommended"),
+    "is_recommended": AliasChoices("is_recommended"),
     "actual_and_predicted_watts": AliasChoices("actual_and_predicted_watts"),
 }
 
-configdictV1 = ConfigDict(
+config_dict_v1 = ConfigDict(
     alias_generator=AliasGenerator(
         alias=None, validation_alias=lambda field_name: validation_alias_choices_map.get(field_name, field_name)
     )
 )
 
-preferred_config_dict = configdictV1
+preferred_config_dict = config_dict_v1
 
 
 class EnduranceCurveDTO(BaseModel):
     model_config = preferred_config_dict
-    zwiftID: str = ""
+    zwift_id: str = ""
     rider_name: str = ""
     coefficient: float = 0.0
     exponent: float = 0.0
@@ -32,7 +32,7 @@ class EnduranceCurveDTO(BaseModel):
     rmse: float = 0.0
     one_hour_power_watts: float = 0.0
     rmse_percent_of_40_minute_power: float = 0.0
-    isRecommended: bool = False
+    is_recommended: bool = False
     actual_and_predicted_watts: dict[int, tuple[float, float]] = Field(default_factory=dict)
 
 

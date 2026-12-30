@@ -380,9 +380,9 @@ def validate_file_path_and_existence(
 
 def throw_if_ntfs_filename_format_invalid(filename: str) -> None:
     """Raise ValueError if NTFS filename format is invalid."""
-    valid, errorMsg = is_valid_ntfs_filename_format(filename)
+    valid, error_message = is_valid_ntfs_filename_format(filename)
     if not valid:
-        raise ValueError(f"Validation failed. Filename [{filename}] is problematic: {errorMsg}")
+        raise ValueError(f"Validation failed. Filename [{filename}] is problematic: {error_message}")
 
 
 def throw_if_file_path_invalid_or_not_exists(file_path: Path) -> None:

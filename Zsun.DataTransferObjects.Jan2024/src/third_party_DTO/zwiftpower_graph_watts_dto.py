@@ -2,29 +2,29 @@ from typing import Any, cast
 
 from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field, field_validator
 
-validation_alias_choices_map_ZwiftPowerGraphWattsDTO: dict[str, AliasChoices] = {
+validation_alias_choices_map_zwiftpower_graph_watts_dto: dict[str, AliasChoices] = {
     "zwift_id": AliasChoices("zwift_id", "zwiftId"),
     "efforts_obj": AliasChoices("efforts_obj", "efforts"),
 }
 
-validation_alias_choices_map_EffortDTO: dict[str, AliasChoices] = {
+validation_alias_choices_map_effort_dto: dict[str, AliasChoices] = {
     "x_ordinate_seconds": AliasChoices("x_ordinate_seconds", "x"),
     "y_ordinate_watts": AliasChoices("y_ordinate_watts", "y"),
 }
 
 validation_alias_choices_map_consolidated: dict[str, AliasChoices] = {
-    **validation_alias_choices_map_EffortDTO,
-    **validation_alias_choices_map_ZwiftPowerGraphWattsDTO,
+    **validation_alias_choices_map_effort_dto,
+    **validation_alias_choices_map_zwiftpower_graph_watts_dto,
 }
 
-configdictV1 = ConfigDict(
+config_dict_v1 = ConfigDict(
     alias_generator=AliasGenerator(
         alias=None,
         validation_alias=lambda field_name: validation_alias_choices_map_consolidated.get(field_name, field_name),
     )
 )
 
-preferred_config_dict = configdictV1
+preferred_config_dict = config_dict_v1
 
 
 class EffortDTO(BaseModel):

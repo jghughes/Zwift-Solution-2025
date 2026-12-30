@@ -22,7 +22,7 @@ from storage_config import (
     DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT,
     FILENAME_RIDER_COMPUTE_DTO_JSON_DICT,
 )
-from zwift_id_base import lookup_Items_by_ZwiftID
+from zwift_id_base import lookup_items_by_zwift_id
 
 
 # HEAP POWERFUL
@@ -62,21 +62,21 @@ async def generate_team_targets() -> None:
         blob_as_text = blob_as_bytes.decode("utf-8")
 
         something = json.loads(blob_as_text)
-        list_of_RiderDTO: list[RiderComputeDTO] = RiderComputeDtoListModel.model_validate(something, strict=True).root
-        list_of_RiderItem: list[RiderComputeItem] = RiderComputeItem.from_dataTransferObjects(list_of_RiderDTO)
+        list_of_rider_dto: list[RiderComputeDTO] = RiderComputeDtoListModel.model_validate(something, strict=True).root
+        list_of_rider_item: list[RiderComputeItem] = RiderComputeItem.from_dataTransferObjects(list_of_rider_dto)
 
-        dict_of_RiderItem: dict[str, RiderComputeItem] = {
-            rider_dataclasses.zwift_id: rider_dataclasses for rider_dataclasses in list_of_RiderItem
+        dict_of_rider_item: dict[str, RiderComputeItem] = {
+            rider_dataclasses.zwift_id: rider_dataclasses for rider_dataclasses in list_of_rider_item
         }
-        print(f"\ncount of riders: {len(list_of_RiderDTO)}")
+        print(f"\ncount of riders: {len(list_of_rider_dto)}")
     except Exception as e:
         print(f"rider data not obtained.\n - Error message: {e}")
         return
 
     try:
-        _riderIDs: list[str] = RepositoryOfTeamRosters.get_IDs_of_riders_on_a_team(_team_name)
-        full_team_of_riders: list[RiderComputeItem] = lookup_Items_by_ZwiftID(
-            _riderIDs, dict_of_RiderItem, RiderComputeItem
+        _rider_zwift_ids: list[str] = RepositoryOfTeamRosters.get_zwift_ids_of_riders_on_a_team(_team_name)
+        full_team_of_riders: list[RiderComputeItem] = lookup_items_by_zwift_id(
+            _rider_zwift_ids, dict_of_rider_item, RiderComputeItem
         )
     except Exception:
         print("Team '{_team_name}' not found:\n - Error message:\n - {e}")

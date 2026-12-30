@@ -12,9 +12,9 @@ from jgh_path_helpers import find_all_file_paths_in_folder, throw_if_dirpath_inv
 from jgh_read_write import read_text_from_path
 from storage_config import DIRPATH_LOGGING
 from zwift_dto import ZwiftDTO
-from zwift_id_base import HasZwiftID
+from zwift_id_base import HasZwiftId
 from zwift_item import ZwiftItem
-from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayBestWattsItem
+from zwiftpower_90_day_best_watts_item import ZwiftPower90DayBestWattsItem
 from zwiftpower_graph_watts_dto import ZwiftPowerGraphWattsDTO
 from zwiftracingapp_dto import ZwiftRacingAppDTO
 from zwiftracingapp_item import ZwiftRacingAppItem
@@ -23,7 +23,7 @@ setup_json_logging(DIRPATH_LOGGING)
 logger = logging.getLogger()
 
 
-def read_file_named_by_zwiftId_to_tuple_sync[T: HasZwiftID, DTO: BaseModel](
+def read_file_named_by_zwift_id_to_tuple_sync[T: HasZwiftId, DTO: BaseModel](
     file_path: str,
     data_transfer_class: type[DTO],
     function_to_translate_from_dto_to_corresponding_item: Callable[[DTO], T],
@@ -69,9 +69,9 @@ def read_file_named_by_zwiftId_to_tuple_sync[T: HasZwiftID, DTO: BaseModel](
     return filename_fragment, item, None
 
 
-def read_many_files_named_by_zwiftId_to_dict_sync[T: HasZwiftID, DTO: BaseModel](
+def read_many_files_named_by_zwift_id_to_dict_sync[T: HasZwiftId, DTO: BaseModel](
     dirpath: Path,
-    specified_zwiftIDs: list[str] | None,
+    specified_zwift_ids: list[str] | None,
     data_transfer_class: type[DTO],
     corresponding_item_class: type[T],
     function_to_translate_from_dto_to_corresponding_item: Callable[[DTO], T],
@@ -83,7 +83,7 @@ def read_many_files_named_by_zwiftId_to_dict_sync[T: HasZwiftID, DTO: BaseModel]
 
     Args:
         dirpath (Path): Directory containing the JSON files.
-        specified_zwiftIDs (list[str] | None): List of Zwift IDs to filter files, or None to include all.
+        specified_zwift_ids (list[str] | None): List of Zwift IDs to filter files, or None to include all.
         data_transfer_class (type[DTO]): DTO class type for validation/deserialization.
         corresponding_item_class (type[T]): Domain item class type.
         function_to_translate_from_dto_to_corresponding_item (Callable[[DTO], T]): Function to convert DTO to domain item.
@@ -103,7 +103,7 @@ def read_many_files_named_by_zwiftId_to_dict_sync[T: HasZwiftID, DTO: BaseModel]
 
     answer: dict[str, T] = {}
 
-    file_paths, message = find_all_file_paths_in_folder(dirpath, specified_zwiftIDs, ".json")
+    file_paths, message = find_all_file_paths_in_folder(dirpath, specified_zwift_ids, ".json")
 
     if file_paths is None:
         log_event(logger, message=f"File discovery failed: {message}", level=logging.ERROR)
@@ -115,7 +115,7 @@ def read_many_files_named_by_zwiftId_to_dict_sync[T: HasZwiftID, DTO: BaseModel]
         return {}
 
     def _read_one(file_path: str) -> tuple[str | None, T | None, str | None]:
-        return read_file_named_by_zwiftId_to_tuple_sync(
+        return read_file_named_by_zwift_id_to_tuple_sync(
             file_path, data_transfer_class, function_to_translate_from_dto_to_corresponding_item
         )
 
@@ -136,30 +136,30 @@ def read_many_files_named_by_zwiftId_to_dict_sync[T: HasZwiftID, DTO: BaseModel]
     return answer
 
 
-def read_zwiftdto_files_to_item_dict_sync(dirpath: Path, specified_zwiftIDs: list[str] | None) -> dict[str, ZwiftItem]:
-    answer = read_many_files_named_by_zwiftId_to_dict_sync(
-        dirpath, specified_zwiftIDs, ZwiftDTO, ZwiftItem, ZwiftItem.from_dataTransferObject
+def read_zwiftdto_files_to_item_dict_sync(dirpath: Path, specified_zwift_ids: list[str] | None) -> dict[str, ZwiftItem]:
+    answer = read_many_files_named_by_zwift_id_to_dict_sync(
+        dirpath, specified_zwift_ids, ZwiftDTO, ZwiftItem, ZwiftItem.from_dataTransferObject
     )
     return answer
 
 
 def read_zwiftracingappdto_files_to_item_dict_sync(
-    dirpath: Path, specified_zwiftIDs: list[str] | None
+    dirpath: Path, specified_zwift_ids: list[str] | None
 ) -> dict[str, ZwiftRacingAppItem]:
-    answer = read_many_files_named_by_zwiftId_to_dict_sync(
-        dirpath, specified_zwiftIDs, ZwiftRacingAppDTO, ZwiftRacingAppItem, ZwiftRacingAppItem.from_dataTransferObject
+    answer = read_many_files_named_by_zwift_id_to_dict_sync(
+        dirpath, specified_zwift_ids, ZwiftRacingAppDTO, ZwiftRacingAppItem, ZwiftRacingAppItem.from_dataTransferObject
     )
     return answer
 
 
-def read_zwiftpower90daywattsdto_files_to_item_dict_sync(
-    dirpath: Path, specified_zwiftIDs: list[str] | None
-) -> dict[str, ZwiftPowerFlattened90dayBestWattsItem]:
-    answer = read_many_files_named_by_zwiftId_to_dict_sync(
+def read_zwiftpower_90_day_best_watts_dto_files_to_item_dict_sync(
+    dirpath: Path, specified_zwift_ids: list[str] | None
+) -> dict[str, ZwiftPower90DayBestWattsItem]:
+    answer = read_many_files_named_by_zwift_id_to_dict_sync(
         dirpath,
-        specified_zwiftIDs,
+        specified_zwift_ids,
         ZwiftPowerGraphWattsDTO,
-        ZwiftPowerFlattened90dayBestWattsItem,
-        ZwiftPowerFlattened90dayBestWattsItem.from_ZwiftPowerWattsDTO,
+        ZwiftPower90DayBestWattsItem,
+        ZwiftPower90DayBestWattsItem.from_zwiftpower_graph_watts_dto,
     )
     return answer

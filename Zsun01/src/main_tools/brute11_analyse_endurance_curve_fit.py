@@ -10,7 +10,7 @@ from matplotlib.ticker import MaxNLocator
 from tabulate import tabulate
 
 from brute07_analyse_sprint_curve_fit import (
-    load_90day_watts_graphs_and_names_of_active_racers,
+    load_zwiftpower_90_day_best_watts_and_names_of_active_racers,
     save_figures_as_pdf_and_show,
     validate_dirpaths_and_filenames,
 )
@@ -24,8 +24,8 @@ from storage_config import (
     DIRPATH_LOGGING,
     DIRPATH_RUBBISH_SCRATCHPAD,
 )
-from zwiftpower_flattened_90_day_watts_item import (
-    ZwiftPowerFlattened90dayBestWattsItem,
+from zwiftpower_90_day_best_watts_item import (
+    ZwiftPower90DayBestWattsItem,
 )
 
 SAVE_FILENAME_STEM = "endurance_curve_fit_analysis"
@@ -217,7 +217,7 @@ def save_results_and_display_plots(all_riders: list[FittedEnduranceCurveItem]) -
 
 
 def run_endurance_zone_curve_fit_analysis_for_all_riders(
-    riders_by_zwiftID: dict[str, ZwiftPowerFlattened90dayBestWattsItem], names_by_zwiftID: dict[str, str]
+    riders_by_zwift_id: dict[str, ZwiftPower90DayBestWattsItem], names_by_zwift_id: dict[str, str]
 ) -> list[FittedEnduranceCurveItem]:
     """
     Run the endurance curve fitting and return the successful curve fits.
@@ -227,12 +227,12 @@ def run_endurance_zone_curve_fit_analysis_for_all_riders(
     logger = logging.getLogger()
     successful_fits: list[FittedEnduranceCurveItem] = []
     skipped_count = 0
-    for zwiftID, flattened_90_day_watts_item in riders_by_zwiftID.items():
-        rider_name = names_by_zwiftID.get(zwiftID, "unknown rider")
-        curve_fitting_result = compute_bundle_of_fitted_curves(zwiftID, flattened_90_day_watts_item)
+    for zwift_id, zwiftpower_90_day_best_watts_item in riders_by_zwift_id.items():
+        rider_name = names_by_zwift_id.get(zwift_id, "unknown rider")
+        curve_fitting_result = compute_bundle_of_fitted_curves(zwift_id, zwiftpower_90_day_best_watts_item)
         if curve_fitting_result is None:
             skipped_count += 1
-            logger.warning(f"Skipped rider {rider_name} ({zwiftID}): data too sparse or curve fit failed.")
+            logger.warning(f"Skipped rider {rider_name} ({zwift_id}): data too sparse or curve fit failed.")
             continue
 
         curve_fit = curve_fitting_result.fitted_endurance_curve
@@ -254,8 +254,8 @@ def main() -> None:
     Main function to run the endurance curve fit optimisation for all riders.
     """
     validate_dirpaths_and_filenames()
-    watts_graphs_by_zwiftID, _names_by_zwiftID = load_90day_watts_graphs_and_names_of_active_racers()
-    print(f"\nWorking. Doing curve optimisation for {len(watts_graphs_by_zwiftID)} riders. This will take a while...")
+    watts_graphs_by_zwift_id, _names_by_zwift_id = load_zwiftpower_90_day_best_watts_and_names_of_active_racers()
+    print(f"\nWorking. Doing curve optimisation for {len(watts_graphs_by_zwift_id)} riders. This will take a while...")
 
 
 # main runner

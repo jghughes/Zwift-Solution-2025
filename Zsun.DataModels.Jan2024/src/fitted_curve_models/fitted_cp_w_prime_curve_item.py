@@ -3,25 +3,25 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from cp_wprime_curve_dto import CpWprimeCurveDTO
-from zwiftpower_90day_best_curve_fitting_formulae import cp_wprime_formula
+from cp_w_prime_curve_dto import CpWPrimeCurveDTO
+from zwiftpower_90_day_best_curve_fitting_formulae import cp_w_prime_formula
 
 
 @dataclass
-class FittedCpWprimeCurveItem:
-    zwiftID: str = ""
+class FittedCpWPrimeCurveItem:
+    zwift_id: str = ""
     rider_name: str = ""
     critical_power_watts: float = 0.0
-    work_capacity_joules: float = 0.0
+    w_prime_joules: float = 0.0
     r2: float = 0.0
     rmse: float = 0.0
-    isRecommended: bool = False
+    is_recommended: bool = False
     actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
     def n_second_watts(self, seconds: float) -> float:
         """The power the fitted curve predicts at the given duration, in watts. Duration must be at least 1 second."""
         duration_seconds = np.array([seconds], dtype=float)
-        return float(cp_wprime_formula(duration_seconds, self.critical_power_watts, self.work_capacity_joules)[0])
+        return float(cp_w_prime_formula(duration_seconds, self.critical_power_watts, self.w_prime_joules)[0])
 
     @property
     def rmse_percent_of_p_5_minute_watts(self) -> float:
@@ -32,52 +32,52 @@ class FittedCpWprimeCurveItem:
         return self.rmse / p_5_minute_watts * 100.0
 
     @staticmethod
-    def to_dataTransferObject(item: "FittedCpWprimeCurveItem | None") -> CpWprimeCurveDTO:
+    def to_dataTransferObject(item: "FittedCpWPrimeCurveItem | None") -> CpWPrimeCurveDTO:
         if item is None:
-            return CpWprimeCurveDTO()
+            return CpWPrimeCurveDTO()
         # fmt: off
-        return CpWprimeCurveDTO(
-            zwiftID                          = item.zwiftID,
+        return CpWPrimeCurveDTO(
+            zwift_id                         = item.zwift_id,
             rider_name                       = item.rider_name,
             critical_power_watts             = item.critical_power_watts,
-            work_capacity_joules             = item.work_capacity_joules,
+            w_prime_joules                   = item.w_prime_joules,
             r2                               = item.r2,
             rmse                             = item.rmse,
             rmse_percent_of_p_5_minute_watts = item.rmse_percent_of_p_5_minute_watts,
-            isRecommended                    = item.isRecommended,
+            is_recommended                   = item.is_recommended,
             actual_and_predicted_watts       = dict(item.actual_and_predicted_watts),
         )
         # fmt: on
 
     @staticmethod
     def to_dataTransferObjects(
-        items: Sequence["FittedCpWprimeCurveItem | None"] | None,
-    ) -> list[CpWprimeCurveDTO]:
+        items: Sequence["FittedCpWPrimeCurveItem | None"] | None,
+    ) -> list[CpWPrimeCurveDTO]:
         if items is None:
             return []
-        return [FittedCpWprimeCurveItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [FittedCpWPrimeCurveItem.to_dataTransferObject(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObject(dto: "CpWprimeCurveDTO | None") -> "FittedCpWprimeCurveItem":
+    def from_dataTransferObject(dto: "CpWPrimeCurveDTO | None") -> "FittedCpWPrimeCurveItem":
         if dto is None:
-            return FittedCpWprimeCurveItem()
+            return FittedCpWPrimeCurveItem()
         # fmt: off
-        return FittedCpWprimeCurveItem(
-            zwiftID                    = dto.zwiftID,
+        return FittedCpWPrimeCurveItem(
+            zwift_id                   = dto.zwift_id,
             rider_name                 = dto.rider_name,
             critical_power_watts       = dto.critical_power_watts,
-            work_capacity_joules       = dto.work_capacity_joules,
+            w_prime_joules             = dto.w_prime_joules,
             r2                         = dto.r2,
             rmse                       = dto.rmse,
-            isRecommended              = dto.isRecommended,
+            is_recommended             = dto.is_recommended,
             actual_and_predicted_watts = dict(dto.actual_and_predicted_watts),
         )
         # fmt: on
 
     @staticmethod
     def from_dataTransferObjects(
-        dtos: Sequence[CpWprimeCurveDTO | None] | None,
-    ) -> list["FittedCpWprimeCurveItem"]:
+        dtos: Sequence[CpWPrimeCurveDTO | None] | None,
+    ) -> list["FittedCpWPrimeCurveItem"]:
         if dtos is None:
             return []
-        return [FittedCpWprimeCurveItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [FittedCpWPrimeCurveItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]

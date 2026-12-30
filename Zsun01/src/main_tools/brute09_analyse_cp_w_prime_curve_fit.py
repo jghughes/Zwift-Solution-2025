@@ -10,12 +10,12 @@ from matplotlib.ticker import MaxNLocator
 from tabulate import tabulate
 
 from brute07_analyse_sprint_curve_fit import (
-    load_90day_watts_graphs_and_names_of_active_racers,
+    load_zwiftpower_90_day_best_watts_and_names_of_active_racers,
     save_figures_as_pdf_and_show,
     validate_dirpaths_and_filenames,
 )
-from cp_wprime_curve_dto import CpWprimeCurveDTO
-from fitted_cp_wprime_curve_item import FittedCpWprimeCurveItem
+from cp_w_prime_curve_dto import CpWPrimeCurveDTO
+from fitted_cp_w_prime_curve_item import FittedCpWPrimeCurveItem
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
 from jgh_read_write import write_dataframe_as_xlsx_file
@@ -24,8 +24,8 @@ from storage_config import (
     DIRPATH_LOGGING,
     DIRPATH_RUBBISH_SCRATCHPAD,
 )
-from zwiftpower_flattened_90_day_watts_item import (
-    ZwiftPowerFlattened90dayBestWattsItem,
+from zwiftpower_90_day_best_watts_item import (
+    ZwiftPower90DayBestWattsItem,
 )
 
 SAVE_FILENAME_STEM = "cp_w_curve_fit_analysis"
@@ -33,23 +33,23 @@ SAVE_FILENAME_STEM = "cp_w_curve_fit_analysis"
 FIT_TABLE_HEADERS = ["Rider", "CP (w)", "W' (J)", "RMSE (w)", "RMSE (% P5min)"]
 
 
-def find_poorest_fit_riders(all_riders: list[FittedCpWprimeCurveItem]) -> list[FittedCpWprimeCurveItem]:
+def find_poorest_fit_riders(all_riders: list[FittedCpWPrimeCurveItem]) -> list[FittedCpWPrimeCurveItem]:
     """The bottom 20, worst first. Does not alter the order of the input list."""
     return sorted(all_riders, key=lambda r: r.rmse_percent_of_p_5_minute_watts, reverse=True)[:20]
 
 
-def find_best_fit_riders(all_riders: list[FittedCpWprimeCurveItem]) -> list[FittedCpWprimeCurveItem]:
+def find_best_fit_riders(all_riders: list[FittedCpWPrimeCurveItem]) -> list[FittedCpWPrimeCurveItem]:
     """The top 20, best first. Does not alter the order of the input list."""
     return sorted(all_riders, key=lambda r: r.rmse_percent_of_p_5_minute_watts)[:20]
 
 
-def format_fit_table(riders: list[FittedCpWprimeCurveItem]) -> str:
+def format_fit_table(riders: list[FittedCpWPrimeCurveItem]) -> str:
     """Tabulate the riders in the order given."""
     table: list[list[object]] = [
         [
             rider.rider_name,
             f"{rider.critical_power_watts:.0f}",
-            f"{rider.work_capacity_joules:.0f}",
+            f"{rider.w_prime_joules:.0f}",
             f"{rider.rmse:.0f}",
             f"{rider.rmse_percent_of_p_5_minute_watts:.1f}",
         ]
@@ -58,7 +58,7 @@ def format_fit_table(riders: list[FittedCpWprimeCurveItem]) -> str:
     return tabulate(table, headers=FIT_TABLE_HEADERS, tablefmt="plain", disable_numparse=True)
 
 
-def print_poorest_fit_riders(poor_fit_riders: list[FittedCpWprimeCurveItem]) -> None:
+def print_poorest_fit_riders(poor_fit_riders: list[FittedCpWPrimeCurveItem]) -> None:
     if not poor_fit_riders:
         print("\nNo riders have a poor fit.")
         return
@@ -67,7 +67,7 @@ def print_poorest_fit_riders(poor_fit_riders: list[FittedCpWprimeCurveItem]) -> 
     print(f"\n{table_description}:\n" + format_fit_table(ordered))
 
 
-def print_best_fit_riders(best_fit_riders: list[FittedCpWprimeCurveItem]) -> None:
+def print_best_fit_riders(best_fit_riders: list[FittedCpWPrimeCurveItem]) -> None:
     if not best_fit_riders:
         print("\nNo riders have a best fit.")
         return
@@ -76,7 +76,7 @@ def print_best_fit_riders(best_fit_riders: list[FittedCpWprimeCurveItem]) -> Non
     print(f"\n{table_description}:\n" + format_fit_table(ordered))
 
 
-def print_rmse_summary(all_riders: list[FittedCpWprimeCurveItem]) -> None:
+def print_rmse_summary(all_riders: list[FittedCpWPrimeCurveItem]) -> None:
     """Print the distribution of the RMSE in watts."""
     if not all_riders:
         return
@@ -115,7 +115,7 @@ def print_rmse_summary(all_riders: list[FittedCpWprimeCurveItem]) -> None:
     )
 
 
-def plot_histogram_of_rmse(all_riders: list[FittedCpWprimeCurveItem]) -> Figure:
+def plot_histogram_of_rmse(all_riders: list[FittedCpWPrimeCurveItem]) -> Figure:
     """Plot a histogram of the RMSE in watts for all riders, marking the median and the 90th percentile."""
     rmse_watts = [rider.rmse for rider in all_riders]
 
@@ -132,7 +132,7 @@ def plot_histogram_of_rmse(all_riders: list[FittedCpWprimeCurveItem]) -> Figure:
     return fig
 
 
-def plot_histogram_of_cp(all_riders: list[FittedCpWprimeCurveItem]) -> Figure:
+def plot_histogram_of_cp(all_riders: list[FittedCpWPrimeCurveItem]) -> Figure:
     """Plot a histogram of the critical power in watts for all riders."""
     cp_watts = [rider.critical_power_watts for rider in all_riders]
     fig, ax = plt.subplots(figsize=(10, 6))
@@ -145,11 +145,11 @@ def plot_histogram_of_cp(all_riders: list[FittedCpWprimeCurveItem]) -> Figure:
     return fig
 
 
-def plot_histogram_of_wprime(all_riders: list[FittedCpWprimeCurveItem]) -> Figure:
+def plot_histogram_of_w_prime(all_riders: list[FittedCpWPrimeCurveItem]) -> Figure:
     """Plot a histogram of the work capacity in joules for all riders."""
-    wprime_joules = [rider.work_capacity_joules for rider in all_riders]
+    w_prime_joules = [rider.w_prime_joules for rider in all_riders]
     fig, ax = plt.subplots(figsize=(10, 6))
-    ax.hist(wprime_joules, bins="auto", edgecolor="black")
+    ax.hist(w_prime_joules, bins="auto", edgecolor="black")
     ax.set_title("Histogram of Work Capacity (W')")
     ax.set_xlabel("Work Capacity (joules)")
     ax.set_ylabel("Number of Riders")
@@ -158,7 +158,7 @@ def plot_histogram_of_wprime(all_riders: list[FittedCpWprimeCurveItem]) -> Figur
     return fig
 
 
-def plot_scatter_of_cp_versus_rmse_percent(all_riders: list[FittedCpWprimeCurveItem]) -> Figure:
+def plot_scatter_of_cp_versus_rmse_percent(all_riders: list[FittedCpWPrimeCurveItem]) -> Figure:
     """
     Scatter plot of CP in watts against RMSE as a percentage of P(5 min), one dot per rider.
 
@@ -179,14 +179,14 @@ def plot_scatter_of_cp_versus_rmse_percent(all_riders: list[FittedCpWprimeCurveI
     return fig
 
 
-def plot_scatter_of_cp_versus_wprime(all_riders: list[FittedCpWprimeCurveItem]) -> Figure:
+def plot_scatter_of_cp_versus_w_prime(all_riders: list[FittedCpWPrimeCurveItem]) -> Figure:
     """
     Scatter plot of CP in watts against W' in joules, one dot per rider.
     """
     cp_watts = np.array([rider.critical_power_watts for rider in all_riders], dtype=float)
-    wprime_joules = np.array([rider.work_capacity_joules for rider in all_riders], dtype=float)
+    w_prime_joules = np.array([rider.w_prime_joules for rider in all_riders], dtype=float)
     fig, ax = plt.subplots(figsize=(10, 6))
-    ax.scatter(cp_watts, wprime_joules, alpha=0.7)
+    ax.scatter(cp_watts, w_prime_joules, alpha=0.7)
     ax.set_title("Critical Power (CP) versus Work Capacity (W')")
     ax.set_xlabel("CP (watts)")
     ax.set_ylabel("W' (joules)")
@@ -196,15 +196,15 @@ def plot_scatter_of_cp_versus_wprime(all_riders: list[FittedCpWprimeCurveItem]) 
     return fig
 
 
-def print_all_curve_fits_in_name_order(all_riders: list[FittedCpWprimeCurveItem]) -> None:
+def print_all_curve_fits_in_name_order(all_riders: list[FittedCpWPrimeCurveItem]) -> None:
     table_description = "Critical power (CP) and work capacity (W') for all riders"
     print(f"{table_description}:\n" + format_fit_table(sorted(all_riders, key=lambda r: r.rider_name)))
 
 
-def save_results_and_display_plots(all_riders: list[FittedCpWprimeCurveItem]) -> None:
+def save_results_and_display_plots(all_riders: list[FittedCpWPrimeCurveItem]) -> None:
     """Save the results as excel, then save the plots as a PDF and display them."""
-    dtos = FittedCpWprimeCurveItem.to_dataTransferObjects(all_riders)
-    column_order = [name for name in CpWprimeCurveDTO.model_fields if name != "actual_and_predicted_watts"]
+    dtos = FittedCpWPrimeCurveItem.to_dataTransferObjects(all_riders)
+    column_order = [name for name in CpWPrimeCurveDTO.model_fields if name != "actual_and_predicted_watts"]
     rows = [dto.model_dump(exclude_none=False) for dto in dtos]
     results_dataframe = pd.DataFrame(rows, columns=column_order)
 
@@ -224,32 +224,32 @@ def save_results_and_display_plots(all_riders: list[FittedCpWprimeCurveItem]) ->
         [
             plot_histogram_of_rmse(all_riders),
             plot_scatter_of_cp_versus_rmse_percent(all_riders),
-            plot_scatter_of_cp_versus_wprime(all_riders),
+            plot_scatter_of_cp_versus_w_prime(all_riders),
             plot_histogram_of_cp(all_riders),
-            plot_histogram_of_wprime(all_riders),
+            plot_histogram_of_w_prime(all_riders),
         ],
         Path(DIRPATH_RUBBISH_SCRATCHPAD, filename_pdf),
     )
     print(f"\nSaved .pdf file: {filename_pdf}\n\n")
 
 
-def run_cp_w_zone_curve_fit_analysis_for_all_riders(
-    riders_by_zwiftID: dict[str, ZwiftPowerFlattened90dayBestWattsItem], names_by_zwiftID: dict[str, str]
-) -> list[FittedCpWprimeCurveItem]:
+def run_cp_w_prime_zone_curve_fit_analysis_for_all_riders(
+    riders_by_zwift_id: dict[str, ZwiftPower90DayBestWattsItem], names_by_zwift_id: dict[str, str]
+) -> list[FittedCpWPrimeCurveItem]:
     """
     Run the critical power curve fitting and return the successful curve fits.
     Riders whose data is too sparse or cannot be fitted (no convergence) are skipped.
     """
 
     logger = logging.getLogger()
-    successful_fits: list[FittedCpWprimeCurveItem] = []
+    successful_fits: list[FittedCpWPrimeCurveItem] = []
     skipped_count = 0
-    for zwiftID, flattened_90_day_watts_item in riders_by_zwiftID.items():
-        rider_name = names_by_zwiftID.get(zwiftID, "unknown rider")
-        curve_fitting_result = compute_bundle_of_fitted_curves(zwiftID, flattened_90_day_watts_item)
+    for zwift_id, zwiftpower_90_day_best_watts_item in riders_by_zwift_id.items():
+        rider_name = names_by_zwift_id.get(zwift_id, "unknown rider")
+        curve_fitting_result = compute_bundle_of_fitted_curves(zwift_id, zwiftpower_90_day_best_watts_item)
         if curve_fitting_result is None:
             skipped_count += 1
-            logger.warning(f"Skipped rider {rider_name} ({zwiftID}): data too sparse or curve fit failed.")
+            logger.warning(f"Skipped rider {rider_name} ({zwift_id}): data too sparse or curve fit failed.")
             continue
 
         curve_fit = curve_fitting_result.fitted_cp_w_prime_curve
@@ -271,10 +271,10 @@ def main() -> None:
     Main function to run the cp_w' optimisation in the pull-zone for all riders.
     """
     validate_dirpaths_and_filenames()
-    watts_graphs_by_zwiftID, names_by_zwiftID = load_90day_watts_graphs_and_names_of_active_racers()
-    print(f"\nWorking. Doing curve optimisation for {len(watts_graphs_by_zwiftID)} riders. This will take a while...")
+    watts_graphs_by_zwift_id, names_by_zwift_id = load_zwiftpower_90_day_best_watts_and_names_of_active_racers()
+    print(f"\nWorking. Doing curve optimisation for {len(watts_graphs_by_zwift_id)} riders. This will take a while...")
 
-    successful_fits = run_cp_w_zone_curve_fit_analysis_for_all_riders(watts_graphs_by_zwiftID, names_by_zwiftID)
+    successful_fits = run_cp_w_prime_zone_curve_fit_analysis_for_all_riders(watts_graphs_by_zwift_id, names_by_zwift_id)
     if not successful_fits:
         return
     print_all_curve_fits_in_name_order(successful_fits)

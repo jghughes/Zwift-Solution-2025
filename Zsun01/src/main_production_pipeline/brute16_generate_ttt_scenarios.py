@@ -61,7 +61,7 @@ from storage_config import (
     DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT,
     FILENAME_RIDER_COMPUTE_DTO_JSON_DICT,
 )
-from zwift_id_base import lookup_Items_by_ZwiftID
+from zwift_id_base import lookup_items_by_zwift_id
 
 
 def _save_html_document_to_hard_drive(
@@ -93,7 +93,7 @@ async def _upload_text_to_blob_storage_in_azure(
 
 
 # HEAP POWERFUL
-async def generate_ttt_scenarios_with_brute(codeNameOfTeam: str) -> None:
+async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
     print("Tool starting")
     try:
         throw_if_any_dirpath_invalid_or_not_exists(
@@ -101,8 +101,8 @@ async def generate_ttt_scenarios_with_brute(codeNameOfTeam: str) -> None:
         )
         throw_if_any_filename_invalid([FILENAME_RIDER_COMPUTE_DTO_JSON_DICT])
 
-        _riderIDs: list[str] = RepositoryOfTeamRosters.get_IDs_of_riders_on_a_team(codeNameOfTeam)
-        _intensity_factor = RepositoryOfTeamRosters.get_exertion_intensity_factor_for_team(codeNameOfTeam)
+        _rider_zwift_ids: list[str] = RepositoryOfTeamRosters.get_zwift_ids_of_riders_on_a_team(team_name)
+        _intensity_factor = RepositoryOfTeamRosters.get_exertion_intensity_factor_for_team(team_name)
 
         # ===========================
         print(
@@ -119,24 +119,24 @@ async def generate_ttt_scenarios_with_brute(codeNameOfTeam: str) -> None:
 
         blob_as_text = blob_as_bytes.decode("utf-8")
         something = json.loads(blob_as_text)
-        list_of_RiderDTO: list[RiderComputeDTO] = RiderComputeDtoListModel.model_validate(something, strict=True).root
-        list_of_RiderItem: list[RiderComputeItem] = RiderComputeItem.from_dataTransferObjects(list_of_RiderDTO)
+        list_of_rider_dto: list[RiderComputeDTO] = RiderComputeDtoListModel.model_validate(something, strict=True).root
+        list_of_rider_item: list[RiderComputeItem] = RiderComputeItem.from_dataTransferObjects(list_of_rider_dto)
 
-        dict_of_RiderItem: dict[str, RiderComputeItem] = {
-            rider_dataclasses.zwift_id: rider_dataclasses for rider_dataclasses in list_of_RiderItem
+        dict_of_rider_item: dict[str, RiderComputeItem] = {
+            rider_dataclasses.zwift_id: rider_dataclasses for rider_dataclasses in list_of_rider_item
         }
-        print(f"count of riders : {len(list_of_RiderDTO)}")
+        print(f"count of riders : {len(list_of_rider_dto)}")
     except Exception as e:
         print(f"rider data not obtained.\n - Error message: {e}")
         return
 
     try:
-        full_team_of_riders: list[RiderComputeItem] = lookup_Items_by_ZwiftID(
-            _riderIDs, dict_of_RiderItem, RiderComputeItem
+        full_team_of_riders: list[RiderComputeItem] = lookup_items_by_zwift_id(
+            _rider_zwift_ids, dict_of_rider_item, RiderComputeItem
         )
         full_team_of_riders = RiderComputeItem.with_ttt_paceline_slots_assigned_to_repeated_riders(full_team_of_riders)
     except Exception as e:
-        print(f"Team '{codeNameOfTeam}' not found:\n - Error message:\n - {e}")
+        print(f"Team '{team_name}' not found:\n - Error message:\n - {e}")
         return
 
     riders = order_paceline_by_desired_order_of_riders(full_team_of_riders)
@@ -166,7 +166,7 @@ async def generate_ttt_scenarios_with_brute(codeNameOfTeam: str) -> None:
             paceline_ingredients
         )
     )
-    report_30sec_plan_display_object = PacelineComputationReportDisplayObject.from_PacelineComputationReportItem(
+    report_30sec_plan_display_object = PacelineComputationReportDisplayObject.from_paceline_computation_report_item(
         report_30sec_plan
     )
     populate_title_for_pace_plan(PacelinePlanTypeEnum.THIRTY_SEC_PULL, report_30sec_plan_display_object)
@@ -195,7 +195,7 @@ async def generate_ttt_scenarios_with_brute(codeNameOfTeam: str) -> None:
             paceline_ingredients
         )
     )
-    report_60sec_plan_display_object = PacelineComputationReportDisplayObject.from_PacelineComputationReportItem(
+    report_60sec_plan_display_object = PacelineComputationReportDisplayObject.from_paceline_computation_report_item(
         report_60sec_plan
     )
     populate_title_for_pace_plan(PacelinePlanTypeEnum.SIXTY_SEC_PULL, report_60sec_plan_display_object)
@@ -222,7 +222,7 @@ async def generate_ttt_scenarios_with_brute(codeNameOfTeam: str) -> None:
 
     report_balanced_intensity_plan = package.dict_of_solutions[PacelinePlanTypeEnum.BALANCED_INTENSITY]
     report_balanced_intensity_plan_display_object = (
-        PacelineComputationReportDisplayObject.from_PacelineComputationReportItem(report_balanced_intensity_plan)
+        PacelineComputationReportDisplayObject.from_paceline_computation_report_item(report_balanced_intensity_plan)
     )
     populate_title_for_pace_plan(PacelinePlanTypeEnum.BALANCED_INTENSITY, report_balanced_intensity_plan_display_object)
     populate_compute_statistics_for_pace_plan(
@@ -231,7 +231,7 @@ async def generate_ttt_scenarios_with_brute(codeNameOfTeam: str) -> None:
 
     report_everybody_pull_hard_plan = package.dict_of_solutions[PacelinePlanTypeEnum.EVERYBODY_PULL_HARD]
     report_everybody_pull_hard_plan_display_object = (
-        PacelineComputationReportDisplayObject.from_PacelineComputationReportItem(report_everybody_pull_hard_plan)
+        PacelineComputationReportDisplayObject.from_paceline_computation_report_item(report_everybody_pull_hard_plan)
     )
     populate_title_for_pace_plan(
         PacelinePlanTypeEnum.EVERYBODY_PULL_HARD, report_everybody_pull_hard_plan_display_object
@@ -242,7 +242,7 @@ async def generate_ttt_scenarios_with_brute(codeNameOfTeam: str) -> None:
 
     report_fastest_full_team_plan = package.dict_of_solutions[PacelinePlanTypeEnum.FASTEST]
     report_fastest_full_team_plan_display_object = (
-        PacelineComputationReportDisplayObject.from_PacelineComputationReportItem(report_fastest_full_team_plan)
+        PacelineComputationReportDisplayObject.from_paceline_computation_report_item(report_fastest_full_team_plan)
     )
     populate_title_for_pace_plan(PacelinePlanTypeEnum.FASTEST, report_fastest_full_team_plan_display_object)
     populate_compute_statistics_for_pace_plan(
@@ -272,7 +272,7 @@ async def generate_ttt_scenarios_with_brute(codeNameOfTeam: str) -> None:
     package = generate_package_of_paceline_solutions(ingredients)
     report_fastest_strongest_five_plan = package.dict_of_solutions[PacelinePlanTypeEnum.FASTEST]
     report_fastest_strongest_five_plan_display_object = (
-        PacelineComputationReportDisplayObject.from_PacelineComputationReportItem(report_fastest_strongest_five_plan)
+        PacelineComputationReportDisplayObject.from_paceline_computation_report_item(report_fastest_strongest_five_plan)
     )
     populate_title_for_pace_plan(
         PacelinePlanTypeEnum.FASTEST_STRONGEST_FIVE, report_fastest_strongest_five_plan_display_object
@@ -303,7 +303,7 @@ async def generate_ttt_scenarios_with_brute(codeNameOfTeam: str) -> None:
     package = generate_package_of_paceline_solutions(ingredients)
     report_fastest_strongest_four_plan = package.dict_of_solutions[PacelinePlanTypeEnum.FASTEST]
     report_fastest_strongest_four_plan_display_object = (
-        PacelineComputationReportDisplayObject.from_PacelineComputationReportItem(report_fastest_strongest_four_plan)
+        PacelineComputationReportDisplayObject.from_paceline_computation_report_item(report_fastest_strongest_four_plan)
     )
     populate_title_for_pace_plan(
         PacelinePlanTypeEnum.FASTEST_STRONGEST_FOUR, report_fastest_strongest_four_plan_display_object
@@ -341,13 +341,13 @@ async def generate_ttt_scenarios_with_brute(codeNameOfTeam: str) -> None:
         report_fastest_strongest_four_plan_display_object
     )
 
-    package_report_optimised_plans_displayobject.caption = f"TTT scenarios for {capitalize_first_letter(codeNameOfTeam)} : Constant gradient = {DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC}% : Intensity factor limit = {_intensity_factor}"
+    package_report_optimised_plans_displayobject.caption = f"TTT scenarios for {capitalize_first_letter(team_name)} : Constant gradient = {DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC}% : Intensity factor limit = {_intensity_factor}"
     package_report_optimised_plans_displayobject.total_pull_sequences_examined = 999  # dummy value. not currently used
     package_report_optimised_plans_displayobject.total_compute_iterations_performed = (
         99999  # dummy value. not currently used
     )
 
-    html_file_and_blob_name = f"{make_filename_for_one_page_summary_html_doc(codeNameOfTeam)}"
+    html_file_and_blob_name = f"{make_filename_for_one_page_summary_html_doc(team_name)}"
 
     summary_html_doc = format_paceline_plans_as_one_page_html_doc(package_report_optimised_plans_displayobject)
     saved_file_path = _save_html_document_to_hard_drive(
@@ -370,11 +370,11 @@ if __name__ == "__main__":
     logger = logging.getLogger()
 
     try:
-        codeNameOfTeam = "rangers"
+        team_name = "rangers"
 
         start_time = time.time()
         throw_if_no_internet_connection()
-        asyncio.run(generate_ttt_scenarios_with_brute(codeNameOfTeam))
+        asyncio.run(generate_ttt_scenarios_with_brute(team_name))
         end_time = time.time()
 
         success_msg = f"Success: Main execution completed successfully in {end_time - start_time:.2f} seconds. All tests executed without error."

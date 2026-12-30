@@ -4,19 +4,19 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from endurance_curve_dto import EnduranceCurveDTO
-from zwiftpower_90day_best_curve_fitting_formulae import endurance_formula
+from zwiftpower_90_day_best_curve_fitting_formulae import endurance_formula
 
 
 @dataclass
 class FittedEnduranceCurveItem:
-    zwiftID: str = ""
+    zwift_id: str = ""
     rider_name: str = ""
     coefficient: float = 0.0
     exponent: float = 0.0
     r2: float = 0.0
     rmse: float = 0.0
     one_hour_power_watts: float = 0.0
-    isRecommended: bool = False
+    is_recommended: bool = False
     actual_and_predicted_watts: dict[int, tuple[float, float]] = field(default_factory=dict)
 
     def n_second_watts(self, seconds: float) -> float:
@@ -38,7 +38,7 @@ class FittedEnduranceCurveItem:
             return EnduranceCurveDTO()
         # fmt: off
         return EnduranceCurveDTO(
-            zwiftID                         = item.zwiftID,
+            zwift_id                        = item.zwift_id,
             rider_name                      = item.rider_name,
             coefficient                     = item.coefficient,
             exponent                        = item.exponent,
@@ -46,7 +46,7 @@ class FittedEnduranceCurveItem:
             rmse                            = item.rmse,
             one_hour_power_watts            = item.one_hour_power_watts,
             rmse_percent_of_40_minute_power = item.rmse_percent_of_40_minute_power,
-            isRecommended                   = item.isRecommended,
+            is_recommended                  = item.is_recommended,
             actual_and_predicted_watts      = dict(item.actual_and_predicted_watts),
         )
         # fmt: on
@@ -65,14 +65,14 @@ class FittedEnduranceCurveItem:
             return FittedEnduranceCurveItem()
         # fmt: off
         return FittedEnduranceCurveItem(
-            zwiftID                    = dto.zwiftID,
+            zwift_id                   = dto.zwift_id,
             rider_name                 = dto.rider_name,
             coefficient                = dto.coefficient,
             exponent                   = dto.exponent,
             r2                         = dto.r2,
             rmse                       = dto.rmse,
             one_hour_power_watts       = dto.one_hour_power_watts,
-            isRecommended              = dto.isRecommended,
+            is_recommended             = dto.is_recommended,
             actual_and_predicted_watts = dict(dto.actual_and_predicted_watts),
         )
         # fmt: on

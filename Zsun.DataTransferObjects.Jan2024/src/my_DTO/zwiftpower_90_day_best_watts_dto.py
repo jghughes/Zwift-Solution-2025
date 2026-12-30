@@ -4,7 +4,7 @@ from pydantic import BaseModel, RootModel
 # so I don't need the paraphenalia for pydantic validation_alias_choices_map, etc
 
 
-class ZwiftPowerFlattened90DayBestWattsDTO(BaseModel):
+class ZwiftPower90DayBestWattsDTO(BaseModel):
     zwift_id: str = ""
     bp_1: float = 0.0
     bp_2: float = 0.0
@@ -107,9 +107,9 @@ class ZwiftPowerFlattened90DayBestWattsDTO(BaseModel):
     bp_7200: float = 0.0
 
 
-class ZwiftPower90DayWattsDTODictModel(RootModel[dict[str, ZwiftPowerFlattened90DayBestWattsDTO]]):
+class ZwiftPower90DayBestWattsDtoDictModel(RootModel[dict[str, ZwiftPower90DayBestWattsDTO]]):
     pass
 
 
-class ZwiftPower90DayWattsDTOListModel(RootModel[list[ZwiftPowerFlattened90DayBestWattsDTO]]):
+class ZwiftPower90DayBestWattsDtoListModel(RootModel[list[ZwiftPower90DayBestWattsDTO]]):
     pass

@@ -5,7 +5,7 @@ from numpy.typing import NDArray
 def sprint_formula(
     duration_seconds: NDArray[np.float64],
     p_max_watts: float,
-    p_aer_watts: float,
+    p_vo2max_watts: float,
     tau_seconds: float,
 ) -> NDArray[np.float64]:
     """
@@ -36,7 +36,7 @@ def sprint_formula(
         P(t)      Predicted power, in watts.
         P_max     Maximum power: in the literature the peak power sustained for 3 s or less, in watts (the largest
                   power the model predicts; P_max > P_aer). Here it is a fitted parameter, the model value at t = 0.
-        P_aer     Maximal aerobic power: in the literature the greatest power sustained for about 5 minutes while
+        P_aer     Maximal aerobic power (parameter p_vo2max_watts; the literature calls it P_aer): in the literature the greatest power sustained for about 5 minutes while
                   eliciting VO2max, in watts. It is the upper limit of power supported primarily by aerobic
                   metabolism; efforts above it rely on a net anaerobic contribution and cannot be sustained.
                   It is the floor of the model (the limit as t grows large), but it slightly overestimates critical
@@ -52,16 +52,16 @@ def sprint_formula(
         tau_seconds = 15.0  # Typically the smallest amount seen in ZSUN riders
     t = np.array(duration_seconds, dtype=float)
     p_max = p_max_watts
-    p_vo2max = p_aer_watts
+    p_vo2max = p_vo2max_watts
     tau = tau_seconds
     answer_watts: NDArray[np.float64] = (p_max - p_vo2max) * np.exp(-t / tau) + p_vo2max
     return answer_watts
 
 
-def cp_wprime_formula(
+def cp_w_prime_formula(
     duration_seconds: NDArray[np.float64],
     critical_power_watts: float,
-    work_capacity_joules: float,
+    w_prime_joules: float,
 ) -> NDArray[np.float64]:
     """
     Two-parameter critical power model: power = CP + W' / duration. The physiological interpretation is
@@ -97,7 +97,7 @@ def cp_wprime_formula(
     Args:
         duration_seconds (NDArray[np.float64]): Duration t in seconds. All values must be >= 1.
         critical_power_watts (float): Critical power (CP), the power asymptote, in watts.
-        work_capacity_joules (float): W' (work doable above CP), in joules (not kilojoules).
+        w_prime_joules (float): W' (work doable above CP), in joules (not kilojoules).
 
     Returns:
         NDArray[np.float64]: Predicted power in watts for each duration in duration_seconds.
@@ -109,9 +109,7 @@ def cp_wprime_formula(
     if np.any(duration_seconds < 1):
         raise ValueError("Jgh error message: input duration_seconds must not contain values less than 1.")
 
-    answer_watts: NDArray[np.float64] = (
-        critical_power_watts * duration_seconds + work_capacity_joules
-    ) / duration_seconds
+    answer_watts: NDArray[np.float64] = (critical_power_watts * duration_seconds + w_prime_joules) / duration_seconds
 
     return answer_watts
 
@@ -126,7 +124,7 @@ def endurance_formula(
 
     Algebra: this is a power law, power = coefficient * t^(-exponent), not strictly an exponential decay.
     Taking logs gives a straight line, ln(power) = ln(coefficient) - exponent * ln(t). For a positive exponent
-    power keeps falling towards zero as t grows; there is no floor. Contrast with cp_wprime_formula,
+    power keeps falling towards zero as t grows; there is no floor. Contrast with cp_w_prime_formula,
     power = CP + W' / t, which levels off at CP.
 
     This function models an inverse power-law decay relationship between duration (seconds) and power
@@ -157,7 +155,7 @@ def endurance_formula(
 
 def solve_sprint_formula_for_duration_seconds(
     p_max_watts: float,
-    p_aer_watts: float,
+    p_vo2max_watts: float,
     tau_seconds: float,
     specified_power_watts: NDArray[np.float64],
 ) -> NDArray[np.float64]:
@@ -166,29 +164,29 @@ def solve_sprint_formula_for_duration_seconds(
     Valid for P between P_aer (exclusive) and P_max (inclusive); outside that range the logarithm is
     undefined (NaN) or t is negative. If P_max == P_aer the model is degenerate and NaN is returned.
     """
-    if p_max_watts == p_aer_watts:
+    if p_max_watts == p_vo2max_watts:
         return np.full(specified_power_watts.shape, np.nan, dtype=float)
 
     if tau_seconds <= 0:
         tau_seconds = 15.0  # Same fallback as sprint_formula, so the two remain inverses
     duration_seconds: NDArray[np.float64] = -tau_seconds * np.log(
-        (specified_power_watts - p_aer_watts) / (p_max_watts - p_aer_watts)
+        (specified_power_watts - p_vo2max_watts) / (p_max_watts - p_vo2max_watts)
     )
     return duration_seconds
 
 
-def solve_cp_wprime_formula_for_duration_seconds(
+def solve_cp_w_prime_formula_for_duration_seconds(
     critical_power_watts: float,
-    work_capacity_joules: float,
+    w_prime_joules: float,
     specified_power_watts: NDArray[np.float64],
 ) -> NDArray[np.float64]:
     """
-    Inverse of cp_wprime_formula: t = W' / (P - CP).
+    Inverse of cp_w_prime_formula: t = W' / (P - CP).
     Valid for P > CP; for P <= CP the duration is unbounded or undefined, so NaN is returned.
     """
     power_above_cp = specified_power_watts - critical_power_watts
     duration_seconds: NDArray[np.float64] = np.full(power_above_cp.shape, np.nan, dtype=float)
-    np.divide(work_capacity_joules, power_above_cp, out=duration_seconds, where=power_above_cp > 0)
+    np.divide(w_prime_joules, power_above_cp, out=duration_seconds, where=power_above_cp > 0)
     return duration_seconds
 
 

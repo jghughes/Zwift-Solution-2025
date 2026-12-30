@@ -9,13 +9,13 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "team_name": AliasChoices("team_name"),
 }
 
-configdictV1 = ConfigDict(
+config_dict_v1 = ConfigDict(
     alias_generator=AliasGenerator(
         alias=None, validation_alias=lambda field_name: validation_alias_choices_map.get(field_name, field_name)
     )
 )
 
-preferred_config_dict = configdictV1
+preferred_config_dict = config_dict_v1
 
 
 class TeamMemberDTO(BaseModel):

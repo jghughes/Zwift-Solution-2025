@@ -11,7 +11,7 @@ def _is_optional_float_annotation(field_type: Any) -> bool:
     return origin in (Union, UnionType) and float in get_args(field_type) and type(None) in get_args(field_type)
 
 
-validation_alias_choices_map_ZwiftRacingAppDTO: dict[str, AliasChoices] = {
+validation_alias_choices_map_zwift_racing_app_dto: dict[str, AliasChoices] = {
     "zwift_id": AliasChoices("zwift_id", "riderId"),
     "full_name": AliasChoices("full_name", "name"),
     "gender_code": AliasChoices("gender_code", "gender"),
@@ -27,7 +27,7 @@ validation_alias_choices_map_ZwiftRacingAppDTO: dict[str, AliasChoices] = {
     "timestamp": AliasChoices("timestamp", "timestamp"),
     "status": AliasChoices("status", "status"),
 }
-validation_alias_choices_map_PowerDTO: dict[str, AliasChoices] = {
+validation_alias_choices_map_power_dto: dict[str, AliasChoices] = {
     "wkg_5s": AliasChoices("wkg_5s", "wkg5"),
     "wkg_15s": AliasChoices("wkg_15s", "wkg15"),
     "wkg_30s": AliasChoices("wkg_30s", "wkg30"),
@@ -45,36 +45,36 @@ validation_alias_choices_map_PowerDTO: dict[str, AliasChoices] = {
     "w_CP": AliasChoices("w_CP", "CP"),
     "kJ_AWC": AliasChoices("kJ_AWC", "AWC"),
 }
-validation_alias_choices_map_RaceDTO: dict[str, AliasChoices] = {
+validation_alias_choices_map_race_dto: dict[str, AliasChoices] = {
     "racing_score_max30_obj": AliasChoices("racing_score_max30_obj", "max30"),
     "racing_score_max90_obj": AliasChoices("racing_score_max90_obj", "max90"),
 }
-validation_alias_choices_map_RatingScoreDTO: dict[str, AliasChoices] = {
+validation_alias_choices_map_rating_score_dto: dict[str, AliasChoices] = {
     "velo_rating": AliasChoices("velo_rating", "rating"),
     "mixed_things_obj": AliasChoices("mixed_things_obj", "mixed", "open"),
 }
-validation_alias_choices_map_MixedDTO: dict[str, AliasChoices] = {
+validation_alias_choices_map_mixed_dto: dict[str, AliasChoices] = {
     "velo_cat_name": AliasChoices("velo_cat_name", "category", "name"),
     "velo_cat_num": AliasChoices("velo_cat_num", "number"),
 }
 
 # Combine all alias maps into one consolidated map
 validation_alias_choices_map_consolidated: dict[str, AliasChoices] = {
-    **validation_alias_choices_map_ZwiftRacingAppDTO,
-    **validation_alias_choices_map_PowerDTO,
-    **validation_alias_choices_map_RaceDTO,
-    **validation_alias_choices_map_RatingScoreDTO,
-    **validation_alias_choices_map_MixedDTO,
+    **validation_alias_choices_map_zwift_racing_app_dto,
+    **validation_alias_choices_map_power_dto,
+    **validation_alias_choices_map_race_dto,
+    **validation_alias_choices_map_rating_score_dto,
+    **validation_alias_choices_map_mixed_dto,
 }
 
-configdictV1 = ConfigDict(
+config_dict_v1 = ConfigDict(
     alias_generator=AliasGenerator(
         alias=None,
         validation_alias=lambda field_name: validation_alias_choices_map_consolidated.get(field_name, field_name),
     )
 )
 
-preferred_config_dict = configdictV1
+preferred_config_dict = config_dict_v1
 
 
 class MixedThingsDTO(BaseModel):

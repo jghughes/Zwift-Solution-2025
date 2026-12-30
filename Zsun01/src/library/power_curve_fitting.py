@@ -5,7 +5,7 @@ from numpy.typing import NDArray
 from scipy.optimize import curve_fit
 from sklearn.metrics import mean_squared_error, r2_score
 
-from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem, build_BundleOfCurvesItem
+from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem, build_bundle_of_fitted_curves_item
 from constants import (
     DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
     LONG_RANGE_X_ORD,
@@ -13,15 +13,15 @@ from constants import (
     MIN_REQUIRED_COORDINATES,
     PEAK_WATTS_CLAMP_ZONE_X_ORD,
 )
-from fitted_cp_wprime_curve_item import FittedCpWprimeCurveItem
+from fitted_cp_w_prime_curve_item import FittedCpWPrimeCurveItem
 from fitted_endurance_curve_item import FittedEnduranceCurveItem
 from fitted_sprint_curve_item import FittedSprintCurveItem
-from zwiftpower_90day_best_curve_fitting_formulae import (
-    cp_wprime_formula,
+from zwiftpower_90_day_best_curve_fitting_formulae import (
+    cp_w_prime_formula,
     endurance_formula,
     sprint_formula,
 )
-from zwiftpower_flattened_90_day_watts_item import ZwiftPowerFlattened90dayBestWattsItem
+from zwiftpower_90_day_best_watts_item import ZwiftPower90DayBestWattsItem
 
 
 def do_curve_fit_using_sprint_formula(
@@ -29,15 +29,15 @@ def do_curve_fit_using_sprint_formula(
     taus_to_explore: Sequence[float] = DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
 ) -> FittedSprintCurveItem:
     """
-    Fit the exponential fatigue model P(t) = (P_max - P_aer) * exp(-t / tau) + P_aer to duration and power
+    Fit the exponential fatigue model P(t) = (P_max - P_vo2max) * exp(-t / tau) + P_vo2max to duration and power
     data. The x axis is time in seconds and the y axis is power in watts.
-    P_max is the maximum power, P_aer the power at VO2max and tau the fatigue time constant.
+    P_max is the maximum power, P_vo2max the power at VO2max and tau the fatigue time constant.
 
     Tau is not identifiable from a handful of noisy best-power points by a free fit, so it is optimised by search:
-    for each candidate tau in taus_to_explore, P_max and P_aer are fitted with tau pinned, and the candidate with
+    for each candidate tau in taus_to_explore, P_max and P_vo2max are fitted with tau pinned, and the candidate with
     the lowest RMSE wins. The answer is therefore always one of the candidates, so tau is inside the range explored.
     If the best tau is the smallest or largest candidate, the true optimum probably lies beyond it. Pass a single
-    candidate to pin tau. P_aer is only identifiable when the data extends to about 4 minutes, so supply best
+    candidate to pin tau. P_vo2max is only identifiable when the data extends to about 4 minutes, so supply best
     powers from about 2 s out to 240 s. The model is validated in the literature for about 3 s to 15 min.
 
     Args:
@@ -45,8 +45,8 @@ def do_curve_fit_using_sprint_formula(
         taus_to_explore (Sequence[float]): The candidate fatigue time constants in seconds. Each must be > 0.
 
     Returns:
-        FittedSprintCurveItem: The optimum P_max (watts), P_aer (watts) and tau (seconds, the optimum candidate),
-        the R-squared value, the RMSE, and the original data paired with the predicted values. The zwiftID and
+        FittedSprintCurveItem: The optimum P_max (watts), P_vo2max (watts) and tau (seconds, the optimum candidate),
+        the R-squared value, the RMSE, and the original data paired with the predicted values. The zwift_id and
         rider_name are left at their defaults for the caller to fill in.
 
     Raises:
@@ -81,20 +81,20 @@ def do_curve_fit_using_sprint_formula(
     return best_fit
 
 
-def do_curve_fit_using_cp_wprime_formula(
+def do_curve_fit_using_cp_w_prime_formula(
     raw_xy_data: dict[int, float],
-) -> FittedCpWprimeCurveItem:
+) -> FittedCpWPrimeCurveItem:
     """
-    Estimate critical power parameter and corresponding work capacity parameter from duration and power data.
+    Estimate critical power parameter and corresponding w' parameter from duration and power data.
     Fits the nonlinear form power = cp_watts + w' / duration, which is the critical power model
     work = cp_watts * duration + w' divided through by duration. The x axis is time in seconds and the y axis is power in watts.
-    cp_watts is the critical power parameter, and w' is the work capacity parameter (joules).
+    cp_watts is the critical power parameter, and w' is the w' parameter (joules).
 
     Args:
         raw_xy_data (dict[int, float]): Dictionary where keys are durations (seconds) and values are power (watts).
 
     Returns:
-        FittedCpWprimeCurveItem: The values of cp_watts and w', the R-squared value, the RMSE, and the original
+        FittedCpWPrimeCurveItem: The values of cp_watts and w', the R-squared value, the RMSE, and the original
         data paired with the predicted values.
 
     Raises:
@@ -112,14 +112,14 @@ def do_curve_fit_using_cp_wprime_formula(
     power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()), dtype=float)
 
     # Fit power = cp_watts + w' / duration; p0 is needed because cp_watts (~hundreds) and w' (~thousands) differ greatly in scale
-    popt, _ = curve_fit(cp_wprime_formula, duration_seconds, power_watts, p0=[250.0, 10_000.0])
+    popt, _ = curve_fit(cp_w_prime_formula, duration_seconds, power_watts, p0=[250.0, 10_000.0])
 
     critical_power_parameter_watts: float = float(popt[0])
-    work_capacity_parameter_joules: float = float(popt[1])
+    w_prime_parameter_joules: float = float(popt[1])
 
-    # Use the cp_wprime_formula to calculate predicted y values based on the fitted parameters
-    predicted_power_watts: NDArray[np.float64] = cp_wprime_formula(
-        duration_seconds, critical_power_parameter_watts, work_capacity_parameter_joules
+    # Use the cp_w_prime_formula to calculate predicted y values based on the fitted parameters
+    predicted_power_watts: NDArray[np.float64] = cp_w_prime_formula(
+        duration_seconds, critical_power_parameter_watts, w_prime_parameter_joules
     )
 
     # Calculate the R-squared value
@@ -134,9 +134,9 @@ def do_curve_fit_using_cp_wprime_formula(
     }
 
     # fmt: off
-    return FittedCpWprimeCurveItem(
+    return FittedCpWPrimeCurveItem(
         critical_power_watts       = critical_power_parameter_watts,
-        work_capacity_joules       = work_capacity_parameter_joules,
+        w_prime_joules             = w_prime_parameter_joules,
         r2                         = r2,
         rmse                       = rmse,
         actual_and_predicted_watts = result,
@@ -211,12 +211,12 @@ def do_curve_fit_using_endurance_formula(
 
 
 def compute_bundle_of_fitted_curves(
-    zwiftId: str,
-    item: ZwiftPowerFlattened90dayBestWattsItem,
+    zwift_id: str,
+    item: ZwiftPower90DayBestWattsItem,
     taus_to_explore: Sequence[float] = DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
 ) -> BundleOfFittedCurvesItem | None:
     """
-    Perform curve fitting on the given ZwiftPowerFlattened90dayBestWattsItem and return the results.
+    Perform curve fitting on the given ZwiftPower90DayBestWattsItem and return the results.
     Returns None if the data is empty or none of the three curves could be fitted (too sparse or no convergence).
     A curve that could not be fitted while another could is left at its zeroed default and is not recommended.
     A sprint curve whose tau is at a limit of taus_to_explore is still recommended.
@@ -233,7 +233,7 @@ def compute_bundle_of_fitted_curves(
     xy_coords_endurance = item.export_x_y_ordinates_for_endurance_modelling()
 
     sprint_curve = FittedSprintCurveItem()
-    cp_wprime_curve = FittedCpWprimeCurveItem()
+    cp_w_prime_curve = FittedCpWPrimeCurveItem()
     endurance_curve = FittedEnduranceCurveItem()
     any_curve_fitted = False
 
@@ -245,10 +245,10 @@ def compute_bundle_of_fitted_curves(
             sprint_curve = FittedSprintCurveItem()
     if len(xy_coords_cp_w_prime) >= MIN_REQUIRED_COORDINATES:
         try:
-            cp_wprime_curve = do_curve_fit_using_cp_wprime_formula(xy_coords_cp_w_prime)
+            cp_w_prime_curve = do_curve_fit_using_cp_w_prime_formula(xy_coords_cp_w_prime)
             any_curve_fitted = True
         except (ValueError, RuntimeError):
-            cp_wprime_curve = FittedCpWprimeCurveItem()
+            cp_w_prime_curve = FittedCpWPrimeCurveItem()
     if len(xy_coords_endurance) >= MIN_REQUIRED_COORDINATES:
         try:
             endurance_curve = do_curve_fit_using_endurance_formula(xy_coords_endurance)
@@ -259,23 +259,25 @@ def compute_bundle_of_fitted_curves(
     if not any_curve_fitted:
         return None
 
-    sprint_curve.zwiftID = zwiftId
-    cp_wprime_curve.zwiftID = zwiftId
-    endurance_curve.zwiftID = zwiftId
+    sprint_curve.zwift_id = zwift_id
+    cp_w_prime_curve.zwift_id = zwift_id
+    endurance_curve.zwift_id = zwift_id
 
-    cp_wprime_curve.isRecommended = _cp_wprime_curve_is_ok(cp_wprime_curve)
+    cp_w_prime_curve.is_recommended = _cp_w_prime_curve_is_ok(cp_w_prime_curve)
 
-    if _sprint_curve_is_ok(sprint_curve) and cp_wprime_curve.isRecommended:
-        sprint_curve.isRecommended = _sprint_curve_is_compatible_with_cp_wprime(sprint_curve, cp_wprime_curve)
+    if _sprint_curve_is_ok(sprint_curve) and cp_w_prime_curve.is_recommended:
+        sprint_curve.is_recommended = _sprint_curve_is_compatible_with_cp_w_prime(sprint_curve, cp_w_prime_curve)
 
-    if _endurance_curve_is_ok(endurance_curve) and cp_wprime_curve.isRecommended:
-        endurance_curve.isRecommended = _endurance_curve_is_compatible_with_cp_wprime(endurance_curve, cp_wprime_curve)
+    if _endurance_curve_is_ok(endurance_curve) and cp_w_prime_curve.is_recommended:
+        endurance_curve.is_recommended = _endurance_curve_is_compatible_with_cp_w_prime(
+            endurance_curve, cp_w_prime_curve
+        )
 
     # fmt: off
-    answer = build_BundleOfCurvesItem(
-        zwift_id                = zwiftId,
+    answer = build_bundle_of_fitted_curves_item(
+        zwift_id                = zwift_id,
         fitted_sprint_curve     = sprint_curve,
-        fitted_cp_w_prime_curve = cp_wprime_curve,
+        fitted_cp_w_prime_curve = cp_w_prime_curve,
         fitted_endurance_curve  = endurance_curve,
     )
     # fmt: on
@@ -287,7 +289,7 @@ def _use_specific_tau_to_fit_sprint_curve(
     tau_seconds: float,
 ) -> FittedSprintCurveItem:
     """
-    Fit only P_max and P_aer of the exponential fatigue model.
+    Fit only P_max and P_vo2max of the exponential fatigue model.
     The data must already be free of zero durations and zero powers and hold at least 3 points.
     """
     duration_seconds: NDArray[np.float64] = np.array(list(raw_xy_data.keys()), dtype=float)
@@ -296,7 +298,7 @@ def _use_specific_tau_to_fit_sprint_curve(
     def pinned_tau_model(t: NDArray[np.float64], p_max: float, p_vo2max: float) -> NDArray[np.float64]:
         return sprint_formula(t, p_max, p_vo2max, tau_seconds)
 
-    # Starting guesses: P_max above the best power, P_aer below the weakest
+    # Starting guesses: P_max above the best power, P_vo2max below the weakest
     initial_guess = [float(np.max(power_watts)) * 1.1, float(np.min(power_watts)) * 0.8]
 
     # Bounds keep the parameters physically meaningful: powers >= 0
@@ -310,12 +312,12 @@ def _use_specific_tau_to_fit_sprint_curve(
     )
 
     p_max_watts: float = float(popt[0])
-    p_aer_watts: float = float(popt[1])
+    p_vo2max_watts: float = float(popt[1])
 
     predicted_power_watts: NDArray[np.float64] = sprint_formula(
         duration_seconds,
         p_max_watts,
-        p_aer_watts,
+        p_vo2max_watts,
         tau_seconds,
     )
 
@@ -331,7 +333,7 @@ def _use_specific_tau_to_fit_sprint_curve(
     # fmt: off
     return FittedSprintCurveItem(
         p_max_watts                = p_max_watts,
-        p_aer_watts                = p_aer_watts,
+        p_vo2max_watts             = p_vo2max_watts,
         tau_seconds                = tau_seconds,
         r2                         = r2,
         rmse                       = rmse,
@@ -340,20 +342,20 @@ def _use_specific_tau_to_fit_sprint_curve(
     # fmt: on
 
 
-def _cp_wprime_curve_is_ok(cp_wprime_curve: FittedCpWprimeCurveItem) -> bool:
+def _cp_w_prime_curve_is_ok(cp_w_prime_curve: FittedCpWPrimeCurveItem) -> bool:
     # The CP/W' fit is unbounded, so it can return a negative CP or W', which are physiologically meaningless.
     # rmse_percent_of_p_5_minute_watts reports 0 when P(5 min) is not positive, which must not be mistaken for a perfect fit.
-    cp_wprime_fit_is_acceptable_quality = (
-        cp_wprime_curve.rmse_percent_of_p_5_minute_watts <= MAX_ACCEPTABLE_RMSE_PERCENT
+    cp_w_prime_fit_is_acceptable_quality = (
+        cp_w_prime_curve.rmse_percent_of_p_5_minute_watts <= MAX_ACCEPTABLE_RMSE_PERCENT
     )
-    if cp_wprime_fit_is_acceptable_quality is False:
+    if cp_w_prime_fit_is_acceptable_quality is False:
         return False
 
-    cp_wprime_fit_is_physiologically_plausible = (
-        cp_wprime_curve.critical_power_watts > 0.0 and cp_wprime_curve.work_capacity_joules > 0.0
+    cp_w_prime_fit_is_physiologically_plausible = (
+        cp_w_prime_curve.critical_power_watts > 0.0 and cp_w_prime_curve.w_prime_joules > 0.0
     )
 
-    return cp_wprime_fit_is_physiologically_plausible
+    return cp_w_prime_fit_is_physiologically_plausible
 
 
 def _sprint_curve_is_ok(sprint_curve: FittedSprintCurveItem) -> bool:
@@ -364,12 +366,12 @@ def _sprint_curve_is_ok(sprint_curve: FittedSprintCurveItem) -> bool:
     if (
         sprint_curve.p_max_watts <= 0.0
         or sprint_curve.n_second_watts(15.0) <= 0.0
-        or sprint_curve.p_aer_watts <= 0.0
+        or sprint_curve.p_vo2max_watts <= 0.0
         or sprint_curve.tau_seconds <= 0.0
     ):
         return False
     # Sprint curve must be a declining curve, it's rejected if not. highly unlikely eventuality. belt and braces
-    return sprint_curve.p_max_watts > sprint_curve.p_aer_watts
+    return sprint_curve.p_max_watts > sprint_curve.p_vo2max_watts
 
 
 def _endurance_curve_is_ok(endurance_curve: FittedEnduranceCurveItem) -> bool:
@@ -385,28 +387,28 @@ def _endurance_curve_is_ok(endurance_curve: FittedEnduranceCurveItem) -> bool:
     return endurance_curve.exponent > 0.0
 
 
-def _sprint_curve_is_compatible_with_cp_wprime(
-    sprint_curve: FittedSprintCurveItem, cp_wprime_curve: FittedCpWprimeCurveItem
+def _sprint_curve_is_compatible_with_cp_w_prime(
+    sprint_curve: FittedSprintCurveItem, cp_w_prime_curve: FittedCpWPrimeCurveItem
 ) -> bool:
     # the checks following this are meaningless if the CP/W' curve is not physiologically plausible
-    if _cp_wprime_curve_is_ok(cp_wprime_curve) is False:
+    if _cp_w_prime_curve_is_ok(cp_w_prime_curve) is False:
         return False
 
-    # cp_wprime watts go through the roof, so if the sprint watts curve is above CP/W' at the shortest duration, somethig is wrong.
-    return sprint_curve.n_second_watts(PEAK_WATTS_CLAMP_ZONE_X_ORD) <= cp_wprime_curve.n_second_watts(
+    # cp_w_prime watts go through the roof, so if the sprint watts curve is above CP/W' at the shortest duration, somethig is wrong.
+    return sprint_curve.n_second_watts(PEAK_WATTS_CLAMP_ZONE_X_ORD) <= cp_w_prime_curve.n_second_watts(
         PEAK_WATTS_CLAMP_ZONE_X_ORD
     )
 
 
-def _endurance_curve_is_compatible_with_cp_wprime(
-    endurance_curve: FittedEnduranceCurveItem, cp_wprime_curve: FittedCpWprimeCurveItem
+def _endurance_curve_is_compatible_with_cp_w_prime(
+    endurance_curve: FittedEnduranceCurveItem, cp_w_prime_curve: FittedCpWPrimeCurveItem
 ) -> bool:
     # the checks following this are meaningless if the CP/W' curve is not physiologically plausible
-    if _cp_wprime_curve_is_ok(cp_wprime_curve) is False:
+    if _cp_w_prime_curve_is_ok(cp_w_prime_curve) is False:
         return False
 
-    endurance_curve_is_beneath_cp_wprime_eventually = endurance_curve.n_second_watts(
+    endurance_curve_is_beneath_cp_w_prime_eventually = endurance_curve.n_second_watts(
         LONG_RANGE_X_ORD
-    ) < cp_wprime_curve.n_second_watts(LONG_RANGE_X_ORD)
+    ) < cp_w_prime_curve.n_second_watts(LONG_RANGE_X_ORD)
 
-    return endurance_curve_is_beneath_cp_wprime_eventually
+    return endurance_curve_is_beneath_cp_w_prime_eventually

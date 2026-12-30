@@ -35,7 +35,7 @@ def parse_json(text: str) -> Any:
 # ===========================
 
 
-def list_filePaths_recursive(dirpath: Path, wildcard_pattern: str) -> list[Path]:
+def list_file_paths_recursive(dirpath: Path, wildcard_pattern: str) -> list[Path]:
     """
     List files in a directory matching a given wildcard pattern (e.g., "*.json").
 

@@ -2,10 +2,10 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
-from zwiftpower_90day_best_curve_fitting_formulae import (
-    cp_wprime_formula,
+from zwiftpower_90_day_best_curve_fitting_formulae import (
+    cp_w_prime_formula,
     endurance_formula,
-    solve_cp_wprime_formula_for_duration_seconds,
+    solve_cp_w_prime_formula_for_duration_seconds,
     solve_endurance_formula_for_duration_seconds,
     solve_sprint_formula_for_duration_seconds,
     sprint_formula,
@@ -20,22 +20,22 @@ TAU_SECONDS = 12.0
 
 def test_critical_power_solver_is_inverse_of_model() -> None:
     durations: NDArray[np.float64] = np.array([5.0, 20.0, 60.0, 120.0, 180.0])
-    power = cp_wprime_formula(durations, CP_WATTS, W_PRIME_JOULES)
+    power = cp_w_prime_formula(durations, CP_WATTS, W_PRIME_JOULES)
 
-    recovered = solve_cp_wprime_formula_for_duration_seconds(CP_WATTS, W_PRIME_JOULES, power)
+    recovered = solve_cp_w_prime_formula_for_duration_seconds(CP_WATTS, W_PRIME_JOULES, power)
 
     np.testing.assert_allclose(recovered, durations)
 
 
 def test_critical_power_solver_known_value() -> None:
     # 15 kJ above CP at 100 W above CP lasts 150 s
-    recovered = solve_cp_wprime_formula_for_duration_seconds(CP_WATTS, W_PRIME_JOULES, np.array([400.0]))
+    recovered = solve_cp_w_prime_formula_for_duration_seconds(CP_WATTS, W_PRIME_JOULES, np.array([400.0]))
 
     np.testing.assert_allclose(recovered, [150.0])
 
 
 def test_critical_power_solver_is_nan_at_or_below_cp() -> None:
-    recovered = solve_cp_wprime_formula_for_duration_seconds(CP_WATTS, W_PRIME_JOULES, np.array([CP_WATTS, 250.0]))
+    recovered = solve_cp_w_prime_formula_for_duration_seconds(CP_WATTS, W_PRIME_JOULES, np.array([CP_WATTS, 250.0]))
 
     assert np.isnan(recovered).all()
 

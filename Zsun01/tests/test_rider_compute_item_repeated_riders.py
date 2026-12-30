@@ -7,7 +7,7 @@ from paceline_rotation_planning_formulae import (
     select_n_riders_at_the_top_of_the_list,
 )
 from rider_compute_item import RiderComputeItem
-from zwift_id_base import lookup_Items_by_ZwiftID
+from zwift_id_base import lookup_items_by_zwift_id
 
 
 def _make_rider(zwift_id: str, name: str, weight_kg: float, zftp_watts: float) -> RiderComputeItem:
@@ -21,8 +21,8 @@ def _make_rider(zwift_id: str, name: str, weight_kg: float, zftp_watts: float) -
         jgh_sprint_curve_p_max_watts    = 900.0,
         sprint_curve_p_vo2max_watts = 500.0,
         sprint_curve_tau_seconds    = 10.0,
-        cpwprime_curve_cp_watts   = zftp_watts,
-        cpwprime_curve_w_joules   = 20_000.0,
+        cp_w_prime_curve_critical_power_watts = zftp_watts,
+        cp_w_prime_curve_w_prime_joules       = 20_000.0,
         endurance_curve_coefficient = zftp_watts * 1.3,
         endurance_curve_exponent    = -0.07,
     )
@@ -97,13 +97,13 @@ def test_slot_is_persisted_in_data_transfer_object() -> None:
 def test_lookup_preserves_repeated_ids_in_roster_order() -> None:
     mapping = {"1": TONY, "2": BOB, "3": AL}
 
-    result = lookup_Items_by_ZwiftID(["1", "2", "1", "3", "1"], mapping, RiderComputeItem)
+    result = lookup_items_by_zwift_id(["1", "2", "1", "3", "1"], mapping, RiderComputeItem)
 
     assert [rider.zwift_id for rider in result] == ["1", "2", "1", "3", "1"]
 
 
 def test_lookup_skips_unknown_ids() -> None:
-    result = lookup_Items_by_ZwiftID(["1", "999", "1"], {"1": TONY}, RiderComputeItem)
+    result = lookup_items_by_zwift_id(["1", "999", "1"], {"1": TONY}, RiderComputeItem)
 
     assert [rider.zwift_id for rider in result] == ["1", "1"]
 

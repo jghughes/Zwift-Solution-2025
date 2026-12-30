@@ -8,12 +8,12 @@ import numpy as np
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
 from constants import (
     AERO_POSITION_FACTOR_DEFAULT,
-    CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD,
+    CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD,
     DEFAULT_RIDER_HEIGHT_CM,
     DEFAULT_RIDER_MASS_KG,
     PEAK_WATTS_CLAMP_ZONE_X_ORD,
     PULL_DURATION_OPTIONS_SEC,
-    SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD,
+    SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD,
 )
 from jgh_number import safe_divide
 from jgh_string import cleanup_name_string
@@ -21,7 +21,7 @@ from rider_compute_dto import RiderComputeDTO
 from rider_speed_power_formulae import calculate_rider_kph_from_watts
 from zwift_id_base import FrozenZwiftIdBase
 from zwift_item import ZwiftItem
-from zwiftpower_90day_best_curve_fitting_formulae import cp_wprime_formula, endurance_formula, sprint_formula
+from zwiftpower_90_day_best_curve_fitting_formulae import cp_w_prime_formula, endurance_formula, sprint_formula
 from zwiftracingapp_item import ZwiftRacingAppItem
 
 
@@ -58,15 +58,15 @@ class RiderComputeItem(FrozenZwiftIdBase):
     sprint_curve_p_vo2max_watts: float = 0.0
     sprint_curve_tau_seconds: float = 0.0
     sprint_curve_fit_r_squared: float = 0.0
-    cpwprime_curve_cp_watts: float = 0.0  # CP in watts
-    cpwprime_curve_w_joules: float = 0.0  # W' in joules (not kilojoules)
-    cpwprime_curve_fit_r_squared: float = 0.0
+    cp_w_prime_curve_critical_power_watts: float = 0.0  # CP in watts
+    cp_w_prime_curve_w_prime_joules: float = 0.0  # W' in joules (not kilojoules)
+    cp_w_prime_curve_fit_r_squared: float = 0.0
     endurance_curve_coefficient: float = 0.0
     endurance_curve_exponent: float = 0.0
     endurance_curve_fit_r_squared: float = 0.0
     ttt_paceline_slot: int = 0  # Distinguishes repeat entries of the same rider filling more than one slot in a TTT paceline. 0 for a rider's first entry
     sprint_curve_is_recommended: bool = False
-    cpwprime_curve_is_recommended: bool = False
+    cp_w_prime_curve_is_recommended: bool = False
     endurance_curve_is_recommended: bool = False
     when_curves_fitted: str = (
         ""  # Timestamp indicating when the models were fitted, must be ISO 8601 format YYYY-MM-DDTHH:mm:ss.sssZ
@@ -129,15 +129,15 @@ class RiderComputeItem(FrozenZwiftIdBase):
             sprint_curve_p_vo2max_watts    = item.sprint_curve_p_vo2max_watts,
             sprint_curve_tau_seconds       = item.sprint_curve_tau_seconds,
             sprint_curve_fit_r_squared     = item.sprint_curve_fit_r_squared,
-            cpwprime_curve_cp_watts      = item.cpwprime_curve_cp_watts,
-            cpwprime_curve_w_joules      = item.cpwprime_curve_w_joules,
-            cpwprime_curve_fit_r_squared = item.cpwprime_curve_fit_r_squared,
+            cp_w_prime_curve_critical_power_watts = item.cp_w_prime_curve_critical_power_watts,
+            cp_w_prime_curve_w_prime_joules       = item.cp_w_prime_curve_w_prime_joules,
+            cp_w_prime_curve_fit_r_squared        = item.cp_w_prime_curve_fit_r_squared,
             endurance_curve_coefficient    = item.endurance_curve_coefficient,
             endurance_curve_exponent       = item.endurance_curve_exponent,
             endurance_curve_fit_r_squared  = item.endurance_curve_fit_r_squared,
             ttt_paceline_slot                  = item.ttt_paceline_slot,
             sprint_curve_is_recommended        = item.sprint_curve_is_recommended,
-            cpwprime_curve_is_recommended    = item.cpwprime_curve_is_recommended,
+            cp_w_prime_curve_is_recommended    = item.cp_w_prime_curve_is_recommended,
             endurance_curve_is_recommended     = item.endurance_curve_is_recommended,
             when_curves_fitted                 = item.when_curves_fitted,
         )
@@ -175,15 +175,15 @@ class RiderComputeItem(FrozenZwiftIdBase):
             sprint_curve_p_vo2max_watts         = dto.sprint_curve_p_vo2max_watts or 0.0,
             sprint_curve_tau_seconds            = dto.sprint_curve_tau_seconds or 0.0,
             sprint_curve_fit_r_squared          = dto.sprint_curve_fit_r_squared or 0.0,
-            cpwprime_curve_cp_watts             = dto.cpwprime_curve_cp_watts or 0.0,
-            cpwprime_curve_w_joules             = dto.cpwprime_curve_w_joules or 0.0,
-            cpwprime_curve_fit_r_squared        = dto.cpwprime_curve_fit_r_squared or 0.0,
+            cp_w_prime_curve_critical_power_watts = dto.cp_w_prime_curve_critical_power_watts or 0.0,
+            cp_w_prime_curve_w_prime_joules     = dto.cp_w_prime_curve_w_prime_joules or 0.0,
+            cp_w_prime_curve_fit_r_squared      = dto.cp_w_prime_curve_fit_r_squared or 0.0,
             endurance_curve_coefficient         = dto.endurance_curve_coefficient or 0.0,
             endurance_curve_exponent            = dto.endurance_curve_exponent or 0.0,
             endurance_curve_fit_r_squared       = dto.endurance_curve_fit_r_squared or 0.0,
             ttt_paceline_slot                   = dto.ttt_paceline_slot or 0,
             sprint_curve_is_recommended         = dto.sprint_curve_is_recommended or False,
-            cpwprime_curve_is_recommended       = dto.cpwprime_curve_is_recommended or False,
+            cp_w_prime_curve_is_recommended     = dto.cp_w_prime_curve_is_recommended or False,
             endurance_curve_is_recommended      = dto.endurance_curve_is_recommended or False,
             when_curves_fitted                  = dto.when_curves_fitted or "",
         )
@@ -205,9 +205,11 @@ class RiderComputeItem(FrozenZwiftIdBase):
             )[0]
         )
 
-    def get_cpwprime_watts(self, seconds: float) -> float:
+    def get_cp_w_prime_watts(self, seconds: float) -> float:
         return float(
-            cp_wprime_formula(np.array([seconds]), self.cpwprime_curve_cp_watts, self.cpwprime_curve_w_joules)[0]
+            cp_w_prime_formula(
+                np.array([seconds]), self.cp_w_prime_curve_critical_power_watts, self.cp_w_prime_curve_w_prime_joules
+            )[0]
         )
 
     def get_endurance_watts(self, seconds: float) -> float:
@@ -215,15 +217,15 @@ class RiderComputeItem(FrozenZwiftIdBase):
             endurance_formula(np.array([seconds]), self.endurance_curve_coefficient, self.endurance_curve_exponent)[0]
         )
 
-    def get_delta_watts_at_sprint_to_cpwprime_boundary(self) -> float:
-        answer = self.get_sprint_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD) - self.get_cpwprime_watts(
-            SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
+    def get_delta_watts_at_sprint_to_cp_w_prime_boundary(self) -> float:
+        answer = self.get_sprint_watts(SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD) - self.get_cp_w_prime_watts(
+            SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD
         )
         return answer if math.isfinite(answer) else 0.0
 
-    def get_delta_watts_at_cpwprime_to_endurance_boundary(self) -> float:
-        answer = self.get_cpwprime_watts(CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD) - self.get_endurance_watts(
-            CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD
+    def get_delta_watts_at_cp_w_prime_to_endurance_boundary(self) -> float:
+        answer = self.get_cp_w_prime_watts(CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD) - self.get_endurance_watts(
+            CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD
         )
         return answer if math.isfinite(answer) else 0.0
 
@@ -235,19 +237,19 @@ class RiderComputeItem(FrozenZwiftIdBase):
 
         seconds = max(seconds, PEAK_WATTS_CLAMP_ZONE_X_ORD)
 
-        if seconds <= SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD and self.sprint_curve_is_recommended:
+        if seconds <= SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD and self.sprint_curve_is_recommended:
             answer = self.get_sprint_watts(seconds)
         elif (
-            seconds > SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD
-            and seconds <= CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD
-            and self.cpwprime_curve_is_recommended
+            seconds > SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD
+            and seconds <= CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD
+            and self.cp_w_prime_curve_is_recommended
         ):
-            answer = min(self.get_cpwprime_watts(seconds), self.get_sprint_watts(SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD))
-        elif seconds > CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD and self.endurance_curve_is_recommended:
-            answer = min(self.get_endurance_watts(seconds), self.get_cpwprime_watts(seconds))
+            answer = min(self.get_cp_w_prime_watts(seconds), self.get_sprint_watts(SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD))
+        elif seconds > CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD and self.endurance_curve_is_recommended:
+            answer = min(self.get_endurance_watts(seconds), self.get_cp_w_prime_watts(seconds))
         else:
             # default and fallback to CP/W' curve if no other curve is recommended
-            answer = self.get_cpwprime_watts(seconds)
+            answer = self.get_cp_w_prime_watts(seconds)
 
         return answer if math.isfinite(answer) else 0.0
 
@@ -367,24 +369,24 @@ class RiderComputeItem(FrozenZwiftIdBase):
         return kph if math.isfinite(kph) else 0.0
 
 
-def build_RiderComputeItem(
-    zwiftItem: ZwiftItem,
-    zraItem: ZwiftRacingAppItem | None,
+def build_rider_compute_item(
+    zwift_item: ZwiftItem,
+    zwift_racing_app_item: ZwiftRacingAppItem | None,
     bundle: BundleOfFittedCurvesItem,
 ) -> RiderComputeItem:
     """
     Constructs and returns a fully populated RiderComputeItem for a single rider.
 
     This is the sole place in the codebase where a RiderComputeItem is instantiated.
-    zwiftItem and bundle are required -- callers must not pass None for either.
+    zwift_item and bundle are required -- callers must not pass None for either.
     By definition, a RiderComputeItem only exists for riders who have curve fit data.
-    zraItem may be None, in which case it is replaced with a default
+    zwift_racing_app_item may be None, in which case it is replaced with a default
     empty instance so that the rest of the function can operate unconditionally.
 
     Args:
-        zwiftItem (ZwiftItem):
+        zwift_item (ZwiftItem):
             Core Zwift profile data. Required -- callers must not pass None.
-        zraItem (ZwiftRacingAppItem | None):
+        zwift_racing_app_item (ZwiftRacingAppItem | None):
             ZwiftRacingApp profile data. If None, a default ZwiftRacingAppItem() is used.
             Some racers will not have ZwiftRacingApp data.
         bundle (BundleOfFittedCurvesItem):
@@ -394,44 +396,44 @@ def build_RiderComputeItem(
         RiderComputeItem: A fully populated rider riderCompute item.
     """
 
-    if zraItem is None:
-        zraItem = (
+    if zwift_racing_app_item is None:
+        zwift_racing_app_item = (
             ZwiftRacingAppItem()
         )  # proceed with default values, not deemed critical. some racers will not have zwiftracingapp data
 
-    name = zraItem.full_name or f"{zwiftItem.first_name} {zwiftItem.last_name}"
+    name = zwift_racing_app_item.full_name or f"{zwift_item.first_name} {zwift_item.last_name}"
 
     # fmt: off
     return RiderComputeItem(
-        zwift_id                           = zwiftItem.zwift_id,
+        zwift_id                           = zwift_item.zwift_id,
         name                               = cleanup_name_string(name),
-        weight_kg                          = round((zwiftItem.weight_grams or 0.0) / 1_000.0, 1),
-        zwift_country_code3                = zwiftItem.country_code3,
-        height_cm                          = round((zwiftItem.height_mm or 0.0) / 10.0, 0),
-        gender                             = "m" if zwiftItem.is_male else "f",
-        age_years                          = zwiftItem.age_years,
-        age_group                          = zraItem.age_group,
-        zwift_FTP_watts                    = round(zwiftItem.ftp_on_zwift, 0),
-        velo_zwiftpower_zFTP_watts         = round(zraItem.zp_FTP, 0),
-        zwift_racing_score                 = round(zwiftItem.competition_metrics.zwift_racing_score, 0),
-        zwift_cat_open                     = zwiftItem.competition_metrics.zwift_category_open,
-        zwift_cat_women                    = zwiftItem.competition_metrics.zwift_category_women,
-        velo_rating_30_days                = round(zraItem.veloitem.racing_score_max30_obj.velo_rating, 0),
-        velo_cat_num_30_days               = zraItem.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_num,
-        velo_cat_name_30_days              = zraItem.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_name,
+        weight_kg                          = round((zwift_item.weight_grams or 0.0) / 1_000.0, 1),
+        zwift_country_code3                = zwift_item.country_code3,
+        height_cm                          = round((zwift_item.height_mm or 0.0) / 10.0, 0),
+        gender                             = "m" if zwift_item.is_male else "f",
+        age_years                          = zwift_item.age_years,
+        age_group                          = zwift_racing_app_item.age_group,
+        zwift_FTP_watts                    = round(zwift_item.ftp_on_zwift, 0),
+        velo_zwiftpower_zFTP_watts         = round(zwift_racing_app_item.zp_FTP, 0),
+        zwift_racing_score                 = round(zwift_item.competition_metrics.zwift_racing_score, 0),
+        zwift_cat_open                     = zwift_item.competition_metrics.zwift_category_open,
+        zwift_cat_women                    = zwift_item.competition_metrics.zwift_category_women,
+        velo_rating_30_days                = round(zwift_racing_app_item.veloitem.racing_score_max30_obj.velo_rating, 0),
+        velo_cat_num_30_days               = zwift_racing_app_item.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_num,
+        velo_cat_name_30_days              = zwift_racing_app_item.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_name,
         jgh_sprint_curve_p_max_watts       = bundle.fitted_sprint_curve.p_max_watts,
-        sprint_curve_p_vo2max_watts    = bundle.fitted_sprint_curve.p_aer_watts,
+        sprint_curve_p_vo2max_watts    = bundle.fitted_sprint_curve.p_vo2max_watts,
         sprint_curve_tau_seconds       = bundle.fitted_sprint_curve.tau_seconds,
         sprint_curve_fit_r_squared     = bundle.fitted_sprint_curve.r2,
-        cpwprime_curve_cp_watts      = bundle.fitted_cp_w_prime_curve.critical_power_watts,
-        cpwprime_curve_w_joules      = bundle.fitted_cp_w_prime_curve.work_capacity_joules,
-        cpwprime_curve_fit_r_squared = bundle.fitted_cp_w_prime_curve.r2,
+        cp_w_prime_curve_critical_power_watts = bundle.fitted_cp_w_prime_curve.critical_power_watts,
+        cp_w_prime_curve_w_prime_joules       = bundle.fitted_cp_w_prime_curve.w_prime_joules,
+        cp_w_prime_curve_fit_r_squared        = bundle.fitted_cp_w_prime_curve.r2,
         endurance_curve_coefficient    = bundle.fitted_endurance_curve.coefficient,
         endurance_curve_exponent       = bundle.fitted_endurance_curve.exponent,
         endurance_curve_fit_r_squared  = bundle.fitted_endurance_curve.r2,
-        sprint_curve_is_recommended        = bundle.fitted_sprint_curve.isRecommended,
-        cpwprime_curve_is_recommended    = bundle.fitted_cp_w_prime_curve.isRecommended,
-        endurance_curve_is_recommended     = bundle.fitted_endurance_curve.isRecommended,
+        sprint_curve_is_recommended        = bundle.fitted_sprint_curve.is_recommended,
+        cp_w_prime_curve_is_recommended    = bundle.fitted_cp_w_prime_curve.is_recommended,
+        endurance_curve_is_recommended     = bundle.fitted_endurance_curve.is_recommended,
         when_curves_fitted                 = bundle.when_curves_fitted,
     )
     # fmt: on

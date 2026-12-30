@@ -33,9 +33,9 @@ generated_zrl_events_results_dirpath = Path(r"C:\Users\johng\holding_pen\StuffFo
 
 rider_compute_filename = FILENAME_RIDER_COMPUTE_DTO_JSON_LIST
 
-generated_teamMember_lists_dirpath = Path(DIRPATH_TEAM_MEMBER_DTO)
-drs_teamMember_filename_as_json = FILENAME_TEAM_MEMBER_DTO_JSON_LIST
-drs_teamMember_filename_as_xlsx = FILENAME_TEAM_MEMBER_DTO_XLSX_LIST
+generated_team_member_lists_dirpath = Path(DIRPATH_TEAM_MEMBER_DTO)
+drs_team_member_filename_as_json = FILENAME_TEAM_MEMBER_DTO_JSON_LIST
+drs_team_member_filename_as_xlsx = FILENAME_TEAM_MEMBER_DTO_XLSX_LIST
 
 
 def build_distinct_team_member_items_by_team_name(team_member_items: list[TeamMemberItem]) -> JghList[TeamMemberItem]:
@@ -159,15 +159,15 @@ def find_configuration_error(dirpaths: list[Path], filenames: list[str]) -> Exce
 
 
 def save_as_excel_file(
-    output_dirPath: Path,
+    output_dirpath: Path,
     output_filename: str,
     team_member_items: list[TeamMemberItem],
 ) -> None:
     """
-    Serialize teamMemberItems to DTO and save as an Excel file.
+    Serialize team_member_items to DTO and save as an Excel file.
     Args:
         team_member_items: List of TeamMemberItems to be saved.
-        output_dirPath: Directory where the Excel file will be saved.
+        output_dirpath: Directory where the Excel file will be saved.
         output_filename: Name of the Excel file to be saved.
     """
     dto_list = TeamMemberItem.to_dataTransferObjects(team_member_items)
@@ -176,7 +176,7 @@ def save_as_excel_file(
     )  # print all columns in the order they are defined in the DTO
     dto_list_dataframe_rows = [dto.model_dump(exclude_none=False) for dto in dto_list]
     df = pd.DataFrame(dto_list_dataframe_rows, columns=dto_list_dataframe_column_order)
-    write_dataframe_as_xlsx_file(output_dirPath, output_filename, df)
+    write_dataframe_as_xlsx_file(output_dirpath, output_filename, df)
 
 
 def main01() -> None:
@@ -234,17 +234,17 @@ def main01() -> None:
         .order_by(lambda z: z.team_name.casefold())
         .then_by(lambda z: z.rider_name.casefold())
     )
-    save_as_excel_file(generated_teamMember_lists_dirpath, drs_teamMember_filename_as_xlsx, team_member_items_as_list)
+    save_as_excel_file(generated_team_member_lists_dirpath, drs_team_member_filename_as_xlsx, team_member_items_as_list)
     print(
-        f"\nSaved team member items list to Excel file\n   Dirpath: {generated_teamMember_lists_dirpath}\n   Filename: {drs_teamMember_filename_as_xlsx}"
+        f"\nSaved team member items list to Excel file\n   Dirpath: {generated_team_member_lists_dirpath}\n   Filename: {drs_team_member_filename_as_xlsx}"
     )
 
     # step 6: save team member items list as json file
     write_team_member_list_to_json(
-        generated_teamMember_lists_dirpath, drs_teamMember_filename_as_json, team_member_items_as_list
+        generated_team_member_lists_dirpath, drs_team_member_filename_as_json, team_member_items_as_list
     )
     print(
-        f"\nSaved team member items list to JSON file\n   Dirpath: {generated_teamMember_lists_dirpath}\n   Filename: {drs_teamMember_filename_as_json}"
+        f"\nSaved team member items list to JSON file\n   Dirpath: {generated_team_member_lists_dirpath}\n   Filename: {drs_team_member_filename_as_json}"
     )
 
 

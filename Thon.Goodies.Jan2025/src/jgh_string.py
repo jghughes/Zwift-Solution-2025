@@ -103,17 +103,17 @@ def format_seconds_to_hh_mm_ss(elapsed_time: float) -> str:
         return f"{hours} hr {minutes} min {seconds:.0f} sec"
 
 
-def make_pretty_count_of_bytes(numberOfBytes: int) -> str:
+def make_pretty_count_of_bytes(number_of_bytes: int) -> str:
     """
     Returns a human-readable string representing the size in bytes, KB, or MB.
     """
-    if numberOfBytes < 1024:
-        return f"{numberOfBytes} bytes"
-    elif numberOfBytes < 1024 * 1024:
-        kb = numberOfBytes / 1024
+    if number_of_bytes < 1024:
+        return f"{number_of_bytes} bytes"
+    elif number_of_bytes < 1024 * 1024:
+        kb = number_of_bytes / 1024
         return f"{kb:.1f} KB"
     else:
-        mb = numberOfBytes / (1024 * 1024)
+        mb = number_of_bytes / (1024 * 1024)
         return f"{mb:.2f} MB"
 
 

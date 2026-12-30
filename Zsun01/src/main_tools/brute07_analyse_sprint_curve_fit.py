@@ -28,8 +28,8 @@ from storage_config import (
     DIRPATH_ZWIFTRACINGAPP_FILES,
     FILENAME_TEAM_MEMBER_DTO_JSON_LIST,
 )
-from zwiftpower_flattened_90_day_watts_item import (
-    ZwiftPowerFlattened90dayBestWattsItem,
+from zwiftpower_90_day_best_watts_item import (
+    ZwiftPower90DayBestWattsItem,
 )
 
 SAVE_FILENAME_STEM = "sprint_curve_fit_tau_analysis"
@@ -58,8 +58,8 @@ def validate_dirpaths_and_filenames() -> None:
     throw_if_any_filename_invalid([FILENAME_TEAM_MEMBER_DTO_JSON_LIST])
 
 
-def load_90day_watts_graphs_and_names_of_active_racers() -> tuple[
-    dict[str, ZwiftPowerFlattened90dayBestWattsItem], dict[str, str]
+def load_zwiftpower_90_day_best_watts_and_names_of_active_racers() -> tuple[
+    dict[str, ZwiftPower90DayBestWattsItem], dict[str, str]
 ]:
     start_time = time.time()
     rider_repository: RepositoryOfRiders = RepositoryOfRiders()
@@ -74,17 +74,20 @@ def load_90day_watts_graphs_and_names_of_active_racers() -> tuple[
     )
     elapsed = time.time() - start_time
     print(f"\nrider_repository populated in: {format_seconds_to_hh_mm_ss(elapsed)}")
-    print(f"ended up with {rider_repository.get_count_of_RiderComputeItems()} active racers.")
+    print(f"ended up with {rider_repository.get_count_of_rider_compute_items()} active racers.")
 
-    active_racers = rider_repository.get_dict_of_RiderComputeItem_by_ids(None)
-    zwiftIDs_of_active_racers: list[str] = list(active_racers.keys())
-    names_by_zwiftID: dict[str, str] = {zwiftID: item.name for zwiftID, item in active_racers.items()}
+    active_racers = rider_repository.get_rider_compute_items_by_zwift_id(None)
+    zwift_ids_of_active_racers: list[str] = list(active_racers.keys())
+    names_by_zwift_id: dict[str, str] = {zwift_id: item.name for zwift_id, item in active_racers.items()}
 
     # An empty ID list would make the repository return every rider, not none
-    if not zwiftIDs_of_active_racers:
-        return {}, names_by_zwiftID
+    if not zwift_ids_of_active_racers:
+        return {}, names_by_zwift_id
 
-    return rider_repository.get_dict_of_ZwiftPower90dayWattsItem_by_ids(zwiftIDs_of_active_racers), names_by_zwiftID
+    return (
+        rider_repository.get_zwiftpower_90_day_best_watts_items_by_zwift_id(zwift_ids_of_active_racers),
+        names_by_zwift_id,
+    )
 
 
 def find_poorest_fit_riders(all_riders: list[FittedSprintCurveItem]) -> list[FittedSprintCurveItem]:
@@ -103,7 +106,7 @@ def format_fit_table(riders: list[FittedSprintCurveItem]) -> str:
         [
             rider.rider_name,
             f"{round(rider.p_max_watts, 1)}",
-            f"{round(rider.p_aer_watts, 1)}",
+            f"{round(rider.p_vo2max_watts, 1)}",
             f"{round(rider.tau_seconds, 0)}",
             f"{round(rider.rmse, 1)}",
             f"{round(rider.rmse_percent_of_p_15_seconds_watts, 1)}",
@@ -251,9 +254,9 @@ def plot_histogram_of_p_max(all_riders: list[FittedSprintCurveItem]) -> Figure:
 
 def plot_histogram_of_p_vo2max(all_riders: list[FittedSprintCurveItem]) -> Figure:
     """Plot a histogram of the Pvo2max in watts for all riders."""
-    p_aer_watts = [rider.p_aer_watts for rider in all_riders]
+    p_vo2max_watts = [rider.p_vo2max_watts for rider in all_riders]
     fig, ax = plt.subplots(figsize=(10, 6))
-    ax.hist(p_aer_watts, bins="auto", edgecolor="black")
+    ax.hist(p_vo2max_watts, bins="auto", edgecolor="black")
     ax.set_title("Histogram of VO2max (Pvo2max)")
     ax.set_xlabel("Pvo2max (watts)")
     ax.set_ylabel("Number of Riders")
@@ -410,7 +413,7 @@ def save_results_and_display_plots(all_riders: list[FittedSprintCurveItem]) -> N
 
 
 def run_sprint_zone_curve_fit_analysis_for_all_riders(
-    riders_by_zwiftID: dict[str, ZwiftPowerFlattened90dayBestWattsItem], names_by_zwiftID: dict[str, str]
+    riders_by_zwift_id: dict[str, ZwiftPower90DayBestWattsItem], names_by_zwift_id: dict[str, str]
 ) -> list[FittedSprintCurveItem]:
     """
     Run the fatigue time constant optimisation in the sprint zone and return the successful curve fits.
@@ -420,14 +423,14 @@ def run_sprint_zone_curve_fit_analysis_for_all_riders(
     logger = logging.getLogger()
     successful_fits: list[FittedSprintCurveItem] = []
     skipped_count = 0
-    for zwiftID, flattened_90_day_watts_item in riders_by_zwiftID.items():
-        rider_name = names_by_zwiftID.get(zwiftID, "")
+    for zwift_id, zwiftpower_90_day_best_watts_item in riders_by_zwift_id.items():
+        rider_name = names_by_zwift_id.get(zwift_id, "")
         curve_fitting_result = compute_bundle_of_fitted_curves(
-            zwiftID, flattened_90_day_watts_item, RANGE_OF_TAU_TO_EXPLORE
+            zwift_id, zwiftpower_90_day_best_watts_item, RANGE_OF_TAU_TO_EXPLORE
         )
         if curve_fitting_result is None:
             skipped_count += 1
-            logger.warning(f"Skipped rider {rider_name} ({zwiftID}): data too sparse or curve fit failed.")
+            logger.warning(f"Skipped rider {rider_name} ({zwift_id}): data too sparse or curve fit failed.")
             continue
 
         curve_fit = curve_fitting_result.fitted_sprint_curve
@@ -456,12 +459,12 @@ def main() -> None:
     Main function to run the fatigue time constant optimisation in the sprint zone for all riders.
     """
     validate_dirpaths_and_filenames()
-    watts_graphs_by_zwiftID, names_by_zwiftID = load_90day_watts_graphs_and_names_of_active_racers()
+    watts_graphs_by_zwift_id, names_by_zwift_id = load_zwiftpower_90_day_best_watts_and_names_of_active_racers()
     print(
-        f"\nWorking. Doing sprint curve optimisation (Tau) for {len(watts_graphs_by_zwiftID)} riders. This will take several minutes..."
+        f"\nWorking. Doing sprint curve optimisation (Tau) for {len(watts_graphs_by_zwift_id)} riders. This will take several minutes..."
     )
 
-    successful_fits = run_sprint_zone_curve_fit_analysis_for_all_riders(watts_graphs_by_zwiftID, names_by_zwiftID)
+    successful_fits = run_sprint_zone_curve_fit_analysis_for_all_riders(watts_graphs_by_zwift_id, names_by_zwift_id)
     if not successful_fits:
         return
     print_all_curve_fits_in_name_order(successful_fits)

@@ -47,16 +47,16 @@ ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL = 1000  # Emprically researched by 
 
 # Arbirary choice. Not a mathematical necessity. An n-parameter formula requires n coordinates. We need three for the sprint curve, two for the others. The desire here is for a reasonable limit
 # to ensure meaningfulness. To see the effect of this limit, see def compute_bundle_of_fitted_curves(..) in power_curve_fitting.py and the def export_x_y_ordinates_for_*_modelling(..) in
-# class ZwiftPowerFlattened90dayBestWattsItem(ZwiftIdBase). If you want to want to neutralise a curve as an experiment, reduce the number of coordinates exported to below this limit and the curve will not be
+# class ZwiftPower90DayBestWattsItem(ZwiftIdBase). If you want to want to neutralise a curve as an experiment, reduce the number of coordinates exported to below this limit and the curve will not be
 # fitted.
 MIN_REQUIRED_COORDINATES = 10
 
 # The meaning and accuracy of power intervals shorter than T(10) are dubious, hence this clamp. It could be argued that T(5) is a more generous choice of clamp. Take your pick.
 PEAK_WATTS_CLAMP_ZONE_X_ORD = 10.0
 # Durations up to this use the sprint curve (when recommended); longer ones use the CP/W' curve. Anywhere in the range of 10 - 30 seconds is plausable, depending on the athlete. Take your pick.
-SPRINT_TO_CP_WPRIME_HANDOVER_X_ORD = 30.0
+SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD = 30.0
 # Durations up to this use the CP/W' curve. Anywhere in the range of 3 - 6 minutes is plausable, but 5 - 6 minutes predominates as the empirical breakpoint in ZSUN. Beyond that, most people cannot sustain VO2max and the cp curve is no longer valid.
-CP_WPRIME_TO_ENDURANCE_HANDOVER_X_ORD = 300.0
+CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD = 300.0
 # An arbitrary but reasonable x-ordinate to use for long-range comparisons of curve behaviour.
 LONG_RANGE_X_ORD = 3_600
 # if RMSE as a percent (using a chosen measure of governing watts as the denominator) is worse/more than this then the curve is considered unacceptable. 5% is tight. 10% is generous. Take your pick.

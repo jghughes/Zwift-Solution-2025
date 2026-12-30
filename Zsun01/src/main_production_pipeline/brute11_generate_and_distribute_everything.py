@@ -162,7 +162,7 @@ async def main(route_name: str) -> None:
     print("dir_paths and filenames validated.")
     print("\nTHE MEAT: populate repository of riders.")
 
-    route: RouteItem = RepositoryOfRoutes.get_RouteItem(route_name)
+    route: RouteItem = RepositoryOfRoutes.get_route_item(route_name)
 
     start_time = time.time()
     rider_repository: RepositoryOfRiders = RepositoryOfRiders()
@@ -177,13 +177,13 @@ async def main(route_name: str) -> None:
     )
     elapsed = time.time() - start_time
     print(f"\nrider_repository populated in: {format_seconds_to_hh_mm_ss(elapsed)}")
-    print(f"ended up with {rider_repository.get_count_of_RiderComputeItems()} curve fitted computed riders.")
+    print(f"ended up with {rider_repository.get_count_of_rider_compute_items()} curve fitted computed riders.")
 
     print(
         "\nBuilding DTO dicts for Task #1 (RiderComputeItem), Task #2 (RiderStatsItem) and Task #3 (RiderAliasesItem)..."
     )
 
-    items_rb = rider_repository.get_dict_of_RiderComputeItem_by_ids(None)
+    items_rb = rider_repository.get_rider_compute_items_by_zwift_id(None)
     sorted_items_rb = (
         JghList(items_rb.items())
         .order_by(
@@ -205,7 +205,7 @@ async def main(route_name: str) -> None:
         except Exception:
             return 0.0
 
-    items_rs = rider_repository.get_dict_of_RiderStatsItem_by_ids(None)
+    items_rs = rider_repository.get_rider_stats_items_by_zwift_id(None)
     sorted_items_rs = (
         JghList(items_rs.items())
         .order_by(lambda kv: _safe_zwift_zftp_wkg(kv[1]), descending=True)  # highest w/kg first
@@ -216,7 +216,7 @@ async def main(route_name: str) -> None:
     for row_num, (_, rs_item) in enumerate(dto_dict_rs.items(), start=1):
         rs_item.row = row_num
 
-    items_ra = rider_repository.get_dict_of_RiderAliasesItem_by_ids(None)
+    items_ra = rider_repository.get_rider_aliases_items_by_zwift_id(None)
     sorted_items_ra = (
         JghList(items_ra.items())
         .order_by(lambda kv: kv[1].alias_rider_stats_item.casefold())  # alphabetical by name

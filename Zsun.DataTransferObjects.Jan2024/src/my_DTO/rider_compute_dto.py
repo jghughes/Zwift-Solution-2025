@@ -29,26 +29,26 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "sprint_curve_p_vo2max_watts": AliasChoices("sprint_curve_p_vo2max_watts"),
     "sprint_curve_tau_seconds": AliasChoices("sprint_curve_tau_seconds"),
     "sprint_curve_fit_r_squared": AliasChoices("sprint_curve_fit_r_squared"),
-    "cpwprime_curve_cp_watts": AliasChoices("cpwprime_curve_cp_watts"),
-    "cpwprime_curve_w_joules": AliasChoices("cpwprime_curve_w_joules"),
-    "cpwprime_curve_fit_r_squared": AliasChoices("cpwprime_curve_fit_r_squared"),
+    "cp_w_prime_curve_critical_power_watts": AliasChoices("cp_w_prime_curve_critical_power_watts"),
+    "cp_w_prime_curve_w_prime_joules": AliasChoices("cp_w_prime_curve_w_prime_joules"),
+    "cp_w_prime_curve_fit_r_squared": AliasChoices("cp_w_prime_curve_fit_r_squared"),
     "endurance_curve_coefficient": AliasChoices("endurance_curve_coefficient"),
     "endurance_curve_exponent": AliasChoices("endurance_curve_exponent"),
     "endurance_curve_fit_r_squared": AliasChoices("endurance_curve_fit_r_squared"),
     "sprint_curve_is_recommended": AliasChoices("sprint_curve_is_recommended"),
-    "cpwprime_curve_is_recommended": AliasChoices("cpwprime_curve_is_recommended"),
+    "cp_w_prime_curve_is_recommended": AliasChoices("cp_w_prime_curve_is_recommended"),
     "endurance_curve_is_recommended": AliasChoices("endurance_curve_is_recommended"),
     "ttt_paceline_slot": AliasChoices("ttt_paceline_slot"),
     "when_curves_fitted": AliasChoices("when_curves_fitted"),
 }
 
-configdictV1 = ConfigDict(
+config_dict_v1 = ConfigDict(
     alias_generator=AliasGenerator(
         alias=None, validation_alias=lambda field_name: validation_alias_choices_map.get(field_name, field_name)
     )
 )
 
-preferred_config_dict = configdictV1
+preferred_config_dict = config_dict_v1
 
 
 class RiderComputeDTO(BaseModel):
@@ -79,15 +79,15 @@ class RiderComputeDTO(BaseModel):
     sprint_curve_p_vo2max_watts: float = 0.0
     sprint_curve_tau_seconds: float = 0.0
     sprint_curve_fit_r_squared: float = 0.0
-    cpwprime_curve_cp_watts: float = 0.0  # CP in watts
-    cpwprime_curve_w_joules: float = 0.0  # W' in joules (not kilojoules)
-    cpwprime_curve_fit_r_squared: float = 0.0
+    cp_w_prime_curve_critical_power_watts: float = 0.0  # CP in watts
+    cp_w_prime_curve_w_prime_joules: float = 0.0  # W' in joules (not kilojoules)
+    cp_w_prime_curve_fit_r_squared: float = 0.0
     endurance_curve_coefficient: float = 0.0
     endurance_curve_exponent: float = 0.0
     endurance_curve_fit_r_squared: float = 0.0
     ttt_paceline_slot: int = 0  # Distinguishes repeat entries of the same rider filling more than one slot in a TTT paceline. 0 for a rider's first entry
     sprint_curve_is_recommended: bool = False
-    cpwprime_curve_is_recommended: bool = False
+    cp_w_prime_curve_is_recommended: bool = False
     endurance_curve_is_recommended: bool = False
     when_curves_fitted: str = ""
 
