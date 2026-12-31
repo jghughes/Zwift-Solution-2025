@@ -9,6 +9,10 @@ That list must be identical in these places, because none of the tools can share
 * [tool.pytest.ini_options] pythonpath (only if present)
 * <SearchPath> in every .pyproj
 
+It also fails if any module name matches a Python standard library module (for example logging.py or
+string.py). Every source folder is an import root, so such a module would silently shadow the standard library.
+This cannot be fixed automatically: rename the module.
+
 Usage (from anywhere): python Thon.SolutionTools.Nov2026/src/check_import_roots.py [--fix]
 Exit code 0 = all copies match, 1 = drift found (or fixed, with --fix).
 """
@@ -114,8 +118,23 @@ def find_drift(roots: list[str]) -> list[str]:
     return problems
 
 
+def find_stdlib_shadowing(roots: list[str]) -> list[str]:
+    return [
+        f"{root}/{module.name} shadows the standard library module '{module.stem}'"
+        for root in roots
+        for module in sorted((REPO_ROOT / root).glob("*.py"))
+        if module.stem in sys.stdlib_module_names
+    ]
+
+
 def main(argv: list[str]) -> int:
     roots = discover_roots()
+    shadowing = find_stdlib_shadowing(roots)
+    if shadowing:
+        print("Module names must not match standard library modules; rename them:")
+        for problem in shadowing:
+            print(f"  - {problem}")
+        return 1
     problems = find_drift(roots)
     if not problems:
         print(f"Import roots in sync ({len(roots)} roots).")

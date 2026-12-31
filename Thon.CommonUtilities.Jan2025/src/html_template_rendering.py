@@ -21,7 +21,7 @@ from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
-from jgh_path_helpers import throw_if_dirpath_invalid_or_not_exists
+from file_path_validation import throw_if_dirpath_invalid_or_not_exists
 
 
 class HtmlTemplateRenderer:

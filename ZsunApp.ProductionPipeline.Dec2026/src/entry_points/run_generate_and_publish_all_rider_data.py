@@ -58,13 +58,13 @@ from application_exceptions import AlertMessageError
 from azure_blob_text_publishing import upload_text_to_blob_storage_in_azure
 from chainable_dictionary import ChainableDictionary
 from chainable_list import ChainableList
+from file_path_validation import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from file_reading_and_writing import (
     write_dataframe_as_csv_file,
     write_dataframe_as_xlsx_file,
     write_text_with_json_file_extension,
 )
 from internet_connectivity import throw_if_no_internet_connection
-from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from number_and_time_formatting import format_timestamp_as_yyyy_mm_dd
 from repository_of_riders import RepositoryOfRiders
 from repository_of_routes import RepositoryOfRoutes

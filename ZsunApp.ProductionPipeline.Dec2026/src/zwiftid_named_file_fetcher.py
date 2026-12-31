@@ -5,9 +5,10 @@ from pathlib import Path
 import aiofiles
 import httpx
 
-from jgh_path_helpers import parse_filename, validate_dirpath_format, validate_foldername_format, validate_url_format
+from file_path_validation import validate_dirpath_format, validate_foldername_format
 from json_logging import log_event, setup_json_logging
 from storage_config import DIRPATH_LOGGING
+from url_validation_and_parsing import extract_filename_from_url, validate_url_format
 
 setup_json_logging(DIRPATH_LOGGING)
 logger = logging.getLogger()
@@ -47,7 +48,7 @@ async def _download_file_and_save_to_hard_drive_async(
         - Other exceptions: Logs and returns
 
     Notes:
-        - The filename is extracted from the URL using parse_filename()
+        - The filename is extracted from the URL using extract_filename_from_url()
         - Creates destination directories if they don't exist
         - Logs successful downloads with file size information
         - No indication is given to the caller if the download failed
@@ -74,7 +75,7 @@ async def _download_file_and_save_to_hard_drive_async(
         dest_folder_path = Path(dest_dir_path)
 
     dest_folder_path.mkdir(parents=True, exist_ok=True)
-    filename = parse_filename(url)
+    filename = extract_filename_from_url(url)
     dest_path = dest_folder_path / filename
     async with semaphore:
         try:

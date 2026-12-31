@@ -7,6 +7,7 @@ import pandas as pd
 
 from chainable_dictionary import ChainableDictionary
 from chainable_list import ChainableList
+from file_path_validation import throw_if_file_path_ingredients_invalid_or_not_exists
 from file_reading_and_writing import (
     list_file_paths_recursive,
     read_text,
@@ -14,7 +15,6 @@ from file_reading_and_writing import (
     write_dataframe_as_xlsx_file,
     write_text_with_json_file_extension,
 )
-from jgh_path_helpers import throw_if_file_path_ingredients_invalid_or_not_exists
 from multimap import Multimap
 from regression_modelling_dto import RegressionModellingDTO, RegressionModellingDtoDictModel
 from regression_modelling_item import RegressionModellingItem

@@ -1,7 +1,7 @@
 import time
 from pathlib import Path
 
-from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
+from file_path_validation import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from repository_of_riders import RepositoryOfRiders
 from storage_config import (
     DIRPATH_TEAM_MEMBER_DTO,

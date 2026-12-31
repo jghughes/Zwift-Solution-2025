@@ -14,10 +14,10 @@ import pandas as pd
 
 from application_exceptions import AlertMessageError
 from custom_file_read_write import read_rider_stats_list_from_json, write_rider_stats_list_to_json
+from file_path_validation import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from file_reading_and_writing import (
     write_dataframe_as_xlsx_file,
 )
-from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from json_logging import log_event, setup_json_logging
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_stats_item import RiderStatsItem

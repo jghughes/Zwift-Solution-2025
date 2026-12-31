@@ -7,7 +7,7 @@ from typing import Any
 
 import pandas as pd
 
-from jgh_path_helpers import (
+from file_path_validation import (
     throw_if_dirpath_invalid_or_not_exists,
     throw_if_file_path_ingredients_invalid_or_not_exists,
     throw_if_file_path_invalid_or_not_exists,

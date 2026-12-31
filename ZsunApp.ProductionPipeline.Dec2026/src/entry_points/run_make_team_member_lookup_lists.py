@@ -12,8 +12,8 @@ from custom_file_read_write import (
     read_universe_of_riders_from_multiple_events_by_zwift_id,
     write_team_member_list_to_json,
 )
+from file_path_validation import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from file_reading_and_writing import write_dataframe_as_xlsx_file
-from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from json_logging import log_event, setup_json_logging
 from multimap import Multimap
 from rider_compute_item import RiderComputeItem
