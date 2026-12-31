@@ -37,7 +37,7 @@ Example Usage:
 
 from collections import defaultdict
 
-from paceline_modelling_items import RiderWorkAssignmentItem
+from paceline_modeling_items import RiderWorkAssignmentItem
 from rider_compute_item import RiderComputeItem
 
 

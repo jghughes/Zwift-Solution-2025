@@ -150,8 +150,8 @@ def plot_histogram_of_tau(all_riders: list[FittedSprintCurveItem]) -> Figure:
     """
     Plot a histogram of the fatigue time constants for all riders.
 
-    Each rider's time constant is one of the discrete values explored by the optimiser, so there is exactly one bin
-    per explored value, centred on it. Arbitrary bin edges would leave some bins empty and double up others.
+    Each rider's time constant is one of the discrete values explored by the optimizer, so there is exactly one bin
+    per explored value, centered on it. Arbitrary bin edges would leave some bins empty and double up others.
     """
     tau_values = [rider.tau_seconds for rider in all_riders]
     explored_taus = sorted(RANGE_OF_TAU_TO_EXPLORE)
@@ -354,7 +354,7 @@ def run_sprint_zone_curve_fit_analysis_for_all_riders(
     riders_by_zwift_id: dict[str, ZwiftPower90DayBestWattsItem], names_by_zwift_id: dict[str, str]
 ) -> list[FittedSprintCurveItem]:
     """
-    Run the fatigue time constant optimisation in the sprint zone and return the successful curve fits.
+    Run the fatigue time constant optimization in the sprint zone and return the successful curve fits.
     Riders whose data is too sparse or cannot be fitted (no convergence) are skipped.
     """
 
@@ -394,12 +394,12 @@ def run_sprint_zone_curve_fit_analysis_for_all_riders(
 
 def main() -> None:
     """
-    Main function to run the fatigue time constant optimisation in the sprint zone for all riders.
+    Main function to run the fatigue time constant optimization in the sprint zone for all riders.
     """
     validate_dirpaths_and_filenames()
     watts_graphs_by_zwift_id, names_by_zwift_id = load_zwiftpower_90_day_best_watts_and_names_of_active_racers()
     print(
-        f"\nWorking. Doing sprint curve optimisation (Tau) for {len(watts_graphs_by_zwift_id)} riders. This will take several minutes..."
+        f"\nWorking. Doing sprint curve optimization (Tau) for {len(watts_graphs_by_zwift_id)} riders. This will take several minutes..."
     )
 
     successful_fits = run_sprint_zone_curve_fit_analysis_for_all_riders(watts_graphs_by_zwift_id, names_by_zwift_id)

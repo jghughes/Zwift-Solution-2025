@@ -40,7 +40,7 @@ from paceline_html_renderer import (
     format_paceline_plans_as_one_page_html_doc,
     make_filename_for_one_page_summary_html_doc,
 )
-from paceline_modelling_items import PacelineIngredientsItem, PacelinePlanItem
+from paceline_modeling_items import PacelineIngredientsItem, PacelinePlanItem
 from paceline_physics_formulae import solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph
 from paceline_plan_search_formulae import (
     generate_paceline_plan_collection,

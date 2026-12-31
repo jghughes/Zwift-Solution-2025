@@ -13,7 +13,7 @@ type _NaPosition = Literal["first", "last"]
 class ChainableDictionary[TKey, TValue](dict[TKey, TValue]):
     """
     A regular dict with LINQ-style and C# Dictionary-style conveniences added. Every ChainableDictionary is a dict: all
-    inherited behaviour is unchanged, a missing key still raises KeyError, insertion order is kept, and None keys
+    inherited behavior is unchanged, a missing key still raises KeyError, insertion order is kept, and None keys
     and None values are accepted like any other.
 
     Predicates and selectors that work on entries take the key and the value as two arguments, so write

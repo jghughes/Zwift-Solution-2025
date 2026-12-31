@@ -1,4 +1,4 @@
-from text_helpers import sanitise_string
+from text_helpers import sanitize_string
 
 
 def make_short_displayname(old_name: str) -> str:
@@ -40,10 +40,10 @@ def make_short_displayname(old_name: str) -> str:
 
 def cleanup_name_string(name_to_clean: str | None) -> str:
     """
-    Sanitises a Zwift rider's name and strips the team and club tags that riders embed in their names
+    Sanitizes a Zwift rider's name and strips the team and club tags that riders embed in their names
     (for example 'ZSUNR' or 'CC').
     """
-    sanitized_value = sanitise_string(name_to_clean)
+    sanitized_value = sanitize_string(name_to_clean)
 
     try:
         # Remove specific unwanted characters - this is a kludge - who knows what others out there lurk
@@ -136,6 +136,6 @@ def cleanup_name_string(name_to_clean: str | None) -> str:
         for char in unwanted_characters:
             sanitized_value = sanitized_value.replace(char, "")
 
-        return sanitise_string(sanitized_value)
+        return sanitize_string(sanitized_value)
     except Exception:
         return sanitized_value

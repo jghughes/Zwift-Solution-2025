@@ -287,7 +287,7 @@ def main(team_name: str, zwift_ids_of_riders_to_model: list[str], zwift_id_of_ri
                 f"Rider {rider_names_by_zwift_id[zwift_id]} ({zwift_id}) has too little data, "
                 "or data that could not be fitted, for curve fitting."
             )
-        print(f"\nModelling completed for rider {rider_names_by_zwift_id[zwift_id]} ({zwift_id}).")
+        print(f"\nModeling completed for rider {rider_names_by_zwift_id[zwift_id]} ({zwift_id}).")
         print_summary_of_three_fitted_curves(bundle_of_fitted_curves)
         bundle_to_plot = make_bundle_of_datasets_to_plot(
             zwift_id, rider_names_by_zwift_id[zwift_id], bundle_of_fitted_curves, zwiftpower_90_day_best_watts_item
@@ -322,7 +322,7 @@ if __name__ == "__main__":
     logger = logging.getLogger()
 
     try:
-        # Catalogue of selectable riders and their Zwift IDs for modelling
+        # Catalog of selectable riders and their Zwift IDs for modeling
         alex_shiver = "2619046"
         anthony_dangelo = "7712769"  # no current data on zr.app
         barry_b = "5490373"

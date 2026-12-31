@@ -3,7 +3,7 @@ from numpy.typing import NDArray
 
 from chainable_list import ChainableList
 from paceline_constants import ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL
-from paceline_modelling_items import PacelineIngredientsItem
+from paceline_modeling_items import PacelineIngredientsItem
 from rider_compute_item import RiderComputeItem
 
 # All of these functions are called during parallel processing. Logging forbidden

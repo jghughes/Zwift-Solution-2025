@@ -12,7 +12,7 @@ from file_path_validation import (
     throw_if_file_path_ingredients_invalid_or_not_exists,
     throw_if_file_path_invalid_or_not_exists,
 )
-from text_helpers import sanitise_string
+from text_helpers import sanitize_string
 
 logger = logging.getLogger(__name__)
 
@@ -195,7 +195,7 @@ def read_excel(dirpath: Path, filename: str, sheet_name: str | int = 0) -> pd.Da
 def clean_dataframe_text_column(
     df: pd.DataFrame,
     column_name: str,
-    cleaning_function: Callable[[str | None], str] = sanitise_string,
+    cleaning_function: Callable[[str | None], str] = sanitize_string,
 ) -> pd.DataFrame:
     """
     Cleans a text column in a DataFrame by removing emojis, invalid Unicode,
@@ -206,7 +206,7 @@ def clean_dataframe_text_column(
     Args:
         df: The DataFrame to clean.
         column_name: The name of the column to clean. Must exist in df.
-        cleaning_function: Applied to every non-null value in the column. Defaults to sanitise_string.
+        cleaning_function: Applied to every non-null value in the column. Defaults to sanitize_string.
             Supply a more specific cleaner, for example one that also strips known team tags, if needed.
 
     Returns:

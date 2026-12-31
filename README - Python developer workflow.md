@@ -165,7 +165,7 @@ in the script, the `.pyproj` files, `pyproject.toml`, CI and the instructions th
 | pip install fails on one package | Network, proxy, or corrupt cache | Rerun (script retries without cache); check proxy/index settings |
 | `pip check` reports conflicts | Versions in the requirements files are incompatible | Adjust the pins |
 | `.venv` works on one machine but not on a copy | `.venv` was copied (absolute paths inside) | Never copy; rebuild |
-| Behaviour differs from a colleague's machine | Floating transitive dependency versions | Compare `pip freeze` output; consider a lock file |
+| Behavior differs from a colleague's machine | Floating transitive dependency versions | Compare `pip freeze` output; consider a lock file |
 | Commit or push says `.venv\Scripts\...exe` not found | `.venv` missing or broken | `.\Rebuild-Venv.ps1`; never `--no-verify` |
 | Commit rejected and files show as modified again | ruff rewrote them (`--fix` or format) | Stage the changes and commit again |
 | Commits and pushes do not trigger any checks | Hooks not installed in this clone | `.venv\Scripts\pre-commit install` |

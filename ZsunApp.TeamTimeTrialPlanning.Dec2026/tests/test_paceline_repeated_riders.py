@@ -1,6 +1,6 @@
 import pytest
 
-from paceline_modelling_items import PacelineIngredientsItem
+from paceline_modeling_items import PacelineIngredientsItem
 from paceline_rider_entry_formulae import with_paceline_repeat_entry_indexes_assigned_to_repeated_riders
 from paceline_rotation_planning_formulae import (
     generate_all_suitable_paceline_rotation_sequences_in_the_search_space,

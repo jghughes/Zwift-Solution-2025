@@ -59,7 +59,7 @@ from paceline_constants import (
     ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL,
     SERIAL_TO_PARALLEL_PROCESSING_THRESHOLD,
 )
-from paceline_modelling_items import (
+from paceline_modeling_items import (
     PacelineIngredientsItem,
     PacelinePlanCollectionItem,
     PacelinePlanItem,
@@ -120,7 +120,7 @@ def show_workload_suffix_message() -> None:
         "2 minute pull capacity  = 12 minute pull-curve x value",
         "3 minute pull capacity  = 15 minute pull-curve x value",
         "4 minute pull capacity  = 18 minute pull-curve x value",
-        "\nRiders with superior pull capacity are prioritised for longer pulls.",
+        "\nRiders with superior pull capacity are prioritized for longer pulls.",
         "The speed of the paceline is constant and does not vary from one rider to the next.",
         "The pull capacity of the slowest puller governs the speed, leaving room for upside.",
         "Based on data from Zwiftpower from DaveK. Some ZSUN riders have more comprehensive data than others.",
@@ -209,7 +209,7 @@ def solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_b
               starting lower bound for the speed search.  Remaining elements are ignored.
             - slope_percent (float): Road slope as a percentage (e.g. 5.0 for 5 %). Defaults to 0.0.
             - max_exertion_intensity_factor (float): The ceiling intensity factor
-              (normalised_watts / one-hour_watts) permitted for any rider.
+              (normalized_watts / one-hour_watts) permitted for any rider.
 
     Returns:
         PacelinePlanItem: The computation result, containing:

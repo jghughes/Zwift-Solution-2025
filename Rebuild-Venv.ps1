@@ -143,7 +143,7 @@ if (Test-Path -LiteralPath $venvDirPath) {
     }
 }
 elseif ($WhatIfPreference) {
-    # Creating a fresh .venv is not destructive, so it never prompts; it only honours -WhatIf.
+    # Creating a fresh .venv is not destructive, so it never prompts; it only honors -WhatIf.
     Write-Host "What if: Creating .venv at $venvDirPath"
     return
 }

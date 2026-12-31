@@ -160,7 +160,7 @@ def solve_for_velocity_from_power_using_binary_search(
             Dimensionless aerodynamic factor.
             Defaults to a typical time-trial position.
         height_cm (float):
-            Rider height in centimetres (cm).
+            Rider height in centimeters (cm).
         Crr (float):
             Dimensionless rolling resistance coefficient.
         total_mass_kg (float):
@@ -171,7 +171,7 @@ def solve_for_velocity_from_power_using_binary_search(
             0 for flat terrain.
 
     Returns:
-        float: Steady-state velocity in kilometres per hour (km/h).
+        float: Steady-state velocity in kilometers per hour (km/h).
 
     Raises:
         ValueError: If total_mass_kg is not a positive finite number, or if the CdA

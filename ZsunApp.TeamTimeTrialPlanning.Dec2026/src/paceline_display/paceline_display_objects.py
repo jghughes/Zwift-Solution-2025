@@ -7,7 +7,7 @@ from number_and_time_formatting import (
     format_number_with_comma_separators,
     round_to_nearest_10,
 )
-from paceline_modelling_items import (
+from paceline_modeling_items import (
     PacelinePlanCollectionItem,
     PacelinePlanItem,
     RiderContributionItem,
@@ -46,8 +46,8 @@ class RiderContributionDisplayObject:
     average_watts: float = 0.0
     average_wkg: float = 0.0
     pretty_average_watts: str = ""
-    normalised_power_watts: float = 0.0
-    pretty_normalised_power_watts: str = ""
+    normalized_power_watts: float = 0.0
+    pretty_normalized_power_watts: str = ""
     intensity_factor: float = 0.0
     pretty_intensity_factor: str = ""
     effort_constraint_violation_reason: str = ""
@@ -164,8 +164,8 @@ class RiderContributionDisplayObject:
             average_watts                             = contribution.average_watts,
             average_wkg                               = safe_divide(contribution.average_watts, rider.get_effective_weight_kg()),
             pretty_average_watts                      = RiderContributionDisplayObject.make_pretty_average_watts(rider, contribution),
-            normalised_power_watts                    = contribution.normalized_watts,
-            pretty_normalised_power_watts             = f"{round(contribution.normalized_watts)}w",
+            normalized_power_watts                    = contribution.normalized_watts,
+            pretty_normalized_power_watts             = f"{round(contribution.normalized_watts)}w",
             intensity_factor                          = contribution.intensity_factor,
             pretty_intensity_factor                   = f"{round(100 * contribution.intensity_factor)}%",
             effort_constraint_violation_reason        = contribution.effort_constraint_violation_reason,

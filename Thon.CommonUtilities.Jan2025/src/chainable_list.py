@@ -16,7 +16,7 @@ type _Ordering[T] = tuple[Callable[[T], SupportsRichComparison | None], bool, _N
 class ChainableList[T](list[T]):
     """
     A regular list with LINQ-style conveniences added. Every ChainableList is a list: all inherited
-    behaviour is unchanged, mutators still return None, and None items are accepted like any other item.
+    behavior is unchanged, mutators still return None, and None items are accepted like any other item.
 
     The methods added here never modify the list and never return the list itself. They return a
     new ChainableList (or a plain value), so the result never shares state with the original list.

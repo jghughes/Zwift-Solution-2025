@@ -12,7 +12,7 @@ editing; apply the general and Azure sections everywhere.
 - Comment only code that genuinely needs clarification.
 - Never commit secrets. Secrets belong in Azure Key Vault (see `README - how to relocate secrets to Azure KeyVault.txt`).
 - Prefer the repository's existing tooling over adding new tools or dependencies.
-- Shared formatting rules live in `.editorconfig`; honour them.
+- Shared formatting rules live in `.editorconfig`; honor them.
 - Path-scoped, per-language guidance lives in `.github/instructions/*.instructions.md`; add a new file there (with an
   `applyTo` glob) for each new language or project type, such as C#, rather than growing this file.
 

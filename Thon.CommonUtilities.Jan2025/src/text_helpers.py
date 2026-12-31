@@ -75,11 +75,11 @@ def concat_as_paragraphs(*array_of_texts: str) -> str:
 
 
 # ============================================================
-# Sanitising
+# Sanitizing
 # ============================================================
 
 
-def sanitise_string(value: str | None) -> str:
+def sanitize_string(value: str | None) -> str:
     """
     Sanitizes a string by removing invalid Unicode characters, unwanted symbols (e.g., emoji),
     reducing multiple spaces to a single space, and stripping leading and trailing whitespace.

@@ -33,7 +33,7 @@ def do_curve_fit_using_sprint_formula(
     data. The x axis is time in seconds and the y axis is power in watts.
     P_max is the maximum power, P_vo2max the power at VO2max and tau the fatigue time constant.
 
-    Tau is not identifiable from a handful of noisy best-power points by a free fit, so it is optimised by search:
+    Tau is not identifiable from a handful of noisy best-power points by a free fit, so it is optimized by search:
     for each candidate tau in taus_to_explore, P_max and P_vo2max are fitted with tau pinned, and the candidate with
     the lowest RMSE wins. The answer is therefore always one of the candidates, so tau is inside the range explored.
     If the best tau is the smallest or largest candidate, the true optimum probably lies beyond it. Pass a single
@@ -228,9 +228,9 @@ def compute_bundle_of_fitted_curves(
     if not all_x_to_y:
         return None
 
-    x_to_y_sprint = item.export_x_to_y_for_sprint_modelling()
-    x_to_y_cp_w_prime = item.export_x_to_y_for_cp_w_prime_modelling()
-    x_to_y_endurance = item.export_x_to_y_for_endurance_modelling()
+    x_to_y_sprint = item.export_x_to_y_for_sprint_modeling()
+    x_to_y_cp_w_prime = item.export_x_to_y_for_cp_w_prime_modeling()
+    x_to_y_endurance = item.export_x_to_y_for_endurance_modeling()
 
     sprint_curve = FittedSprintCurveItem()
     cp_w_prime_curve = FittedCpWPrimeCurveItem()

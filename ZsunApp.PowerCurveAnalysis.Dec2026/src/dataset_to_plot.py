@@ -6,12 +6,12 @@ import numpy as np
 from numpy.typing import NDArray
 
 
-class ColourEnum(Enum):
+class ColorEnum(Enum):
     COMPOSITE = "black"
     SPRINT = "red"
     CP_W_PRIME = "orange"
     BESPOKE = "green"
-    ENDURANCE = "grey"
+    ENDURANCE = "gray"
     TEAM_TIME_TRIAL_PULL_REPEATABLE_WATTS_DOTS = "blue"
 
 
@@ -30,11 +30,11 @@ class PlotKindEnum(Enum):
 
 @dataclass(frozen=True)
 class DatasetToPlot:
-    """One dataset ready to plot: its x-y coordinates, label, colour and the kind of plot to draw."""
+    """One dataset ready to plot: its x-y coordinates, label, color and the kind of plot to draw."""
 
     fitted_model: FittedModelEnum  # which model: sprint, cp_w_prime, endurance, composite, or none
     label: str = ""
-    colour: ColourEnum = ColourEnum.COMPOSITE
+    color: ColorEnum = ColorEnum.COMPOSITE
     plot_kind: PlotKindEnum = PlotKindEnum.LINE
     x_to_y: dict[float, float] = field(default_factory=dict)
 

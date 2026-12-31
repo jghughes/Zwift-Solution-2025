@@ -10,7 +10,7 @@ from zwiftpower_graph_watts_dto import EffortDto, ZwiftPowerGraphWattsDto
 # from ZwiftPower. It is not a general-purpose domain object that could be used in other contexts.
 
 # The key into the "efforts" dictionary of a ZwiftPower graph file, selecting which window of best-power
-# data is deserialised by from_zwiftpower_graph_watts_dto and named in the labels and messages of the
+# data is deserialized by from_zwiftpower_graph_watts_dto and named in the labels and messages of the
 # layers above. Valid values: "90days" or "30days". Changing it changes the data the whole pipeline uses.
 SELECTED_ZWIFTPOWER_GRAPH_WINDOW_KEY = "90days"
 
@@ -396,7 +396,7 @@ class ZwiftPower90DayBestWattsItem(ZwiftIdBase):
 
         return answer
 
-    def export_x_to_y_for_sprint_modelling(self) -> dict[int, float]:
+    def export_x_to_y_for_sprint_modeling(self) -> dict[int, float]:
         """
         In the sprint zone, an athlete's sprint is dominated by anaerobic
         and neuromuscular factors. The sport science literature suggests
@@ -526,8 +526,8 @@ class ZwiftPower90DayBestWattsItem(ZwiftIdBase):
 
         if len(answer) < MIN_REQUIRED_COORDINATES:
             raise ValueError(
-                f"Insufficient coordinates for sprint modelling. Required: {MIN_REQUIRED_COORDINATES}, Found: {len(answer)}."
-                f"This is a coding error. Please ensure that the export_x_to_y_for_sprint_modelling."
+                f"Insufficient coordinates for sprint modeling. Required: {MIN_REQUIRED_COORDINATES}, Found: {len(answer)}."
+                f"This is a coding error. Please ensure that the export_x_to_y_for_sprint_modeling."
                 f"method returns at least {MIN_REQUIRED_COORDINATES} coordinates."
             )
 
@@ -540,7 +540,7 @@ class ZwiftPower90DayBestWattsItem(ZwiftIdBase):
 
         return answer
 
-    def export_x_to_y_for_cp_w_prime_modelling(self) -> dict[int, float]:
+    def export_x_to_y_for_cp_w_prime_modeling(self) -> dict[int, float]:
         """
         The standard test for critcal power and work in sports science is a 3 minute test to collapse.
         There is no clarity on the operational range of the fit i.e. the range of the CP/W' model.
@@ -661,8 +661,8 @@ class ZwiftPower90DayBestWattsItem(ZwiftIdBase):
 
         if len(answer) < MIN_REQUIRED_COORDINATES:
             raise ValueError(
-                f"Insufficient coordinates for cp-w' modelling. Required: {MIN_REQUIRED_COORDINATES}, Found: {len(answer)}."
-                f"This is a coding error. Please ensure that the export_x_to_y_for_sprint_modelling."
+                f"Insufficient coordinates for cp-w' modeling. Required: {MIN_REQUIRED_COORDINATES}, Found: {len(answer)}."
+                f"This is a coding error. Please ensure that the export_x_to_y_for_sprint_modeling."
                 f"method returns at least {MIN_REQUIRED_COORDINATES} coordinates."
             )
 
@@ -675,7 +675,7 @@ class ZwiftPower90DayBestWattsItem(ZwiftIdBase):
 
         return answer
 
-    def export_x_to_y_for_endurance_modelling(self) -> dict[int, float]:
+    def export_x_to_y_for_endurance_modeling(self) -> dict[int, float]:
         """
         There is no physiological basis for the endurance model, but it is a
         simple model that sports science literature refers to. There is no
@@ -799,8 +799,8 @@ class ZwiftPower90DayBestWattsItem(ZwiftIdBase):
 
         if len(answer) < MIN_REQUIRED_COORDINATES:
             raise ValueError(
-                f"Insufficient coordinates for endurance modelling. Required: {MIN_REQUIRED_COORDINATES}, Found: {len(answer)}."
-                f"This is a coding error. Please ensure that the export_x_to_y_for_endurance_modelling."
+                f"Insufficient coordinates for endurance modeling. Required: {MIN_REQUIRED_COORDINATES}, Found: {len(answer)}."
+                f"This is a coding error. Please ensure that the export_x_to_y_for_endurance_modeling."
                 f"method returns at least {MIN_REQUIRED_COORDINATES} coordinates."
             )
 

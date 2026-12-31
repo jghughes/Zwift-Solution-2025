@@ -32,10 +32,10 @@
     <Compile Include="src\matplotlib_figure_output.py" />
     <Compile Include="src\rider_curve_plotting.py" />
     <Compile Include="src\team_rider_lookups.py" />
-    <Compile Include="src\entry_points\run_analyse_composite_curve_handover_monotonicity.py" />
-    <Compile Include="src\entry_points\run_analyse_cp_w_prime_curve_fits.py" />
-    <Compile Include="src\entry_points\run_analyse_endurance_curve_fits.py" />
-    <Compile Include="src\entry_points\run_analyse_sprint_curve_fits.py" />
+    <Compile Include="src\entry_points\run_analyze_composite_curve_handover_monotonicity.py" />
+    <Compile Include="src\entry_points\run_analyze_cp_w_prime_curve_fits.py" />
+    <Compile Include="src\entry_points\run_analyze_endurance_curve_fits.py" />
+    <Compile Include="src\entry_points\run_analyze_sprint_curve_fits.py" />
     <Compile Include="src\entry_points\run_plot_rider_power_curve_fit.py" />
   </ItemGroup>
   <ItemGroup>

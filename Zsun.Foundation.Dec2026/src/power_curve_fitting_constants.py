@@ -1,5 +1,5 @@
 # Arbirary choice. Not a mathematical necessity. An n-parameter formula requires n coordinates. We need three for the sprint curve, two for the others. The desire here is for a reasonable limit
-# to ensure meaningfulness. To see the effect of this limit, see def compute_bundle_of_fitted_curves(..) in power_curve_fitting.py and the def export_x_to_y_for_*_modelling(..) in
+# to ensure meaningfulness. To see the effect of this limit, see def compute_bundle_of_fitted_curves(..) in power_curve_fitting.py and the def export_x_to_y_for_*_modeling(..) in
 # class ZwiftPower90DayBestWattsItem(ZwiftIdBase). If you want to want to neutralise a curve as an experiment, reduce the number of coordinates exported to below this limit and the curve will not be
 # fitted.
 MIN_REQUIRED_COORDINATES = 10
@@ -10,7 +10,7 @@ PEAK_WATTS_CLAMP_ZONE_X_ORD = 10.0
 SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD = 30.0
 # Durations up to this use the CP/W' curve. Anywhere in the range of 3 - 6 minutes is plausable, but 5 - 6 minutes predominates as the empirical breakpoint in ZSUN. Beyond that, most people cannot sustain VO2max and the cp curve is no longer valid.
 CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD = 300.0
-# An arbitrary but reasonable x value to use for long-range comparisons of curve behaviour.
+# An arbitrary but reasonable x value to use for long-range comparisons of curve behavior.
 LONG_RANGE_X_ORD = 3_600
 # if RMSE as a percent (using a chosen measure of governing watts as the denominator) is worse/more than this then the curve is considered unacceptable. 5% is tight. 10% is generous. Take your pick.
 MAX_ACCEPTABLE_RMSE_PERCENT = 5.0

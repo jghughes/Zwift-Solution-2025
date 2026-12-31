@@ -2,7 +2,7 @@ from typing import Any, cast
 
 from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field, field_validator
 
-from text_helpers import sanitise_string
+from text_helpers import sanitize_string
 
 validation_alias_choices_map_zwift_dto: dict[str, AliasChoices] = {
     "zwift_id": AliasChoices("zwift_id", "id"),
@@ -72,7 +72,7 @@ class ZwiftRiderProfileDto(BaseModel):
 
     # Validator for string fields
     @field_validator("first_name", "last_name", mode="before")
-    def sanitise_string_field(cls, value: Any) -> str:
+    def sanitize_string_field(cls, value: Any) -> str:
         if value is None:
             return ""
-        return sanitise_string(value)
+        return sanitize_string(value)

@@ -3,7 +3,7 @@ from typing import Any, Union, cast, get_args, get_origin
 
 from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field, field_validator
 
-from text_helpers import sanitise_string
+from text_helpers import sanitize_string
 
 
 def _is_optional_float_annotation(field_type: Any) -> bool:
@@ -153,7 +153,7 @@ class ZwiftRacingAppDto(BaseModel):
 
     # Validator for string fields - get rid of
     @field_validator("full_name", mode="before")
-    def sanitise_string_field(cls, value: Any) -> str:
+    def sanitize_string_field(cls, value: Any) -> str:
         if value is None:
             return ""
-        return sanitise_string(value)
+        return sanitize_string(value)

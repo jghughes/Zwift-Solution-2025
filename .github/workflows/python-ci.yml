@@ -38,6 +38,6 @@ jobs:
       - name: Pre-commit stage hooks
         run: .venv\Scripts\pre-commit run --all-files --show-diff-on-failure
 
-      # Same hooks as a local push: mypy, pyright (same analyser family as Pylance), pytest.
+      # Same hooks as a local push: mypy, pyright (same analyzer family as Pylance), pytest.
       - name: Pre-push stage hooks
         run: .venv\Scripts\pre-commit run --all-files --hook-stage pre-push --show-diff-on-failure

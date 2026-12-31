@@ -1,4 +1,4 @@
-# Mechanical ruff changes; GitHub honours this file automatically.
+# Mechanical ruff changes; GitHub honors this file automatically.
 # Locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
 
 # Sort imports with ruff (I001)

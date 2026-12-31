@@ -26,7 +26,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="src\paceline_constants.py" />
-    <Compile Include="src\paceline_modelling_items.py" />
+    <Compile Include="src\paceline_modeling_items.py" />
     <Compile Include="src\paceline_plan_type_enum.py" />
     <Compile Include="src\paceline_rider_entry_formulae.py" />
     <Compile Include="src\team_exertion_intensity_factors.py" />

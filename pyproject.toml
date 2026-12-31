@@ -38,7 +38,7 @@ src = [
     "ZsunApp.TeamTimeTrialPlanning.Dec2026/src/paceline_display",
     "ZsunApp.TeamTimeTrialPlanning.Dec2026/tests",
 ]
-# Ruff already skips .mypy_cache, .ruff_cache and .pytest_cache by default and honours .gitignore (.vs/).
+# Ruff already skips .mypy_cache, .ruff_cache and .pytest_cache by default and honors .gitignore (.vs/).
 
 [tool.ruff.lint]
 select = [

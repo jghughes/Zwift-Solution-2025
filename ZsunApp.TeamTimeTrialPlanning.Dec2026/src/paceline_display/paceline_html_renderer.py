@@ -123,7 +123,7 @@ def _make_rider_table_html(plan_display_object: PacelinePlanDisplayObject) -> st
             z.pretty_p1_2_3_4_w,
             z.pretty_pull_comparison,
             z.pretty_average_watts,
-            z.pretty_normalised_power_watts,
+            z.pretty_normalized_power_watts,
             z.pretty_intensity_factor,
             z.pretty_effort_constraint_violation_reason,
         ]

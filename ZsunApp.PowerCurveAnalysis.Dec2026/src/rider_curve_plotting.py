@@ -5,7 +5,7 @@ from numpy.typing import NDArray
 from application_exceptions import AlertMessageError
 from bundle_of_datasets_to_plot import BundleOfDatasetsToPlot, PortrayalEnum
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
-from dataset_to_plot import ColourEnum, DatasetToPlot, FittedModelEnum, PlotKindEnum
+from dataset_to_plot import ColorEnum, DatasetToPlot, FittedModelEnum, PlotKindEnum
 from matplotlib_axis_tick_helpers import (
     set_x_axis_seconds_in_minute_ticks,
     set_x_axis_units_ticks,
@@ -56,9 +56,9 @@ def make_bundle_of_datasets_to_plot(
     )
     # fmt: on
     # the raw scattered data the curves were originally fitted to, for plotting
-    x_to_y_sprint = rider_flattened_watts_graph.export_x_to_y_for_sprint_modelling()
-    x_to_y_cp_w_prime = rider_flattened_watts_graph.export_x_to_y_for_cp_w_prime_modelling()
-    x_to_y_endurance = rider_flattened_watts_graph.export_x_to_y_for_endurance_modelling()
+    x_to_y_sprint = rider_flattened_watts_graph.export_x_to_y_for_sprint_modeling()
+    x_to_y_cp_w_prime = rider_flattened_watts_graph.export_x_to_y_for_cp_w_prime_modeling()
+    x_to_y_endurance = rider_flattened_watts_graph.export_x_to_y_for_endurance_modeling()
 
     x_to_y_team_time_trial_pull_watts: dict[float, float] = {
         30.0: rider_compute_item.get_repeatable_30sec_pull_watts(),
@@ -86,35 +86,35 @@ def make_bundle_of_datasets_to_plot(
         sprint_dataset          = DatasetToPlot(
             fitted_model      = FittedModelEnum.SPRINT,
             label             = label_sprint,
-            colour            = ColourEnum.SPRINT,
+            color            = ColorEnum.SPRINT,
             plot_kind         = PlotKindEnum.SCATTER,
             x_to_y            = {float(x): float(y) for x, y in x_to_y_sprint.items()},
         ),
         cp_w_prime_dataset      = DatasetToPlot(
             fitted_model      = FittedModelEnum.CP_W_PRIME,
             label             = label_cp_w_prime,
-            colour            = ColourEnum.CP_W_PRIME,
+            color            = ColorEnum.CP_W_PRIME,
             plot_kind         = PlotKindEnum.SCATTER,
             x_to_y            = {float(x): float(y) for x, y in x_to_y_cp_w_prime.items()},
         ),
         endurance_dataset       = DatasetToPlot(
             fitted_model      = FittedModelEnum.ENDURANCE,
             label             = label_endurance,
-            colour            = ColourEnum.ENDURANCE,
+            color            = ColorEnum.ENDURANCE,
             plot_kind         = PlotKindEnum.SCATTER,
             x_to_y            = {float(x): float(y) for x, y in x_to_y_endurance.items()},
         ),
         team_time_trial_pull_watts_dataset = DatasetToPlot(
             fitted_model      = FittedModelEnum.NONE,
             label             = label_team_time_trial_pull_watts,
-            colour            = ColourEnum.TEAM_TIME_TRIAL_PULL_REPEATABLE_WATTS_DOTS,
+            color            = ColorEnum.TEAM_TIME_TRIAL_PULL_REPEATABLE_WATTS_DOTS,
             plot_kind         = PlotKindEnum.SCATTER,
             x_to_y            = x_to_y_team_time_trial_pull_watts,
         ),
         bespoke_dataset         = DatasetToPlot(
             fitted_model      = FittedModelEnum.NONE,
             label             = label_bespoke,
-            colour            = ColourEnum.BESPOKE,
+            color            = ColorEnum.BESPOKE,
             plot_kind         = PlotKindEnum.SCATTER,
             x_to_y            = {float(x): float(y) for x, y in x_to_y_bespoke.items()},
         ),
@@ -161,7 +161,7 @@ def make_fitted_line_datasets_to_plot(
             case PortrayalEnum.RAW_POINTS:
                 return zone_x_values_to_clip[(zone_x_values_to_clip >= lo) & (zone_x_values_to_clip <= hi)]
             case _:
-                raise ValueError("PortrayalEnum value. not recognised. this is a coding error.")
+                raise ValueError("PortrayalEnum value. not recognized. this is a coding error.")
 
     x_sprint, x_cp_w_prime, x_endurance = (x_for(x_values) for x_values in zone_x_values)
     # fmt: off
@@ -169,7 +169,7 @@ def make_fitted_line_datasets_to_plot(
         DatasetToPlot(
             fitted_model      = FittedModelEnum.SPRINT,
             label             = self.sprint_dataset.label,
-            colour            = ColourEnum.SPRINT,
+            color            = ColorEnum.SPRINT,
             plot_kind         = PlotKindEnum.LINE,
             x_to_y            = DatasetToPlot.zip_x_to_y(
                 x_sprint,
@@ -184,7 +184,7 @@ def make_fitted_line_datasets_to_plot(
         DatasetToPlot(
             fitted_model      = FittedModelEnum.CP_W_PRIME,
             label             = self.cp_w_prime_dataset.label,
-            colour            = ColourEnum.CP_W_PRIME,
+            color            = ColorEnum.CP_W_PRIME,
             plot_kind         = PlotKindEnum.LINE,
             x_to_y            = DatasetToPlot.zip_x_to_y(
                 x_cp_w_prime,
@@ -198,7 +198,7 @@ def make_fitted_line_datasets_to_plot(
         DatasetToPlot(
             fitted_model      = FittedModelEnum.ENDURANCE,
             label             = self.endurance_dataset.label,
-            colour            = ColourEnum.ENDURANCE,
+            color            = ColorEnum.ENDURANCE,
             plot_kind         = PlotKindEnum.LINE,
             x_to_y            = DatasetToPlot.zip_x_to_y(
                 x_endurance,
@@ -239,7 +239,7 @@ def make_composite_line_dataset_to_plot(self: BundleOfDatasetsToPlot) -> Dataset
     return DatasetToPlot(
         fitted_model      = FittedModelEnum.COMPOSITE,
         label             = label,
-        colour            = ColourEnum.COMPOSITE,
+        color            = ColorEnum.COMPOSITE,
         plot_kind         = PlotKindEnum.LINE,
         x_to_y            = DatasetToPlot.zip_x_to_y(x_values, y_values),
     )
@@ -251,11 +251,11 @@ def plot_dataset(dataset: DatasetToPlot, label: str | None = None) -> None:
     label = dataset.label if label is None else label
     match dataset.plot_kind:
         case PlotKindEnum.LINE:
-            plt.plot(dataset.x_values, dataset.y_values, color=dataset.colour.value, label=label)
+            plt.plot(dataset.x_values, dataset.y_values, color=dataset.color.value, label=label)
         case PlotKindEnum.SCATTER:
-            plt.scatter(dataset.x_values, dataset.y_values, color=dataset.colour.value, label=label)
+            plt.scatter(dataset.x_values, dataset.y_values, color=dataset.color.value, label=label)
         case _:
-            raise ValueError("PlotKindEnum value not recognised. This is a coding error.")
+            raise ValueError("PlotKindEnum value not recognized. This is a coding error.")
 
 
 def plot_chart_of_line_datasets_for_list_of_riders(
@@ -265,7 +265,7 @@ def plot_chart_of_line_datasets_for_list_of_riders(
 ) -> None:
     """
     Plot the given line datasets of several riders on one chart for side-by-side visual
-    comparison. One colour per rider; where a rider has more than one dataset, each
+    comparison. One color per rider; where a rider has more than one dataset, each
     dataset gets its own line style. Raw scatter data is omitted to keep the chart readable.
 
     Args:
@@ -274,8 +274,8 @@ def plot_chart_of_line_datasets_for_list_of_riders(
         must_show_x_axis_in_seconds: If True, the x axis is in seconds with a tick every 30 seconds;
             otherwise it is in minutes.
     """
-    # matplotlib's default colour cycle has 10 colours; riders beyond that reuse colours
-    colour_cycle = plt.rcParams["axes.prop_cycle"].by_key()["color"]
+    # matplotlib's default color cycle has 10 colors; riders beyond that reuse colors
+    color_cycle = plt.rcParams["axes.prop_cycle"].by_key()["color"]
     line_styles = ["-", "--", ":", "-."]
 
     _, ax = plt.subplots(figsize=(12, 7))
@@ -284,12 +284,12 @@ def plot_chart_of_line_datasets_for_list_of_riders(
     max_y = 0.0
 
     for rider_idx, (rider_name, datasets) in enumerate(dict_of_datasets_to_plot.items()):
-        colour = colour_cycle[rider_idx % len(colour_cycle)]
+        color = color_cycle[rider_idx % len(color_cycle)]
         for dataset_idx, dataset in enumerate(datasets):
             ax.plot(
                 dataset.x_values,
                 dataset.y_values,
-                color=colour,
+                color=color,
                 linestyle=line_styles[dataset_idx % len(line_styles)],
                 linewidth=2 if dataset_idx == 0 else 1.5,
                 label=f"{rider_name} | {dataset.label}",

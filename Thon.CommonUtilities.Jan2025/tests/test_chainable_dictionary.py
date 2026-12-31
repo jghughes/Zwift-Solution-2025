@@ -25,7 +25,7 @@ def test_is_a_dict_and_equals_a_plain_dict() -> None:
     assert {"a": 1, "b": 2} == d  # noqa: SIM300 - exercises the reflected comparison
 
 
-def test_inherited_behaviour_is_unchanged() -> None:
+def test_inherited_behavior_is_unchanged() -> None:
     d = ChainableDictionary({"a": 1})
 
     d["b"] = 2

@@ -70,16 +70,16 @@ async def _create_container_if_not_exists_async(container_client: ContainerClien
         raise
 
 
-def _normalise_filter(value: str | None) -> str | None:
+def _normalize_filter(value: str | None) -> str | None:
     """
     Maps the 'no filter' sentinels (None, "" and "*") to None. Any other value is returned unchanged.
     """
     return None if value in (None, "", "*") else value
 
 
-def _normalise_filter_list(values: list[str] | str | None) -> list[str] | None:
+def _normalize_filter_list(values: list[str] | str | None) -> list[str] | None:
     """
-    Normalises a list of substring filters. Items that are 'no filter' sentinels (None, "" or "*") are
+    Normalizes a list of substring filters. Items that are 'no filter' sentinels (None, "" or "*") are
     dropped and duplicates are eliminated, keeping the first occurrence and the original order. Returns None,
     meaning 'no filter', if the list is None or no usable items remain; otherwise returns the remaining items
     as a new list. A bare str is accepted and treated as a list of one item.
@@ -88,7 +88,7 @@ def _normalise_filter_list(values: list[str] | str | None) -> list[str] | None:
         return None
     if isinstance(values, str):
         values = [values]
-    items = list(dict.fromkeys(item for item in map(_normalise_filter, values) if item is not None))
+    items = list(dict.fromkeys(item for item in map(_normalize_filter, values) if item is not None))
     return items or None
 
 
@@ -205,8 +205,8 @@ class AzureBlobStorageAccessor:
         """
 
         async def operation() -> list[BlobProperties]:
-            prefix = _normalise_filter(name_starts_with)
-            substrings = _normalise_filter_list(name_contains)
+            prefix = _normalize_filter(name_starts_with)
+            substrings = _normalize_filter_list(name_contains)
 
             blobs: list[BlobProperties] = []
             async with BlobServiceClient.from_connection_string(
