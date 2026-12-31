@@ -44,6 +44,7 @@ from tabulate import tabulate
 from jgh_number import safe_divide
 from paceline_modelling_items import RiderContributionItem, RiderExertionItem
 from paceline_physics_formulae import calculate_overall_average_watts, calculate_overall_normalized_watts
+from paceline_rider_entry_formulae import get_repeatable_pull_watts
 from rider_compute_item import RiderComputeItem
 
 
@@ -123,8 +124,8 @@ def populate_rider_contributions(
             if rider_contribution.intensity_factor >= max_exertion_intensity_factor:
                 msg += f" IF>{round(100 * max_exertion_intensity_factor)}%"
 
-            if rider_contribution.position_1_watts >= rider.get_repeatable_pull_watts(
-                rider_contribution.position_1_duration
+            if rider_contribution.position_1_watts >= get_repeatable_pull_watts(
+                rider, rider_contribution.position_1_duration
             ):
                 msg += " pull>max W"
 

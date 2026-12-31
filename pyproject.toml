@@ -28,14 +28,17 @@ src = [
     "Zsun.RiderDataPreparation.Dec2026/src/repositories",
     "Zsun.RiderDataPreparation.Dec2026/tests",
     "Zsun01/src/custom_file_io",
-    "Zsun01/src/formulae",
     "Zsun01/src/main_little_utilities",
     "Zsun01/src/main_production_pipeline",
     "Zsun01/src/main_tools",
     "Zsun01/src/matplotlib_plotting",
-    "Zsun01/src/paceline_display",
     "Zsun01/src/repositories",
     "Zsun01/tests",
+    "ZsunApp.TeamTimeTrialPlanning.Dec2026/src",
+    "ZsunApp.TeamTimeTrialPlanning.Dec2026/src/entry_points",
+    "ZsunApp.TeamTimeTrialPlanning.Dec2026/src/formulae",
+    "ZsunApp.TeamTimeTrialPlanning.Dec2026/src/paceline_display",
+    "ZsunApp.TeamTimeTrialPlanning.Dec2026/tests",
 ]
 # Ruff already skips .mypy_cache, .ruff_cache and .pytest_cache by default and honours .gitignore (.vs/).
 
@@ -89,14 +92,17 @@ mypy_path = [
     "$MYPY_CONFIG_FILE_DIR/Zsun.RiderDataPreparation.Dec2026/src/repositories",
     "$MYPY_CONFIG_FILE_DIR/Zsun.RiderDataPreparation.Dec2026/tests",
     "$MYPY_CONFIG_FILE_DIR/Zsun01/src/custom_file_io",
-    "$MYPY_CONFIG_FILE_DIR/Zsun01/src/formulae",
     "$MYPY_CONFIG_FILE_DIR/Zsun01/src/main_little_utilities",
     "$MYPY_CONFIG_FILE_DIR/Zsun01/src/main_production_pipeline",
     "$MYPY_CONFIG_FILE_DIR/Zsun01/src/main_tools",
     "$MYPY_CONFIG_FILE_DIR/Zsun01/src/matplotlib_plotting",
-    "$MYPY_CONFIG_FILE_DIR/Zsun01/src/paceline_display",
     "$MYPY_CONFIG_FILE_DIR/Zsun01/src/repositories",
     "$MYPY_CONFIG_FILE_DIR/Zsun01/tests",
+    "$MYPY_CONFIG_FILE_DIR/ZsunApp.TeamTimeTrialPlanning.Dec2026/src",
+    "$MYPY_CONFIG_FILE_DIR/ZsunApp.TeamTimeTrialPlanning.Dec2026/src/entry_points",
+    "$MYPY_CONFIG_FILE_DIR/ZsunApp.TeamTimeTrialPlanning.Dec2026/src/formulae",
+    "$MYPY_CONFIG_FILE_DIR/ZsunApp.TeamTimeTrialPlanning.Dec2026/src/paceline_display",
+    "$MYPY_CONFIG_FILE_DIR/ZsunApp.TeamTimeTrialPlanning.Dec2026/tests",
 ]
 # No "exclude" needed: mypy already skips dot-directories (.vs, .mypy_cache, .ruff_cache, .pytest_cache) and __pycache__.
 warn_unreachable = true
@@ -134,6 +140,7 @@ testpaths = [
     "Thon.CommonUtilities.Jan2025/tests",
     "Zsun.Foundation.Dec2026/tests",
     "Zsun.RiderDataPreparation.Dec2026/tests",
+    "ZsunApp.TeamTimeTrialPlanning.Dec2026/tests",
     "Zsun01/tests",
 ]
 addopts = "-ra --strict-markers --strict-config"
@@ -159,14 +166,17 @@ pythonpath = [
     "Zsun.RiderDataPreparation.Dec2026/src/repositories",
     "Zsun.RiderDataPreparation.Dec2026/tests",
     "Zsun01/src/custom_file_io",
-    "Zsun01/src/formulae",
     "Zsun01/src/main_little_utilities",
     "Zsun01/src/main_production_pipeline",
     "Zsun01/src/main_tools",
     "Zsun01/src/matplotlib_plotting",
-    "Zsun01/src/paceline_display",
     "Zsun01/src/repositories",
     "Zsun01/tests",
+    "ZsunApp.TeamTimeTrialPlanning.Dec2026/src",
+    "ZsunApp.TeamTimeTrialPlanning.Dec2026/src/entry_points",
+    "ZsunApp.TeamTimeTrialPlanning.Dec2026/src/formulae",
+    "ZsunApp.TeamTimeTrialPlanning.Dec2026/src/paceline_display",
+    "ZsunApp.TeamTimeTrialPlanning.Dec2026/tests",
 ]
 
 # Read by Pylance (bundled with Visual Studio's Python workload) for intellisense and live diagnostics.
@@ -200,12 +210,15 @@ extraPaths = [
     "Zsun.RiderDataPreparation.Dec2026/src/repositories",
     "Zsun.RiderDataPreparation.Dec2026/tests",
     "Zsun01/src/custom_file_io",
-    "Zsun01/src/formulae",
     "Zsun01/src/main_little_utilities",
     "Zsun01/src/main_production_pipeline",
     "Zsun01/src/main_tools",
     "Zsun01/src/matplotlib_plotting",
-    "Zsun01/src/paceline_display",
     "Zsun01/src/repositories",
     "Zsun01/tests",
+    "ZsunApp.TeamTimeTrialPlanning.Dec2026/src",
+    "ZsunApp.TeamTimeTrialPlanning.Dec2026/src/entry_points",
+    "ZsunApp.TeamTimeTrialPlanning.Dec2026/src/formulae",
+    "ZsunApp.TeamTimeTrialPlanning.Dec2026/src/paceline_display",
+    "ZsunApp.TeamTimeTrialPlanning.Dec2026/tests",
 ]

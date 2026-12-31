@@ -18,11 +18,11 @@ from storage_config import (
     AZURE_ACCOUNTNAME_ZSUN,
     AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST,
     AZURE_CONTAINERNAME_ZSUN,
-    DIRPATH_BRUTE_TTT_DOCS,
     DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT,
     FILENAME_RIDER_COMPUTE_DTO_JSON_DICT,
     FILEPATH_AZURE_CONNECTION_STRINGS,
 )
+from team_time_trial_storage_config import DIRPATH_TEAM_TIME_TRIAL_PUBLIC_DOCUMENTS
 from zwift_id_base import lookup_items_by_zwift_id
 
 
@@ -32,7 +32,7 @@ async def generate_team_targets() -> None:
 
     try:
         throw_if_any_dirpath_invalid_or_not_exists(
-            [Path(DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT), Path(DIRPATH_BRUTE_TTT_DOCS)]
+            [Path(DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT), Path(DIRPATH_TEAM_TIME_TRIAL_PUBLIC_DOCUMENTS)]
         )
     except Exception as err:
         print(err)

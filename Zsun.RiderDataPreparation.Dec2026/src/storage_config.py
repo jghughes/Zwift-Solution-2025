@@ -30,7 +30,6 @@ DIRPATH_RIDER_COMPUTE_DTO = f"{_stuff_by_jgh_dir_path_stem}/riderComputeDTO_by_j
 DIRPATH_RIDER_STATS_DTO = f"{_stuff_by_jgh_dir_path_stem}/riderStatsDTO_by_jgh/"
 DIRPATH_TEAM_MEMBER_DTO = f"{_stuff_by_jgh_dir_path_stem}/teamMemberDTO_by_jgh/"
 DIRPATH_RIDER_ALIASES_DTO = f"{_stuff_by_jgh_dir_path_stem}/riderAliasesDTO_by_jgh/"
-DIRPATH_BRUTE_TTT_DOCS = f"{_stuff_by_jgh_dir_path_stem}/brutePublicDocuments_by_jgh/"
 
 DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT = DIRPATH_RIDER_COMPUTE_DTO
 DIRPATH_RUBBISH_SCRATCHPAD = f"{_stuff_by_jgh_dir_path_stem}rubbish/"  # scratchpad for temporary files during development and everything else temporary
@@ -63,7 +62,6 @@ FILENAME_RIDER_ALIASES_DTO_XLSX_LIST = f"{_rider_aliases_dto_file_name_prefix}_a
 FILENAME_RIDER_ALIASES_DTO_CSV_LIST = f"{_rider_aliases_dto_file_name_prefix}_as_list.csv"
 
 AZURE_ACCOUNTNAME_ZSUN = "customerzsun"
-AZURE_CONTAINERNAME_BRUTE = "brute"
 AZURE_CONTAINERNAME_ZSUN = "zsun"
 AZURE_CONTAINERNAME_ZSUN_BACK = "zsun-back"
 

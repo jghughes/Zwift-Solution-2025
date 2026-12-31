@@ -3,19 +3,16 @@ from copy import deepcopy
 from typing import ClassVar
 
 from jgh_list import JghList
-from paceline_constants import DEFAULT_EXERTION_INTENSITY_FACTOR_LIMIT
 
 
 class RepositoryOfTeamRosters:
     """
-    Static repository for managing Zwift team rosters, rider information, and team exertion intensity factors.
+    Static repository for managing Zwift team rosters and rider information.
 
     Attributes:
         _team_rosters_as_dict_of_list (dict[str, list[tuple[str, str]]]):
             Maps team nicknames to ordered lists of (Zwift ID, nickname) tuples. A rider
             may appear more than once in a roster, filling more than one slot.
-        _team_exertion_intensity_factors_as_dict (dict[str, float]):
-            Maps team nicknames to their exertion intensity factor.
 
     Methods:
         get_dict_of_teams_and_their_riders():
@@ -24,28 +21,7 @@ class RepositoryOfTeamRosters:
             Returns a list of Zwift IDs for the slots on the specified team, repeats included.
         get_unique_zwift_ids_of_riders_on_a_team(team_nickname):
             Returns a list of distinct Zwift IDs for riders on the specified team, in roster order.
-        get_exertion_intensity_factor_for_team(team_nickname):
-            Returns the exertion intensity factor for the specified team.
     """
-
-    _team_exertion_intensity_factors_as_dict: ClassVar[dict[str, float]] = defaultdict(
-        lambda: DEFAULT_EXERTION_INTENSITY_FACTOR_LIMIT,
-        {
-            "everybody": 1.0,
-            "test": 1.0,
-            "giants": 1.0,
-            "fire": 1.0,
-            "kissed": 1.0,
-            "sirius": 1.0,
-            "sirius_women": 1.0,
-            "betel": 0.90,
-            "dome": 1.05,
-            "bojo": 1.0,
-            "inhibited": 0.95,
-            "rangers": 0.95,
-            "rangers2026": 0.95,
-        },
-    )
 
     _team_rosters_as_dict_of_list: ClassVar[dict[str, list[tuple[str, str]]]] = defaultdict(
         list,
@@ -307,15 +283,6 @@ class RepositoryOfTeamRosters:
     def get_unique_zwift_ids_of_riders_on_a_team(team_nickname: str) -> JghList[str]:
         """Distinct Zwift IDs in order of first appearance on the roster."""
         return JghList(RepositoryOfTeamRosters.get_zwift_ids_of_riders_on_a_team(team_nickname)).distinct()
-
-    @staticmethod
-    def get_exertion_intensity_factor_for_team(team_nickname: str) -> float:
-        if team_nickname in RepositoryOfTeamRosters._team_exertion_intensity_factors_as_dict:
-            return RepositoryOfTeamRosters._team_exertion_intensity_factors_as_dict[team_nickname]
-        else:
-            raise ValueError(
-                f"Team '{team_nickname}' not found. Available teams: {list(RepositoryOfTeamRosters._team_exertion_intensity_factors_as_dict.keys())}"
-            )
 
     @staticmethod
     def get_rider_nick_name(team_nickname: str, zwift_id: str) -> str:

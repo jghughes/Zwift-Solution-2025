@@ -46,6 +46,7 @@ from paceline_plan_search_formulae import (
     solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_binary_search,
 )
 from paceline_plan_type_enum import PacelinePlanTypeEnum
+from paceline_rider_entry_formulae import with_paceline_repeat_entry_indexes_assigned_to_repeated_riders
 from paceline_rotation_planning_formulae import (
     order_paceline_by_desired_order_of_riders,
     select_n_riders_at_the_top_of_the_list,
@@ -56,12 +57,15 @@ from rider_compute_item import RiderComputeItem
 from storage_config import (
     AZURE_ACCOUNTNAME_ZSUN,
     AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST,
-    AZURE_CONTAINERNAME_BRUTE,
     AZURE_CONTAINERNAME_ZSUN,
-    DIRPATH_BRUTE_TTT_DOCS,
     DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT,
     FILENAME_RIDER_COMPUTE_DTO_JSON_DICT,
     FILEPATH_AZURE_CONNECTION_STRINGS,
+)
+from team_exertion_intensity_factors import get_exertion_intensity_factor_for_team
+from team_time_trial_storage_config import (
+    AZURE_CONTAINERNAME_TEAM_TIME_TRIAL_PLANS,
+    DIRPATH_TEAM_TIME_TRIAL_PUBLIC_DOCUMENTS,
 )
 from zwift_id_base import lookup_items_by_zwift_id
 
@@ -95,16 +99,16 @@ async def _upload_text_to_blob_storage_in_azure(
 
 
 # HEAP POWERFUL
-async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
+async def generate_team_time_trial_scenarios(team_name: str) -> None:
     print("Tool starting")
     try:
         throw_if_any_dirpath_invalid_or_not_exists(
-            [Path(DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT), Path(DIRPATH_BRUTE_TTT_DOCS)]
+            [Path(DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT), Path(DIRPATH_TEAM_TIME_TRIAL_PUBLIC_DOCUMENTS)]
         )
         throw_if_any_filename_invalid([FILENAME_RIDER_COMPUTE_DTO_JSON_DICT])
 
         _rider_zwift_ids: list[str] = RepositoryOfTeamRosters.get_zwift_ids_of_riders_on_a_team(team_name)
-        _intensity_factor = RepositoryOfTeamRosters.get_exertion_intensity_factor_for_team(team_name)
+        _intensity_factor = get_exertion_intensity_factor_for_team(team_name)
 
         # ===========================
         print(
@@ -136,9 +140,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         full_team_of_riders: list[RiderComputeItem] = lookup_items_by_zwift_id(
             _rider_zwift_ids, dict_of_rider_item, RiderComputeItem
         )
-        full_team_of_riders = RiderComputeItem.with_paceline_repeat_entry_indexes_assigned_to_repeated_riders(
-            full_team_of_riders
-        )
+        full_team_of_riders = with_paceline_repeat_entry_indexes_assigned_to_repeated_riders(full_team_of_riders)
     except Exception as e:
         print(f"Team '{team_name}' not found:\n - Error message:\n - {e}")
         return
@@ -333,12 +335,12 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
 
     summary_html_doc = format_paceline_plans_as_one_page_html_doc(plan_collection_display_object)
     saved_file_path = _save_html_document_to_hard_drive(
-        Path(DIRPATH_BRUTE_TTT_DOCS), html_file_and_blob_name, summary_html_doc
+        Path(DIRPATH_TEAM_TIME_TRIAL_PUBLIC_DOCUMENTS), html_file_and_blob_name, summary_html_doc
     )
 
     print(f"\nDistributing paceline scenarios HTML document:\n Name : {html_file_and_blob_name}")
     url_of_uploaded_blob = await _upload_text_to_blob_storage_in_azure(
-        AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_BRUTE, html_file_and_blob_name, summary_html_doc
+        AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_TEAM_TIME_TRIAL_PLANS, html_file_and_blob_name, summary_html_doc
     )
     print(f" URL : {url_of_uploaded_blob}")
     print(f" PATH : {saved_file_path}")
@@ -356,7 +358,7 @@ if __name__ == "__main__":
 
         start_time = time.time()
         throw_if_no_internet_connection()
-        asyncio.run(generate_ttt_scenarios_with_brute(team_name))
+        asyncio.run(generate_team_time_trial_scenarios(team_name))
         end_time = time.time()
 
         success_msg = f"Success: Main execution completed successfully in {end_time - start_time:.2f} seconds. All tests executed without error."
