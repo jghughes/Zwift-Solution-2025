@@ -50,7 +50,7 @@ from paceline_rotation_planning_formulae import (
 )
 from physics_and_modelling_constants import (
     ALLOWED_PULL_DURATIONS_SECONDS,
-    DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
+    DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
 )
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_compute_dto import RiderComputeDTO, RiderComputeDtoListModel
@@ -137,7 +137,9 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         full_team_of_riders: list[RiderComputeItem] = lookup_items_by_zwift_id(
             _rider_zwift_ids, dict_of_rider_item, RiderComputeItem
         )
-        full_team_of_riders = RiderComputeItem.with_ttt_paceline_slots_assigned_to_repeated_riders(full_team_of_riders)
+        full_team_of_riders = RiderComputeItem.with_paceline_repeat_entry_indexes_assigned_to_repeated_riders(
+            full_team_of_riders
+        )
     except Exception as e:
         print(f"Team '{team_name}' not found:\n - Error message:\n - {e}")
         return
@@ -156,13 +158,13 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         riders_list=riders,
         pull_speeds_kph=[
             solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph(
-                riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC
+                riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT
             )
         ]
         * len(riders),
         max_exertion_intensity_factor=_intensity_factor,
         pull_durations_seconds=pull_durations_seconds,
-        slope_pc=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
+        slope_percent=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
     )
     plan_30sec: PacelinePlanItem = (
         solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_binary_search(paceline_ingredients)
@@ -181,13 +183,13 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         riders_list=riders,
         pull_speeds_kph=[
             solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph(
-                riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC
+                riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT
             )
         ]
         * len(riders),
         max_exertion_intensity_factor=_intensity_factor,
         pull_durations_seconds=pull_durations_seconds,
-        slope_pc=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
+        slope_percent=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
     )
     plan_60sec: PacelinePlanItem = (
         solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_binary_search(paceline_ingredients)
@@ -205,13 +207,13 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         riders_list=riders,
         pull_speeds_kph=[
             solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph(
-                riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC
+                riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT
             )
         ]
         * len(riders),
         pull_durations_seconds=pull_durations_seconds,
         max_exertion_intensity_factor=_intensity_factor,
-        slope_pc=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
+        slope_percent=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
     )
     plan_collection: Any = generate_paceline_plan_collection(ingredients)
 
@@ -249,13 +251,13 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         riders_list=riders,
         pull_speeds_kph=[
             solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph(
-                riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC
+                riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT
             )
         ]
         * len(riders),
         pull_durations_seconds=pull_durations_seconds,
         max_exertion_intensity_factor=_intensity_factor,
-        slope_pc=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
+        slope_percent=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
     )
 
     plan_collection = generate_paceline_plan_collection(ingredients)
@@ -281,13 +283,13 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         riders_list=riders,
         pull_speeds_kph=[
             solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph(
-                riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC
+                riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT
             )
         ]
         * len(riders),
         pull_durations_seconds=pull_durations_seconds,
         max_exertion_intensity_factor=_intensity_factor,
-        slope_pc=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
+        slope_percent=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
     )
     plan_collection = generate_paceline_plan_collection(ingredients)
     plan_fastest_strongest_four = plan_collection.dict_of_plans[PacelinePlanTypeEnum.FASTEST]
@@ -324,7 +326,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         plan_fastest_strongest_four_display_object
     )
 
-    plan_collection_display_object.caption = f"TTT scenarios for {capitalize_first_letter(team_name)} : Constant gradient = {DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC}% : Intensity factor limit = {_intensity_factor}"
+    plan_collection_display_object.caption = f"TTT scenarios for {capitalize_first_letter(team_name)} : Constant gradient = {DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT}% : Intensity factor limit = {_intensity_factor}"
     plan_collection_display_object.total_rotation_sequences_examined = 999  # dummy value. not currently used
     plan_collection_display_object.total_compute_iterations_performed = 99999  # dummy value. not currently used
 

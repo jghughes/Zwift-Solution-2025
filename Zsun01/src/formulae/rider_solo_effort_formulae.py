@@ -11,7 +11,7 @@ from route_segment_item import RouteSegmentItem
 # All of the following functions are called during parallel processing. Logging forbidden
 
 
-def solve_for_speed_at_repeatable_30sec_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
+def solve_for_speed_at_repeatable_30sec_pull_watts(rider: RiderComputeItem, slope_percent: float = 0.0) -> float:
     """
     Calculate the speed (km/h) for a rider given their 30-second pull power output (watts).
     """
@@ -19,13 +19,13 @@ def solve_for_speed_at_repeatable_30sec_pull_watts(rider: RiderComputeItem, slop
         rider.get_repeatable_30sec_pull_watts(),
         rider.get_effective_weight_kg(),
         rider.get_effective_height_cm(),
-        slope_pc,
+        slope_percent,
         AERO_POSITION_FACTOR_DEFAULT,
     )
     return speed_kph
 
 
-def solve_for_speed_at_repeatable_1_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
+def solve_for_speed_at_repeatable_1_minute_pull_watts(rider: RiderComputeItem, slope_percent: float = 0.0) -> float:
     """
     Calculate the speed (km/h) for a rider given their 1-minute pull power output (watts).
     """
@@ -33,13 +33,13 @@ def solve_for_speed_at_repeatable_1_minute_pull_watts(rider: RiderComputeItem, s
         rider.get_repeatable_1_minute_pull_watts(),
         rider.get_effective_weight_kg(),
         rider.get_effective_height_cm(),
-        slope_pc,
+        slope_percent,
         AERO_POSITION_FACTOR_DEFAULT,
     )
     return speed_kph
 
 
-def solve_for_speed_at_repeatable_2_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
+def solve_for_speed_at_repeatable_2_minute_pull_watts(rider: RiderComputeItem, slope_percent: float = 0.0) -> float:
     """
     Calculate the speed (km/h) for a rider given their 2-minute pull power output (watts).
     """
@@ -47,13 +47,13 @@ def solve_for_speed_at_repeatable_2_minute_pull_watts(rider: RiderComputeItem, s
         rider.get_repeatable_2_minute_pull_watts(),
         rider.get_effective_weight_kg(),
         rider.get_effective_height_cm(),
-        slope_pc,
+        slope_percent,
         AERO_POSITION_FACTOR_DEFAULT,
     )
     return speed_kph
 
 
-def solve_for_speed_at_repeatable_3_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
+def solve_for_speed_at_repeatable_3_minute_pull_watts(rider: RiderComputeItem, slope_percent: float = 0.0) -> float:
     """
     Calculate the speed (km/h) for a rider given their 3-minute pull power output (watts).
     """
@@ -61,13 +61,13 @@ def solve_for_speed_at_repeatable_3_minute_pull_watts(rider: RiderComputeItem, s
         rider.get_repeatable_3_minute_pull_watts(),
         rider.get_effective_weight_kg(),
         rider.get_effective_height_cm(),
-        slope_pc,
+        slope_percent,
         AERO_POSITION_FACTOR_DEFAULT,
     )
     return speed_kph
 
 
-def solve_for_speed_at_repeatable_4_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
+def solve_for_speed_at_repeatable_4_minute_pull_watts(rider: RiderComputeItem, slope_percent: float = 0.0) -> float:
     """
     Calculate the speed (km/h) for a rider given their 4-minute pull power output (watts).
     """
@@ -75,13 +75,13 @@ def solve_for_speed_at_repeatable_4_minute_pull_watts(rider: RiderComputeItem, s
         rider.get_repeatable_4_minute_pull_watts(),
         rider.get_effective_weight_kg(),
         rider.get_effective_height_cm(),
-        slope_pc,
+        slope_percent,
         AERO_POSITION_FACTOR_DEFAULT,
     )
     return speed_kph
 
 
-def solve_for_speed_at_n_second_watts(rider: RiderComputeItem, seconds: float, slope_pc: float = 0.0) -> float:
+def solve_for_speed_at_n_second_watts(rider: RiderComputeItem, seconds: float, slope_percent: float = 0.0) -> float:
     """
     Calculate the speed (km/h) for a rider given their power output (watts)
     for a specific duration in seconds.
@@ -90,13 +90,13 @@ def solve_for_speed_at_n_second_watts(rider: RiderComputeItem, seconds: float, s
         rider.get_n_second_curvefit_watts(seconds),
         rider.get_effective_weight_kg(),
         rider.get_effective_height_cm(),
-        slope_pc,
+        slope_percent,
         AERO_POSITION_FACTOR_DEFAULT,
     )
     return speed_kph
 
 
-def solve_for_speed_at_one_hour_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
+def solve_for_speed_at_one_hour_watts(rider: RiderComputeItem, slope_percent: float = 0.0) -> float:
     """
     Calculate the speed (km/h) for a rider given their one-hour power output (watts).
     """
@@ -104,7 +104,7 @@ def solve_for_speed_at_one_hour_watts(rider: RiderComputeItem, slope_pc: float =
         rider.get_1_hour_curvefit_watts(),
         rider.get_effective_weight_kg(),
         rider.get_effective_height_cm(),
-        slope_pc,
+        slope_percent,
         AERO_POSITION_FACTOR_DEFAULT,
     )
     return speed_kph
@@ -150,7 +150,7 @@ def solve_for_route_duration_at_constant_tt_power_throughout(
         rider (RiderComputeItem): The rider, supplying weight_kg, height_cm and the
             fitted power curve used by get_n_second_curvefit_watts.
         route_item (RouteItem): The route, supplying route_lead_in_km, route_length_km and an ordered
-            list of segments (RouteSegmentItem), each supplying segment_length_km and segment_slope_pc.
+            list of segments (RouteSegmentItem), each supplying segment_length_km and segment_slope_percent.
         intensity_factor (float): The factor to apply to the rider's best 90-day power
             for the duration of the route.
 
@@ -246,7 +246,7 @@ def _solve_for_single_segment_duration_based_on_n_second_power_using_binary_sear
     Args:
         rider (RiderComputeItem): The rider, supplying weight_kg, height_cm and the
             fitted composite curve (sprint, CP/W' and endurance) used by get_n_second_curvefit_watts.
-        segment_item (RouteSegmentItem): The segment, supplying segment_length_km and segment_slope_pc.
+        segment_item (RouteSegmentItem): The segment, supplying segment_length_km and segment_slope_percent.
         intensity_factor (float): The factor to apply to the rider's best 90-day power
             for the duration of the segment.
     """
@@ -263,7 +263,7 @@ def _solve_for_single_segment_duration_based_on_n_second_power_using_binary_sear
             power_watts,
             rider.get_effective_weight_kg(),
             rider.get_effective_height_cm(),
-            segment_item.segment_slope_pc,
+            segment_item.segment_slope_percent,
             AERO_POSITION_FACTOR_DEFAULT,
         )
         if speed_kph <= 0:
@@ -340,7 +340,7 @@ def _populate_segment_at_watts(rider: RiderComputeItem, segment: RouteSegmentIte
         power_watts,
         rider.get_effective_weight_kg(),
         rider.get_effective_height_cm(),
-        segment.segment_slope_pc,
+        segment.segment_slope_percent,
         AERO_POSITION_FACTOR_DEFAULT,
     )
     segment.calculated_segment_watts = round(power_watts, 1)
@@ -363,7 +363,7 @@ def _add_residual_distance_to_route_segments(route: RouteItem) -> None:
 
     # tolerance avoids appending ever-smaller segments because of floating point rounding
     if residual_distance > 1e-9:
-        zero_slope_segment = JghList(route.route_segments).first(lambda segment: segment.segment_slope_pc == 0.0)
+        zero_slope_segment = JghList(route.route_segments).first(lambda segment: segment.segment_slope_percent == 0.0)
         if zero_slope_segment:
             zero_slope_segment.segment_length_km += residual_distance
         else:
@@ -371,7 +371,7 @@ def _add_residual_distance_to_route_segments(route: RouteItem) -> None:
                 RouteSegmentItem(
                     segment_description="residual 0% segment",
                     segment_length_km=residual_distance,
-                    segment_slope_pc=0.0,
+                    segment_slope_percent=0.0,
                 )
             )
 
@@ -387,7 +387,7 @@ def _calculate_route_duration_at_constant_watts(rider: RiderComputeItem, route: 
             power,
             rider.get_effective_weight_kg(),
             rider.get_effective_height_cm(),
-            segment.segment_slope_pc,
+            segment.segment_slope_percent,
             AERO_POSITION_FACTOR_DEFAULT,
         )
 

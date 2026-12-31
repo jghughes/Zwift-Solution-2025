@@ -50,7 +50,7 @@ from collections.abc import Callable
 
 from physics_and_modelling_constants import (
     AERO_POSITION_FACTOR_DEFAULT,
-    DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
+    DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
     COEFFICIENT_Cd,
     COEFFICIENT_Crr,
     COEFFICIENT_g,
@@ -58,12 +58,12 @@ from physics_and_modelling_constants import (
 )
 
 
-def calculate_rolling_resistance_and_gravity_force(total_mass_kg: float, slope_pc: float) -> tuple[float, float]:
+def calculate_rolling_resistance_and_gravity_force(total_mass_kg: float, slope_percent: float) -> tuple[float, float]:
     """
     Return rolling resistance and gravity forces from total mass (kg)
     and slope (%); returns (F_roll, F_gravity) in N.
     """
-    theta: float = math.atan(slope_pc / 100.0)
+    theta: float = math.atan(slope_percent / 100.0)
     F_roll: float = COEFFICIENT_Crr * total_mass_kg * COEFFICIENT_g * math.cos(theta)  # always >= 0
     F_gravity: float = total_mass_kg * COEFFICIENT_g * math.sin(theta)  # <0 descent, >0 climb
     return F_roll, F_gravity
@@ -90,14 +90,14 @@ def calculate_power_from_velocity(
     velocity_kph: float,
     height_cm: float,
     total_mass_kg: float,
-    slope_pc: float = DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
+    slope_percent: float = DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
     aero_factor: float = AERO_POSITION_FACTOR_DEFAULT,
 ) -> float:
     """
     Return required watts from speed (km/h), rider weight (kg),
     rider height (cm), and slope (%); returns watts (W).
     """
-    F_roll, F_gravity = calculate_rolling_resistance_and_gravity_force(total_mass_kg, slope_pc)
+    F_roll, F_gravity = calculate_rolling_resistance_and_gravity_force(total_mass_kg, slope_percent)
 
     velocity_mps: float = velocity_kph / 3.6
 
@@ -118,11 +118,11 @@ def calculate_velocity_from_power(
     power_watts: float,
     height_cm: float,
     total_mass_kg: float,
-    slope_pc: float = DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
+    slope_percent: float = DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
     aero_factor: float = AERO_POSITION_FACTOR_DEFAULT,
 ) -> float:
     return solve_for_velocity_from_power_using_binary_search(
-        power_watts, height_cm, total_mass_kg, slope_pc, aero_factor
+        power_watts, height_cm, total_mass_kg, slope_percent, aero_factor
     )
 
 
@@ -130,7 +130,7 @@ def solve_for_velocity_from_power_using_binary_search(
     power_watts: float,
     height_cm: float,
     total_mass_kg: float,
-    slope_pc: float = DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
+    slope_percent: float = DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
     aero_factor: float = AERO_POSITION_FACTOR_DEFAULT,
 ) -> float:
     """
@@ -165,7 +165,7 @@ def solve_for_velocity_from_power_using_binary_search(
             Dimensionless rolling resistance coefficient.
         total_mass_kg (float):
             Combined mass of rider and bicycle in kilograms (kg)..
-        slope_pc (float):
+        slope_percent (float):
             Road gradient as a % (rise / run).
             For example, 5 for a 5% climb, -5 for a 5% descent,
             0 for flat terrain.
@@ -188,7 +188,7 @@ def solve_for_velocity_from_power_using_binary_search(
         raise ValueError(
             f"solve_for_velocity_from_power_using_binary_search in cycling_physics_formulae.py cannot solve for velocity: "
             f"total_mass_kg must be a positive finite number but is {total_mass_kg}. "
-            f"\nInputs:  (1) power {power_watts:.1f} W, (2) rider height_cm {height_cm}, (3) total_mass_kg {total_mass_kg}, and (4) slope {slope_pc}%."
+            f"\nInputs:  (1) power {power_watts:.1f} W, (2) rider height_cm {height_cm}, (3) total_mass_kg {total_mass_kg}, and (4) slope {slope_percent}%."
         )
 
     CdA: float = calculate_CdA(height_cm, aero_factor)
@@ -198,7 +198,7 @@ def solve_for_velocity_from_power_using_binary_search(
             f"CdA is {CdA} (from height_cm {height_cm} and aero_factor {aero_factor}) but must be positive. "
             f"With no aerodynamic drag, power never rises with speed, so no steady-state speed exists. "
             f"Check that the rider's height_cm is present and greater than zero."
-            f"\nInputs:  (1) power {power_watts:.1f} W, (2) rider height_cm {height_cm}, (3) total_mass_kg {total_mass_kg}, and (4) slope {slope_pc}%."
+            f"\nInputs:  (1) power {power_watts:.1f} W, (2) rider height_cm {height_cm}, (3) total_mass_kg {total_mass_kg}, and (4) slope {slope_percent}%."
         )
 
     CHUNK_OF_KPH_PER_ITERATION = 20.0
@@ -212,7 +212,7 @@ def solve_for_velocity_from_power_using_binary_search(
                 velocity_kph,
                 height_cm=height_cm,
                 total_mass_kg=total_mass_kg,
-                slope_pc=slope_pc,
+                slope_percent=slope_percent,
                 aero_factor=aero_factor,
             )
             > power_watts
@@ -229,7 +229,7 @@ def solve_for_velocity_from_power_using_binary_search(
     if bounds is None:
         raise ValueError(
             f"solve_for_velocity_from_power_using_binary_search in cycling_physics_formulae.py failed to find an upper bound after {SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND} iterations. "
-            f"\nInputs:  (1) power {power_watts:.1f} W, (2) rider height_cm {height_cm}, (3) total_mass_kg {total_mass_kg}, and (4) slope {slope_pc}%."
+            f"\nInputs:  (1) power {power_watts:.1f} W, (2) rider height_cm {height_cm}, (3) total_mass_kg {total_mass_kg}, and (4) slope {slope_percent}%."
             f"\nMaximum speed scanned: {CHUNK_OF_KPH_PER_ITERATION * SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND:.1f} kph."
         )
 
@@ -241,7 +241,7 @@ def solve_for_velocity_from_power_using_binary_search(
             f"({MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION} iterations) without "
             f"achieving the required precision of {REQUIRED_PRECISION_OF_SPEED_KPH} kph. "
             f"Residual interval: {upper_bound_kph - lower_bound_kph:.5f} kph "
-            f"at {power_watts:.1f} W, slope {slope_pc:.1f}%.",
+            f"at {power_watts:.1f} W, slope {slope_percent:.1f}%.",
             UserWarning,
             stacklevel=2,
         )

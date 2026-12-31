@@ -46,15 +46,15 @@ class RiderComputeItem(FrozenZwiftIdBase):
     gender: str = ""
     age_years: float = 0.0
     age_group: str = ""
-    zwift_FTP_watts: float = 0.0
-    zwiftracingapp_zftp_watts: float = 0.0
+    zwift_ftp_watts: float = 0.0
+    zwiftpower_ftp_watts: float = 0.0  # ZwiftPower FTP, as reported by the Zwift Racing App
     zwift_racing_score: float = 0.0
     zwift_cat_open: str = ""  # A+, A, B, C, D, E
     zwift_cat_women: str = ""  # A+, A, B, C, D, E
     velo_rating_30_days: float = 0.0
     velo_cat_num_30_days: int = 0  # Velo category 1 to 10
     velo_cat_name_30_days: str = ""  # Copper, Silver, Gold etc
-    jgh_sprint_curve_p_max_watts: float = 0.0
+    sprint_curve_p_max_watts: float = 0.0
     sprint_curve_p_vo2max_watts: float = 0.0
     sprint_curve_tau_seconds: float = 0.0
     sprint_curve_fit_r_squared: float = 0.0
@@ -64,7 +64,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
     endurance_curve_coefficient: float = 0.0
     endurance_curve_exponent: float = 0.0
     endurance_curve_fit_r_squared: float = 0.0
-    ttt_paceline_slot: int = 0  # Distinguishes repeat entries of the same rider filling more than one slot in a TTT paceline. 0 for a rider's first entry
+    paceline_repeat_entry_index: int = 0  # Distinguishes repeat entries of the same rider filling more than one slot in a team time trial paceline. 0 for a rider's first entry
     sprint_curve_is_recommended: bool = False
     cp_w_prime_curve_is_recommended: bool = False
     endurance_curve_is_recommended: bool = False
@@ -73,27 +73,27 @@ class RiderComputeItem(FrozenZwiftIdBase):
     )
 
     @staticmethod
-    def with_ttt_paceline_slots_assigned_to_repeated_riders(
+    def with_paceline_repeat_entry_indexes_assigned_to_repeated_riders(
         riders: list["RiderComputeItem"],
     ) -> list["RiderComputeItem"]:
         """
-        Returns the riders in the same order, with each repeat of a rider given a distinct ttt_paceline_slot
+        Returns the riders in the same order, with each repeat of a rider given a distinct paceline_repeat_entry_index
         (1, 2, ...) and a display name suffix, e.g. 'tony_chang (2)'. A rider's first entry is
         returned unchanged. This makes each repeat a distinct dictionary key.
         """
         entries_seen_per_zwift_id: dict[str, int] = {}
         answer: list[RiderComputeItem] = []
         for rider in riders:
-            ttt_paceline_slot = entries_seen_per_zwift_id.get(rider.zwift_id, 0)
-            entries_seen_per_zwift_id[rider.zwift_id] = ttt_paceline_slot + 1
-            if ttt_paceline_slot == 0:
+            paceline_repeat_entry_index = entries_seen_per_zwift_id.get(rider.zwift_id, 0)
+            entries_seen_per_zwift_id[rider.zwift_id] = paceline_repeat_entry_index + 1
+            if paceline_repeat_entry_index == 0:
                 answer.append(rider)
             else:
                 answer.append(
                     replace(
                         rider,
-                        ttt_paceline_slot=ttt_paceline_slot,
-                        name=f"{rider.name} ({ttt_paceline_slot + 1})",
+                        paceline_repeat_entry_index=paceline_repeat_entry_index,
+                        name=f"{rider.name} ({paceline_repeat_entry_index + 1})",
                     )
                 )
         return answer
@@ -105,27 +105,27 @@ class RiderComputeItem(FrozenZwiftIdBase):
         # fmt: off
         return RiderComputeDTO(
             zwift_id                           = item.zwift_id,
-            name_racingapp                     = item.name,
+            rider_name                         = item.name,
             zwift_country_code3                = item.zwift_country_code3,
             zwift_weight_kg                    = item.weight_kg,
             zwift_height_cm                    = item.height_cm,
             zwift_gender                       = item.gender,
             zwift_age_years                    = item.age_years,
             velo_age_group                     = item.age_group,
-            zwift_FTP_watts                    = item.zwift_FTP_watts,
-            zwiftracingapp_zftp_watts          = item.zwiftracingapp_zftp_watts,
-            jgh_60_min_watts                   = _round_or_zero(item.get_1_hour_curvefit_watts()),
-            jgh_60_min_km_0pc_slope            = _round_or_zero(item.get_1_hour_distance_km_on_slope(0.0), 1),
-            jgh_60_min_km_2pc_slope            = _round_or_zero(item.get_1_hour_distance_km_on_slope(2.0), 1),
-            jgh_60_min_km_4pc_slope            = _round_or_zero(item.get_1_hour_distance_km_on_slope(4.0), 1),
-            jgh_60_min_km_8pc_slope            = _round_or_zero(item.get_1_hour_distance_km_on_slope(8.0), 1),
+            zwift_ftp_watts                    = item.zwift_ftp_watts,
+            zwiftpower_ftp_watts               = item.zwiftpower_ftp_watts,
+            curvefit_60_min_watts                 = _round_or_zero(item.get_1_hour_curvefit_watts()),
+            curvefit_60_min_km_on_0_percent_slope = _round_or_zero(item.get_1_hour_distance_km_on_slope(0.0), 1),
+            curvefit_60_min_km_on_2_percent_slope = _round_or_zero(item.get_1_hour_distance_km_on_slope(2.0), 1),
+            curvefit_60_min_km_on_4_percent_slope = _round_or_zero(item.get_1_hour_distance_km_on_slope(4.0), 1),
+            curvefit_60_min_km_on_8_percent_slope = _round_or_zero(item.get_1_hour_distance_km_on_slope(8.0), 1),
             zwift_racing_score                 = item.zwift_racing_score,
             zwift_cat_open                     = item.zwift_cat_open,
             zwift_cat_women                    = item.zwift_cat_women,
             velo_rating_30_days                = item.velo_rating_30_days,
             velo_cat_num_30_days               = item.velo_cat_num_30_days,
             velo_cat_name_30_days              = item.velo_cat_name_30_days,
-            jgh_sprint_curve_p_max_watts       = item.jgh_sprint_curve_p_max_watts,
+            sprint_curve_p_max_watts           = item.sprint_curve_p_max_watts,
             sprint_curve_p_vo2max_watts    = item.sprint_curve_p_vo2max_watts,
             sprint_curve_tau_seconds       = item.sprint_curve_tau_seconds,
             sprint_curve_fit_r_squared     = item.sprint_curve_fit_r_squared,
@@ -135,7 +135,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
             endurance_curve_coefficient    = item.endurance_curve_coefficient,
             endurance_curve_exponent       = item.endurance_curve_exponent,
             endurance_curve_fit_r_squared  = item.endurance_curve_fit_r_squared,
-            ttt_paceline_slot                  = item.ttt_paceline_slot,
+            paceline_repeat_entry_index        = item.paceline_repeat_entry_index,
             sprint_curve_is_recommended        = item.sprint_curve_is_recommended,
             cp_w_prime_curve_is_recommended    = item.cp_w_prime_curve_is_recommended,
             endurance_curve_is_recommended     = item.endurance_curve_is_recommended,
@@ -156,22 +156,22 @@ class RiderComputeItem(FrozenZwiftIdBase):
         # fmt: off
         return RiderComputeItem(
             zwift_id                           = dto.zwift_id or "",
-            name                               = dto.name_racingapp or "",
+            name                               = dto.rider_name or "",
             zwift_country_code3                = dto.zwift_country_code3 or "",
             weight_kg                          = dto.zwift_weight_kg or 0.0,
             height_cm                          = dto.zwift_height_cm or 0.0,
             gender                             = dto.zwift_gender or "",
             age_years                          = dto.zwift_age_years or 0.0,
             age_group                          = dto.velo_age_group or "",
-            zwift_FTP_watts                    = dto.zwift_FTP_watts or 0.0,
-            zwiftracingapp_zftp_watts          = dto.zwiftracingapp_zftp_watts or 0.0,
+            zwift_ftp_watts                    = dto.zwift_ftp_watts or 0.0,
+            zwiftpower_ftp_watts               = dto.zwiftpower_ftp_watts or 0.0,
             zwift_racing_score                 = dto.zwift_racing_score or 0.0,
             zwift_cat_open                     = dto.zwift_cat_open or "",
             zwift_cat_women                    = dto.zwift_cat_women or "",
             velo_rating_30_days                = dto.velo_rating_30_days or 0.0,
             velo_cat_num_30_days               = dto.velo_cat_num_30_days or 0,
             velo_cat_name_30_days              = dto.velo_cat_name_30_days or "",
-            jgh_sprint_curve_p_max_watts       = dto.jgh_sprint_curve_p_max_watts or 0.0,
+            sprint_curve_p_max_watts           = dto.sprint_curve_p_max_watts or 0.0,
             sprint_curve_p_vo2max_watts         = dto.sprint_curve_p_vo2max_watts or 0.0,
             sprint_curve_tau_seconds            = dto.sprint_curve_tau_seconds or 0.0,
             sprint_curve_fit_r_squared          = dto.sprint_curve_fit_r_squared or 0.0,
@@ -181,7 +181,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
             endurance_curve_coefficient         = dto.endurance_curve_coefficient or 0.0,
             endurance_curve_exponent            = dto.endurance_curve_exponent or 0.0,
             endurance_curve_fit_r_squared       = dto.endurance_curve_fit_r_squared or 0.0,
-            ttt_paceline_slot                   = dto.ttt_paceline_slot or 0,
+            paceline_repeat_entry_index         = dto.paceline_repeat_entry_index or 0,
             sprint_curve_is_recommended         = dto.sprint_curve_is_recommended or False,
             cp_w_prime_curve_is_recommended     = dto.cp_w_prime_curve_is_recommended or False,
             endurance_curve_is_recommended      = dto.endurance_curve_is_recommended or False,
@@ -199,7 +199,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
         return float(
             sprint_formula(
                 np.array([seconds]),
-                self.jgh_sprint_curve_p_max_watts,
+                self.sprint_curve_p_max_watts,
                 self.sprint_curve_p_vo2max_watts,
                 self.sprint_curve_tau_seconds,
             )[0]
@@ -317,8 +317,8 @@ class RiderComputeItem(FrozenZwiftIdBase):
     def get_watts_per_kg(self, wattage: float) -> float:
         return safe_divide(wattage, self.get_effective_weight_kg())
 
-    def get_zwiftracingapp_zftp_wkg(self) -> float:
-        return safe_divide(self.zwiftracingapp_zftp_watts, self.get_effective_weight_kg())
+    def get_zwiftpower_ftp_wkg(self) -> float:
+        return safe_divide(self.zwiftpower_ftp_watts, self.get_effective_weight_kg())
 
     def get_repeatable_1_minute_pull_wkg(self) -> float:
         return safe_divide(self.get_repeatable_1_minute_pull_watts(), self.get_effective_weight_kg())
@@ -326,25 +326,22 @@ class RiderComputeItem(FrozenZwiftIdBase):
     def get_1_hour_curvefit_wkg(self) -> float:
         return safe_divide(self.get_1_hour_curvefit_watts(), self.get_effective_weight_kg())
 
-    def get_repeatable_30sec_pull_kph(self, slope_pc: float) -> float:
+    def get_repeatable_30sec_pull_kph(self, slope_percent: float) -> float:
         # apply 3.5 minute watts
         return self._kph_from_watts_or_zero(
-            self.get_repeatable_30sec_pull_watts(), slope_pc, "get_repeatable_30sec_pull_kph"
+            self.get_repeatable_30sec_pull_watts(), slope_percent, "get_repeatable_30sec_pull_kph"
         )
 
-    def get_repeatable_1_minute_pull_kph(self, slope_pc: float) -> float:
+    def get_repeatable_1_minute_pull_kph(self, slope_percent: float) -> float:
         # apply 5 minute watts
         return self._kph_from_watts_or_zero(
-            self.get_repeatable_1_minute_pull_watts(), slope_pc, "get_repeatable_1_minute_pull_kph"
+            self.get_repeatable_1_minute_pull_watts(), slope_percent, "get_repeatable_1_minute_pull_kph"
         )
 
-    def get_1_hour_distance_km_on_slope(self, slope_pc: float) -> float:
+    def get_1_hour_distance_km_on_slope(self, slope_percent: float) -> float:
         return self._kph_from_watts_or_zero(
-            self.get_1_hour_curvefit_watts(), slope_pc, "get_1_hour_distance_km_on_slope"
+            self.get_1_hour_curvefit_watts(), slope_percent, "get_1_hour_distance_km_on_slope"
         )
-
-    def get_when_curvefit_done(self) -> str:
-        return self.when_curves_fitted
 
     def get_effective_weight_kg(self) -> float:
         """The rider's weight, or DEFAULT_RIDER_MASS_KG when the weight is missing (not positive or not finite)."""
@@ -358,14 +355,14 @@ class RiderComputeItem(FrozenZwiftIdBase):
             return self.height_cm
         return DEFAULT_RIDER_HEIGHT_CM
 
-    def _kph_from_watts_or_zero(self, watts: float, slope_pc: float, caller_name: str) -> float:
+    def _kph_from_watts_or_zero(self, watts: float, slope_percent: float, caller_name: str) -> float:
         """Speed in km/h for the given watts, or 0.0 (with a warning) if the physics solver cannot produce one."""
         try:
             kph = calculate_rider_kph_from_watts(
                 watts,
                 self.get_effective_weight_kg(),
                 self.get_effective_height_cm(),
-                slope_pc,
+                slope_percent,
                 AERO_POSITION_FACTOR_DEFAULT,
             )
         except (RuntimeError, ValueError) as e:
@@ -401,7 +398,7 @@ def build_rider_compute_item(
             Curve fitting result for the rider. Required -- callers must not pass None.
 
     Returns:
-        RiderComputeItem: A fully populated rider riderCompute item.
+        RiderComputeItem: A fully populated RiderComputeItem for the rider.
     """
 
     if zwift_racing_app_item is None:
@@ -421,15 +418,15 @@ def build_rider_compute_item(
         gender                             = "m" if zwift_item.is_male else "f",
         age_years                          = zwift_item.age_years,
         age_group                          = zwift_racing_app_item.age_group,
-        zwift_FTP_watts                    = round(zwift_item.ftp_on_zwift, 0),
-        zwiftracingapp_zftp_watts          = round(zwift_racing_app_item.zp_FTP, 0),
+        zwift_ftp_watts                    = round(zwift_item.ftp_on_zwift, 0),
+        zwiftpower_ftp_watts               = round(zwift_racing_app_item.zwiftpower_ftp_watts, 0),
         zwift_racing_score                 = round(zwift_item.competition_metrics.zwift_racing_score, 0),
         zwift_cat_open                     = zwift_item.competition_metrics.zwift_category_open,
         zwift_cat_women                    = zwift_item.competition_metrics.zwift_category_women,
-        velo_rating_30_days                = round(zwift_racing_app_item.veloitem.racing_score_max30_obj.velo_rating, 0),
-        velo_cat_num_30_days               = zwift_racing_app_item.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_num,
-        velo_cat_name_30_days              = zwift_racing_app_item.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_name,
-        jgh_sprint_curve_p_max_watts       = bundle.fitted_sprint_curve.p_max_watts,
+        velo_rating_30_days                = round(zwift_racing_app_item.velo_max_ratings.max_rating_30_days.velo_rating, 0),
+        velo_cat_num_30_days               = zwift_racing_app_item.velo_max_ratings.max_rating_30_days.velo_category.velo_cat_num,
+        velo_cat_name_30_days              = zwift_racing_app_item.velo_max_ratings.max_rating_30_days.velo_category.velo_cat_name,
+        sprint_curve_p_max_watts           = bundle.fitted_sprint_curve.p_max_watts,
         sprint_curve_p_vo2max_watts    = bundle.fitted_sprint_curve.p_vo2max_watts,
         sprint_curve_tau_seconds       = bundle.fitted_sprint_curve.tau_seconds,
         sprint_curve_fit_r_squared     = bundle.fitted_sprint_curve.r2,

@@ -2,131 +2,131 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from zwift_id_base import ZwiftIdBase
-from zwiftracingapp_dto import MixedThingsDTO, PowerDTO, RaceDTO, RatingScoreDTO, ZwiftRacingAppDTO
+from zwiftracingapp_dto import MaxRatingsDTO, PowerProfileDTO, RatingWithCategoryDTO, VeloCategoryDTO, ZwiftRacingAppDTO
 
 
 @dataclass
-class MixedThingsItem:
+class VeloCategoryItem:
     velo_cat_name: str = ""
     velo_cat_num: int = 0
 
     @staticmethod
-    def from_dataTransferObject(dto: MixedThingsDTO | None) -> "MixedThingsItem":
+    def from_dataTransferObject(dto: VeloCategoryDTO | None) -> "VeloCategoryItem":
         if dto is None:
-            return MixedThingsItem()
+            return VeloCategoryItem()
         # fmt: off
-        return MixedThingsItem(
+        return VeloCategoryItem(
             velo_cat_name = dto.velo_cat_name or "",
             velo_cat_num  = dto.velo_cat_num or 0,
         )
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObject(item: "MixedThingsItem | None") -> MixedThingsDTO:
+    def to_dataTransferObject(item: "VeloCategoryItem | None") -> VeloCategoryDTO:
         if item is None:
-            return MixedThingsDTO()
+            return VeloCategoryDTO()
         # fmt: off
-        return MixedThingsDTO(
+        return VeloCategoryDTO(
             velo_cat_name = item.velo_cat_name,
             velo_cat_num  = item.velo_cat_num,
         )
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObjects(items: Sequence["MixedThingsItem | None"] | None) -> list[MixedThingsDTO]:
+    def to_dataTransferObjects(items: Sequence["VeloCategoryItem | None"] | None) -> list[VeloCategoryDTO]:
         if items is None:
             return []
-        return [MixedThingsItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [VeloCategoryItem.to_dataTransferObject(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObjects(dtos: Sequence[MixedThingsDTO | None] | None) -> list["MixedThingsItem"]:
+    def from_dataTransferObjects(dtos: Sequence[VeloCategoryDTO | None] | None) -> list["VeloCategoryItem"]:
         if dtos is None:
             return []
-        return [MixedThingsItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [VeloCategoryItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
 
 
 @dataclass
-class RacingScoreItem:
+class RatingWithCategoryItem:
     velo_rating: float = 0.0
-    mixed_things_obj: MixedThingsItem = field(default_factory=MixedThingsItem)
+    velo_category: VeloCategoryItem = field(default_factory=VeloCategoryItem)
 
     @staticmethod
-    def from_dataTransferObject(dto: RatingScoreDTO | None) -> "RacingScoreItem":
+    def from_dataTransferObject(dto: RatingWithCategoryDTO | None) -> "RatingWithCategoryItem":
         if dto is None:
-            return RacingScoreItem()
+            return RatingWithCategoryItem()
         # fmt: off
-        return RacingScoreItem(
-            velo_rating      = dto.velo_rating or 0.0,
-            mixed_things_obj = MixedThingsItem.from_dataTransferObject(dto.mixed_things_obj),
+        return RatingWithCategoryItem(
+            velo_rating   = dto.velo_rating or 0.0,
+            velo_category = VeloCategoryItem.from_dataTransferObject(dto.velo_category),
         )
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObject(item: "RacingScoreItem | None") -> RatingScoreDTO:
+    def to_dataTransferObject(item: "RatingWithCategoryItem | None") -> RatingWithCategoryDTO:
         if item is None:
-            return RatingScoreDTO()
+            return RatingWithCategoryDTO()
         # fmt: off
-        return RatingScoreDTO(
-            velo_rating      = item.velo_rating,
-            mixed_things_obj = MixedThingsItem.to_dataTransferObject(item.mixed_things_obj),
+        return RatingWithCategoryDTO(
+            velo_rating   = item.velo_rating,
+            velo_category = VeloCategoryItem.to_dataTransferObject(item.velo_category),
         )
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObjects(items: Sequence["RacingScoreItem | None"] | None) -> list[RatingScoreDTO]:
+    def to_dataTransferObjects(items: Sequence["RatingWithCategoryItem | None"] | None) -> list[RatingWithCategoryDTO]:
         if items is None:
             return []
-        return [RacingScoreItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [RatingWithCategoryItem.to_dataTransferObject(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObjects(dtos: Sequence[RatingScoreDTO | None] | None) -> list["RacingScoreItem"]:
+    def from_dataTransferObjects(dtos: Sequence[RatingWithCategoryDTO | None] | None) -> list["RatingWithCategoryItem"]:
         if dtos is None:
             return []
-        return [RacingScoreItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [RatingWithCategoryItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
 
 
 @dataclass
-class RaceItem:
-    racing_score_max30_obj: RacingScoreItem = field(default_factory=RacingScoreItem)
-    racing_score_max90_obj: RacingScoreItem = field(default_factory=RacingScoreItem)
+class MaxRatingsItem:
+    max_rating_30_days: RatingWithCategoryItem = field(default_factory=RatingWithCategoryItem)
+    max_rating_90_days: RatingWithCategoryItem = field(default_factory=RatingWithCategoryItem)
 
     @staticmethod
-    def from_dataTransferObject(dto: RaceDTO | None) -> "RaceItem":
+    def from_dataTransferObject(dto: MaxRatingsDTO | None) -> "MaxRatingsItem":
         if dto is None:
-            return RaceItem()
+            return MaxRatingsItem()
         # fmt: off
-        return RaceItem(
-            racing_score_max30_obj = RacingScoreItem.from_dataTransferObject(dto.racing_score_max30_obj),
-            racing_score_max90_obj = RacingScoreItem.from_dataTransferObject(dto.racing_score_max90_obj),
+        return MaxRatingsItem(
+            max_rating_30_days = RatingWithCategoryItem.from_dataTransferObject(dto.max_rating_30_days),
+            max_rating_90_days = RatingWithCategoryItem.from_dataTransferObject(dto.max_rating_90_days),
         )
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObject(item: "RaceItem | None") -> RaceDTO:
+    def to_dataTransferObject(item: "MaxRatingsItem | None") -> MaxRatingsDTO:
         if item is None:
-            return RaceDTO()
+            return MaxRatingsDTO()
         # fmt: off
-        return RaceDTO(
-            racing_score_max30_obj = RacingScoreItem.to_dataTransferObject(item.racing_score_max30_obj),
-            racing_score_max90_obj = RacingScoreItem.to_dataTransferObject(item.racing_score_max90_obj),
+        return MaxRatingsDTO(
+            max_rating_30_days = RatingWithCategoryItem.to_dataTransferObject(item.max_rating_30_days),
+            max_rating_90_days = RatingWithCategoryItem.to_dataTransferObject(item.max_rating_90_days),
         )
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObjects(items: Sequence["RaceItem | None"] | None) -> list[RaceDTO]:
+    def to_dataTransferObjects(items: Sequence["MaxRatingsItem | None"] | None) -> list[MaxRatingsDTO]:
         if items is None:
             return []
-        return [RaceItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [MaxRatingsItem.to_dataTransferObject(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObjects(dtos: Sequence[RaceDTO | None] | None) -> list["RaceItem"]:
+    def from_dataTransferObjects(dtos: Sequence[MaxRatingsDTO | None] | None) -> list["MaxRatingsItem"]:
         if dtos is None:
             return []
-        return [RaceItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [MaxRatingsItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
 
 
 @dataclass
-class PowerItem:
+class PowerProfileItem:
     wkg_5s: float = 0.0
     wkg_15s: float = 0.0
     wkg_30s: float = 0.0
@@ -141,15 +141,15 @@ class PowerItem:
     w_120s: float = 0.0
     w_300s: float = 0.0
     w_1200s: float = 0.0
-    w_CP: float = 0.0  # Critical Power
-    kJ_AWC: float = 0.0  # Anaerobic Work Capacity
+    w_cp: float = 0.0  # Critical Power
+    kj_awc: float = 0.0  # Anaerobic Work Capacity
 
     @staticmethod
-    def from_dataTransferObject(dto: PowerDTO | None) -> "PowerItem":
+    def from_dataTransferObject(dto: PowerProfileDTO | None) -> "PowerProfileItem":
         if dto is None:
-            return PowerItem()
+            return PowerProfileItem()
         # fmt: off
-        return PowerItem(
+        return PowerProfileItem(
             wkg_5s    = dto.wkg_5s or 0.0,
             wkg_15s   = dto.wkg_15s or 0.0,
             wkg_30s   = dto.wkg_30s or 0.0,
@@ -164,17 +164,17 @@ class PowerItem:
             w_120s    = dto.w_120s or 0.0,
             w_300s    = dto.w_300s or 0.0,
             w_1200s   = dto.w_1200s or 0.0,
-            w_CP      = dto.w_CP or 0.0,
-            kJ_AWC    = dto.kJ_AWC or 0.0,
+            w_cp      = dto.w_cp or 0.0,
+            kj_awc    = dto.kj_awc or 0.0,
         )
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObject(item: "PowerItem | None") -> PowerDTO:
+    def to_dataTransferObject(item: "PowerProfileItem | None") -> PowerProfileDTO:
         if item is None:
-            return PowerDTO()
+            return PowerProfileDTO()
         # fmt: off
-        return PowerDTO(
+        return PowerProfileDTO(
             wkg_5s    = item.wkg_5s,
             wkg_15s   = item.wkg_15s,
             wkg_30s   = item.wkg_30s,
@@ -189,22 +189,22 @@ class PowerItem:
             w_120s    = item.w_120s,
             w_300s    = item.w_300s,
             w_1200s   = item.w_1200s,
-            w_CP      = item.w_CP,
-            kJ_AWC    = item.kJ_AWC,
+            w_cp      = item.w_cp,
+            kj_awc    = item.kj_awc,
         )
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObjects(items: Sequence["PowerItem | None"] | None) -> list[PowerDTO]:
+    def to_dataTransferObjects(items: Sequence["PowerProfileItem | None"] | None) -> list[PowerProfileDTO]:
         if items is None:
             return []
-        return [PowerItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [PowerProfileItem.to_dataTransferObject(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObjects(dtos: Sequence[PowerDTO | None] | None) -> list["PowerItem"]:
+    def from_dataTransferObjects(dtos: Sequence[PowerProfileDTO | None] | None) -> list["PowerProfileItem"]:
         if dtos is None:
             return []
-        return [PowerItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [PowerProfileItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
 
 
 @dataclass
@@ -215,11 +215,11 @@ class ZwiftRacingAppItem(ZwiftIdBase):
     age_group: str = ""  # Age category of the rider
     height_cm: float = 0.0  # Height in centimeters
     weight_kg: float = 0.0  # Weight in kilograms
-    zp_race_category: str = ""  # ZwiftPower category
-    zp_FTP: float = 0.0  # ZwiftPower FTP
-    poweritem: PowerItem = field(default_factory=PowerItem)  # Power data
-    raceitem: RaceItem = field(default_factory=RaceItem)  # Race data
-    veloitem: RaceItem = field(default_factory=RaceItem)  # Race data
+    zwiftpower_race_category: str = ""  # ZwiftPower category
+    zwiftpower_ftp_watts: float = 0.0  # ZwiftPower FTP
+    power_profile: PowerProfileItem = field(default_factory=PowerProfileItem)  # Power data
+    race_max_ratings: MaxRatingsItem = field(default_factory=MaxRatingsItem)  # Race data
+    velo_max_ratings: MaxRatingsItem = field(default_factory=MaxRatingsItem)  # Velo data
 
     @staticmethod
     def from_dataTransferObject(dto: ZwiftRacingAppDTO | None) -> "ZwiftRacingAppItem":
@@ -227,18 +227,18 @@ class ZwiftRacingAppItem(ZwiftIdBase):
             return ZwiftRacingAppItem()
         # fmt: off
         return ZwiftRacingAppItem(
-            zwift_id         = dto.zwift_id or "",
-            full_name        = dto.full_name or "",
-            gender_code      = dto.gender_code or "",
-            country_code2    = dto.country_code2 or "",
-            age_group        = dto.age_group or "",
-            height_cm        = dto.height_cm or 0.0,
-            weight_kg        = dto.weight_kg or 0.0,
-            zp_race_category = dto.zp_race_category or "",
-            zp_FTP           = dto.zp_FTP or 0.0,
-            poweritem        = PowerItem.from_dataTransferObject(dto.power_obj),
-            raceitem         = RaceItem.from_dataTransferObject(dto.race_obj),
-            veloitem         = RaceItem.from_dataTransferObject(dto.velo_obj),
+            zwift_id                 = dto.zwift_id or "",
+            full_name                = dto.full_name or "",
+            gender_code              = dto.gender_code or "",
+            country_code2            = dto.country_code2 or "",
+            age_group                = dto.age_group or "",
+            height_cm                = dto.height_cm or 0.0,
+            weight_kg                = dto.weight_kg or 0.0,
+            zwiftpower_race_category = dto.zwiftpower_race_category or "",
+            zwiftpower_ftp_watts     = dto.zwiftpower_ftp_watts or 0.0,
+            power_profile            = PowerProfileItem.from_dataTransferObject(dto.power_profile),
+            race_max_ratings         = MaxRatingsItem.from_dataTransferObject(dto.race_max_ratings),
+            velo_max_ratings         = MaxRatingsItem.from_dataTransferObject(dto.velo_max_ratings),
         )
         # fmt: on
 
@@ -248,18 +248,18 @@ class ZwiftRacingAppItem(ZwiftIdBase):
             return ZwiftRacingAppDTO()
         # fmt: off
         return ZwiftRacingAppDTO(
-            zwift_id         = item.zwift_id,
-            full_name        = item.full_name,
-            gender_code      = item.gender_code,
-            country_code2    = item.country_code2,
-            age_group        = item.age_group,
-            height_cm        = item.height_cm,
-            weight_kg        = item.weight_kg,
-            zp_race_category = item.zp_race_category,
-            zp_FTP           = item.zp_FTP,
-            power_obj        = PowerItem.to_dataTransferObject(item.poweritem),
-            race_obj         = RaceItem.to_dataTransferObject(item.raceitem),
-            velo_obj         = RaceItem.to_dataTransferObject(item.veloitem),
+            zwift_id                 = item.zwift_id,
+            full_name                = item.full_name,
+            gender_code              = item.gender_code,
+            country_code2            = item.country_code2,
+            age_group                = item.age_group,
+            height_cm                = item.height_cm,
+            weight_kg                = item.weight_kg,
+            zwiftpower_race_category = item.zwiftpower_race_category,
+            zwiftpower_ftp_watts     = item.zwiftpower_ftp_watts,
+            power_profile            = PowerProfileItem.to_dataTransferObject(item.power_profile),
+            race_max_ratings         = MaxRatingsItem.to_dataTransferObject(item.race_max_ratings),
+            velo_max_ratings         = MaxRatingsItem.to_dataTransferObject(item.velo_max_ratings),
         )
         # fmt: on
 

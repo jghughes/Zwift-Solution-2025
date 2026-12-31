@@ -4,12 +4,12 @@ from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field,
 
 validation_alias_choices_map_zwiftpower_graph_watts_dto: dict[str, AliasChoices] = {
     "zwift_id": AliasChoices("zwift_id", "zwiftId"),
-    "efforts_obj": AliasChoices("efforts_obj", "efforts"),
+    "efforts_by_window_key": AliasChoices("efforts_by_window_key", "efforts_obj", "efforts"),
 }
 
 validation_alias_choices_map_effort_dto: dict[str, AliasChoices] = {
-    "x_ordinate_seconds": AliasChoices("x_ordinate_seconds", "x"),
-    "y_ordinate_watts": AliasChoices("y_ordinate_watts", "y"),
+    "x_seconds": AliasChoices("x_seconds", "x_ordinate_seconds", "x"),
+    "y_watts": AliasChoices("y_watts", "y_ordinate_watts", "y"),
 }
 
 validation_alias_choices_map_consolidated: dict[str, AliasChoices] = {
@@ -29,14 +29,14 @@ preferred_config_dict = config_dict_v1
 
 class EffortDTO(BaseModel):
     model_config = preferred_config_dict
-    x_ordinate_seconds: int = 0
-    y_ordinate_watts: int = 0
+    x_seconds: int = 0
+    y_watts: int = 0
 
 
 class ZwiftPowerGraphWattsDTO(BaseModel):
     model_config = preferred_config_dict
     zwift_id: str = ""
-    efforts_obj: dict[str, list[EffortDTO]] | None = Field(
+    efforts_by_window_key: dict[str, list[EffortDTO]] | None = Field(
         default_factory=dict[str, list[EffortDTO]]
     )  # Efforts dictionary
 

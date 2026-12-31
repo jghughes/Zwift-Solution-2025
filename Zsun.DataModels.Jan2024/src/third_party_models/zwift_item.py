@@ -8,8 +8,8 @@ from zwift_id_base import ZwiftIdBase
 @dataclass
 class CompetitionMetricsItem:
     zwift_racing_score: float = 0.0  # Racing score of the rider
-    zwift_category_open: str = ""  # Racing zwift_category_open of the rider
-    zwift_category_women: str = ""  # Racing zwift_category_open for women
+    zwift_category_open: str = ""  # Zwift racing category in the open (mixed) class, e.g. A, B, C, D
+    zwift_category_women: str = ""  # Zwift racing category in the women's class
 
     @staticmethod
     def from_dataTransferObject(dto: CompetitionMetricsDTO | None) -> "CompetitionMetricsItem":

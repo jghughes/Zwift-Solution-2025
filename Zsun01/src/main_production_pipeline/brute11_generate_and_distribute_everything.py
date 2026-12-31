@@ -187,7 +187,7 @@ async def main(route_name: str) -> None:
     sorted_items_rb = (
         JghList(items_rb.items())
         .order_by(
-            lambda kv: kv[1].get_zwiftracingapp_zftp_wkg() if hasattr(kv[1], "get_zwiftracingapp_zftp_wkg") else 0.0,
+            lambda kv: kv[1].get_zwiftpower_ftp_wkg() if hasattr(kv[1], "get_zwiftpower_ftp_wkg") else 0.0,
             descending=True,  # highest w/kg first
         )
         .then_by(lambda kv: kv[1].name.casefold())  # ties: alphabetical by name

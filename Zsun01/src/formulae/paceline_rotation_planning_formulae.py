@@ -19,7 +19,7 @@ def order_paceline_by_desired_order_of_riders(riders: list[RiderComputeItem]) ->
 def _arrange_riders_by_zwiftracingapp_zpFTP_strength(riders: list[RiderComputeItem]) -> JghList[RiderComputeItem]:
     sorted_riders = (
         JghList(riders)
-        .order_by(lambda rider: rider.get_zwiftracingapp_zftp_wkg(), descending=True)
+        .order_by(lambda rider: rider.get_zwiftpower_ftp_wkg(), descending=True)
         .then_by(lambda rider: rider.get_repeatable_1_minute_pull_wkg(), descending=True)
         .then_by(lambda rider: rider.name.casefold())
     )
@@ -27,19 +27,19 @@ def _arrange_riders_by_zwiftracingapp_zpFTP_strength(riders: list[RiderComputeIt
 
 
 def _arrange_riders_by_1_minute_strength(
-    riders: list[RiderComputeItem], slope_pc: float = 0.0
+    riders: list[RiderComputeItem], slope_percent: float = 0.0
 ) -> JghList[RiderComputeItem]:
     sorted_riders = (
         JghList(riders)
         .order_by(lambda rider: rider.get_repeatable_1_minute_pull_wkg(), descending=True)
-        .then_by(lambda rider: rider.get_zwiftracingapp_zftp_wkg(), descending=True)
+        .then_by(lambda rider: rider.get_zwiftpower_ftp_wkg(), descending=True)
         .then_by(lambda rider: rider.name.casefold())
     )
     return sorted_riders
 
 
 def _arrange_riders_by_1_minute_strength_interleaved(
-    riders: list[RiderComputeItem], slope_pc: float = 0.0
+    riders: list[RiderComputeItem], slope_percent: float = 0.0
 ) -> JghList[RiderComputeItem]:
     """
     Arrange the riders in an optimal order based on their strength metric.
@@ -63,7 +63,7 @@ def _arrange_riders_by_1_minute_strength_interleaved(
     sorted_riders = (
         JghList(riders)
         .order_by(lambda rider: rider.get_repeatable_1_minute_pull_wkg(), descending=True)
-        .then_by(lambda rider: rider.get_zwiftracingapp_zftp_wkg(), descending=True)
+        .then_by(lambda rider: rider.get_zwiftpower_ftp_wkg(), descending=True)
         .then_by(lambda rider: rider.name.casefold())
     )
 
@@ -220,14 +220,14 @@ def generate_all_suitable_paceline_rotation_sequences_in_the_search_space(
         return np.empty((0, num_riders), dtype=np.float64)
 
     # Error handling: fn to check for non-unique riders. Riders are compared by value, as they are dictionary keys downstream.
-    # A rider legitimately filling more than one slot must have been given distinct ttt_paceline_slot values beforehand
-    # by RiderComputeItem.with_ttt_paceline_slots_assigned_to_repeated_riders
+    # A rider legitimately filling more than one slot must have been given distinct paceline_repeat_entry_index values beforehand
+    # by RiderComputeItem.with_paceline_repeat_entry_indexes_assigned_to_repeated_riders
     def has_duplicates(riders_list: list[RiderComputeItem]) -> bool:
         return len(riders_list) != len(set(riders_list))
 
     if has_duplicates(paceline_ingredients.riders_list):
         raise ValueError(
-            "Duplicate riders found in paceline_ingredients.riders_list. Repeated riders must be given distinct ttt_paceline_slot values, see RiderComputeItem.with_ttt_paceline_slots_assigned_to_repeated_riders."
+            "Duplicate riders found in paceline_ingredients.riders_list. Repeated riders must be given distinct paceline_repeat_entry_index values, see RiderComputeItem.with_paceline_repeat_entry_indexes_assigned_to_repeated_riders."
         )
 
     # Build up the universe of all sets of pulls, only including non-increasing sequences.

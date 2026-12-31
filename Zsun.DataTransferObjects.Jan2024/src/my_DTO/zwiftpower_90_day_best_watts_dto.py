@@ -1,110 +1,124 @@
-from pydantic import BaseModel, RootModel
+from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, RootModel
 
-# this class belongs to me, and at the time of writing it is not exported/imported,
-# so I don't need the paraphenalia for pydantic validation_alias_choices_map, etc
+# this class belongs to me. It is read from and written to JSON files (see custom_file_read_write.py).
+# The fields are named best_power_<N>s_watts. Files written before the rename use bp_<N>, so each
+# field also accepts that old name on input; the alias generator below supplies it for all fields.
+
+
+def _best_power_validation_alias(field_name: str) -> AliasChoices | str:
+    if field_name.startswith("best_power_") and field_name.endswith("s_watts"):
+        seconds = field_name.removeprefix("best_power_").removesuffix("s_watts")
+        return AliasChoices(field_name, f"bp_{seconds}")
+    return field_name
+
+
+config_dict_v1 = ConfigDict(alias_generator=AliasGenerator(alias=None, validation_alias=_best_power_validation_alias))
+
+preferred_config_dict = config_dict_v1
 
 
 class ZwiftPower90DayBestWattsDTO(BaseModel):
+    model_config = preferred_config_dict
     zwift_id: str = ""
-    bp_1: float = 0.0
-    bp_2: float = 0.0
-    bp_3: float = 0.0
-    bp_4: float = 0.0
-    bp_5: float = 0.0
-    bp_6: float = 0.0
-    bp_7: float = 0.0
-    bp_8: float = 0.0
-    bp_9: float = 0.0
-    bp_10: float = 0.0
-    bp_11: float = 0.0
-    bp_12: float = 0.0
-    bp_13: float = 0.0
-    bp_14: float = 0.0
-    bp_15: float = 0.0
-    bp_16: float = 0.0
-    bp_17: float = 0.0
-    bp_18: float = 0.0
-    bp_19: float = 0.0
-    bp_20: float = 0.0
-    bp_21: float = 0.0
-    bp_22: float = 0.0
-    bp_23: float = 0.0
-    bp_24: float = 0.0
-    bp_25: float = 0.0
-    bp_26: float = 0.0
-    bp_27: float = 0.0
-    bp_28: float = 0.0
-    bp_29: float = 0.0
-    bp_30: float = 0.0
-    bp_35: float = 0.0
-    bp_40: float = 0.0
-    bp_45: float = 0.0
-    bp_50: float = 0.0
-    bp_55: float = 0.0
-    bp_60: float = 0.0
-    bp_70: float = 0.0
-    bp_80: float = 0.0
-    bp_90: float = 0.0
-    bp_100: float = 0.0
-    bp_110: float = 0.0
-    bp_120: float = 0.0
-    bp_150: float = 0.0
-    bp_180: float = 0.0
-    bp_210: float = 0.0
-    bp_240: float = 0.0
-    bp_270: float = 0.0
-    bp_300: float = 0.0
-    bp_330: float = 0.0
-    bp_360: float = 0.0
-    bp_390: float = 0.0
-    bp_420: float = 0.0
-    bp_450: float = 0.0
-    bp_480: float = 0.0
-    bp_510: float = 0.0
-    bp_540: float = 0.0
-    bp_570: float = 0.0
-    bp_600: float = 0.0
-    bp_660: float = 0.0
-    bp_720: float = 0.0
-    bp_780: float = 0.0
-    bp_840: float = 0.0
-    bp_900: float = 0.0
-    bp_960: float = 0.0
-    bp_1020: float = 0.0
-    bp_1080: float = 0.0
-    bp_1140: float = 0.0
-    bp_1200: float = 0.0
-    bp_1320: float = 0.0
-    bp_1440: float = 0.0
-    bp_1560: float = 0.0
-    bp_1680: float = 0.0
-    bp_1800: float = 0.0
-    bp_1920: float = 0.0
-    bp_2040: float = 0.0
-    bp_2160: float = 0.0
-    bp_2280: float = 0.0
-    bp_2400: float = 0.0
-    bp_2520: float = 0.0
-    bp_2640: float = 0.0
-    bp_2760: float = 0.0
-    bp_2880: float = 0.0
-    bp_3000: float = 0.0
-    bp_3120: float = 0.0
-    bp_3240: float = 0.0
-    bp_3360: float = 0.0
-    bp_3480: float = 0.0
-    bp_3600: float = 0.0
-    bp_3900: float = 0.0
-    bp_4200: float = 0.0
-    bp_4500: float = 0.0
-    bp_4800: float = 0.0
-    bp_5100: float = 0.0
-    bp_5400: float = 0.0
-    bp_5700: float = 0.0
-    bp_6000: float = 0.0
-    bp_6300: float = 0.0
-    bp_6600: float = 0.0
-    bp_7200: float = 0.0
+    best_power_1s_watts: float = 0.0
+    best_power_2s_watts: float = 0.0
+    best_power_3s_watts: float = 0.0
+    best_power_4s_watts: float = 0.0
+    best_power_5s_watts: float = 0.0
+    best_power_6s_watts: float = 0.0
+    best_power_7s_watts: float = 0.0
+    best_power_8s_watts: float = 0.0
+    best_power_9s_watts: float = 0.0
+    best_power_10s_watts: float = 0.0
+    best_power_11s_watts: float = 0.0
+    best_power_12s_watts: float = 0.0
+    best_power_13s_watts: float = 0.0
+    best_power_14s_watts: float = 0.0
+    best_power_15s_watts: float = 0.0
+    best_power_16s_watts: float = 0.0
+    best_power_17s_watts: float = 0.0
+    best_power_18s_watts: float = 0.0
+    best_power_19s_watts: float = 0.0
+    best_power_20s_watts: float = 0.0
+    best_power_21s_watts: float = 0.0
+    best_power_22s_watts: float = 0.0
+    best_power_23s_watts: float = 0.0
+    best_power_24s_watts: float = 0.0
+    best_power_25s_watts: float = 0.0
+    best_power_26s_watts: float = 0.0
+    best_power_27s_watts: float = 0.0
+    best_power_28s_watts: float = 0.0
+    best_power_29s_watts: float = 0.0
+    best_power_30s_watts: float = 0.0
+    best_power_35s_watts: float = 0.0
+    best_power_40s_watts: float = 0.0
+    best_power_45s_watts: float = 0.0
+    best_power_50s_watts: float = 0.0
+    best_power_55s_watts: float = 0.0
+    best_power_60s_watts: float = 0.0
+    best_power_70s_watts: float = 0.0
+    best_power_80s_watts: float = 0.0
+    best_power_90s_watts: float = 0.0
+    best_power_100s_watts: float = 0.0
+    best_power_110s_watts: float = 0.0
+    best_power_120s_watts: float = 0.0
+    best_power_150s_watts: float = 0.0
+    best_power_180s_watts: float = 0.0
+    best_power_210s_watts: float = 0.0
+    best_power_240s_watts: float = 0.0
+    best_power_270s_watts: float = 0.0
+    best_power_300s_watts: float = 0.0
+    best_power_330s_watts: float = 0.0
+    best_power_360s_watts: float = 0.0
+    best_power_390s_watts: float = 0.0
+    best_power_420s_watts: float = 0.0
+    best_power_450s_watts: float = 0.0
+    best_power_480s_watts: float = 0.0
+    best_power_510s_watts: float = 0.0
+    best_power_540s_watts: float = 0.0
+    best_power_570s_watts: float = 0.0
+    best_power_600s_watts: float = 0.0
+    best_power_660s_watts: float = 0.0
+    best_power_720s_watts: float = 0.0
+    best_power_780s_watts: float = 0.0
+    best_power_840s_watts: float = 0.0
+    best_power_900s_watts: float = 0.0
+    best_power_960s_watts: float = 0.0
+    best_power_1020s_watts: float = 0.0
+    best_power_1080s_watts: float = 0.0
+    best_power_1140s_watts: float = 0.0
+    best_power_1200s_watts: float = 0.0
+    best_power_1320s_watts: float = 0.0
+    best_power_1440s_watts: float = 0.0
+    best_power_1560s_watts: float = 0.0
+    best_power_1680s_watts: float = 0.0
+    best_power_1800s_watts: float = 0.0
+    best_power_1920s_watts: float = 0.0
+    best_power_2040s_watts: float = 0.0
+    best_power_2160s_watts: float = 0.0
+    best_power_2280s_watts: float = 0.0
+    best_power_2400s_watts: float = 0.0
+    best_power_2520s_watts: float = 0.0
+    best_power_2640s_watts: float = 0.0
+    best_power_2760s_watts: float = 0.0
+    best_power_2880s_watts: float = 0.0
+    best_power_3000s_watts: float = 0.0
+    best_power_3120s_watts: float = 0.0
+    best_power_3240s_watts: float = 0.0
+    best_power_3360s_watts: float = 0.0
+    best_power_3480s_watts: float = 0.0
+    best_power_3600s_watts: float = 0.0
+    best_power_3900s_watts: float = 0.0
+    best_power_4200s_watts: float = 0.0
+    best_power_4500s_watts: float = 0.0
+    best_power_4800s_watts: float = 0.0
+    best_power_5100s_watts: float = 0.0
+    best_power_5400s_watts: float = 0.0
+    best_power_5700s_watts: float = 0.0
+    best_power_6000s_watts: float = 0.0
+    best_power_6300s_watts: float = 0.0
+    best_power_6600s_watts: float = 0.0
+    best_power_7200s_watts: float = 0.0
 
 
 class ZwiftPower90DayBestWattsDtoDictModel(RootModel[dict[str, ZwiftPower90DayBestWattsDTO]]):

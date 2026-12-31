@@ -46,34 +46,60 @@ def populate_rider_stats_item_with_zwiftpower_90_day_best_watts_item(
     valid_weight = weight_kg and weight_kg > 10
 
     # ZwiftPower attributes (wkg)
-    rider_stats_item.wkg_05sec = zwiftpower_90_day_best_watts_item.bp_5 / weight_kg if valid_weight else 0.0
-    rider_stats_item.wkg_15sec = zwiftpower_90_day_best_watts_item.bp_15 / weight_kg if valid_weight else 0.0
-    rider_stats_item.wkg_30sec = zwiftpower_90_day_best_watts_item.bp_30 / weight_kg if valid_weight else 0.0
-    rider_stats_item.wkg_01min = zwiftpower_90_day_best_watts_item.bp_60 / weight_kg if valid_weight else 0.0
-    rider_stats_item.wkg_02min = zwiftpower_90_day_best_watts_item.bp_120 / weight_kg if valid_weight else 0.0
-    rider_stats_item.wkg_03min = zwiftpower_90_day_best_watts_item.bp_180 / weight_kg if valid_weight else 0.0
-    rider_stats_item.wkg_05min = zwiftpower_90_day_best_watts_item.bp_300 / weight_kg if valid_weight else 0.0
-    rider_stats_item.wkg_10min = zwiftpower_90_day_best_watts_item.bp_600 / weight_kg if valid_weight else 0.0
-    rider_stats_item.wkg_12min = zwiftpower_90_day_best_watts_item.bp_720 / weight_kg if valid_weight else 0.0
-    rider_stats_item.wkg_15min = zwiftpower_90_day_best_watts_item.bp_900 / weight_kg if valid_weight else 0.0
-    rider_stats_item.wkg_20min = zwiftpower_90_day_best_watts_item.bp_1200 / weight_kg if valid_weight else 0.0
-    rider_stats_item.wkg_30min = zwiftpower_90_day_best_watts_item.bp_1800 / weight_kg if valid_weight else 0.0
-    rider_stats_item.wkg_40min = zwiftpower_90_day_best_watts_item.bp_2400 / weight_kg if valid_weight else 0.0
+    rider_stats_item.wkg_05sec = (
+        zwiftpower_90_day_best_watts_item.best_power_5s_watts / weight_kg if valid_weight else 0.0
+    )
+    rider_stats_item.wkg_15sec = (
+        zwiftpower_90_day_best_watts_item.best_power_15s_watts / weight_kg if valid_weight else 0.0
+    )
+    rider_stats_item.wkg_30sec = (
+        zwiftpower_90_day_best_watts_item.best_power_30s_watts / weight_kg if valid_weight else 0.0
+    )
+    rider_stats_item.wkg_01min = (
+        zwiftpower_90_day_best_watts_item.best_power_60s_watts / weight_kg if valid_weight else 0.0
+    )
+    rider_stats_item.wkg_02min = (
+        zwiftpower_90_day_best_watts_item.best_power_120s_watts / weight_kg if valid_weight else 0.0
+    )
+    rider_stats_item.wkg_03min = (
+        zwiftpower_90_day_best_watts_item.best_power_180s_watts / weight_kg if valid_weight else 0.0
+    )
+    rider_stats_item.wkg_05min = (
+        zwiftpower_90_day_best_watts_item.best_power_300s_watts / weight_kg if valid_weight else 0.0
+    )
+    rider_stats_item.wkg_10min = (
+        zwiftpower_90_day_best_watts_item.best_power_600s_watts / weight_kg if valid_weight else 0.0
+    )
+    rider_stats_item.wkg_12min = (
+        zwiftpower_90_day_best_watts_item.best_power_720s_watts / weight_kg if valid_weight else 0.0
+    )
+    rider_stats_item.wkg_15min = (
+        zwiftpower_90_day_best_watts_item.best_power_900s_watts / weight_kg if valid_weight else 0.0
+    )
+    rider_stats_item.wkg_20min = (
+        zwiftpower_90_day_best_watts_item.best_power_1200s_watts / weight_kg if valid_weight else 0.0
+    )
+    rider_stats_item.wkg_30min = (
+        zwiftpower_90_day_best_watts_item.best_power_1800s_watts / weight_kg if valid_weight else 0.0
+    )
+    rider_stats_item.wkg_40min = (
+        zwiftpower_90_day_best_watts_item.best_power_2400s_watts / weight_kg if valid_weight else 0.0
+    )
 
     # ZwiftPower attributes (w)
-    rider_stats_item.w_05sec = zwiftpower_90_day_best_watts_item.bp_5
-    rider_stats_item.w_15sec = zwiftpower_90_day_best_watts_item.bp_15
-    rider_stats_item.w_30sec = zwiftpower_90_day_best_watts_item.bp_30
-    rider_stats_item.w_01min = zwiftpower_90_day_best_watts_item.bp_60
-    rider_stats_item.w_02min = zwiftpower_90_day_best_watts_item.bp_120
-    rider_stats_item.w_03min = zwiftpower_90_day_best_watts_item.bp_180
-    rider_stats_item.w_05min = zwiftpower_90_day_best_watts_item.bp_300
-    rider_stats_item.w_10min = zwiftpower_90_day_best_watts_item.bp_600
-    rider_stats_item.w_12min = zwiftpower_90_day_best_watts_item.bp_720
-    rider_stats_item.w_15min = zwiftpower_90_day_best_watts_item.bp_900
-    rider_stats_item.w_20min = zwiftpower_90_day_best_watts_item.bp_1200
-    rider_stats_item.w_30min = zwiftpower_90_day_best_watts_item.bp_1800
-    rider_stats_item.w_40min = zwiftpower_90_day_best_watts_item.bp_2400
+    rider_stats_item.w_05sec = zwiftpower_90_day_best_watts_item.best_power_5s_watts
+    rider_stats_item.w_15sec = zwiftpower_90_day_best_watts_item.best_power_15s_watts
+    rider_stats_item.w_30sec = zwiftpower_90_day_best_watts_item.best_power_30s_watts
+    rider_stats_item.w_01min = zwiftpower_90_day_best_watts_item.best_power_60s_watts
+    rider_stats_item.w_02min = zwiftpower_90_day_best_watts_item.best_power_120s_watts
+    rider_stats_item.w_03min = zwiftpower_90_day_best_watts_item.best_power_180s_watts
+    rider_stats_item.w_05min = zwiftpower_90_day_best_watts_item.best_power_300s_watts
+    rider_stats_item.w_10min = zwiftpower_90_day_best_watts_item.best_power_600s_watts
+    rider_stats_item.w_12min = zwiftpower_90_day_best_watts_item.best_power_720s_watts
+    rider_stats_item.w_15min = zwiftpower_90_day_best_watts_item.best_power_900s_watts
+    rider_stats_item.w_20min = zwiftpower_90_day_best_watts_item.best_power_1200s_watts
+    rider_stats_item.w_30min = zwiftpower_90_day_best_watts_item.best_power_1800s_watts
+    rider_stats_item.w_40min = zwiftpower_90_day_best_watts_item.best_power_2400s_watts
 
     return rider_stats_item
 
@@ -136,18 +162,18 @@ def build_rider_stats_item(
         team_names            = team_member_item.team_name if team_member_item is not None else "",
         zwift_racing_score    = round(zwift_item.competition_metrics.zwift_racing_score, 0),
         zwift_ftp_w           = round(zwift_item.ftp_on_zwift, 0),
-        zwift_zftp_w          = round(zwift_racing_app_item.zp_FTP, 0),
+        zwift_zftp_w          = round(zwift_racing_app_item.zwiftpower_ftp_watts, 0),
         velo_age_group        = zwift_racing_app_item.age_group,
-        velo_cat_num_30_days  = zwift_racing_app_item.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_num,
-        velo_cat_name_30_days = zwift_racing_app_item.veloitem.racing_score_max30_obj.mixed_things_obj.velo_cat_name,
-        velo_rating_30_days   = round(zwift_racing_app_item.veloitem.racing_score_max30_obj.velo_rating, 0),
+        velo_cat_num_30_days  = zwift_racing_app_item.velo_max_ratings.max_rating_30_days.velo_category.velo_cat_num,
+        velo_cat_name_30_days = zwift_racing_app_item.velo_max_ratings.max_rating_30_days.velo_category.velo_cat_name,
+        velo_rating_30_days   = round(zwift_racing_app_item.velo_max_ratings.max_rating_30_days.velo_rating, 0),
         wkg_60min_curvefit    = round(rider_compute_item.get_1_hour_curvefit_wkg(), 2),
         w_60min_curvefit      = round(rider_compute_item.get_1_hour_curvefit_watts(), 2),
         timestamp             = get_current_utc_iso8601_timestamp(),
     )
     # fmt: on
 
-    answer.zwift_zftp_wkg = safe_divide(zwift_racing_app_item.zp_FTP, answer.weight_kg)
+    answer.zwift_zftp_wkg = safe_divide(zwift_racing_app_item.zwiftpower_ftp_watts, answer.weight_kg)
 
     if answer.cat_open == "":
         answer.cat_open = "?"

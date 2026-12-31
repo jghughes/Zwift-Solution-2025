@@ -16,7 +16,7 @@ from jgh_read_write import (
     write_dataframe_as_xlsx_file,
     write_text_with_json_file_extension,
 )
-from regression_modelling_dto import RegressionModellingDTO, RegressionModellingDTODictModel
+from regression_modelling_dto import RegressionModellingDTO, RegressionModellingDtoDictModel
 from regression_modelling_item import RegressionModellingItem
 from rider_compute_dto import RiderComputeDtoDictModel, RiderComputeDtoListModel
 from rider_compute_item import RiderComputeItem
@@ -155,7 +155,7 @@ def read_regression_modelling_dict_from_json(dirpath: Path, filename: str) -> di
     )
     text = read_text(dirpath, filename)
     something = json.loads(text)
-    answer = RegressionModellingDTODictModel.model_validate(something, strict=True).root
+    answer = RegressionModellingDtoDictModel.model_validate(something, strict=True).root
     return defaultdict(
         RegressionModellingItem,
         JghDictionary(answer).map_values(RegressionModellingItem.from_dataTransferObject),
@@ -215,7 +215,7 @@ def write_regression_modelling_dict_to_json(
     data_as_dict_dto: JghDictionary[str, RegressionModellingDTO] = JghDictionary(data).map_values(
         RegressionModellingItem.to_dataTransferObject
     )
-    model = RegressionModellingDTODictModel(data_as_dict_dto)
+    model = RegressionModellingDtoDictModel(data_as_dict_dto)
     text = model.model_dump_json(exclude_none=False)
     write_text_with_json_file_extension(dirpath, filename, text)
 

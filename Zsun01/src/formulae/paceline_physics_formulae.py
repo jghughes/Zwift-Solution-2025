@@ -33,7 +33,7 @@ def calculate_drag_ratio_in_paceline(position_in_paceline: int) -> float:
 
 
 def calculate_power_riding_in_the_paceline(
-    rider: RiderComputeItem, speed: float, position: int, slope_pc: float = 0.0
+    rider: RiderComputeItem, speed: float, position: int, slope_percent: float = 0.0
 ) -> float:
     """
     Calculate required wattage (watts) for a rider at given speed
@@ -44,7 +44,7 @@ def calculate_power_riding_in_the_paceline(
         speed,
         rider.get_effective_weight_kg(),
         rider.get_effective_height_cm(),
-        slope_pc,
+        slope_percent,
         AERO_POSITION_FACTOR_DEFAULT,
     )
     power_factor = calculate_drag_ratio_in_paceline(position)
@@ -54,7 +54,7 @@ def calculate_power_riding_in_the_paceline(
 
 
 def solve_for_speed_riding_in_the_paceline(
-    rider: RiderComputeItem, power: float, position: int, slope_pc: float = 0.0
+    rider: RiderComputeItem, power: float, position: int, slope_percent: float = 0.0
 ) -> float:
     """
     Calculate speed (km/h) for a rider at given power (watts),
@@ -66,7 +66,7 @@ def solve_for_speed_riding_in_the_paceline(
         adjusted_watts,
         rider.get_effective_weight_kg(),
         rider.get_effective_height_cm(),
-        slope_pc,
+        slope_percent,
         AERO_POSITION_FACTOR_DEFAULT,
     )
 
@@ -194,7 +194,7 @@ def calculate_overall_average_speed_of_paceline_kph(
 
 
 def solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph(
-    riders: list[RiderComputeItem], slope_pc: float = 0.0
+    riders: list[RiderComputeItem], slope_percent: float = 0.0
 ) -> float:
     return 1.0  # arbitrarily small 1 kph to ensure the binary search algorithm starts at a safe lower bound speed.
 
@@ -210,20 +210,20 @@ def calculate_overall_intensity_factor_of_rider_contribution(
 
 
 def solve_for_repeatable_30sec_pull_speed_for_all_riders(
-    riders: list[RiderComputeItem], slope_pc: float = 0.0
+    riders: list[RiderComputeItem], slope_percent: float = 0.0
 ) -> dict[RiderComputeItem, float]:
     speeds: dict[RiderComputeItem, float] = {}
     for rider in riders:
-        speeds[rider] = solve_for_speed_at_repeatable_30sec_pull_watts(rider, slope_pc)
+        speeds[rider] = solve_for_speed_at_repeatable_30sec_pull_watts(rider, slope_percent)
     return speeds
 
 
 def solve_for_speed_at_one_hour_watts_for_all_riders(
-    riders: list[RiderComputeItem], slope_pc: float = 0.0
+    riders: list[RiderComputeItem], slope_percent: float = 0.0
 ) -> dict[RiderComputeItem, float]:
     speeds: dict[RiderComputeItem, float] = {}
     for rider in riders:
-        speeds[rider] = solve_for_speed_at_one_hour_watts(rider, slope_pc)
+        speeds[rider] = solve_for_speed_at_one_hour_watts(rider, slope_percent)
     return speeds
 
 
@@ -236,8 +236,8 @@ def calculate_dispersion_of_intensity_of_effort(
 
     This function computes the standard deviation of
     the intensity factors for all riders whose primary pull
-    duration (`p1_duration`) is not zero. Riders with
-    `p1_duration == 0` are excluded from the calculation, as
+    duration (`position_1_duration`) is not zero. Riders with
+    `position_1_duration == 0` are excluded from the calculation, as
     they did not perform a pull.Returns the standard
     deviation of intensity factors among all pullers.
     Returns 100 if there are no valid pullers or if the
@@ -247,7 +247,7 @@ def calculate_dispersion_of_intensity_of_effort(
     array_of_rider_effort_intensity_factors: list[float] = [
         contribution.intensity_factor
         for _, contribution in rider_contributions.items()
-        if contribution.p1_duration != 0
+        if contribution.position_1_duration != 0
     ]
     if not array_of_rider_effort_intensity_factors:
         return 100.0  # arbitrarily big

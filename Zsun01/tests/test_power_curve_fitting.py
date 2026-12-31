@@ -177,28 +177,28 @@ def test_sprint_curve_rmse_is_expressed_as_a_percentage_of_the_power_at_15_secon
     sprint = _sprint_item(rmse=10.0)
     expected_p15 = (P_MAX_WATTS - P_VO2MAX_WATTS) * np.exp(-15.0 / TAU_SECONDS) + P_VO2MAX_WATTS
 
-    assert sprint.n_second_watts(15.0) == pytest.approx(expected_p15)
+    assert sprint.get_predicted_watts(15.0) == pytest.approx(expected_p15)
     assert sprint.rmse_percent_of_p_15_seconds_watts == pytest.approx(10.0 / expected_p15 * 100.0)
 
 
 def test_unfitted_sprint_curve_reports_zero_power_at_15_seconds_and_zero_rmse_percent() -> None:
     sprint = FittedSprintCurveItem()
 
-    assert sprint.n_second_watts(15.0) == 0.0
+    assert sprint.get_predicted_watts(15.0) == 0.0
     assert sprint.rmse_percent_of_p_15_seconds_watts == 0.0
 
 
 def test_cp_w_prime_curve_rmse_is_expressed_as_a_percentage_of_the_power_at_5_minutes() -> None:
     cp_w_prime = _plausible_cp_w_prime_item()
 
-    assert cp_w_prime.n_second_watts(300.0) == pytest.approx(250.0 + 15000.0 / 300.0)
+    assert cp_w_prime.get_predicted_watts(300.0) == pytest.approx(250.0 + 15000.0 / 300.0)
     assert cp_w_prime.rmse_percent_of_p_5_minute_watts == pytest.approx(2.0 / 300.0 * 100.0)
 
 
 def test_unfitted_cp_w_prime_curve_is_not_ok() -> None:
     cp_w_prime = FittedCpWPrimeCurveItem()
 
-    assert cp_w_prime.n_second_watts(300.0) == 0.0
+    assert cp_w_prime.get_predicted_watts(300.0) == 0.0
     assert cp_w_prime.rmse_percent_of_p_5_minute_watts == 0.0
     assert _cp_w_prime_curve_is_ok(cp_w_prime) is False
 
@@ -207,14 +207,14 @@ def test_endurance_curve_rmse_is_expressed_as_a_percentage_of_the_power_at_40_mi
     endurance = FittedEnduranceCurveItem(coefficient=900.0, exponent=0.2, rmse=4.0)
     expected_p40 = 900.0 / 2400.0**0.2
 
-    assert endurance.n_second_watts(2400.0) == pytest.approx(expected_p40)
+    assert endurance.get_predicted_watts(2400.0) == pytest.approx(expected_p40)
     assert endurance.rmse_percent_of_40_minute_power == pytest.approx(4.0 / expected_p40 * 100.0)
 
 
 def test_unfitted_endurance_curve_is_not_ok() -> None:
     endurance = FittedEnduranceCurveItem()
 
-    assert endurance.n_second_watts(2400.0) == 0.0
+    assert endurance.get_predicted_watts(2400.0) == 0.0
     assert endurance.rmse_percent_of_40_minute_power == 0.0
     assert _endurance_curve_is_ok(endurance) is False
 
@@ -283,7 +283,7 @@ def test_endurance_curve_whose_power_rises_with_duration_is_not_ok() -> None:
 
 def test_composite_fit_returns_none_when_no_curve_can_be_fitted() -> None:
     item = ZwiftPower90DayBestWattsItem()
-    item.bp_10 = 800.0
-    item.bp_60 = 500.0
+    item.best_power_10s_watts = 800.0
+    item.best_power_60s_watts = 500.0
 
     assert compute_bundle_of_fitted_curves("1", item) is None

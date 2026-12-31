@@ -26,7 +26,7 @@ DEFAULT_EXERTION_INTENSITY_FACTOR_LIMIT: float = 1.0  # each TTT team has its ow
 DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS: float = 1.0  # This is the default intensity factor used for single-rider routes when no specific factor is defined. 1.0 means a 90-day best. 0.9 is practically achievable.
 
 
-DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC: float = 0.0
+DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT: float = 0.0
 
 POWER_CURVE_IN_PACELINE = np.array(
     [400, 309, 277, 268, 261, 255, 250, 245], dtype=np.float64
@@ -46,7 +46,7 @@ SERIAL_TO_PARALLEL_PROCESSING_THRESHOLD = 512  # Below this threshold, serial-pr
 ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL = 1000  # Emprically researched by benchmarking paceline_plan_search_formulae.py. The sweet zone is 1,000 - 2,500, which keeps compute time within a 7 - 14sec time-frame for up to 6 riders. This constant is an aspirational target. If the search space is smaller than 1,000, we do not prune it. We use brute force to analyse and solve the search space without compromise. If the search space is more than 1,000, we throw the pruning algorithm at it. The algorithm breaks as soon as the pruned space dips below 1,000. if the algorithm goes all the way and the search space is still more than 1,000, that's the end of the story. We analyse the space that remains, no matter how time-consuming. The Cartesian cross product of eight riders and seven allowed pull durations generates a search space of 5.76 million which takes literally days to compute. The algorithm prunes this down to 3,003 which is manageable (39sec compute time).
 
 # Arbirary choice. Not a mathematical necessity. An n-parameter formula requires n coordinates. We need three for the sprint curve, two for the others. The desire here is for a reasonable limit
-# to ensure meaningfulness. To see the effect of this limit, see def compute_bundle_of_fitted_curves(..) in power_curve_fitting.py and the def export_x_y_ordinates_for_*_modelling(..) in
+# to ensure meaningfulness. To see the effect of this limit, see def compute_bundle_of_fitted_curves(..) in power_curve_fitting.py and the def export_x_to_y_for_*_modelling(..) in
 # class ZwiftPower90DayBestWattsItem(ZwiftIdBase). If you want to want to neutralise a curve as an experiment, reduce the number of coordinates exported to below this limit and the curve will not be
 # fitted.
 MIN_REQUIRED_COORDINATES = 10
@@ -57,7 +57,7 @@ PEAK_WATTS_CLAMP_ZONE_X_ORD = 10.0
 SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD = 30.0
 # Durations up to this use the CP/W' curve. Anywhere in the range of 3 - 6 minutes is plausable, but 5 - 6 minutes predominates as the empirical breakpoint in ZSUN. Beyond that, most people cannot sustain VO2max and the cp curve is no longer valid.
 CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD = 300.0
-# An arbitrary but reasonable x-ordinate to use for long-range comparisons of curve behaviour.
+# An arbitrary but reasonable x value to use for long-range comparisons of curve behaviour.
 LONG_RANGE_X_ORD = 3_600
 # if RMSE as a percent (using a chosen measure of governing watts as the denominator) is worse/more than this then the curve is considered unacceptable. 5% is tight. 10% is generous. Take your pick.
 MAX_ACCEPTABLE_RMSE_PERCENT = 5.0

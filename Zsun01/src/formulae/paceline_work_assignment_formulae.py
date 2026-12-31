@@ -46,7 +46,7 @@ def populate_rider_work_assignments(
     riders: list[RiderComputeItem],
     pull_durations_seconds: list[float],
     pull_speeds_kph: list[float],
-    slope_pc: float = 0.0,
+    slope_percent: float = 0.0,
 ) -> dict[RiderComputeItem, list[RiderWorkAssignmentItem]]:
     """
     Generates a mapping for a team of riders in a Team Time Trial race to their workloads.
@@ -62,7 +62,7 @@ def populate_rider_work_assignments(
         riders (list[RiderComputeItem]): The list of Zwift riders from head to tail.
         pull_durations_seconds (list[float]): The list of pull durations from head to tail.
         pull_speeds_kph (list[float]): The list of pull speeds from head to tail.
-        slope_pc (float): The slope of the course in percentage.
+        slope_percent (float): The slope of the course in percentage.
 
     Returns:
         dict[RiderComputeItem, list[RiderWorkAssignmentItem]]: A dictionary of Zwift riders
@@ -93,9 +93,11 @@ def populate_rider_work_assignments(
             if j < min_length:
                 duration = pull_durations_seconds[j]
                 speed = pull_speeds_kph[j]
-                workunit = RiderWorkAssignmentItem(position=position, duration=duration, speed=speed, slope_pc=slope_pc)
+                workunit = RiderWorkAssignmentItem(
+                    position=position, duration=duration, speed=speed, slope_percent=slope_percent
+                )
             else:
-                workunit = RiderWorkAssignmentItem(position=position, slope_pc=slope_pc)
+                workunit = RiderWorkAssignmentItem(position=position, slope_percent=slope_percent)
             workunits.append(workunit)
         rider_workunits[riders[k - 1]] = workunits
     return rider_workunits
@@ -107,7 +109,7 @@ def log_rider_work_assignments(
     from tabulate import tabulate
 
     table: list[list[object]] = [
-        [rider.name, assignment.position, assignment.duration, assignment.speed, assignment.slope_pc]
+        [rider.name, assignment.position, assignment.duration, assignment.speed, assignment.slope_percent]
         for rider, assignments in result.items()
         for assignment in assignments
     ]

@@ -14,7 +14,7 @@ from matplotlib_axis_tick_helpers import (
 from rider_compute_item import RiderComputeItem
 from zwiftpower_90_day_best_curve_fitting_formulae import cp_w_prime_formula, endurance_formula, sprint_formula
 from zwiftpower_90_day_best_watts_item import (
-    ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW,
+    SELECTED_ZWIFTPOWER_GRAPH_WINDOW_KEY,
     ZwiftPower90DayBestWattsItem,
 )
 
@@ -25,7 +25,7 @@ def make_bundle_of_datasets_to_plot(
     bundle_of_fitted_curves: BundleOfFittedCurvesItem | None,
     rider_flattened_watts_graph: ZwiftPower90DayBestWattsItem | None,
 ) -> BundleOfDatasetsToPlot:
-    """Gather a rider's fitted curves, raw coordinates (rider_flattened_watts_graph), and labels for plotting."""
+    """Gather a rider's fitted curves, raw x-to-y values (rider_flattened_watts_graph), and labels for plotting."""
 
     if bundle_of_fitted_curves is None:
         raise AlertMessageError(
@@ -41,7 +41,7 @@ def make_bundle_of_datasets_to_plot(
     rider_compute_item = RiderComputeItem(
         zwift_id                          = zwift_id,
         name                              = rider_name,
-        jgh_sprint_curve_p_max_watts      = sprint_fit.p_max_watts,
+        sprint_curve_p_max_watts          = sprint_fit.p_max_watts,
         sprint_curve_p_vo2max_watts   = sprint_fit.p_vo2max_watts,
         sprint_curve_tau_seconds      = sprint_fit.tau_seconds,
         cp_w_prime_curve_critical_power_watts = cp_w_prime_fit.critical_power_watts,
@@ -56,17 +56,17 @@ def make_bundle_of_datasets_to_plot(
     )
     # fmt: on
     # the raw scattered data the curves were originally fitted to, for plotting
-    x_y_coords_sprint = rider_flattened_watts_graph.export_x_y_ordinates_for_sprint_modelling()
-    x_y_coords_cp_w_prime = rider_flattened_watts_graph.export_x_y_ordinates_for_cp_w_prime_modelling()
-    x_y_coords_endurance = rider_flattened_watts_graph.export_x_y_ordinates_for_endurance_modelling()
+    x_to_y_sprint = rider_flattened_watts_graph.export_x_to_y_for_sprint_modelling()
+    x_to_y_cp_w_prime = rider_flattened_watts_graph.export_x_to_y_for_cp_w_prime_modelling()
+    x_to_y_endurance = rider_flattened_watts_graph.export_x_to_y_for_endurance_modelling()
 
-    x_y_coords_ttt_proxies: dict[float, float] = {
+    x_to_y_team_time_trial_pull_watts: dict[float, float] = {
         30.0: rider_compute_item.get_repeatable_30sec_pull_watts(),
         60.0: rider_compute_item.get_repeatable_1_minute_pull_watts(),
         120.0: rider_compute_item.get_repeatable_2_minute_pull_watts(),
         240.0: rider_compute_item.get_repeatable_4_minute_pull_watts(),
     }
-    x_y_coords_bespoke = rider_flattened_watts_graph.export_x_y_ordinates_for_pretty_chart_drawing()
+    x_to_y_bespoke = rider_flattened_watts_graph.export_x_to_y_for_pretty_chart_drawing()
 
     label_sprint = f"sprint: {round(rider_compute_item.get_n_second_curvefit_watts(10))}w (10s)"
     label_cp_w_prime = (
@@ -74,7 +74,7 @@ def make_bundle_of_datasets_to_plot(
         f"work capacity: {round(rider_compute_item.cp_w_prime_curve_w_prime_joules)} joules (w')"
     )
     label_endurance = f"one hour power: {round(rider_compute_item.get_1_hour_curvefit_watts())}w"
-    label_tt_proxies = (
+    label_team_time_trial_pull_watts = (
         f"TTT pull: {round(rider_compute_item.get_repeatable_30sec_pull_watts())} - "
         f"{round(rider_compute_item.get_repeatable_1_minute_pull_watts())} - {round(rider_compute_item.get_repeatable_2_minute_pull_watts())} - "
         f"{round(rider_compute_item.get_repeatable_4_minute_pull_watts())}w (30-60-120-240 seconds)"
@@ -84,39 +84,39 @@ def make_bundle_of_datasets_to_plot(
     return BundleOfDatasetsToPlot(
         rider                   = rider_compute_item,
         sprint_dataset          = DatasetToPlot(
-            fitted_model_enum = FittedModelEnum.SPRINT,
+            fitted_model      = FittedModelEnum.SPRINT,
             label             = label_sprint,
             colour            = ColourEnum.SPRINT,
-            plot_kind_enum    = PlotKindEnum.SCATTER,
-            x_y_ordinates     = {float(x): float(y) for x, y in x_y_coords_sprint.items()},
+            plot_kind         = PlotKindEnum.SCATTER,
+            x_to_y            = {float(x): float(y) for x, y in x_to_y_sprint.items()},
         ),
         cp_w_prime_dataset      = DatasetToPlot(
-            fitted_model_enum = FittedModelEnum.CP_W_PRIME,
+            fitted_model      = FittedModelEnum.CP_W_PRIME,
             label             = label_cp_w_prime,
             colour            = ColourEnum.CP_W_PRIME,
-            plot_kind_enum    = PlotKindEnum.SCATTER,
-            x_y_ordinates     = {float(x): float(y) for x, y in x_y_coords_cp_w_prime.items()},
+            plot_kind         = PlotKindEnum.SCATTER,
+            x_to_y            = {float(x): float(y) for x, y in x_to_y_cp_w_prime.items()},
         ),
         endurance_dataset       = DatasetToPlot(
-            fitted_model_enum = FittedModelEnum.ENDURANCE,
+            fitted_model      = FittedModelEnum.ENDURANCE,
             label             = label_endurance,
             colour            = ColourEnum.ENDURANCE,
-            plot_kind_enum    = PlotKindEnum.SCATTER,
-            x_y_ordinates     = {float(x): float(y) for x, y in x_y_coords_endurance.items()},
+            plot_kind         = PlotKindEnum.SCATTER,
+            x_to_y            = {float(x): float(y) for x, y in x_to_y_endurance.items()},
         ),
-        ttt_proxies_dataset     = DatasetToPlot(
-            fitted_model_enum = FittedModelEnum.NONE,
-            label             = label_tt_proxies,
-            colour            = ColourEnum.TTT_PULL_REPEATABLE_WATTS_DOTS,
-            plot_kind_enum    = PlotKindEnum.SCATTER,
-            x_y_ordinates     = x_y_coords_ttt_proxies,
+        team_time_trial_pull_watts_dataset = DatasetToPlot(
+            fitted_model      = FittedModelEnum.NONE,
+            label             = label_team_time_trial_pull_watts,
+            colour            = ColourEnum.TEAM_TIME_TRIAL_PULL_REPEATABLE_WATTS_DOTS,
+            plot_kind         = PlotKindEnum.SCATTER,
+            x_to_y            = x_to_y_team_time_trial_pull_watts,
         ),
         bespoke_dataset         = DatasetToPlot(
-            fitted_model_enum = FittedModelEnum.NONE,
+            fitted_model      = FittedModelEnum.NONE,
             label             = label_bespoke,
             colour            = ColourEnum.BESPOKE,
-            plot_kind_enum    = PlotKindEnum.SCATTER,
-            x_y_ordinates     = {float(x): float(y) for x, y in x_y_coords_bespoke.items()},
+            plot_kind         = PlotKindEnum.SCATTER,
+            x_to_y            = {float(x): float(y) for x, y in x_to_y_bespoke.items()},
         ),
     )
     # fmt: on
@@ -125,68 +125,68 @@ def make_bundle_of_datasets_to_plot(
 def make_fitted_line_datasets_to_plot(
     self: BundleOfDatasetsToPlot,
     style: PortrayalEnum,
-    x_ordinate_min: float | None = None,
-    x_ordinate_max: float | None = None,
+    x_min: float | None = None,
+    x_max: float | None = None,
 ) -> list[DatasetToPlot]:
     """
     Evaluate the three fitted curves according to style, as line datasets.
 
-    x_ordinate_min and x_ordinate_max default to the extent of the raw data (x_ordinate_min is never
+    x_min and x_max default to the extent of the raw data (x_min is never
     below 1 second). For RAW_POINTS and SMOOTH they clip each curve to its own zone; a curve left
     with no x values is omitted. For FULL_RANGE they set the shared x range directly, and may
     extend beyond the raw data.
     """
     rider = self.rider
-    zone_x_ordinates = [
-        self.sprint_dataset.x_ordinates,
-        self.cp_w_prime_dataset.x_ordinates,
-        self.endurance_dataset.x_ordinates,
+    zone_x_values = [
+        self.sprint_dataset.x_values,
+        self.cp_w_prime_dataset.x_values,
+        self.endurance_dataset.x_values,
     ]
-    all_x_ordinates = np.concatenate(zone_x_ordinates)
-    lo = max(1.0, float(all_x_ordinates.min()) if x_ordinate_min is None else x_ordinate_min)
-    hi = float(all_x_ordinates.max()) if x_ordinate_max is None else x_ordinate_max
+    all_x_values = np.concatenate(zone_x_values)
+    lo = max(1.0, float(all_x_values.min()) if x_min is None else x_min)
+    hi = float(all_x_values.max()) if x_max is None else x_max
     if lo >= hi:
-        raise ValueError(f"x range is empty: x_ordinate_min {lo} must be less than x_ordinate_max {hi}.")
+        raise ValueError(f"x range is empty: x_min {lo} must be less than x_max {hi}.")
 
-    def x_for(zone_x_ordinates_to_clip: NDArray[np.float64]) -> NDArray[np.float64]:
+    def x_for(zone_x_values_to_clip: NDArray[np.float64]) -> NDArray[np.float64]:
         match style:
             case PortrayalEnum.FULL_RANGE:
                 return np.linspace(start=lo, stop=hi, num=500)
             case PortrayalEnum.SMOOTH:
-                zone_lo = max(lo, float(zone_x_ordinates_to_clip.min()))
-                zone_hi = min(hi, float(zone_x_ordinates_to_clip.max()))
+                zone_lo = max(lo, float(zone_x_values_to_clip.min()))
+                zone_hi = min(hi, float(zone_x_values_to_clip.max()))
                 if zone_lo < zone_hi:
                     return np.linspace(start=zone_lo, stop=zone_hi, num=200)
                 return np.array([], dtype=float)
             case PortrayalEnum.RAW_POINTS:
-                return zone_x_ordinates_to_clip[(zone_x_ordinates_to_clip >= lo) & (zone_x_ordinates_to_clip <= hi)]
+                return zone_x_values_to_clip[(zone_x_values_to_clip >= lo) & (zone_x_values_to_clip <= hi)]
             case _:
                 raise ValueError("PortrayalEnum value. not recognised. this is a coding error.")
 
-    x_sprint, x_cp_w_prime, x_endurance = (x_for(x_ordinates) for x_ordinates in zone_x_ordinates)
+    x_sprint, x_cp_w_prime, x_endurance = (x_for(x_values) for x_values in zone_x_values)
     # fmt: off
     line_datasets_to_plot = [
         DatasetToPlot(
-            fitted_model_enum = FittedModelEnum.SPRINT,
+            fitted_model      = FittedModelEnum.SPRINT,
             label             = self.sprint_dataset.label,
             colour            = ColourEnum.SPRINT,
-            plot_kind_enum    = PlotKindEnum.LINE,
-            x_y_ordinates     = DatasetToPlot.zip_x_y_ordinates(
+            plot_kind         = PlotKindEnum.LINE,
+            x_to_y            = DatasetToPlot.zip_x_to_y(
                 x_sprint,
                 sprint_formula(
                     x_sprint,
-                    rider.jgh_sprint_curve_p_max_watts,
+                    rider.sprint_curve_p_max_watts,
                     rider.sprint_curve_p_vo2max_watts,
                     rider.sprint_curve_tau_seconds,
                 ),
             ),
         ),
         DatasetToPlot(
-            fitted_model_enum = FittedModelEnum.CP_W_PRIME,
+            fitted_model      = FittedModelEnum.CP_W_PRIME,
             label             = self.cp_w_prime_dataset.label,
             colour            = ColourEnum.CP_W_PRIME,
-            plot_kind_enum    = PlotKindEnum.LINE,
-            x_y_ordinates     = DatasetToPlot.zip_x_y_ordinates(
+            plot_kind         = PlotKindEnum.LINE,
+            x_to_y            = DatasetToPlot.zip_x_to_y(
                 x_cp_w_prime,
                 cp_w_prime_formula(
                     x_cp_w_prime,
@@ -196,11 +196,11 @@ def make_fitted_line_datasets_to_plot(
             ),
         ),
         DatasetToPlot(
-            fitted_model_enum = FittedModelEnum.ENDURANCE,
+            fitted_model      = FittedModelEnum.ENDURANCE,
             label             = self.endurance_dataset.label,
             colour            = ColourEnum.ENDURANCE,
-            plot_kind_enum    = PlotKindEnum.LINE,
-            x_y_ordinates     = DatasetToPlot.zip_x_y_ordinates(
+            plot_kind         = PlotKindEnum.LINE,
+            x_to_y            = DatasetToPlot.zip_x_to_y(
                 x_endurance,
                 endurance_formula(
                     x_endurance, rider.endurance_curve_coefficient, rider.endurance_curve_exponent
@@ -209,27 +209,27 @@ def make_fitted_line_datasets_to_plot(
         ),
     ]
     # fmt: on
-    return [line_dataset for line_dataset in line_datasets_to_plot if line_dataset.x_y_ordinates]
+    return [line_dataset for line_dataset in line_datasets_to_plot if line_dataset.x_to_y]
 
 
 def make_composite_line_dataset_to_plot(self: BundleOfDatasetsToPlot) -> DatasetToPlot:
     """
-    Build a single combined line dataset spanning the x_ordinates of the zone datasets.
-    Generate power ordinates using the method get_n_second_curvefit_watts(..)
+    Build a single combined line dataset spanning the x values of the zone datasets.
+    Generate power y values using the method get_n_second_curvefit_watts(..)
     of class RiderComputeItem(FrozenZwiftIdBase).
     """
     rider = self.rider
     fitted_line_datasets = make_fitted_line_datasets_to_plot(self, PortrayalEnum.RAW_POINTS)
     if not fitted_line_datasets:
         raise AlertMessageError(f"Rider {rider.name} has no raw data points from which to build a composite curve.")
-    aggregate_ordinates = np.concatenate([line_dataset.x_ordinates for line_dataset in fitted_line_datasets])
+    aggregate_x_values = np.concatenate([line_dataset.x_values for line_dataset in fitted_line_datasets])
 
-    x_ordinates = np.linspace(
-        start=max(1, aggregate_ordinates.min()),
-        stop=aggregate_ordinates.max(),
+    x_values = np.linspace(
+        start=max(1, aggregate_x_values.min()),
+        stop=aggregate_x_values.max(),
         num=500,
     )
-    y_ordinates = np.array([rider.get_n_second_curvefit_watts(x) for x in x_ordinates], dtype=float)
+    y_values = np.array([rider.get_n_second_curvefit_watts(x) for x in x_values], dtype=float)
     label = (
         f"Composite curve: {round(rider.get_n_second_curvefit_watts(15))} "
         f"{round(rider.get_n_second_curvefit_watts(300))} "
@@ -237,23 +237,23 @@ def make_composite_line_dataset_to_plot(self: BundleOfDatasetsToPlot) -> Dataset
     )
     # fmt: off
     return DatasetToPlot(
-        fitted_model_enum = FittedModelEnum.COMPOSITE,
+        fitted_model      = FittedModelEnum.COMPOSITE,
         label             = label,
         colour            = ColourEnum.COMPOSITE,
-        plot_kind_enum    = PlotKindEnum.LINE,
-        x_y_ordinates     = DatasetToPlot.zip_x_y_ordinates(x_ordinates, y_ordinates),
+        plot_kind         = PlotKindEnum.LINE,
+        x_to_y            = DatasetToPlot.zip_x_to_y(x_values, y_values),
     )
     # fmt: on
 
 
 def plot_dataset(dataset: DatasetToPlot, label: str | None = None) -> None:
-    """Draw one dataset on the current matplotlib axes as a line or scatter plot, per its plot_kind_enum."""
+    """Draw one dataset on the current matplotlib axes as a line or scatter plot, per its plot_kind."""
     label = dataset.label if label is None else label
-    match dataset.plot_kind_enum:
+    match dataset.plot_kind:
         case PlotKindEnum.LINE:
-            plt.plot(dataset.x_ordinates, dataset.y_ordinates, color=dataset.colour.value, label=label)
+            plt.plot(dataset.x_values, dataset.y_values, color=dataset.colour.value, label=label)
         case PlotKindEnum.SCATTER:
-            plt.scatter(dataset.x_ordinates, dataset.y_ordinates, color=dataset.colour.value, label=label)
+            plt.scatter(dataset.x_values, dataset.y_values, color=dataset.colour.value, label=label)
         case _:
             raise ValueError("PlotKindEnum value not recognised. This is a coding error.")
 
@@ -287,15 +287,15 @@ def plot_chart_of_line_datasets_for_list_of_riders(
         colour = colour_cycle[rider_idx % len(colour_cycle)]
         for dataset_idx, dataset in enumerate(datasets):
             ax.plot(
-                dataset.x_ordinates,
-                dataset.y_ordinates,
+                dataset.x_values,
+                dataset.y_values,
                 color=colour,
                 linestyle=line_styles[dataset_idx % len(line_styles)],
                 linewidth=2 if dataset_idx == 0 else 1.5,
                 label=f"{rider_name} | {dataset.label}",
             )
-            max_x = max(max_x, float(np.max(dataset.x_ordinates)))
-            max_y = max(max_y, float(np.max(dataset.y_ordinates)))
+            max_x = max(max_x, float(np.max(dataset.x_values)))
+            max_y = max(max_y, float(np.max(dataset.y_values)))
 
     ax.set_xlim(0, max_x * 1.05)
     ax.set_ylim(0, max_y * 1.05)
@@ -308,7 +308,7 @@ def plot_chart_of_line_datasets_for_list_of_riders(
         ax.set_xlabel("Duration (minutes)")
     set_y_axis_units_ticks(ax, int(max_y))
 
-    ax.set_ylabel(f"ZwiftPower {ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW}-best graph (Watts)")
+    ax.set_ylabel(f"ZwiftPower {SELECTED_ZWIFTPOWER_GRAPH_WINDOW_KEY}-best graph (Watts)")
     ax.set_title(chart_title)
     ax.grid(True, alpha=0.3)
     ax.legend(fontsize=8, loc="upper right")

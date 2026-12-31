@@ -223,35 +223,35 @@ def compute_bundle_of_fitted_curves(
     taus_to_explore is the range of candidate fatigue time constants for the sprint fit.
     """
 
-    ordinates = item.export_all_x_y_ordinates()
+    all_x_to_y = item.export_all_x_to_y()
 
-    if not ordinates:
+    if not all_x_to_y:
         return None
 
-    xy_coords_sprint = item.export_x_y_ordinates_for_sprint_modelling()
-    xy_coords_cp_w_prime = item.export_x_y_ordinates_for_cp_w_prime_modelling()
-    xy_coords_endurance = item.export_x_y_ordinates_for_endurance_modelling()
+    x_to_y_sprint = item.export_x_to_y_for_sprint_modelling()
+    x_to_y_cp_w_prime = item.export_x_to_y_for_cp_w_prime_modelling()
+    x_to_y_endurance = item.export_x_to_y_for_endurance_modelling()
 
     sprint_curve = FittedSprintCurveItem()
     cp_w_prime_curve = FittedCpWPrimeCurveItem()
     endurance_curve = FittedEnduranceCurveItem()
     any_curve_fitted = False
 
-    if len(xy_coords_sprint) >= MIN_REQUIRED_COORDINATES:
+    if len(x_to_y_sprint) >= MIN_REQUIRED_COORDINATES:
         try:
-            sprint_curve = do_curve_fit_using_sprint_formula(xy_coords_sprint, taus_to_explore)
+            sprint_curve = do_curve_fit_using_sprint_formula(x_to_y_sprint, taus_to_explore)
             any_curve_fitted = True
         except (ValueError, RuntimeError):
             sprint_curve = FittedSprintCurveItem()
-    if len(xy_coords_cp_w_prime) >= MIN_REQUIRED_COORDINATES:
+    if len(x_to_y_cp_w_prime) >= MIN_REQUIRED_COORDINATES:
         try:
-            cp_w_prime_curve = do_curve_fit_using_cp_w_prime_formula(xy_coords_cp_w_prime)
+            cp_w_prime_curve = do_curve_fit_using_cp_w_prime_formula(x_to_y_cp_w_prime)
             any_curve_fitted = True
         except (ValueError, RuntimeError):
             cp_w_prime_curve = FittedCpWPrimeCurveItem()
-    if len(xy_coords_endurance) >= MIN_REQUIRED_COORDINATES:
+    if len(x_to_y_endurance) >= MIN_REQUIRED_COORDINATES:
         try:
-            endurance_curve = do_curve_fit_using_endurance_formula(xy_coords_endurance)
+            endurance_curve = do_curve_fit_using_endurance_formula(x_to_y_endurance)
             any_curve_fitted = True
         except (ValueError, RuntimeError):
             endurance_curve = FittedEnduranceCurveItem()
@@ -365,7 +365,7 @@ def _sprint_curve_is_ok(sprint_curve: FittedSprintCurveItem) -> bool:
     # A default (unfitted) sprint curve is all zeros
     if (
         sprint_curve.p_max_watts <= 0.0
-        or sprint_curve.n_second_watts(15.0) <= 0.0
+        or sprint_curve.get_predicted_watts(15.0) <= 0.0
         or sprint_curve.p_vo2max_watts <= 0.0
         or sprint_curve.tau_seconds <= 0.0
     ):
@@ -395,7 +395,7 @@ def _sprint_curve_is_compatible_with_cp_w_prime(
         return False
 
     # cp_w_prime watts go through the roof, so if the sprint watts curve is above CP/W' at the shortest duration, somethig is wrong.
-    return sprint_curve.n_second_watts(PEAK_WATTS_CLAMP_ZONE_X_ORD) <= cp_w_prime_curve.n_second_watts(
+    return sprint_curve.get_predicted_watts(PEAK_WATTS_CLAMP_ZONE_X_ORD) <= cp_w_prime_curve.get_predicted_watts(
         PEAK_WATTS_CLAMP_ZONE_X_ORD
     )
 
@@ -407,8 +407,8 @@ def _endurance_curve_is_compatible_with_cp_w_prime(
     if _cp_w_prime_curve_is_ok(cp_w_prime_curve) is False:
         return False
 
-    endurance_curve_is_beneath_cp_w_prime_eventually = endurance_curve.n_second_watts(
+    endurance_curve_is_beneath_cp_w_prime_eventually = endurance_curve.get_predicted_watts(
         LONG_RANGE_X_ORD
-    ) < cp_w_prime_curve.n_second_watts(LONG_RANGE_X_ORD)
+    ) < cp_w_prime_curve.get_predicted_watts(LONG_RANGE_X_ORD)
 
     return endurance_curve_is_beneath_cp_w_prime_eventually

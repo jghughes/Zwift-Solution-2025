@@ -63,7 +63,7 @@ def populate_rider_exertions(
         dict_of_rider_exertions: list[RiderExertionItem] = []
         for assignment in dict_of_rider_work_assignments:
             wattage = calculate_power_riding_in_the_paceline(
-                rider, assignment.speed, assignment.position, assignment.slope_pc
+                rider, assignment.speed, assignment.position, assignment.slope_percent
             )
             kilojoules = wattage * assignment.duration / 1_000  # Convert to kilojoules
 

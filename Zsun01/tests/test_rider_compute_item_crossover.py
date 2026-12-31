@@ -12,7 +12,7 @@ def _make_rider(**overrides: object) -> RiderComputeItem:
     rider = RiderComputeItem(
         zwift_id                        = "1",
         name                            = "tony",
-        jgh_sprint_curve_p_max_watts    = 1000.0,
+        sprint_curve_p_max_watts        = 1000.0,
         sprint_curve_p_vo2max_watts = 600.0,
         sprint_curve_tau_seconds    = 10.0,
         cp_w_prime_curve_critical_power_watts = 300.0,

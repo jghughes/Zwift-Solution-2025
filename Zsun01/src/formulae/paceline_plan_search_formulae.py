@@ -74,7 +74,7 @@ from paceline_rotation_planning_formulae import generate_all_suitable_paceline_r
 from paceline_work_assignment_formulae import populate_rider_work_assignments
 from physics_and_modelling_constants import (
     ALLOWED_PULL_DURATIONS_SECONDS,
-    DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
+    DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
     ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL,
     SERIAL_TO_PARALLEL_PROCESSING_THRESHOLD,
 )
@@ -91,20 +91,20 @@ def log_multiline(lines: list[str]) -> None:
 
 def show_table_of_30sec_pull_and_one_hour_solo_speeds_for_all_riders(riders: list[RiderComputeItem]) -> None:
     print(
-        f"\nILLUSTRATIVE RIDER CAPABILITIES : (gradient = {DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC}%) : Intensity Factor = 1.0\n"
+        f"\nILLUSTRATIVE RIDER CAPABILITIES : (gradient = {DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT}%) : Intensity Factor = 1.0\n"
     )
     names: list[str] = [rider.name for rider in riders]
     zFTPs: list[float] = [
-        round(safe_divide(rider.zwiftracingapp_zftp_watts, rider.get_effective_weight_kg()), 1) for rider in riders
+        round(safe_divide(rider.zwiftpower_ftp_watts, rider.get_effective_weight_kg()), 1) for rider in riders
     ]
     repeatable_30sec_pull_speeds_dict = solve_for_repeatable_30sec_pull_speed_for_all_riders(
-        riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC
+        riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT
     )
     repeatable_30sec_pull_speed_values: list[float] = [
         round(repeatable_30sec_pull_speeds_dict[rider], 1) for rider in riders
     ]
     standard_solo_speeds_at_one_hour_watts__dict = solve_for_speed_at_one_hour_watts_for_all_riders(
-        riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC
+        riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT
     )
     standard_solo_speeds_at_one_hour_values: list[float] = [
         round(standard_solo_speeds_at_one_hour_watts__dict[rider], 1) for rider in riders
@@ -117,11 +117,11 @@ def show_workload_suffix_message() -> None:
     message_lines = [
         "\nzFTP metrics are displayed, but play no role in computations.",
         "Pull capacities are obtained from individual 90-day best power graphs on ZwiftPower.",
-        "\n30 second pull capacity = 3.5 minute pull-curve ordinate",
-        "1 minute pull capacity  =  5 minute pull-curve ordinate",
-        "2 minute pull capacity  = 12 minute pull-curve ordinate",
-        "3 minute pull capacity  = 15 minute pull-curve ordinate",
-        "4 minute pull capacity  = 18 minute pull-curve ordinate",
+        "\n30 second pull capacity = 3.5 minute pull-curve x value",
+        "1 minute pull capacity  =  5 minute pull-curve x value",
+        "2 minute pull capacity  = 12 minute pull-curve x value",
+        "3 minute pull capacity  = 15 minute pull-curve x value",
+        "4 minute pull capacity  = 18 minute pull-curve x value",
         "\nRiders with superior pull capacity are prioritised for longer pulls.",
         "The speed of the paceline is constant and does not vary from one rider to the next.",
         "The pull capacity of the slowest puller governs the speed, leaving room for upside.",
@@ -209,7 +209,7 @@ def solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_b
             - pull_durations_seconds (list[float]): Pull duration (seconds) for each rider.
             - pull_speeds_kph (list[float]): Only pull_speeds_kph[0] is consumed, as the
               starting lower bound for the speed search.  Remaining elements are ignored.
-            - slope_pc (float): Road slope as a percentage (e.g. 5.0 for 5 %). Defaults to 0.0.
+            - slope_percent (float): Road slope as a percentage (e.g. 5.0 for 5 %). Defaults to 0.0.
             - max_exertion_intensity_factor (float): The ceiling intensity factor
               (normalised_watts / one-hour_watts) permitted for any rider.
 
@@ -246,7 +246,7 @@ def solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_b
     )  # This line sets the starting lower bound for the paceline speed search, using the first provided speed (formatted to three decimal places), ensuring the algorithm begins with a valid, precise, and user-supplied minimum speed
     # print (f"DEBUG: lowest conceivable speed for the paceline is {lowest_conceivable_kph}kph")
     max_exertion_intensity_factor = paceline_ingredients.max_exertion_intensity_factor
-    slope = paceline_ingredients.slope_pc
+    slope = paceline_ingredients.slope_percent
     num_riders = len(riders)
     lower_bound_for_next_search_iteration_kph = lowest_conceivable_kph
     upper_bound_for_next_search_iteration_kph = lower_bound_for_next_search_iteration_kph
@@ -392,7 +392,7 @@ def generate_paceline_plans_using_serial_processing_algorithm(
     paceline_ingredients = PacelineIngredientsItem(
         riders_list                   = paceline_ingredients.riders_list,
         pull_speeds_kph               = [paceline_ingredients.pull_speeds_kph[0]] * len(paceline_ingredients.riders_list),
-        slope_pc                      = paceline_ingredients.slope_pc,
+        slope_percent                 = paceline_ingredients.slope_percent,
         max_exertion_intensity_factor = paceline_ingredients.max_exertion_intensity_factor,
     )
     # fmt: on
@@ -460,7 +460,7 @@ def generate_paceline_plans_using_parallel_workstealing_algorithm(
     paceline_ingredients = PacelineIngredientsItem(
         riders_list                   = paceline_ingredients.riders_list,
         pull_speeds_kph               = [paceline_ingredients.pull_speeds_kph[0]] * len(paceline_ingredients.riders_list),
-        slope_pc                      = paceline_ingredients.slope_pc,
+        slope_percent                 = paceline_ingredients.slope_percent,
         max_exertion_intensity_factor = paceline_ingredients.max_exertion_intensity_factor,
     )
     # fmt: on
@@ -611,8 +611,8 @@ def is_zero_dispersion_permissible_for_simple_plan(this_plan: PacelinePlanItem) 
     if num_riders <= 1:
         return True
     # Check if all pull durations are the same
-    durations: set[float] = {r.p1_duration for r in rider_contributions}
-    watts: set[object] = {getattr(r, "p1_watts", None) for r in rider_contributions}
+    durations: set[float] = {r.position_1_duration for r in rider_contributions}
+    watts: set[object] = {getattr(r, "position_1_watts", None) for r in rider_contributions}
     return len(durations) == 1 and len(watts) == 1
 
 
@@ -644,7 +644,7 @@ def is_balanced_intensity_plan_candidate(this_plan: PacelinePlanItem, candidate:
         this_plan.calculated_average_speed_of_paceline_kph
     )  # accessed only for debug logger, see below
     this_plan_dispersion = this_plan.calculated_dispersion_of_intensity_of_effort
-    all_nonzero = all(rider.p1_duration != 0.0 for rider in this_plan.rider_contributions.values())
+    all_nonzero = all(rider.position_1_duration != 0.0 for rider in this_plan.rider_contributions.values())
 
     zero_dispersion_ok = this_plan_dispersion != 0.0 or is_zero_dispersion_permissible_for_simple_plan(this_plan)
 
@@ -689,7 +689,7 @@ def is_everyone_pull_hard_plan_candidate(this_plan: PacelinePlanItem, candidate:
 
     this_plan_speed_kph = this_plan.calculated_average_speed_of_paceline_kph
     this_plan_dispersion = this_plan.calculated_dispersion_of_intensity_of_effort
-    all_nonzero = all(rider.p1_duration != 0.0 for rider in this_plan.rider_contributions.values())
+    all_nonzero = all(rider.position_1_duration != 0.0 for rider in this_plan.rider_contributions.values())
 
     zero_dispersion_ok = this_plan_dispersion != 0.0 or is_zero_dispersion_permissible_for_simple_plan(this_plan)
 
@@ -735,8 +735,8 @@ def is_race_plan_with_possibility_of_drop_candidate(
 
     this_plan_speed_kph = this_plan.calculated_average_speed_of_paceline_kph
     this_plan_dispersion = this_plan.calculated_dispersion_of_intensity_of_effort
-    # any_zero = any(rider.p1_duration == 0.0 for rider in this_plan.rider_contributions.values())
-    # any_nonzero = any(rider.p1_duration != 0.0 for rider in this_plan.rider_contributions.values())
+    # any_zero = any(rider.position_1_duration == 0.0 for rider in this_plan.rider_contributions.values())
+    # any_nonzero = any(rider.position_1_duration != 0.0 for rider in this_plan.rider_contributions.values())
 
     zero_dispersion_ok = this_plan_dispersion != 0.0 or is_zero_dispersion_permissible_for_simple_plan(this_plan)
 

@@ -5,7 +5,7 @@ from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, RootMo
 validation_alias_choices_map: dict[str, AliasChoices] = {
     "row": AliasChoices("row"),
     "zwift_id": AliasChoices("zwift_id", "zwiftId"),
-    "name_racingapp": AliasChoices("name_racingapp"),
+    "rider_name": AliasChoices("rider_name", "name_racingapp"),
     "zwift_country_code3": AliasChoices("zwift_country_code3"),
     "zwift_age_years": AliasChoices("zwift_age_years"),
     "zwift_height_cm": AliasChoices("zwift_height_cm"),
@@ -14,18 +14,26 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "zwift_cat_open": AliasChoices("zwift_cat_open"),
     "zwift_cat_women": AliasChoices("zwift_cat_women"),
     "zwift_racing_score": AliasChoices("zwift_racing_score"),
-    "zwift_FTP_watts": AliasChoices("zwift_FTP_watts"),
-    "zwiftracingapp_zftp_watts": AliasChoices("zwiftracingapp_zftp_watts"),
+    "zwift_ftp_watts": AliasChoices("zwift_ftp_watts", "zwift_FTP_watts"),
+    "zwiftpower_ftp_watts": AliasChoices("zwiftpower_ftp_watts", "zwiftracingapp_zftp_watts"),
     "velo_cat_num_30_days": AliasChoices("velo_cat_num_30_days"),
     "velo_rating_30_days": AliasChoices("velo_rating_30_days"),
     "velo_cat_name_30_days": AliasChoices("velo_cat_name_30_days"),
     "velo_age_group": AliasChoices("velo_age_group"),
-    "jgh_60_min_watts": AliasChoices("jgh_60_min_watts"),
-    "jgh_60_min_km_0pc_slope": AliasChoices("jgh_60_min_km_0pc_slope"),
-    "jgh_60_min_km_2pc_slope": AliasChoices("jgh_60_min_km_2pc_slope"),
-    "jgh_60_min_km_4pc_slope": AliasChoices("jgh_60_min_km_4pc_slope"),
-    "jgh_60_min_km_8pc_slope": AliasChoices("jgh_60_min_km_8pc_slope"),
-    "jgh_sprint_curve_p_max_watts": AliasChoices("jgh_sprint_curve_p_max_watts"),
+    "curvefit_60_min_watts": AliasChoices("curvefit_60_min_watts", "jgh_60_min_watts"),
+    "curvefit_60_min_km_on_0_percent_slope": AliasChoices(
+        "curvefit_60_min_km_on_0_percent_slope", "jgh_60_min_km_0pc_slope"
+    ),
+    "curvefit_60_min_km_on_2_percent_slope": AliasChoices(
+        "curvefit_60_min_km_on_2_percent_slope", "jgh_60_min_km_2pc_slope"
+    ),
+    "curvefit_60_min_km_on_4_percent_slope": AliasChoices(
+        "curvefit_60_min_km_on_4_percent_slope", "jgh_60_min_km_4pc_slope"
+    ),
+    "curvefit_60_min_km_on_8_percent_slope": AliasChoices(
+        "curvefit_60_min_km_on_8_percent_slope", "jgh_60_min_km_8pc_slope"
+    ),
+    "sprint_curve_p_max_watts": AliasChoices("sprint_curve_p_max_watts", "jgh_sprint_curve_p_max_watts"),
     "sprint_curve_p_vo2max_watts": AliasChoices("sprint_curve_p_vo2max_watts"),
     "sprint_curve_tau_seconds": AliasChoices("sprint_curve_tau_seconds"),
     "sprint_curve_fit_r_squared": AliasChoices("sprint_curve_fit_r_squared"),
@@ -38,7 +46,7 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "sprint_curve_is_recommended": AliasChoices("sprint_curve_is_recommended"),
     "cp_w_prime_curve_is_recommended": AliasChoices("cp_w_prime_curve_is_recommended"),
     "endurance_curve_is_recommended": AliasChoices("endurance_curve_is_recommended"),
-    "ttt_paceline_slot": AliasChoices("ttt_paceline_slot"),
+    "paceline_repeat_entry_index": AliasChoices("paceline_repeat_entry_index", "ttt_paceline_slot"),
     "when_curves_fitted": AliasChoices("when_curves_fitted"),
 }
 
@@ -55,7 +63,7 @@ class RiderComputeDTO(BaseModel):
     model_config = preferred_config_dict
     row: int = 0
     zwift_id: str = ""
-    name_racingapp: str = ""
+    rider_name: str = ""
     zwift_country_code3: str = ""
     zwift_age_years: float = 0.0
     zwift_height_cm: float = 0.0
@@ -64,18 +72,18 @@ class RiderComputeDTO(BaseModel):
     zwift_cat_open: str = ""
     zwift_cat_women: str = ""
     zwift_racing_score: float = 0.0
-    zwift_FTP_watts: float = 0.0
-    zwiftracingapp_zftp_watts: float = 0.0
+    zwift_ftp_watts: float = 0.0
+    zwiftpower_ftp_watts: float = 0.0  # ZwiftPower FTP, as reported by the Zwift Racing App
     velo_cat_num_30_days: int = 0
     velo_rating_30_days: float = 0.0
     velo_cat_name_30_days: str = ""
     velo_age_group: str = ""
-    jgh_60_min_watts: float = 0.0
-    jgh_60_min_km_0pc_slope: float = 0.0
-    jgh_60_min_km_2pc_slope: float = 0.0
-    jgh_60_min_km_4pc_slope: float = 0.0
-    jgh_60_min_km_8pc_slope: float = 0.0
-    jgh_sprint_curve_p_max_watts: float = 0.0
+    curvefit_60_min_watts: float = 0.0
+    curvefit_60_min_km_on_0_percent_slope: float = 0.0
+    curvefit_60_min_km_on_2_percent_slope: float = 0.0
+    curvefit_60_min_km_on_4_percent_slope: float = 0.0
+    curvefit_60_min_km_on_8_percent_slope: float = 0.0
+    sprint_curve_p_max_watts: float = 0.0
     sprint_curve_p_vo2max_watts: float = 0.0
     sprint_curve_tau_seconds: float = 0.0
     sprint_curve_fit_r_squared: float = 0.0
@@ -85,7 +93,7 @@ class RiderComputeDTO(BaseModel):
     endurance_curve_coefficient: float = 0.0
     endurance_curve_exponent: float = 0.0
     endurance_curve_fit_r_squared: float = 0.0
-    ttt_paceline_slot: int = 0  # Distinguishes repeat entries of the same rider filling more than one slot in a TTT paceline. 0 for a rider's first entry
+    paceline_repeat_entry_index: int = 0  # Distinguishes repeat entries of the same rider filling more than one slot in a team time trial paceline. 0 for a rider's first entry
     sprint_curve_is_recommended: bool = False
     cp_w_prime_curve_is_recommended: bool = False
     endurance_curve_is_recommended: bool = False

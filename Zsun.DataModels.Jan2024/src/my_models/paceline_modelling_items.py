@@ -12,7 +12,7 @@ class RiderWorkAssignmentItem:
     position: int = 1
     duration: float = 0.0
     speed: float = 0.0
-    slope_pc: float = 0.0
+    slope_percent: float = 0.0
 
 
 @dataclass(frozen=True, eq=True)
@@ -27,15 +27,15 @@ class RiderExertionItem:
 @dataclass
 class RiderContributionItem:
     speed_kph: float = 0.0
-    p1_duration: float = 0.0
-    p1_w: float = 0.0
-    p2_w: float = 0.0
-    p3_w: float = 0.0
-    p4_w: float = 0.0
-    p5_w: float = 0.0
-    p6_w: float = 0.0
-    p7_w: float = 0.0
-    p8_w: float = 0.0
+    position_1_duration: float = 0.0
+    position_1_watts: float = 0.0
+    position_2_watts: float = 0.0
+    position_3_watts: float = 0.0
+    position_4_watts: float = 0.0
+    position_5_watts: float = 0.0
+    position_6_watts: float = 0.0
+    position_7_watts: float = 0.0
+    position_8_watts: float = 0.0
     average_watts: float = 0.0
     normalized_watts: float = 0.0
     intensity_factor: float = 0.0
@@ -48,7 +48,7 @@ class PacelineIngredientsItem:
     # One pull duration per rider in paceline order when solving a single plan; the allowed pull durations when searching.
     pull_durations_seconds: list[float] = field(default_factory=list)
     pull_speeds_kph: list[float] = field(default_factory=list)
-    slope_pc: float = 0.0
+    slope_percent: float = 0.0
     max_exertion_intensity_factor: float = 0.95  # Default to 95% of one hour power, can be overridden by caller
 
 

@@ -17,9 +17,9 @@ class RouteDTO(BaseModel):
     route_segments: list[RouteSegmentDTO] = Field(default_factory=list)
 
 
-class RouteDTODictModel(RootModel[dict[str, RouteDTO]]):
+class RouteDtoDictModel(RootModel[dict[str, RouteDTO]]):
     pass
 
 
-class RouteDTOListModel(RootModel[list[RouteDTO]]):
+class RouteDtoListModel(RootModel[list[RouteDTO]]):
     pass

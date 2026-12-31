@@ -15,8 +15,8 @@ class PortrayalEnum(Enum):
 class BundleOfDatasetsToPlot:
     """A rider's fitted curves with the raw sample points they were fitted to, and the means to make line datasets from them.
 
-    In sprint_dataset, cp_w_prime_dataset and endurance_dataset, x_y_ordinates are the raw sample
-    points of the zone, and label is the label of the fitted line to draw through them. ttt_proxies_dataset and
+    In sprint_dataset, cp_w_prime_dataset and endurance_dataset, x_to_y holds the raw sample
+    points of the zone, and label is the label of the fitted line to draw through them. team_time_trial_pull_watts_dataset and
     bespoke_dataset are standalone coordinates with no fitted curve (FittedModelEnum.NONE).
     """
 
@@ -24,5 +24,5 @@ class BundleOfDatasetsToPlot:
     sprint_dataset: DatasetToPlot
     cp_w_prime_dataset: DatasetToPlot
     endurance_dataset: DatasetToPlot
-    ttt_proxies_dataset: DatasetToPlot
+    team_time_trial_pull_watts_dataset: DatasetToPlot
     bespoke_dataset: DatasetToPlot

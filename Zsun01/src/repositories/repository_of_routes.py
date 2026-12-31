@@ -31,52 +31,52 @@ class RepositoryOfRoutes:
             route_lead_in_km  = 0.0,
             route_segments    = [
                 RouteSegmentItem(
-                    segment_description="minus 16% segment", segment_length_km=0.0, segment_slope_pc=-16.0
+                    segment_description="minus 16% segment", segment_length_km=0.0, segment_slope_percent=-16.0
                 ),
                 RouteSegmentItem(
-                    segment_description="minus 15% segment", segment_length_km=0.0, segment_slope_pc=-15.0
+                    segment_description="minus 15% segment", segment_length_km=0.0, segment_slope_percent=-15.0
                 ),
                 RouteSegmentItem(
-                    segment_description="minus 14% segment", segment_length_km=0.0, segment_slope_pc=-14.0
+                    segment_description="minus 14% segment", segment_length_km=0.0, segment_slope_percent=-14.0
                 ),
                 RouteSegmentItem(
-                    segment_description="minus 13% segment", segment_length_km=0.0, segment_slope_pc=-13.0
+                    segment_description="minus 13% segment", segment_length_km=0.0, segment_slope_percent=-13.0
                 ),
                 RouteSegmentItem(
-                    segment_description="minus 12% segment", segment_length_km=0.0, segment_slope_pc=-12.0
+                    segment_description="minus 12% segment", segment_length_km=0.0, segment_slope_percent=-12.0
                 ),
                 RouteSegmentItem(
-                    segment_description="minus 11% segment", segment_length_km=0.0, segment_slope_pc=-11.0
+                    segment_description="minus 11% segment", segment_length_km=0.0, segment_slope_percent=-11.0
                 ),
                 RouteSegmentItem(
-                    segment_description="minus 10% segment", segment_length_km=0.0, segment_slope_pc=-10.0
+                    segment_description="minus 10% segment", segment_length_km=0.0, segment_slope_percent=-10.0
                 ),
-                RouteSegmentItem(segment_description="minus 9% segment", segment_length_km=0.0, segment_slope_pc=-9.0),
-                RouteSegmentItem(segment_description="minus 8% segment", segment_length_km=0.0, segment_slope_pc=-8.0),
-                RouteSegmentItem(segment_description="minus 7% segment", segment_length_km=0.0, segment_slope_pc=-7.0),
-                RouteSegmentItem(segment_description="minus 6% segment", segment_length_km=0.0, segment_slope_pc=-6.0),
-                RouteSegmentItem(segment_description="minus 5% segment", segment_length_km=0.0, segment_slope_pc=-5.0),
-                RouteSegmentItem(segment_description="minus 4% segment", segment_length_km=0.0, segment_slope_pc=-4.0),
-                RouteSegmentItem(segment_description="minus 3% segment", segment_length_km=0.0, segment_slope_pc=-3.0),
-                RouteSegmentItem(segment_description="minus 2% segment", segment_length_km=0.0, segment_slope_pc=-2.0),
-                RouteSegmentItem(segment_description="minus 1% segment", segment_length_km=0.0, segment_slope_pc=-1.0),
-                RouteSegmentItem(segment_description="level 0% segment", segment_length_km=0.0, segment_slope_pc=0.0),
-                RouteSegmentItem(segment_description="plus 1% segment", segment_length_km=0.0, segment_slope_pc=1.0),
-                RouteSegmentItem(segment_description="plus 2% segment", segment_length_km=0.0, segment_slope_pc=2.0),
-                RouteSegmentItem(segment_description="plus 3% segment", segment_length_km=0.0, segment_slope_pc=3.0),
-                RouteSegmentItem(segment_description="plus 4% segment", segment_length_km=0.0, segment_slope_pc=4.0),
-                RouteSegmentItem(segment_description="plus 5% segment", segment_length_km=0.0, segment_slope_pc=5.0),
-                RouteSegmentItem(segment_description="plus 6% segment", segment_length_km=0.0, segment_slope_pc=6.0),
-                RouteSegmentItem(segment_description="plus 7% segment", segment_length_km=0.0, segment_slope_pc=7.0),
-                RouteSegmentItem(segment_description="plus 8% segment", segment_length_km=0.0, segment_slope_pc=8.0),
-                RouteSegmentItem(segment_description="plus 9% segment", segment_length_km=0.0, segment_slope_pc=9.0),
-                RouteSegmentItem(segment_description="plus 10% segment", segment_length_km=0.0, segment_slope_pc=10.0),
-                RouteSegmentItem(segment_description="plus 11% segment", segment_length_km=0.0, segment_slope_pc=11.0),
-                RouteSegmentItem(segment_description="plus 12% segment", segment_length_km=0.0, segment_slope_pc=12.0),
-                RouteSegmentItem(segment_description="plus 13% segment", segment_length_km=0.0, segment_slope_pc=13.0),
-                RouteSegmentItem(segment_description="plus 14% segment", segment_length_km=0.0, segment_slope_pc=14.0),
-                RouteSegmentItem(segment_description="plus 15% segment", segment_length_km=0.0, segment_slope_pc=15.0),
-                RouteSegmentItem(segment_description="plus 16% segment", segment_length_km=0.0, segment_slope_pc=16.0),
+                RouteSegmentItem(segment_description="minus 9% segment", segment_length_km=0.0, segment_slope_percent=-9.0),
+                RouteSegmentItem(segment_description="minus 8% segment", segment_length_km=0.0, segment_slope_percent=-8.0),
+                RouteSegmentItem(segment_description="minus 7% segment", segment_length_km=0.0, segment_slope_percent=-7.0),
+                RouteSegmentItem(segment_description="minus 6% segment", segment_length_km=0.0, segment_slope_percent=-6.0),
+                RouteSegmentItem(segment_description="minus 5% segment", segment_length_km=0.0, segment_slope_percent=-5.0),
+                RouteSegmentItem(segment_description="minus 4% segment", segment_length_km=0.0, segment_slope_percent=-4.0),
+                RouteSegmentItem(segment_description="minus 3% segment", segment_length_km=0.0, segment_slope_percent=-3.0),
+                RouteSegmentItem(segment_description="minus 2% segment", segment_length_km=0.0, segment_slope_percent=-2.0),
+                RouteSegmentItem(segment_description="minus 1% segment", segment_length_km=0.0, segment_slope_percent=-1.0),
+                RouteSegmentItem(segment_description="level 0% segment", segment_length_km=0.0, segment_slope_percent=0.0),
+                RouteSegmentItem(segment_description="plus 1% segment", segment_length_km=0.0, segment_slope_percent=1.0),
+                RouteSegmentItem(segment_description="plus 2% segment", segment_length_km=0.0, segment_slope_percent=2.0),
+                RouteSegmentItem(segment_description="plus 3% segment", segment_length_km=0.0, segment_slope_percent=3.0),
+                RouteSegmentItem(segment_description="plus 4% segment", segment_length_km=0.0, segment_slope_percent=4.0),
+                RouteSegmentItem(segment_description="plus 5% segment", segment_length_km=0.0, segment_slope_percent=5.0),
+                RouteSegmentItem(segment_description="plus 6% segment", segment_length_km=0.0, segment_slope_percent=6.0),
+                RouteSegmentItem(segment_description="plus 7% segment", segment_length_km=0.0, segment_slope_percent=7.0),
+                RouteSegmentItem(segment_description="plus 8% segment", segment_length_km=0.0, segment_slope_percent=8.0),
+                RouteSegmentItem(segment_description="plus 9% segment", segment_length_km=0.0, segment_slope_percent=9.0),
+                RouteSegmentItem(segment_description="plus 10% segment", segment_length_km=0.0, segment_slope_percent=10.0),
+                RouteSegmentItem(segment_description="plus 11% segment", segment_length_km=0.0, segment_slope_percent=11.0),
+                RouteSegmentItem(segment_description="plus 12% segment", segment_length_km=0.0, segment_slope_percent=12.0),
+                RouteSegmentItem(segment_description="plus 13% segment", segment_length_km=0.0, segment_slope_percent=13.0),
+                RouteSegmentItem(segment_description="plus 14% segment", segment_length_km=0.0, segment_slope_percent=14.0),
+                RouteSegmentItem(segment_description="plus 15% segment", segment_length_km=0.0, segment_slope_percent=15.0),
+                RouteSegmentItem(segment_description="plus 16% segment", segment_length_km=0.0, segment_slope_percent=16.0),
             ],
         ),
         "castle_park_sprint": RouteItem(
@@ -87,7 +87,7 @@ class RepositoryOfRoutes:
             route_elevation_m = 0,
             route_lead_in_km  = 0.0,
             route_segments    = [
-                RouteSegmentItem(segment_description="sprint", segment_length_km=0.220, segment_slope_pc=-0.4),
+                RouteSegmentItem(segment_description="sprint", segment_length_km=0.220, segment_slope_percent=-0.4),
             ],
         ),
         "champions_sprint": RouteItem(
@@ -98,7 +98,7 @@ class RepositoryOfRoutes:
             route_elevation_m = 0,
             route_lead_in_km  = 0.0,
             route_segments    = [
-                RouteSegmentItem(segment_description="sprint", segment_length_km=0.200, segment_slope_pc=-0.4),
+                RouteSegmentItem(segment_description="sprint", segment_length_km=0.200, segment_slope_percent=-0.4),
             ],
         ),
         "royal_pump_room": RouteItem(
@@ -109,12 +109,12 @@ class RepositoryOfRoutes:
             route_elevation_m = 0,
             route_lead_in_km  = 0.0,
             route_segments    = [
-                RouteSegmentItem(segment_description="Yorkshire sprint", segment_length_km=0.400, segment_slope_pc=2.4),
+                RouteSegmentItem(segment_description="Yorkshire sprint", segment_length_km=0.400, segment_slope_percent=2.4),
                 RouteSegmentItem(
-                    segment_description="Yorkshire KOM forward", segment_length_km=1.2, segment_slope_pc=5.5
+                    segment_description="Yorkshire KOM forward", segment_length_km=1.2, segment_slope_percent=5.5
                 ),
                 RouteSegmentItem(
-                    segment_description="Yorkshire KOM reverse", segment_length_km=1.2, segment_slope_pc=4.0
+                    segment_description="Yorkshire KOM reverse", segment_length_km=1.2, segment_slope_percent=4.0
                 ),
             ],
         ),
@@ -126,7 +126,7 @@ class RepositoryOfRoutes:
             route_elevation_m = 125,
             route_lead_in_km  = 0.0,
             route_segments    = [
-                RouteSegmentItem(segment_description="Montmartre KOM", segment_length_km=1.2, segment_slope_pc=4.2),
+                RouteSegmentItem(segment_description="Montmartre KOM", segment_length_km=1.2, segment_slope_percent=4.2),
             ],
         ),
     }

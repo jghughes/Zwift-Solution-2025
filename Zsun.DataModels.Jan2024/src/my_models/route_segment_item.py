@@ -8,7 +8,7 @@ from route_segment_dto import RouteSegmentDTO
 class RouteSegmentItem:
     segment_description: str = ""
     segment_length_km: float = 0.0
-    segment_slope_pc: float = 0.0
+    segment_slope_percent: float = 0.0
     calculated_segment_elevation_m: float = 0.0
     calculated_segment_watts: float = 0.0
     calculated_segment_speed_kph: float = 0.0
@@ -22,7 +22,7 @@ class RouteSegmentItem:
         return RouteSegmentItem(
             segment_description             = dto.segment_description,
             segment_length_km               = dto.segment_length_km,
-            segment_slope_pc                = dto.segment_slope_pc,
+            segment_slope_percent           = dto.segment_slope_percent,
             calculated_segment_elevation_m  = dto.calculated_segment_elevation_m,
             calculated_segment_watts        = dto.calculated_segment_watts,
             calculated_segment_speed_kph    = dto.calculated_segment_speed_kph,
@@ -38,7 +38,7 @@ class RouteSegmentItem:
         return RouteSegmentDTO(
             segment_description             = item.segment_description,
             segment_length_km               = item.segment_length_km,
-            segment_slope_pc                = item.segment_slope_pc,
+            segment_slope_percent           = item.segment_slope_percent,
             calculated_segment_elevation_m  = item.calculated_segment_elevation_m,
             calculated_segment_watts        = item.calculated_segment_watts,
             calculated_segment_speed_kph    = item.calculated_segment_speed_kph,

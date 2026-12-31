@@ -40,7 +40,7 @@ from team_rider_lookups import (
     validate_that_riders_have_zwiftpower_90_day_best_watts,
 )
 from zwiftpower_90_day_best_watts_item import (
-    ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW,
+    SELECTED_ZWIFTPOWER_GRAPH_WINDOW_KEY,
 )
 
 
@@ -83,11 +83,11 @@ def plot_chart_for_single_rider(
         bundle.sprint_dataset,
         bundle.cp_w_prime_dataset,
         bundle.endurance_dataset,
-        bundle.ttt_proxies_dataset,
+        bundle.team_time_trial_pull_watts_dataset,
         bundle.bespoke_dataset,
     ]
-    max_x = max(dataset.x_ordinates.max() for dataset in raw_datasets)
-    max_y = max(dataset.y_ordinates.max() for dataset in raw_datasets)
+    max_x = max(dataset.x_values.max() for dataset in raw_datasets)
+    max_y = max(dataset.y_values.max() for dataset in raw_datasets)
 
     plt.figure(figsize=(10, 6))
 
@@ -95,7 +95,7 @@ def plot_chart_for_single_rider(
     plot_dataset(bundle.sprint_dataset, label="Anaerobic sprint sample coordinates (sprint formula)")
     plot_dataset(bundle.cp_w_prime_dataset, label="Critical power sample coordinates (cp_w' formula)")
     plot_dataset(bundle.endurance_dataset, label="Pseudo-ftp sample coordinates (endurance formula)")
-    plot_dataset(bundle.ttt_proxies_dataset)
+    plot_dataset(bundle.team_time_trial_pull_watts_dataset)
     plot_dataset(bundle.bespoke_dataset)
 
     # step 2: all the line datasets
@@ -106,7 +106,7 @@ def plot_chart_for_single_rider(
             plot_dataset(line_dataset)
 
     plt.xlabel("Duration (minutes)")
-    plt.ylabel(f"ZwiftPower {ZWIFTPOWER_GRAPH_90_OR_30_DAY_WINDOW}-best graph (Watts)")
+    plt.ylabel(f"ZwiftPower {SELECTED_ZWIFTPOWER_GRAPH_WINDOW_KEY}-best graph (Watts)")
     plt.title(bundle.rider.name)
 
     plt.xlim(0, max_x * 1.05)
@@ -130,7 +130,7 @@ def plot_comparative_charts_for_list_of_riders(
     plot_chart_of_line_datasets_for_list_of_riders(
         "Comparatives: exponential fatigue formula (sprint)",
         {
-            rider_name: [dataset for dataset in line_datasets if dataset.fitted_model_enum == FittedModelEnum.SPRINT]
+            rider_name: [dataset for dataset in line_datasets if dataset.fitted_model == FittedModelEnum.SPRINT]
             for rider_name, line_datasets in dict_of_line_datasets_to_plot.items()
         },
         must_show_x_axis_in_seconds=True,
@@ -141,7 +141,7 @@ def plot_comparative_charts_for_list_of_riders(
             rider_name: [
                 dataset
                 for dataset in line_datasets
-                if dataset.fitted_model_enum in (FittedModelEnum.CP_W_PRIME, FittedModelEnum.ENDURANCE)
+                if dataset.fitted_model in (FittedModelEnum.CP_W_PRIME, FittedModelEnum.ENDURANCE)
             ]
             for rider_name, line_datasets in dict_of_line_datasets_to_plot.items()
         },
@@ -152,7 +152,7 @@ def plot_comparative_charts_for_list_of_riders(
             rider_name: [
                 dataset
                 for dataset in line_datasets
-                if dataset.fitted_model_enum in (FittedModelEnum.SPRINT, FittedModelEnum.CP_W_PRIME)
+                if dataset.fitted_model in (FittedModelEnum.SPRINT, FittedModelEnum.CP_W_PRIME)
             ]
             for rider_name, line_datasets in dict_of_line_datasets_to_plot.items()
         },
@@ -207,16 +207,16 @@ def main(team_name: str, zwift_ids_of_riders_to_model: list[str], zwift_id_of_ri
                 f"{round(sprint_fit.rmse_percent_of_p_15_seconds_watts, 1)}",
                 "% of P(15) watts",
             ],
-            ["sprint curve: P(15)", f"{round(sprint_fit.n_second_watts(15))}", "watts"],
+            ["sprint curve: P(15)", f"{round(sprint_fit.get_predicted_watts(15))}", "watts"],
             [
                 f"sprint curve: handover to cp at P({sprint_to_cp_x})",
-                f"{round(sprint_fit.n_second_watts(SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD))}",
+                f"{round(sprint_fit.get_predicted_watts(SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD))}",
                 "watts",
             ],
             ["", "", ""],
             [
                 f"cp curve: takeover from sprint at P({sprint_to_cp_x})",
-                f"{round(cp_w_prime_fit.n_second_watts(SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD))}",
+                f"{round(cp_w_prime_fit.get_predicted_watts(SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD))}",
                 "watts",
             ],
             ["cp curve: critical power (cp)", f"{round(cp_w_prime_fit.critical_power_watts)}", "watts"],
@@ -226,16 +226,16 @@ def main(team_name: str, zwift_ids_of_riders_to_model: list[str], zwift_id_of_ri
                 f"{round(cp_w_prime_fit.rmse_percent_of_p_5_minute_watts, 1)}",
                 "% of P(5 min) watts",
             ],
-            ["cp curve: P(15)", f"{round(cp_w_prime_fit.n_second_watts(15))}", "watts"],
+            ["cp curve: P(15)", f"{round(cp_w_prime_fit.get_predicted_watts(15))}", "watts"],
             [
                 f"cp curve: handover to endurance at T({cp_to_endurance_x})",
-                f"{round(cp_w_prime_fit.n_second_watts(CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD))}",
+                f"{round(cp_w_prime_fit.get_predicted_watts(CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD))}",
                 "watts",
             ],
             ["", "", ""],
             [
                 f"endurance curve: takeover from cp at T({cp_to_endurance_x})",
-                f"{round(endurance_fit.n_second_watts(CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD))}",
+                f"{round(endurance_fit.get_predicted_watts(CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD))}",
                 "watts",
             ],
             [
@@ -249,7 +249,7 @@ def main(team_name: str, zwift_ids_of_riders_to_model: list[str], zwift_id_of_ri
                 f"{round(endurance_fit.rmse_percent_of_40_minute_power, 1)}",
                 "% of 40 minute watts",
             ],
-            ["endurance curve: one hour power", f"{round(endurance_fit.n_second_watts(3_600))}", "watts"],
+            ["endurance curve: one hour power", f"{round(endurance_fit.get_predicted_watts(3_600))}", "watts"],
             ["", "", ""],
             ["sprint curve is recommended", f"{sprint_fit.is_recommended}", ""],
             ["cp curve is recommended", f"{cp_w_prime_fit.is_recommended}", ""],

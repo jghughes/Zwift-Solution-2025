@@ -19,15 +19,15 @@ validation_alias_choices_map_zwift_racing_app_dto: dict[str, AliasChoices] = {
     "age_group": AliasChoices("age_group", "age"),
     "height_cm": AliasChoices("height_cm", "height"),
     "weight_kg": AliasChoices("weight_kg", "weight"),
-    "zp_race_category": AliasChoices("zp_race_category", "zpCategory"),
-    "zp_FTP": AliasChoices("zp_FTP", "zpFTP"),
-    "power_obj": AliasChoices("power_obj", "power"),
-    "race_obj": AliasChoices("race_obj", "race"),
-    "velo_obj": AliasChoices("velo_obj", "velo"),
+    "zwiftpower_race_category": AliasChoices("zwiftpower_race_category", "zp_race_category", "zpCategory"),
+    "zwiftpower_ftp_watts": AliasChoices("zwiftpower_ftp_watts", "zp_ftp", "zp_FTP", "zpFTP"),
+    "power_profile": AliasChoices("power_profile", "power_obj", "power"),
+    "race_max_ratings": AliasChoices("race_max_ratings", "race_obj", "race"),
+    "velo_max_ratings": AliasChoices("velo_max_ratings", "velo_obj", "velo"),
     "timestamp": AliasChoices("timestamp", "timestamp"),
     "status": AliasChoices("status", "status"),
 }
-validation_alias_choices_map_power_dto: dict[str, AliasChoices] = {
+validation_alias_choices_map_power_profile_dto: dict[str, AliasChoices] = {
     "wkg_5s": AliasChoices("wkg_5s", "wkg5"),
     "wkg_15s": AliasChoices("wkg_15s", "wkg15"),
     "wkg_30s": AliasChoices("wkg_30s", "wkg30"),
@@ -42,18 +42,18 @@ validation_alias_choices_map_power_dto: dict[str, AliasChoices] = {
     "w_120s": AliasChoices("w_120s", "w120"),
     "w_300s": AliasChoices("w_300s", "w300"),
     "w_1200s": AliasChoices("w_1200s", "w1200"),
-    "w_CP": AliasChoices("w_CP", "CP"),
-    "kJ_AWC": AliasChoices("kJ_AWC", "AWC"),
+    "w_cp": AliasChoices("w_cp", "w_CP", "CP"),
+    "kj_awc": AliasChoices("kj_awc", "kJ_AWC", "AWC"),
 }
-validation_alias_choices_map_race_dto: dict[str, AliasChoices] = {
-    "racing_score_max30_obj": AliasChoices("racing_score_max30_obj", "max30"),
-    "racing_score_max90_obj": AliasChoices("racing_score_max90_obj", "max90"),
+validation_alias_choices_map_max_ratings_dto: dict[str, AliasChoices] = {
+    "max_rating_30_days": AliasChoices("max_rating_30_days", "racing_score_max30_obj", "max30"),
+    "max_rating_90_days": AliasChoices("max_rating_90_days", "racing_score_max90_obj", "max90"),
 }
-validation_alias_choices_map_rating_score_dto: dict[str, AliasChoices] = {
+validation_alias_choices_map_rating_with_category_dto: dict[str, AliasChoices] = {
     "velo_rating": AliasChoices("velo_rating", "rating"),
-    "mixed_things_obj": AliasChoices("mixed_things_obj", "mixed", "open"),
+    "velo_category": AliasChoices("velo_category", "mixed_things_obj", "mixed", "open"),
 }
-validation_alias_choices_map_mixed_dto: dict[str, AliasChoices] = {
+validation_alias_choices_map_velo_category_dto: dict[str, AliasChoices] = {
     "velo_cat_name": AliasChoices("velo_cat_name", "category", "name"),
     "velo_cat_num": AliasChoices("velo_cat_num", "number"),
 }
@@ -61,10 +61,10 @@ validation_alias_choices_map_mixed_dto: dict[str, AliasChoices] = {
 # Combine all alias maps into one consolidated map
 validation_alias_choices_map_consolidated: dict[str, AliasChoices] = {
     **validation_alias_choices_map_zwift_racing_app_dto,
-    **validation_alias_choices_map_power_dto,
-    **validation_alias_choices_map_race_dto,
-    **validation_alias_choices_map_rating_score_dto,
-    **validation_alias_choices_map_mixed_dto,
+    **validation_alias_choices_map_power_profile_dto,
+    **validation_alias_choices_map_max_ratings_dto,
+    **validation_alias_choices_map_rating_with_category_dto,
+    **validation_alias_choices_map_velo_category_dto,
 }
 
 config_dict_v1 = ConfigDict(
@@ -77,25 +77,25 @@ config_dict_v1 = ConfigDict(
 preferred_config_dict = config_dict_v1
 
 
-class MixedThingsDTO(BaseModel):
+class VeloCategoryDTO(BaseModel):
     model_config = preferred_config_dict
     velo_cat_name: str | None = ""
     velo_cat_num: int | None = 0
 
 
-class RatingScoreDTO(BaseModel):
+class RatingWithCategoryDTO(BaseModel):
     model_config = preferred_config_dict
     velo_rating: float | None = 0.0
-    mixed_things_obj: MixedThingsDTO | None = Field(default_factory=MixedThingsDTO)
+    velo_category: VeloCategoryDTO | None = Field(default_factory=VeloCategoryDTO)
 
 
-class RaceDTO(BaseModel):
+class MaxRatingsDTO(BaseModel):
     model_config = preferred_config_dict
-    racing_score_max30_obj: RatingScoreDTO | None = Field(default_factory=RatingScoreDTO)
-    racing_score_max90_obj: RatingScoreDTO | None = Field(default_factory=RatingScoreDTO)
+    max_rating_30_days: RatingWithCategoryDTO | None = Field(default_factory=RatingWithCategoryDTO)
+    max_rating_90_days: RatingWithCategoryDTO | None = Field(default_factory=RatingWithCategoryDTO)
 
 
-class PowerDTO(BaseModel):
+class PowerProfileDTO(BaseModel):
     model_config = preferred_config_dict
     wkg_5s: float | None = 0.0
     wkg_15s: float | None = 0.0
@@ -111,8 +111,8 @@ class PowerDTO(BaseModel):
     w_120s: float | None = 0.0
     w_300s: float | None = 0.0
     w_1200s: float | None = 0.0
-    w_CP: float | None = 0.0  # Critical Power
-    kJ_AWC: float | None = 0.0  # Anaerobic Work Capacity
+    w_cp: float | None = 0.0  # Critical Power
+    kj_awc: float | None = 0.0  # Anaerobic Work Capacity
 
     @field_validator(
         *[field for field, field_type in __annotations__.items() if _is_optional_float_annotation(field_type)],
@@ -137,12 +137,12 @@ class ZwiftRacingAppDTO(BaseModel):
     age_group: str | None = ""  # Age category of the rider eg 50+
     height_cm: float | None = 0.0  # Height of the rider in centimeters
     weight_kg: float | None = 0.0  # Weight of the rider in kilograms
-    zp_race_category: str | None = ""  # ZwiftPower category, such as C or D
-    zp_FTP: float | None = 0.0  # ZwiftPower FTP (Functional Threshold Power)
-    power_obj: PowerDTO | None = Field(default_factory=PowerDTO)  # Power data of the rider
-    race_obj: RaceDTO | None = Field(default_factory=RaceDTO)  # Race data of the rider
-    velo_obj: RaceDTO | None = Field(default_factory=RaceDTO)  # Velo2 data of the rider
-    timestamp: str | None = ""  # Date when the Zwift Racing App was last_name updated
+    zwiftpower_race_category: str | None = ""  # ZwiftPower category, such as C or D
+    zwiftpower_ftp_watts: float | None = 0.0  # ZwiftPower FTP (Functional Threshold Power)
+    power_profile: PowerProfileDTO | None = Field(default_factory=PowerProfileDTO)  # Power data of the rider
+    race_max_ratings: MaxRatingsDTO | None = Field(default_factory=MaxRatingsDTO)  # Race data of the rider
+    velo_max_ratings: MaxRatingsDTO | None = Field(default_factory=MaxRatingsDTO)  # Velo2 data of the rider
+    timestamp: str | None = ""  # Date when the Zwift Racing App data for the rider was last updated
 
     # Validator for zwift_id to convert int to string
     @field_validator("zwift_id", mode="before")
