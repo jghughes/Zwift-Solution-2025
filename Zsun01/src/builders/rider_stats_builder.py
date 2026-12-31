@@ -9,7 +9,7 @@ from jgh_formatting import (
     get_current_utc_iso8601_timestamp,
 )
 from jgh_number import safe_divide
-from jgh_string import cleanup_name_string, format_elapsed_seconds_for_display
+from jgh_string import format_elapsed_seconds_for_display
 from physics_and_modelling_constants import DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS
 from rider_compute_item import RiderComputeItem
 from rider_solo_effort_formulae import (
@@ -19,6 +19,7 @@ from rider_stats_item import RiderStatsItem
 from route_item import RouteItem
 from team_member_item import TeamMemberItem
 from zwift_item import ZwiftItem
+from zwift_rider_name_cleaning import cleanup_name_string
 from zwiftpower_90_day_best_watts_item import ZwiftPower90DayBestWattsItem
 from zwiftracingapp_item import ZwiftRacingAppItem
 

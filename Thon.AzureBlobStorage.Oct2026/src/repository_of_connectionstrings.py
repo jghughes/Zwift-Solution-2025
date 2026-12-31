@@ -1,20 +1,18 @@
 from pathlib import Path
-from typing import ClassVar
 
 from jgh_exceptions import AlertMessageError
 from jgh_read_write import read_lines
-from secrets_filepath import CONNECTION_STRING_DIRPATH, CONNECTION_STRING_FILENAME
 
 
 class ConnectionStringRepository:
     """
     Repository for managing Azure Storage account connection strings.
 
-    This class provides methods to retrieve connection strings for Azure
-    Storage accounts, either as a list (for brute-force or enumeration
-    scenarios) or individually by account name. Connection strings are
-    read from a text file located at a predefined directory path. The
-    class uses an internal cache to avoid repeated file reads.
+    This class provides methods to retrieve the connection string for an Azure
+    Storage account by account name. Connection strings are read from a text
+    file whose location is supplied by the caller, so this library knows nothing
+    about any particular application's folder layout. Each instance caches the
+    file contents to avoid repeated file reads.
 
     For security reasons, a key assumption is that a text file is
     stored externally so that connection strings are not exposed on
@@ -23,33 +21,21 @@ class ConnectionStringRepository:
     repository would obtain secrets from Azure where production
     connection strings are securely stored.
 
-    Attributes:
-        CONNECTION_STRING_FILENAME (str): The filename containing the
-            connection strings.
-        CONNECTION_STRING_DIRPATH (str): The directory path where the
-            connection strings file is stored.
-        _cache_of_connection_strings (list[str]): Internal cache of
-            connection strings.
-
     Methods:
-        get_azure_storage_account_connection_strings_for_zsun()
-            -> list[str]: Returns all Azure Storage account connection
-            strings from the file.
-
         get_azure_storage_account_connection_string(account_name: str)
             -> str: Returns the connection string for a specific Azure
             Storage account. Raises AlertMessageError if the
             account is not found.
     """
 
-    _cache_of_connection_strings: ClassVar[list[str]] = []
+    def __init__(self, connection_strings_filepath: Path) -> None:
+        self._connection_strings_filepath = connection_strings_filepath
+        self._cache_of_connection_strings: list[str] = []
 
-    @staticmethod
-    def _get_azure_storage_account_connection_strings_for_zsun() -> list[str]:
-        return read_lines(Path(CONNECTION_STRING_DIRPATH), CONNECTION_STRING_FILENAME)
+    def _read_connection_strings(self) -> list[str]:
+        return read_lines(self._connection_strings_filepath.parent, self._connection_strings_filepath.name)
 
-    @classmethod
-    def get_azure_storage_account_connection_string(cls, account_name: str) -> str:
+    def get_azure_storage_account_connection_string(self, account_name: str) -> str:
         """
         Retrieves the connection string for a specific Azure Storage account. You must
         copy these from the Azure portal and store them in a .txt file. Preferably, use
@@ -61,9 +47,9 @@ class ConnectionStringRepository:
         Raises:
             AlertMessageError: If the account name is not found in the cached connection strings.
         """
-        if not cls._cache_of_connection_strings:
-            cls._cache_of_connection_strings = cls._get_azure_storage_account_connection_strings_for_zsun()
-        for conn_str in cls._cache_of_connection_strings:
+        if not self._cache_of_connection_strings:
+            self._cache_of_connection_strings = self._read_connection_strings()
+        for conn_str in self._cache_of_connection_strings:
             if f"AccountName={account_name};" in conn_str:
                 return conn_str
         raise AlertMessageError(f"Connection string for Azure account '{account_name}' not found.")

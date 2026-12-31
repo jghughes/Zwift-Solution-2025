@@ -110,6 +110,7 @@ from storage_config import (
     FILENAME_RIDER_STATS_DTO_JSON_LIST,
     FILENAME_RIDER_STATS_DTO_XLSX_LIST,
     FILENAME_TEAM_MEMBER_DTO_JSON_LIST,
+    FILEPATH_AZURE_CONNECTION_STRINGS,
 )
 
 
@@ -119,7 +120,7 @@ async def upload_text_to_blob_storage_in_azure(
     blob_name: str,
     text: str,
 ) -> str:
-    azure_client = AzureStorageServiceClient()
+    azure_client = AzureStorageServiceClient(Path(FILEPATH_AZURE_CONNECTION_STRINGS))
     url_of_uploaded_blob = await azure_client.upload_string_to_block_blob_async(
         storage_account_name, container_name, blob_name, text, True, False
     )

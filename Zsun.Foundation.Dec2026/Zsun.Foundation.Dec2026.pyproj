@@ -29,8 +29,11 @@
     <Compile Include="src\rider_speed_power_formulae.py" />
     <Compile Include="src\zwiftpower_90_day_best_curve_fitting_formulae.py" />
     <Compile Include="src\zwift_id_base.py" />
+    <Compile Include="src\zsun_data_root_folders.py" />
+    <Compile Include="src\zwift_rider_name_cleaning.py" />
     <Compile Include="tests\test_cycling_physics_formulae.py" />
     <Compile Include="tests\test_power_curve_formulae.py" />
+    <Compile Include="tests\test_zsun_data_root_folders.py" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="src\" />

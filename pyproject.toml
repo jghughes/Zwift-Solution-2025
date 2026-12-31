@@ -50,7 +50,8 @@ ignore = [
 # These helpers validate and split filename *strings* (blob names, user input); they never touch the filesystem.
 # pathlib's suffix/stem differ from os.path.splitext on edge cases such as "a." and "CON.", which would silently
 # change validation results, so os.path is kept on purpose.
-"Thon.CommonUtilities.Jan2025/src/jgh_path_helpers.py" = ["PTH119", "PTH122"]
+"Thon.CommonUtilities.Jan2025/src/jgh_path_helpers.py" = ["PTH122"]
+"Thon.AzureBlobStorage.Oct2026/src/azure_blob_storage_name_validation.py" = ["PTH119"]
 "Thon.CommonUtilities.Jan2025/src/jgh_mime_type_map.py" = ["PTH122"]
 # pytest tests are plain `assert` statements.
 "**/tests/**/*.py" = ["S101"]

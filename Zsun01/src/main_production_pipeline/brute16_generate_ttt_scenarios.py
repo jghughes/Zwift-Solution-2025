@@ -63,6 +63,7 @@ from storage_config import (
     DIRPATH_BRUTE_TTT_DOCS,
     DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT,
     FILENAME_RIDER_COMPUTE_DTO_JSON_DICT,
+    FILEPATH_AZURE_CONNECTION_STRINGS,
 )
 from zwift_id_base import lookup_items_by_zwift_id
 
@@ -83,7 +84,7 @@ async def _upload_text_to_blob_storage_in_azure(
     blob_name: str,
     text: str,
 ) -> str:
-    azure_client = AzureStorageServiceClient()
+    azure_client = AzureStorageServiceClient(Path(FILEPATH_AZURE_CONNECTION_STRINGS))
     url_of_uploaded_blob = await azure_client.upload_string_to_block_blob_async(
         storage_account_name,
         container_name,
@@ -112,7 +113,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
             f"\nDownloading file from Azure\n   Account: {AZURE_ACCOUNTNAME_ZSUN}\n   Container: {AZURE_CONTAINERNAME_ZSUN}\n   Blob: {AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST}"
         )
         # ===========================
-        azure_client = AzureStorageServiceClient()
+        azure_client = AzureStorageServiceClient(Path(FILEPATH_AZURE_CONNECTION_STRINGS))
 
         blob_as_bytes: bytes = await azure_client.download_block_blob_as_bytes_async(
             AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_ZSUN, AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST

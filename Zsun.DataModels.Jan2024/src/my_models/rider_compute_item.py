@@ -7,7 +7,6 @@ import numpy as np
 
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
 from jgh_number import safe_divide
-from jgh_string import cleanup_name_string
 from physics_and_modelling_constants import (
     AERO_POSITION_FACTOR_DEFAULT,
     ALLOWED_PULL_DURATIONS_SECONDS,
@@ -21,6 +20,7 @@ from rider_compute_dto import RiderComputeDTO
 from rider_speed_power_formulae import calculate_rider_kph_from_watts
 from zwift_id_base import FrozenZwiftIdBase
 from zwift_item import ZwiftItem
+from zwift_rider_name_cleaning import cleanup_name_string
 from zwiftpower_90_day_best_curve_fitting_formulae import cp_w_prime_formula, endurance_formula, sprint_formula
 from zwiftracingapp_item import ZwiftRacingAppItem
 

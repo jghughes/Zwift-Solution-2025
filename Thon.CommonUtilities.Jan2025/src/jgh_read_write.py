@@ -1,6 +1,7 @@
 import csv
 import json
 import logging
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +12,7 @@ from jgh_path_helpers import (
     throw_if_file_path_ingredients_invalid_or_not_exists,
     throw_if_file_path_invalid_or_not_exists,
 )
-from jgh_string import cleanup_name_string, sanitise_string
+from jgh_string import sanitise_string
 
 logger = logging.getLogger(__name__)
 
@@ -191,7 +192,11 @@ def read_excel(dirpath: Path, filename: str, sheet_name: str | int = 0) -> pd.Da
         raise OSError(f"Error reading Excel file {file_path}: {err}") from err
 
 
-def clean_dataframe_text_column(df: pd.DataFrame, column_name: str, use_name_cleanup: bool = True) -> pd.DataFrame:
+def clean_dataframe_text_column(
+    df: pd.DataFrame,
+    column_name: str,
+    cleaning_function: Callable[[str | None], str] = sanitise_string,
+) -> pd.DataFrame:
     """
     Cleans a text column in a DataFrame by removing emojis, invalid Unicode,
     and other unwanted characters (e.g. from rider name fields).
@@ -201,9 +206,8 @@ def clean_dataframe_text_column(df: pd.DataFrame, column_name: str, use_name_cle
     Args:
         df: The DataFrame to clean.
         column_name: The name of the column to clean. Must exist in df.
-        use_name_cleanup: If True (default), applies cleanup_name_string, which also
-            strips known team/club tag substrings (e.g. 'ZSUN', 'CC') in addition to
-            sanitising invalid Unicode and emoji. If False, applies only sanitise_string.
+        cleaning_function: Applied to every non-null value in the column. Defaults to sanitise_string.
+            Supply a more specific cleaner, for example one that also strips known team tags, if needed.
 
     Returns:
         A new DataFrame with the specified column cleaned.
@@ -213,8 +217,6 @@ def clean_dataframe_text_column(df: pd.DataFrame, column_name: str, use_name_cle
     """
     if column_name not in df.columns:
         raise ValueError(f"Column '{column_name}' not found in DataFrame. Available columns: {list(df.columns)}")
-
-    cleaning_function = cleanup_name_string if use_name_cleanup else sanitise_string
 
     def clean_value(value: Any) -> Any:
         return cleaning_function(value) if pd.notna(value) else value

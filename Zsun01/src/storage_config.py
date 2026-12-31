@@ -1,4 +1,4 @@
-from jgh_data_roots import DIRPATH_FROM_DAVEK_ROOT, DIRPATH_STUFF_BY_JGH_ROOT
+from zsun_data_root_folders import DIRPATH_FROM_DAVEK_ROOT, DIRPATH_STUFF_BY_JGH_ROOT
 
 URL_OF_CLUB_MEMBERSHIP_LIST = "https://data.zsunr.com/riders/json/active_members.json"
 URL_ROOT_FOR_ZWIFT_FILES = "https://data.zsunr.com/riders/json/zwift/"
@@ -17,6 +17,8 @@ FILENAME_OF_CLUB_MEMBERSHIP_LIST = (
 _stuff_by_jgh_dir_path_stem = DIRPATH_STUFF_BY_JGH_ROOT
 
 DIRPATH_LOGGING = f"{_stuff_by_jgh_dir_path_stem}/LOGGING/"
+
+FILEPATH_AZURE_CONNECTION_STRINGS = f"{_stuff_by_jgh_dir_path_stem}/connectionstrings/connection_strings.txt"
 
 DIRPATH_CLUB_MEMBERSHIP_LIST = f"{DIRPATH_FROM_DAVEK_ROOT}/{FOLDER_NAME_OF_CLUB_MEMBERSHIP_LIST}/"
 

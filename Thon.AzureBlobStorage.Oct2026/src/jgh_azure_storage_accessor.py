@@ -12,7 +12,7 @@ from azure.core.exceptions import (
 from azure.storage.blob import BlobProperties, ContentSettings, StorageErrorCode
 from azure.storage.blob.aio import BlobServiceClient, ContainerClient
 
-from jgh_exceptions import (
+from azure_exception_mapping import (
     map_azure_client_authentication_error,
     map_azure_http_response_error,
     map_azure_resource_error,

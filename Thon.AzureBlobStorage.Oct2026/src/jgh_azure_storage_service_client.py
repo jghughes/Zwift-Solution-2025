@@ -1,11 +1,12 @@
 import asyncio
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
+from pathlib import Path
 
+from azure_blob_storage_name_validation import throw_if_any_parameter_is_invalid
 from jgh_azure_storage_accessor import AzureStorageAccessor
 from jgh_exceptions import AlertMessageError, AppTimeoutError, NetworkError
 from jgh_internet_helpers import warn_if_internet_not_connected
-from jgh_path_helpers import throw_if_any_parameter_is_invalid
 from jgh_string import CallTimedOut, MethodFailed, make_wait_time_msg
 from repository_of_connectionstrings import ConnectionStringRepository
 
@@ -37,8 +38,13 @@ class AzureStorageServiceClient:
             addressed (read, checked or deleted) through this client.
     """
 
-    def __init__(self, timeout_seconds: float = 30):
+    def __init__(self, connection_strings_filepath: Path, timeout_seconds: float = 30):
+        """
+        connection_strings_filepath is the text file holding the Azure storage account connection strings,
+        one per line. The caller owns its location so that this library stays application-neutral.
+        """
         self.__storage_gateway = AzureStorageAccessor()
+        self.__connection_string_repository = ConnectionStringRepository(connection_strings_filepath)
         self.__timeout_seconds = timeout_seconds
 
     async def _execute_async[T](
@@ -55,8 +61,8 @@ class AzureStorageServiceClient:
         """
         start = datetime.now(UTC)
         throw_if_any_parameter_is_invalid(storage_account_name, container_name, blob_name)
-        storage_account_connection_string = ConnectionStringRepository.get_azure_storage_account_connection_string(
-            storage_account_name
+        storage_account_connection_string = (
+            self.__connection_string_repository.get_azure_storage_account_connection_string(storage_account_name)
         )
         try:
             return await asyncio.wait_for(operation(storage_account_connection_string), timeout=self.__timeout_seconds)

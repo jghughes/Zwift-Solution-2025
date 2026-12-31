@@ -21,6 +21,7 @@ from storage_config import (
     DIRPATH_BRUTE_TTT_DOCS,
     DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT,
     FILENAME_RIDER_COMPUTE_DTO_JSON_DICT,
+    FILEPATH_AZURE_CONNECTION_STRINGS,
 )
 from zwift_id_base import lookup_items_by_zwift_id
 
@@ -50,7 +51,7 @@ async def generate_team_targets() -> None:
     # ===========================
 
     try:
-        azure_client = AzureStorageServiceClient()
+        azure_client = AzureStorageServiceClient(Path(FILEPATH_AZURE_CONNECTION_STRINGS))
 
         blob_as_bytes: bytes = await azure_client.download_block_blob_as_bytes_async(
             AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_ZSUN, AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST
