@@ -21,7 +21,7 @@ BLOB_NAME_MAX_LENGTH = 1024
 # =========================
 
 
-def is_valid_dirpath(dirpath: str) -> tuple[bool, str]:
+def validate_dirpath_format(dirpath: str) -> tuple[bool, str]:
     try:
         path_obj = Path(dirpath)
         if not path_obj.is_absolute():
@@ -41,7 +41,7 @@ def is_valid_dirpath(dirpath: str) -> tuple[bool, str]:
         return False, f"Exception during dirpath validation: {e}"
 
 
-def is_valid_foldername(foldername: str) -> tuple[bool, str]:
+def validate_foldername_format(foldername: str) -> tuple[bool, str]:
     """
     Returns (True, message) if foldername is a valid folder name (does not check existence).
     Returns (False, message) if invalid.
@@ -67,7 +67,7 @@ def is_valid_foldername(foldername: str) -> tuple[bool, str]:
         return False, f"Exception during foldername validation: {e}"
 
 
-def is_valid_ntfs_filename_format(filename: str) -> tuple[bool, str]:
+def validate_ntfs_filename_format(filename: str) -> tuple[bool, str]:
     """Validate NTFS filename format. Returns (is_valid, message)."""
     if not filename:
         return False, "NTFS: Filename cannot be empty."
@@ -86,7 +86,7 @@ def is_valid_ntfs_filename_format(filename: str) -> tuple[bool, str]:
     return True, "NTFS: Filename is valid."
 
 
-def is_valid_unix_filename_format(filename: str) -> tuple[bool, str]:
+def validate_unix_filename_format(filename: str) -> tuple[bool, str]:
     """Validate Unix filename format. Returns (is_valid, message)."""
     if not filename:
         return False, "Unix: Filename cannot be empty."
@@ -102,7 +102,7 @@ def is_valid_unix_filename_format(filename: str) -> tuple[bool, str]:
     return True, "Unix: Filename is valid."
 
 
-def has_file_extension(filename: str) -> tuple[bool, str]:
+def validate_file_extension_present(filename: str) -> tuple[bool, str]:
     """Check if filename has an extension. Returns (has_extension, message)."""
     if not filename:
         return False, "Filename is not a non-empty string."
@@ -115,7 +115,7 @@ def has_file_extension(filename: str) -> tuple[bool, str]:
         return False, f"Error checking file extension: {e}"
 
 
-def is_valid_filename(filename: str) -> tuple[bool, str]:
+def validate_filename_format(filename: str) -> tuple[bool, str]:
     """
     Returns (True, message) if filename is valid, (False, error message) if not.
     Only checks format, not existence.
@@ -147,7 +147,7 @@ def is_valid_filename(filename: str) -> tuple[bool, str]:
         return False, f"Exception during filename validation: {e}"
 
 
-def is_valid_url(url: str) -> tuple[bool, str]:
+def validate_url_format(url: str) -> tuple[bool, str]:
     """
     Returns (True, message) if url is valid, (False, error message) if not.
     Only checks format, not existence or reachability.
@@ -169,12 +169,12 @@ def is_valid_url(url: str) -> tuple[bool, str]:
 # =========================
 
 
-def warn_if_blob_name_is_invalid(blob_name: str) -> str | None:
+def find_blob_name_error(blob_name: str) -> str | None:
     """
     Validates the blob_name name for Azure Blob Storage.
     Ensures it is a valid NTFS and Unix filename, includes an extension,
     is within allowed length, and does not contain reserved URL characters.
-    Returns an warning message string if invalid, or None if all is good.
+    Returns an error message string if invalid, or None if the name is valid.
     """
     if not blob_name.strip():
         return "Error: Invalid blob_name parameter."
@@ -183,22 +183,22 @@ def warn_if_blob_name_is_invalid(blob_name: str) -> str | None:
     if any(c in blob_name for c in BLOB_NAME_INVALID_CHARS):
         return "Error: blob_name contains invalid characters."
     filename = os.path.basename(blob_name)
-    valid_ntfs, _ = is_valid_ntfs_filename_format(filename)
+    valid_ntfs, _ = validate_ntfs_filename_format(filename)
     if not valid_ntfs:
         return "Error: blob_name is not a valid NTFS filename."
-    valid_unix, _ = is_valid_unix_filename_format(filename)
+    valid_unix, _ = validate_unix_filename_format(filename)
     if not valid_unix:
         return "Error: blob_name is not a valid Unix filename."
-    has_extension, _ = has_file_extension(filename)
+    has_extension, _ = validate_file_extension_present(filename)
     if not has_extension:
         return "Error: blob_name must include a file extension."
     return None
 
 
-def warn_if_container_name_is_invalid(container_name: str) -> str | None:
+def find_container_name_error(container_name: str) -> str | None:
     """
     Validates the Azure Blob Storage container_name name.
-    Returns an warning message string if invalid, or None if all is good.
+    Returns an error message string if invalid, or None if the name is valid.
     """
     if not container_name.strip():
         return "Error: Invalid container_name parameter. Parameter is empty."
@@ -207,10 +207,10 @@ def warn_if_container_name_is_invalid(container_name: str) -> str | None:
     return None
 
 
-def warn_if_account_name_is_invalid(account_name: str) -> str | None:
+def find_account_name_error(account_name: str) -> str | None:
     """
     Validates the Azure Blob Storage storage_account_name.
-    Returns an warning message string if invalid, or None if all is good.
+    Returns an error message string if invalid, or None if the name is valid.
     """
     if not account_name.strip():
         return "Error: Invalid account_name parameter. Parameter is empty."
@@ -223,7 +223,7 @@ def validate_azure_storage_blob_name(blob_name: str) -> tuple[bool, str | None]:
     """
     Validates the blob_name for Azure Blob Storage.
     Returns (True, None) if valid, or (False, error_message) if invalid.
-    Pattern and error reporting matches  is_valid_ntfs_filename_format().
+    Pattern and error reporting matches  validate_ntfs_filename_format().
     """
     if not blob_name.strip():
         return False, "Error: blob_name parameter is empty or whitespace."
@@ -233,13 +233,13 @@ def validate_azure_storage_blob_name(blob_name: str) -> tuple[bool, str | None]:
         if c in blob_name:
             return False, f"Error: blob_name contains invalid character '{c}'."
     filename = os.path.basename(blob_name)
-    valid_ntfs, ntfs_error = is_valid_ntfs_filename_format(filename)
+    valid_ntfs, ntfs_error = validate_ntfs_filename_format(filename)
     if not valid_ntfs:
         return False, f"Error: {ntfs_error} The blob_name is [{filename}]"
-    valid_unix, unix_error = is_valid_unix_filename_format(filename)
+    valid_unix, unix_error = validate_unix_filename_format(filename)
     if not valid_unix:
         return False, f"Error: {unix_error} The blob_name is [{filename}]"
-    has_extension, _ = has_file_extension(filename)
+    has_extension, _ = validate_file_extension_present(filename)
     if not has_extension:
         return False, f"Error: blob_name must include a file extension. The blob_name is [{filename}]"
     return True, None
@@ -249,7 +249,7 @@ def validate_azure_storage_container_name(container_name: str) -> tuple[bool, st
     """
     Validates the Azure Blob Storage container_name.
     Returns (True, None) if valid, or (False, error_message) if invalid.
-    Pattern and error reporting matches  is_valid_ntfs_filename_format().
+    Pattern and error reporting matches  validate_ntfs_filename_format().
     """
     if not container_name.strip():
         return False, "Error: container_name parameter is empty or whitespace."
@@ -263,7 +263,7 @@ def validate_azure_storage_account_name(account_name: str) -> tuple[bool, str | 
     """
     Validates the Azure Blob Storage storage_account_name.
     Returns (True, None) if valid, or (False, error_message) if invalid.
-    Pattern and error reporting matches  is_valid_ntfs_filename_format().
+    Pattern and error reporting matches  validate_ntfs_filename_format().
     """
     AZURE_ACCOUNT_NAME_PATTERN = r"^[a-z0-9]{3,24}$"
     account_name = account_name.strip()
@@ -305,7 +305,7 @@ def validate_dirpath_format_and_existence(
     """
     dirpath_str = str(dirpath)
 
-    valid_format, format_msg = is_valid_dirpath(dirpath_str)
+    valid_format, format_msg = validate_dirpath_format(dirpath_str)
     if not valid_format:
         error_msg = f"Dirpath format invalid: {format_msg}"
         if on_error:
@@ -356,7 +356,7 @@ def validate_file_path_and_existence(
         )
     if validate_dir_and_extension_only:
         return True, "Directory and extension format validated only."
-    for validator in [is_valid_ntfs_filename_format, is_valid_unix_filename_format]:
+    for validator in [validate_ntfs_filename_format, validate_unix_filename_format]:
         valid, error = validator(filename_including_extension)
         if not valid:
             return False, f"Error: {error} The filename is [{filename_including_extension}]"
@@ -380,7 +380,7 @@ def validate_file_path_and_existence(
 
 def throw_if_ntfs_filename_format_invalid(filename: str) -> None:
     """Raise ValueError if NTFS filename format is invalid."""
-    valid, error_message = is_valid_ntfs_filename_format(filename)
+    valid, error_message = validate_ntfs_filename_format(filename)
     if not valid:
         raise ValueError(f"Validation failed. Filename [{filename}] is problematic: {error_message}")
 
@@ -444,9 +444,9 @@ def throw_if_blob_name_is_invalid(blob_name: str) -> None:
     :param blob_name: The name of the blob_name to validate.
     :raises AlertMessageError: If the blob_name name is invalid.
     """
-    warning = warn_if_blob_name_is_invalid(blob_name)
-    if warning:
-        raise AlertMessageError(message=warning)
+    error_message = find_blob_name_error(blob_name)
+    if error_message:
+        raise AlertMessageError(message=error_message)
 
 
 def throw_if_container_name_is_invalid(container_name: str) -> None:
@@ -455,9 +455,9 @@ def throw_if_container_name_is_invalid(container_name: str) -> None:
     :param container_name: The name of the container_name to validate.
     :raises AlertMessageError: If the container_name name is invalid.
     """
-    warning = warn_if_container_name_is_invalid(container_name)
-    if warning:
-        raise AlertMessageError(message=warning)
+    error_message = find_container_name_error(container_name)
+    if error_message:
+        raise AlertMessageError(message=error_message)
 
 
 def throw_if_account_name_is_invalid(account_name: str) -> None:
@@ -466,9 +466,9 @@ def throw_if_account_name_is_invalid(account_name: str) -> None:
     :param account_name: The name of the storage_account_name to validate.
     :raises AlertMessageError: If the storage_account_name name is invalid.
     """
-    warning = warn_if_account_name_is_invalid(account_name)
-    if warning:
-        raise AlertMessageError(message=warning)
+    error_message = find_account_name_error(account_name)
+    if error_message:
+        raise AlertMessageError(message=error_message)
 
 
 def throw_if_any_parameter_is_invalid(account_name: str, container_name: str, blob_name: str | None = None) -> None:
@@ -512,14 +512,14 @@ def collect_dirpath_errors(dirpaths: list[Path], must_exist: bool = True) -> str
 
 def collect_filename_errors(filenames: list[str]) -> str:
     """
-    Validates a list of filenames using is_valid_ntfs_filename_format and is_valid_unix_filename_format.
+    Validates a list of filenames using validate_ntfs_filename_format and validate_unix_filename_format.
     Collects all errors and returns them as a single concatenated string.
     If no errors, returns an empty string.
     """
     errors: list[str] = []
     for filename in filenames:
-        valid_ntfs, ntfs_msg = is_valid_ntfs_filename_format(filename)
-        valid_unix, unix_msg = is_valid_unix_filename_format(filename)
+        valid_ntfs, ntfs_msg = validate_ntfs_filename_format(filename)
+        valid_unix, unix_msg = validate_unix_filename_format(filename)
         if not valid_ntfs:
             errors.append(f"{filename}: {ntfs_msg}")
         if not valid_unix:
@@ -574,8 +574,8 @@ def find_all_file_paths_in_folder(
     valid_filenames: list[str] = []
     if filenames_without_extension is not None:
         for fname in filenames_without_extension:
-            valid_ntfs, _ = is_valid_ntfs_filename_format(fname)
-            valid_unix, _ = is_valid_unix_filename_format(fname)
+            valid_ntfs, _ = validate_ntfs_filename_format(fname)
+            valid_unix, _ = validate_unix_filename_format(fname)
             if valid_ntfs and valid_unix:
                 valid_filenames.append(fname)
     try:

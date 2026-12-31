@@ -9,8 +9,8 @@ from jgh_exceptions import AlertMessageError
 from jgh_internet_helpers import throw_if_no_internet_connection
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from jgh_string import make_pretty_count_of_bytes
+from paceline_plan_search_formulae import show_table_of_30sec_pull_and_one_hour_solo_speeds_for_all_riders
 from paceline_rotation_planning_formulae import order_paceline_by_desired_order_of_riders
-from paceline_solution_search_formulae import show_table_of_standard_proxy_speeds_for_all_riders
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_compute_dto import RiderComputeDTO, RiderComputeDtoListModel
 from rider_compute_item import RiderComputeItem
@@ -84,7 +84,7 @@ async def generate_team_targets() -> None:
 
     riders = order_paceline_by_desired_order_of_riders(full_team_of_riders)
 
-    show_table_of_standard_proxy_speeds_for_all_riders(riders)
+    show_table_of_30sec_pull_and_one_hour_solo_speeds_for_all_riders(riders)
 
     # ===========================
     print("\nTask #1: computing Million Dollar Prize 16 MINUTE 90-day best...\n")

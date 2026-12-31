@@ -2,7 +2,7 @@ import pytest
 
 from paceline_modelling_items import PacelineIngredientsItem
 from paceline_rotation_planning_formulae import (
-    generate_all_suitable_paceline_rotation_sequences_in_the_solution_space,
+    generate_all_suitable_paceline_rotation_sequences_in_the_search_space,
     order_paceline_by_desired_order_of_riders,
     select_n_riders_at_the_top_of_the_list,
 )
@@ -17,7 +17,7 @@ def _make_rider(zwift_id: str, name: str, weight_kg: float, zftp_watts: float) -
         name                            = name,
         weight_kg                       = weight_kg,
         height_cm                       = 180.0,
-        velo_zwiftpower_zFTP_watts      = zftp_watts,
+        zwiftracingapp_zftp_watts       = zftp_watts,
         jgh_sprint_curve_p_max_watts    = 900.0,
         sprint_curve_p_vo2max_watts = 500.0,
         sprint_curve_tau_seconds    = 10.0,
@@ -122,7 +122,7 @@ def test_ordering_and_top_n_selection_keep_all_repeats() -> None:
 def test_rotation_sequences_accept_repeats_that_have_slots() -> None:
     team = RiderComputeItem.with_ttt_paceline_slots_assigned_to_repeated_riders([TONY, TONY, BOB])
 
-    sequences = generate_all_suitable_paceline_rotation_sequences_in_the_solution_space(_make_ingredients(team))
+    sequences = generate_all_suitable_paceline_rotation_sequences_in_the_search_space(_make_ingredients(team))
 
     assert sequences.shape[1] == 3
     assert sequences.shape[0] > 0
@@ -130,4 +130,4 @@ def test_rotation_sequences_accept_repeats_that_have_slots() -> None:
 
 def test_rotation_sequences_reject_repeats_without_slots() -> None:
     with pytest.raises(ValueError, match="ttt_paceline_slot"):
-        generate_all_suitable_paceline_rotation_sequences_in_the_solution_space(_make_ingredients([TONY, TONY, BOB]))
+        generate_all_suitable_paceline_rotation_sequences_in_the_search_space(_make_ingredients([TONY, TONY, BOB]))

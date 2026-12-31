@@ -1,7 +1,6 @@
 import copy
 import math
 
-from constants import DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS
 from jgh_formatting import (
     format_number_0dp_padded1,
     format_number_0dp_padded3,
@@ -10,7 +9,8 @@ from jgh_formatting import (
     get_current_utc_iso8601_timestamp,
 )
 from jgh_number import safe_divide
-from jgh_string import cleanup_name_string, format_seconds_to_hh_mm_ss
+from jgh_string import cleanup_name_string, format_elapsed_seconds_for_display
+from physics_and_modelling_constants import DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS
 from rider_compute_item import RiderComputeItem
 from rider_solo_effort_formulae import (
     solve_for_route_duration_as_aggregate_of_segment_durations_at_max_individual_power,
@@ -186,10 +186,10 @@ def build_rider_stats_item(
 
     if not math.isfinite(route_time_sec):
         answer.route_sec = 0.0
-        answer.route_hh_mm_ss = "n/a"
+        answer.route_time_for_display = "n/a"
     else:
         answer.route_sec = round(route_time_sec, 1)
-        answer.route_hh_mm_ss = format_seconds_to_hh_mm_ss(route_time_sec)
+        answer.route_time_for_display = format_elapsed_seconds_for_display(route_time_sec)
 
     route_watts = route_item.route_segments[0].calculated_segment_watts if len(route_item.route_segments) > 0 else 0.0
     route_wkg = safe_divide(route_watts, answer.weight_kg)

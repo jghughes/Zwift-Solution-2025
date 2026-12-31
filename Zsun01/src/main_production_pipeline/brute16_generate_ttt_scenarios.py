@@ -7,7 +7,7 @@ focusing on exertion-constrained and optimal strategies for team time trial (TTT
 Key Features:
 - Loads and arranges rider data for a given team, supporting multiple rider selection and ordering strategies.
 - Computes paceline plans under various pull durations (e.g., 30s, 60s) and exertion constraints.
-- Generates advanced paceline solutions for full teams and reduced team sizes (e.g., strongest five or four riders).
+- Generates advanced paceline plans for full teams and reduced team sizes (e.g., strongest five or four riders).
 - Applies combinatorial optimization to identify balanced, fastest, and high-intensity pacing strategies.
 - Summarizes results in display objects and exports and uploads a consolidated HTML report.
 """
@@ -19,36 +19,36 @@ import time
 from pathlib import Path
 from typing import Any
 
-from constants import DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC, PULL_DURATION_OPTIONS_SEC
 from jgh_azure_storage_service_client import AzureStorageServiceClient
-from jgh_enums import PacelinePlanTypeEnum
 from jgh_exceptions import AlertMessageError
 from jgh_internet_helpers import throw_if_no_internet_connection
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from jgh_read_write import write_text_with_html_file_extension
 from jgh_string import capitalize_first_letter, make_pretty_count_of_bytes
 from paceline_display_objects import (
-    PacelineComputationReportDisplayObject,
-    PackageOfPacelineComputationReportDisplayObject,
-    populate_compute_statistics_for_pace_plan,
-    populate_title_for_pace_plan,
+    PacelinePlanCollectionDisplayObject,
+    PacelinePlanDisplayObject,
+    populate_compute_statistics_for_paceline_plan,
+    populate_title_for_paceline_plan,
 )
 from paceline_html_renderer import (
     format_paceline_plans_as_one_page_html_doc,
     make_filename_for_one_page_summary_html_doc,
 )
-from paceline_modelling_items import PacelineComputationReportItem, PacelineIngredientsItem
+from paceline_modelling_items import PacelineIngredientsItem, PacelinePlanItem
 from paceline_physics_formulae import solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph
+from paceline_plan_search_formulae import (
+    generate_paceline_plan_collection,
+    show_table_of_30sec_pull_and_one_hour_solo_speeds_for_all_riders,
+    show_workload_suffix_message,
+    solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_binary_search,
+)
+from paceline_plan_type_enum import PacelinePlanTypeEnum
 from paceline_rotation_planning_formulae import (
     order_paceline_by_desired_order_of_riders,
     select_n_riders_at_the_top_of_the_list,
 )
-from paceline_solution_search_formulae import (
-    generate_package_of_paceline_solutions,
-    show_table_of_standard_proxy_speeds_for_all_riders,
-    show_workload_suffix_message,
-    solve_for_a_single_paceline_solution_complying_with_exertion_constraints_using_binary_search,
-)
+from physics_and_modelling_constants import DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC, PULL_DURATION_OPTIONS_SEC
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_compute_dto import RiderComputeDTO, RiderComputeDtoListModel
 from rider_compute_item import RiderComputeItem
@@ -140,7 +140,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         return
 
     riders = order_paceline_by_desired_order_of_riders(full_team_of_riders)
-    show_table_of_standard_proxy_speeds_for_all_riders(riders)
+    show_table_of_30sec_pull_and_one_hour_solo_speeds_for_all_riders(riders)
     show_workload_suffix_message()
 
     # ===========================
@@ -161,16 +161,12 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         sequence_of_pull_periods_sec=pull_periods_sec_as_list,
         slope_pc=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
     )
-    report_30sec_plan: PacelineComputationReportItem = (
-        solve_for_a_single_paceline_solution_complying_with_exertion_constraints_using_binary_search(
-            paceline_ingredients
-        )
+    plan_30sec: PacelinePlanItem = (
+        solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_binary_search(paceline_ingredients)
     )
-    report_30sec_plan_display_object = PacelineComputationReportDisplayObject.from_paceline_computation_report_item(
-        report_30sec_plan
-    )
-    populate_title_for_pace_plan(PacelinePlanTypeEnum.THIRTY_SEC_PULL, report_30sec_plan_display_object)
-    populate_compute_statistics_for_pace_plan(1, report_30sec_plan_display_object)
+    plan_30sec_display_object = PacelinePlanDisplayObject.from_paceline_plan_item(plan_30sec)
+    populate_title_for_paceline_plan(PacelinePlanTypeEnum.THIRTY_SEC_PULL, plan_30sec_display_object)
+    populate_compute_statistics_for_paceline_plan(1, plan_30sec_display_object)
 
     # ===========================
     print("Task #2: computing 2nd scenario - 60_sec pull full team")
@@ -190,16 +186,12 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         sequence_of_pull_periods_sec=pull_periods_sec_as_list,
         slope_pc=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
     )
-    report_60sec_plan: PacelineComputationReportItem = (
-        solve_for_a_single_paceline_solution_complying_with_exertion_constraints_using_binary_search(
-            paceline_ingredients
-        )
+    plan_60sec: PacelinePlanItem = (
+        solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_binary_search(paceline_ingredients)
     )
-    report_60sec_plan_display_object = PacelineComputationReportDisplayObject.from_paceline_computation_report_item(
-        report_60sec_plan
-    )
-    populate_title_for_pace_plan(PacelinePlanTypeEnum.SIXTY_SEC_PULL, report_60sec_plan_display_object)
-    populate_compute_statistics_for_pace_plan(1, report_60sec_plan_display_object)
+    plan_60sec_display_object = PacelinePlanDisplayObject.from_paceline_plan_item(plan_60sec)
+    populate_title_for_paceline_plan(PacelinePlanTypeEnum.SIXTY_SEC_PULL, plan_60sec_display_object)
+    populate_compute_statistics_for_paceline_plan(1, plan_60sec_display_object)
 
     # ===========================
     print("Task #3: computing 3rd to 5th scenarios - full team")
@@ -218,35 +210,29 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         max_exertion_intensity_factor=_intensity_factor,
         slope_pc=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
     )
-    package: Any = generate_package_of_paceline_solutions(ingredients)
+    plan_collection: Any = generate_paceline_plan_collection(ingredients)
 
-    report_balanced_intensity_plan = package.dict_of_solutions[PacelinePlanTypeEnum.BALANCED_INTENSITY]
-    report_balanced_intensity_plan_display_object = (
-        PacelineComputationReportDisplayObject.from_paceline_computation_report_item(report_balanced_intensity_plan)
-    )
-    populate_title_for_pace_plan(PacelinePlanTypeEnum.BALANCED_INTENSITY, report_balanced_intensity_plan_display_object)
-    populate_compute_statistics_for_pace_plan(
-        package.total_pull_sequences_examined, report_balanced_intensity_plan_display_object
+    plan_balanced_intensity = plan_collection.dict_of_plans[PacelinePlanTypeEnum.BALANCED_INTENSITY]
+    plan_balanced_intensity_display_object = PacelinePlanDisplayObject.from_paceline_plan_item(plan_balanced_intensity)
+    populate_title_for_paceline_plan(PacelinePlanTypeEnum.BALANCED_INTENSITY, plan_balanced_intensity_display_object)
+    populate_compute_statistics_for_paceline_plan(
+        plan_collection.total_pull_sequences_examined, plan_balanced_intensity_display_object
     )
 
-    report_everybody_pull_hard_plan = package.dict_of_solutions[PacelinePlanTypeEnum.EVERYBODY_PULL_HARD]
-    report_everybody_pull_hard_plan_display_object = (
-        PacelineComputationReportDisplayObject.from_paceline_computation_report_item(report_everybody_pull_hard_plan)
+    plan_everybody_pull_hard = plan_collection.dict_of_plans[PacelinePlanTypeEnum.EVERYBODY_PULL_HARD]
+    plan_everybody_pull_hard_display_object = PacelinePlanDisplayObject.from_paceline_plan_item(
+        plan_everybody_pull_hard
     )
-    populate_title_for_pace_plan(
-        PacelinePlanTypeEnum.EVERYBODY_PULL_HARD, report_everybody_pull_hard_plan_display_object
-    )
-    populate_compute_statistics_for_pace_plan(
-        package.total_pull_sequences_examined, report_everybody_pull_hard_plan_display_object
+    populate_title_for_paceline_plan(PacelinePlanTypeEnum.EVERYBODY_PULL_HARD, plan_everybody_pull_hard_display_object)
+    populate_compute_statistics_for_paceline_plan(
+        plan_collection.total_pull_sequences_examined, plan_everybody_pull_hard_display_object
     )
 
-    report_fastest_full_team_plan = package.dict_of_solutions[PacelinePlanTypeEnum.FASTEST]
-    report_fastest_full_team_plan_display_object = (
-        PacelineComputationReportDisplayObject.from_paceline_computation_report_item(report_fastest_full_team_plan)
-    )
-    populate_title_for_pace_plan(PacelinePlanTypeEnum.FASTEST, report_fastest_full_team_plan_display_object)
-    populate_compute_statistics_for_pace_plan(
-        package.total_pull_sequences_examined, report_fastest_full_team_plan_display_object
+    plan_fastest_full_team = plan_collection.dict_of_plans[PacelinePlanTypeEnum.FASTEST]
+    plan_fastest_full_team_display_object = PacelinePlanDisplayObject.from_paceline_plan_item(plan_fastest_full_team)
+    populate_title_for_paceline_plan(PacelinePlanTypeEnum.FASTEST, plan_fastest_full_team_display_object)
+    populate_compute_statistics_for_paceline_plan(
+        plan_collection.total_pull_sequences_examined, plan_fastest_full_team_display_object
     )
 
     # ===========================
@@ -269,16 +255,16 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         slope_pc=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
     )
 
-    package = generate_package_of_paceline_solutions(ingredients)
-    report_fastest_strongest_five_plan = package.dict_of_solutions[PacelinePlanTypeEnum.FASTEST]
-    report_fastest_strongest_five_plan_display_object = (
-        PacelineComputationReportDisplayObject.from_paceline_computation_report_item(report_fastest_strongest_five_plan)
+    plan_collection = generate_paceline_plan_collection(ingredients)
+    plan_fastest_strongest_five = plan_collection.dict_of_plans[PacelinePlanTypeEnum.FASTEST]
+    plan_fastest_strongest_five_display_object = PacelinePlanDisplayObject.from_paceline_plan_item(
+        plan_fastest_strongest_five
     )
-    populate_title_for_pace_plan(
-        PacelinePlanTypeEnum.FASTEST_STRONGEST_FIVE, report_fastest_strongest_five_plan_display_object
+    populate_title_for_paceline_plan(
+        PacelinePlanTypeEnum.FASTEST_STRONGEST_FIVE, plan_fastest_strongest_five_display_object
     )
-    populate_compute_statistics_for_pace_plan(
-        package.total_pull_sequences_examined, report_fastest_strongest_five_plan_display_object
+    populate_compute_statistics_for_paceline_plan(
+        plan_collection.total_pull_sequences_examined, plan_fastest_strongest_five_display_object
     )
 
     # ===========================
@@ -300,56 +286,48 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         max_exertion_intensity_factor=_intensity_factor,
         slope_pc=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
     )
-    package = generate_package_of_paceline_solutions(ingredients)
-    report_fastest_strongest_four_plan = package.dict_of_solutions[PacelinePlanTypeEnum.FASTEST]
-    report_fastest_strongest_four_plan_display_object = (
-        PacelineComputationReportDisplayObject.from_paceline_computation_report_item(report_fastest_strongest_four_plan)
+    plan_collection = generate_paceline_plan_collection(ingredients)
+    plan_fastest_strongest_four = plan_collection.dict_of_plans[PacelinePlanTypeEnum.FASTEST]
+    plan_fastest_strongest_four_display_object = PacelinePlanDisplayObject.from_paceline_plan_item(
+        plan_fastest_strongest_four
     )
-    populate_title_for_pace_plan(
-        PacelinePlanTypeEnum.FASTEST_STRONGEST_FOUR, report_fastest_strongest_four_plan_display_object
+    populate_title_for_paceline_plan(
+        PacelinePlanTypeEnum.FASTEST_STRONGEST_FOUR, plan_fastest_strongest_four_display_object
     )
-    populate_compute_statistics_for_pace_plan(
-        package.total_pull_sequences_examined, report_fastest_strongest_four_plan_display_object
+    populate_compute_statistics_for_paceline_plan(
+        plan_collection.total_pull_sequences_examined, plan_fastest_strongest_four_display_object
     )
 
     # ===========================
     print("Task #6: publishing to html doc")
     # ===========================
 
-    package_report_optimised_plans_displayobject = PackageOfPacelineComputationReportDisplayObject()
+    plan_collection_display_object = PacelinePlanCollectionDisplayObject()
 
-    # gather all the display objects into the dict of solution display objects
-    package_report_optimised_plans_displayobject.solutions[PacelinePlanTypeEnum.THIRTY_SEC_PULL] = (
-        report_30sec_plan_display_object
+    # gather all the display objects into the dict of plan display objects
+    plan_collection_display_object.dict_of_plans[PacelinePlanTypeEnum.THIRTY_SEC_PULL] = plan_30sec_display_object
+    plan_collection_display_object.dict_of_plans[PacelinePlanTypeEnum.SIXTY_SEC_PULL] = plan_60sec_display_object
+    plan_collection_display_object.dict_of_plans[PacelinePlanTypeEnum.BALANCED_INTENSITY] = (
+        plan_balanced_intensity_display_object
     )
-    package_report_optimised_plans_displayobject.solutions[PacelinePlanTypeEnum.SIXTY_SEC_PULL] = (
-        report_60sec_plan_display_object
+    plan_collection_display_object.dict_of_plans[PacelinePlanTypeEnum.EVERYBODY_PULL_HARD] = (
+        plan_everybody_pull_hard_display_object
     )
-    package_report_optimised_plans_displayobject.solutions[PacelinePlanTypeEnum.BALANCED_INTENSITY] = (
-        report_balanced_intensity_plan_display_object
+    plan_collection_display_object.dict_of_plans[PacelinePlanTypeEnum.FASTEST] = plan_fastest_full_team_display_object
+    plan_collection_display_object.dict_of_plans[PacelinePlanTypeEnum.FASTEST_STRONGEST_FIVE] = (
+        plan_fastest_strongest_five_display_object
     )
-    package_report_optimised_plans_displayobject.solutions[PacelinePlanTypeEnum.EVERYBODY_PULL_HARD] = (
-        report_everybody_pull_hard_plan_display_object
-    )
-    package_report_optimised_plans_displayobject.solutions[PacelinePlanTypeEnum.FASTEST] = (
-        report_fastest_full_team_plan_display_object
-    )
-    package_report_optimised_plans_displayobject.solutions[PacelinePlanTypeEnum.FASTEST_STRONGEST_FIVE] = (
-        report_fastest_strongest_five_plan_display_object
-    )
-    package_report_optimised_plans_displayobject.solutions[PacelinePlanTypeEnum.FASTEST_STRONGEST_FOUR] = (
-        report_fastest_strongest_four_plan_display_object
+    plan_collection_display_object.dict_of_plans[PacelinePlanTypeEnum.FASTEST_STRONGEST_FOUR] = (
+        plan_fastest_strongest_four_display_object
     )
 
-    package_report_optimised_plans_displayobject.caption = f"TTT scenarios for {capitalize_first_letter(team_name)} : Constant gradient = {DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC}% : Intensity factor limit = {_intensity_factor}"
-    package_report_optimised_plans_displayobject.total_pull_sequences_examined = 999  # dummy value. not currently used
-    package_report_optimised_plans_displayobject.total_compute_iterations_performed = (
-        99999  # dummy value. not currently used
-    )
+    plan_collection_display_object.caption = f"TTT scenarios for {capitalize_first_letter(team_name)} : Constant gradient = {DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC}% : Intensity factor limit = {_intensity_factor}"
+    plan_collection_display_object.total_pull_sequences_examined = 999  # dummy value. not currently used
+    plan_collection_display_object.total_compute_iterations_performed = 99999  # dummy value. not currently used
 
     html_file_and_blob_name = f"{make_filename_for_one_page_summary_html_doc(team_name)}"
 
-    summary_html_doc = format_paceline_plans_as_one_page_html_doc(package_report_optimised_plans_displayobject)
+    summary_html_doc = format_paceline_plans_as_one_page_html_doc(plan_collection_display_object)
     saved_file_path = _save_html_document_to_hard_drive(
         Path(DIRPATH_BRUTE_TTT_DOCS), html_file_and_blob_name, summary_html_doc
     )

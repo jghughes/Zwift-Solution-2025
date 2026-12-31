@@ -96,7 +96,7 @@ def read_team_member_list_from_json(dirpath: Path, filename: str) -> list[TeamMe
     return TeamMemberItem.from_dataTransferObjects(answer)
 
 
-def read_team_member_list_todict_from_json(dirpath: Path, filename: str) -> dict[str, TeamMemberItem]:
+def read_team_member_dict_from_json(dirpath: Path, filename: str) -> dict[str, TeamMemberItem]:
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=True, validate_dir_and_extension_only=False
     )

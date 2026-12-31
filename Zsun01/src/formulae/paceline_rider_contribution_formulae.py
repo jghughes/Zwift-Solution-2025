@@ -123,7 +123,7 @@ def populate_rider_contributions(
             if rider_contribution.intensity_factor >= max_exertion_intensity_factor:
                 msg += f" IF>{round(100 * max_exertion_intensity_factor)}%"
 
-            if rider_contribution.p1_w >= rider.get_proxy_pull_watts(rider_contribution.p1_duration):
+            if rider_contribution.p1_w >= rider.get_repeatable_pull_watts(rider_contribution.p1_duration):
                 msg += " pull>max W"
 
             rider_contribution.effort_constraint_violation_reason = msg

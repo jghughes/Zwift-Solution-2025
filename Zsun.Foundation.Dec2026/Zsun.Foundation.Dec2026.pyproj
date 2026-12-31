@@ -6,7 +6,7 @@
     <ProjectHome>.</ProjectHome>
     <StartupFile>
     </StartupFile>
-    <SearchPath>src;tests;..\Thon.Azure.Oct2026\src;..\Thon.Goodies.Jan2025\src;..\Thon.Goodies.Jan2025\tests;..\Thon.SolutionTools.Nov2026\src;..\Zsun.DataModels.Jan2024\src\curve_plotting;..\Zsun.DataModels.Jan2024\src\fitted_curve_models;..\Zsun.DataModels.Jan2024\src\my_models;..\Zsun.DataModels.Jan2024\src\third_party_models;..\Zsun.DataTransferObjects.Jan2024\src\curve_DTO;..\Zsun.DataTransferObjects.Jan2024\src\my_DTO;..\Zsun.DataTransferObjects.Jan2024\src\third_party_DTO;..\Zsun01\src;..\Zsun01\src\builders;..\Zsun01\src\custom_file_io;..\Zsun01\src\formulae;..\Zsun01\src\library;..\Zsun01\src\main_little_utilities;..\Zsun01\src\main_production_pipeline;..\Zsun01\src\main_tools;..\Zsun01\src\matplot;..\Zsun01\src\paceline_display;..\Zsun01\src\repositories;..\Zsun01\tests</SearchPath>
+    <SearchPath>src;tests;..\Thon.Azure.Oct2026\src;..\Thon.Goodies.Jan2025\src;..\Thon.Goodies.Jan2025\tests;..\Thon.SolutionTools.Nov2026\src;..\Zsun.DataModels.Jan2024\src\curve_plotting;..\Zsun.DataModels.Jan2024\src\fitted_curve_models;..\Zsun.DataModels.Jan2024\src\my_models;..\Zsun.DataModels.Jan2024\src\third_party_models;..\Zsun.DataTransferObjects.Jan2024\src\curve_DTO;..\Zsun.DataTransferObjects.Jan2024\src\my_DTO;..\Zsun.DataTransferObjects.Jan2024\src\third_party_DTO;..\Zsun01\src;..\Zsun01\src\builders;..\Zsun01\src\curve_fitting;..\Zsun01\src\custom_file_io;..\Zsun01\src\formulae;..\Zsun01\src\main_little_utilities;..\Zsun01\src\main_production_pipeline;..\Zsun01\src\main_tools;..\Zsun01\src\matplotlib_plotting;..\Zsun01\src\paceline_display;..\Zsun01\src\repositories;..\Zsun01\tests</SearchPath>
     <InterpreterId>MSBuild|.venv|$(MSBuildProjectFullPath)</InterpreterId>
     <WorkingDirectory>.</WorkingDirectory>
     <OutputPath>.</OutputPath>
@@ -23,8 +23,8 @@
     <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="src\constants.py" />
-    <Compile Include="src\jgh_enums.py" />
+    <Compile Include="src\physics_and_modelling_constants.py" />
+    <Compile Include="src\paceline_plan_type_enum.py" />
     <Compile Include="src\cycling_physics_formulae.py" />
     <Compile Include="src\rider_speed_power_formulae.py" />
     <Compile Include="src\zwiftpower_90_day_best_curve_fitting_formulae.py" />

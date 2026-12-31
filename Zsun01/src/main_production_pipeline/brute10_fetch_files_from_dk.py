@@ -7,7 +7,7 @@ import httpx
 
 from jgh_internet_helpers import throw_if_no_internet_connection
 from jgh_read_write import list_file_paths_recursive, read_text
-from jgh_string import format_seconds_to_hh_mm_ss
+from jgh_string import format_elapsed_seconds_for_display
 from storage_config import (
     DIRPATH_CLUB_MEMBERSHIP_LIST,
     DIRPATH_ZWIFT_FILES,
@@ -91,7 +91,7 @@ async def fetch_and_save_files(
     elapsed = time.time() - start_time
 
     files_in_save_destination = list_file_paths_recursive(Path(save_dirpath), "*.json")
-    print(f"I/O duration        : {format_seconds_to_hh_mm_ss(elapsed)}")
+    print(f"I/O duration        : {format_elapsed_seconds_for_display(elapsed)}")
     print(f"files in save folder: {len(files_in_save_destination)}")
     print(f"save dirpath        : {save_dirpath}")
 

@@ -12,7 +12,7 @@ class ColourEnum(Enum):
     CP_W_PRIME = "orange"
     BESPOKE = "green"
     ENDURANCE = "grey"
-    TTT_PULL_PROXY_DOTS = "blue"
+    TTT_PULL_REPEATABLE_WATTS_DOTS = "blue"
 
 
 class FittedModelEnum(Enum):

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
 from custom_file_read_write import (
-    read_team_member_list_todict_from_json,
+    read_team_member_dict_from_json,
 )
 from jgh_dictionary import JghDictionary
 from jgh_list import JghList
@@ -113,7 +113,7 @@ class RepositoryOfRiders:
             return read_zwiftracingappdto_files_to_item_dict_sync(Path(zwiftracingapp_dir_path), file_names)
 
         def _read_team_members() -> dict[str, TeamMemberItem]:
-            return read_team_member_list_todict_from_json(Path(team_member_list_dir_path), team_member_filename)
+            return read_team_member_dict_from_json(Path(team_member_list_dir_path), team_member_filename)
 
         with ThreadPoolExecutor(max_workers=3) as executor:
             future_zwift = executor.submit(_read_zwift)
@@ -243,7 +243,7 @@ class RepositoryOfRiders:
         return answer
 
     def _make_team_member_items_by_zwift_id(self, dirpath: Path, filename: str) -> dict[str, TeamMemberItem]:
-        return read_team_member_list_todict_from_json(dirpath, filename)
+        return read_team_member_dict_from_json(dirpath, filename)
 
     def _make_rider_stats_items_by_zwift_id(self, zwift_ids: list[str] | None) -> dict[str, RiderStatsItem]:
         """

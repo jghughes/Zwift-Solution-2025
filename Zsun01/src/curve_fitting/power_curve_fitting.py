@@ -6,16 +6,16 @@ from scipy.optimize import curve_fit
 from sklearn.metrics import mean_squared_error, r2_score
 
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem, build_bundle_of_fitted_curves_item
-from constants import (
+from fitted_cp_w_prime_curve_item import FittedCpWPrimeCurveItem
+from fitted_endurance_curve_item import FittedEnduranceCurveItem
+from fitted_sprint_curve_item import FittedSprintCurveItem
+from physics_and_modelling_constants import (
     DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
     LONG_RANGE_X_ORD,
     MAX_ACCEPTABLE_RMSE_PERCENT,
     MIN_REQUIRED_COORDINATES,
     PEAK_WATTS_CLAMP_ZONE_X_ORD,
 )
-from fitted_cp_w_prime_curve_item import FittedCpWPrimeCurveItem
-from fitted_endurance_curve_item import FittedEnduranceCurveItem
-from fitted_sprint_curve_item import FittedSprintCurveItem
 from zwiftpower_90_day_best_curve_fitting_formulae import (
     cp_w_prime_formula,
     endurance_formula,

@@ -12,12 +12,12 @@ from tabulate import tabulate
 
 from bundle_of_datasets_to_plot import BundleOfDatasetsToPlot, PortrayalEnum
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
-from constants import CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD, SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD
 from dataset_to_plot import FittedModelEnum
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
-from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_y_axis_units_ticks
+from matplotlib_axis_tick_helpers import set_x_axis_seconds_in_minute_ticks, set_y_axis_units_ticks
+from physics_and_modelling_constants import CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD, SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD
 from power_curve_fitting import compute_bundle_of_fitted_curves
 from rider_curve_plotting import (
     make_bundle_of_datasets_to_plot,

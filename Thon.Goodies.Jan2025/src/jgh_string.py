@@ -13,7 +13,7 @@ MethodFailed = "Method failed to complete."
 
 def capitalize_first_letter(text: str | None) -> str:
     """
-    Returns the input string with the first_name letter capitalized.
+    Returns the input string with the first letter capitalized.
     Handles None or empty string gracefully.
     """
     if not text:
@@ -23,7 +23,7 @@ def capitalize_first_letter(text: str | None) -> str:
 
 def first_n_chars(text: str | None, n: int) -> str:
     """
-    Returns the first_name n characters of the input string.
+    Returns the first n characters of the input string.
     Handles cases where text is None or shorter than n characters.
     """
     if text is None:
@@ -84,10 +84,10 @@ def concat_as_paragraphs(*array_of_texts: str) -> str:
 # ============================================================
 
 
-def format_seconds_to_hh_mm_ss(elapsed_time: float) -> str:
+def format_elapsed_seconds_for_display(elapsed_time: float) -> str:
     """
-    Returns a human-readable string representing the elapsed time.
-    Formats as seconds, minutes, or hours as appropriate.
+    Returns a human-readable string representing the elapsed time, e.g. "12.34 seconds", "1 min 2.0 sec"
+    or "1 hr 2 min 3 sec". Uses seconds, minutes, or hours as appropriate (not a fixed hh:mm:ss layout).
     Assumes elapsed_time is in seconds.
     """
     if elapsed_time < 60:
@@ -135,9 +135,9 @@ def make_short_displayname(old_name: str) -> str:
     """
     Cleans up a given name according to the following rules:
     1. Trim spaces from the old name and replace any contained commas or dots with spaces.
-    2. If the old name has only one word, capitalize the first_name letter of the word.
-    3. If the old name has more than one word, concatenate the first_name word (with the first_name letter capitalized)
-        with the capitalized first_name letter of the second word.
+    2. If the old name has only one word, capitalize the first letter of the word.
+    3. If the old name has more than one word, concatenate the first word (with the first letter capitalized)
+        with the capitalized first letter of the second word.
 
     Args:
         old_name (str): The original name to be cleaned.
@@ -155,11 +155,11 @@ def make_short_displayname(old_name: str) -> str:
 
     # Step 3: Determine the new name
     if len(name_parts) == 1:
-        # If the old name has only one word, capitalize the first_name letter
+        # If the old name has only one word, capitalize the first letter
         new_name = name_parts[0][0].upper() + name_parts[0][1:]
     elif len(name_parts) > 1:
-        # If the old name has more than one word, concatenate the first_name word
-        # (with only the first_name letter capitalized) with the capitalized first_name letter of the second word
+        # If the old name has more than one word, concatenate the first word
+        # (with only the first letter capitalized) with the capitalized first letter of the second word
         new_name = name_parts[0][0].upper() + name_parts[0][1:] + " " + name_parts[1][0].upper()
     else:
         # Handle edge cases where the name might be empty

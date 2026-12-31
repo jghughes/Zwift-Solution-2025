@@ -6,7 +6,11 @@ from bundle_of_datasets_to_plot import BundleOfDatasetsToPlot, PortrayalEnum
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
 from dataset_to_plot import ColourEnum, DatasetToPlot, FittedModelEnum, PlotKindEnum
 from jgh_exceptions import AlertMessageError
-from matplot_utilities import set_x_axis_seconds_in_minute_ticks, set_x_axis_units_ticks, set_y_axis_units_ticks
+from matplotlib_axis_tick_helpers import (
+    set_x_axis_seconds_in_minute_ticks,
+    set_x_axis_units_ticks,
+    set_y_axis_units_ticks,
+)
 from rider_compute_item import RiderComputeItem
 from zwiftpower_90_day_best_curve_fitting_formulae import cp_w_prime_formula, endurance_formula, sprint_formula
 from zwiftpower_90_day_best_watts_item import (
@@ -57,10 +61,10 @@ def make_bundle_of_datasets_to_plot(
     x_y_coords_endurance = rider_flattened_watts_graph.export_x_y_ordinates_for_endurance_modelling()
 
     x_y_coords_ttt_proxies: dict[float, float] = {
-        30.0: rider_compute_item.get_proxy_30sec_pull_watts(),
-        60.0: rider_compute_item.get_proxy_1_minute_pull_watts(),
-        120.0: rider_compute_item.get_proxy_2_minute_pull_watts(),
-        240.0: rider_compute_item.get_proxy_4_minute_pull_watts(),
+        30.0: rider_compute_item.get_repeatable_30sec_pull_watts(),
+        60.0: rider_compute_item.get_repeatable_1_minute_pull_watts(),
+        120.0: rider_compute_item.get_repeatable_2_minute_pull_watts(),
+        240.0: rider_compute_item.get_repeatable_4_minute_pull_watts(),
     }
     x_y_coords_bespoke = rider_flattened_watts_graph.export_x_y_ordinates_for_pretty_chart_drawing()
 
@@ -71,9 +75,9 @@ def make_bundle_of_datasets_to_plot(
     )
     label_endurance = f"one hour power: {round(rider_compute_item.get_1_hour_curvefit_watts())}w"
     label_tt_proxies = (
-        f"TTT pull: {round(rider_compute_item.get_proxy_30sec_pull_watts())} - "
-        f"{round(rider_compute_item.get_proxy_1_minute_pull_watts())} - {round(rider_compute_item.get_proxy_2_minute_pull_watts())} - "
-        f"{round(rider_compute_item.get_proxy_4_minute_pull_watts())}w (30-60-120-240 seconds)"
+        f"TTT pull: {round(rider_compute_item.get_repeatable_30sec_pull_watts())} - "
+        f"{round(rider_compute_item.get_repeatable_1_minute_pull_watts())} - {round(rider_compute_item.get_repeatable_2_minute_pull_watts())} - "
+        f"{round(rider_compute_item.get_repeatable_4_minute_pull_watts())}w (30-60-120-240 seconds)"
     )
     label_bespoke = "unused in curve-fitting"
     # fmt: off
@@ -103,7 +107,7 @@ def make_bundle_of_datasets_to_plot(
         ttt_proxies_dataset     = DatasetToPlot(
             fitted_model_enum = FittedModelEnum.NONE,
             label             = label_tt_proxies,
-            colour            = ColourEnum.TTT_PULL_PROXY_DOTS,
+            colour            = ColourEnum.TTT_PULL_REPEATABLE_WATTS_DOTS,
             plot_kind_enum    = PlotKindEnum.SCATTER,
             x_y_ordinates     = x_y_coords_ttt_proxies,
         ),

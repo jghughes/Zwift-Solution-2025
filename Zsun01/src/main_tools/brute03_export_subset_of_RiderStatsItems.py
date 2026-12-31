@@ -84,7 +84,7 @@ def save_as_excel_file(
         # "route_name",
         "w_15sec",
         "route_sec",
-        "route_hh_mm_ss",
+        "route_time_for_display",
         "route_watts",
         "route_wkg",
         # "route_kph",

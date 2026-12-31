@@ -6,7 +6,7 @@ import aiofiles
 import httpx
 
 from jgh_logging import log_event, setup_json_logging
-from jgh_path_helpers import is_valid_dirpath, is_valid_foldername, is_valid_url, parse_filename
+from jgh_path_helpers import parse_filename, validate_dirpath_format, validate_foldername_format, validate_url_format
 from storage_config import DIRPATH_LOGGING
 
 setup_json_logging(DIRPATH_LOGGING)
@@ -54,18 +54,18 @@ async def _download_file_and_save_to_hard_drive_async(
     """
 
     # Validate inputs
-    valid_url, url_msg = is_valid_url(url)
+    valid_url, url_msg = validate_url_format(url)
     if not valid_url:
         log_event(logger, message=url_msg, level=logging.ERROR, extra_fields={"field_name": "url"})
         return
-    valid_dirpath, dirpath_msg = is_valid_dirpath(dest_dir_path)
+    valid_dirpath, dirpath_msg = validate_dirpath_format(dest_dir_path)
     if not valid_dirpath:
         log_event(logger, message=dirpath_msg, level=logging.ERROR, extra_fields={"field_name": "dest_dir_path"})
         return
 
     # Treat None or "" as "no folder"
     if dest_folder:
-        valid_foldername, foldername_msg = is_valid_foldername(dest_folder)
+        valid_foldername, foldername_msg = validate_foldername_format(dest_folder)
         if not valid_foldername:
             log_event(logger, message=foldername_msg, level=logging.ERROR, extra_fields={"field_name": "dest_folder"})
             return

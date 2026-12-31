@@ -1,7 +1,6 @@
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from jgh_enums import PacelinePlanTypeEnum
 from jgh_formatting import (
     format_number_1dp,
     format_number_2dp,
@@ -11,10 +10,11 @@ from jgh_formatting import (
 from jgh_number import safe_divide
 from jgh_string import first_n_chars
 from paceline_modelling_items import (
-    PacelineComputationReportItem,
-    PackageOfPacelineComputationReportItem,
+    PacelinePlanCollectionItem,
+    PacelinePlanItem,
     RiderContributionItem,
 )
+from paceline_plan_type_enum import PacelinePlanTypeEnum
 from rider_compute_item import RiderComputeItem
 
 
@@ -25,7 +25,7 @@ class RiderContributionDisplayObject:
     pretty_concatenated_racing_cat_descriptor: str = ""
     zwift_racing_score: float = 0.0
     zwift_zrs_cat: str = ""
-    zwiftracingapp_zpFTP_cat: str = ""
+    zwift_cat_open: str = ""
     zwiftracingapp_pretty_cat_descriptor: str = ""
     velo_zpftp_watts: float = 0.0
     zwiftracingapp_zpFTP_wkg: float = 0.0
@@ -67,12 +67,12 @@ class RiderContributionDisplayObject:
             return "A"
 
     @staticmethod
-    def calculate_zwiftracingapp_zpFTP_cat(rider: RiderComputeItem) -> str:
+    def get_zwift_cat_open(rider: RiderComputeItem) -> str:
         return rider.zwift_cat_open
 
     @staticmethod
     def calculate_zwiftracingapp_zpFTP_wkg(rider: RiderComputeItem) -> float:
-        return safe_divide(rider.velo_zwiftpower_zFTP_watts, rider.get_effective_weight_kg())
+        return safe_divide(rider.zwiftracingapp_zftp_watts, rider.get_effective_weight_kg())
 
     @staticmethod
     def make_pretty_zwiftracingapp_cat(rider: RiderComputeItem) -> str:
@@ -106,8 +106,8 @@ class RiderContributionDisplayObject:
             return my_ftp_wkg_rounded_as_str + " " + "-----------"
         p1_wkg = f"{round(rider.get_watts_per_kg(plan.p1_w), 1)}wkg"
         p1_over_zFtp_ratio = (
-            f"{round(100 * safe_divide(plan.p1_w, rider.velo_zwiftpower_zFTP_watts)):>4}%"
-            if rider.velo_zwiftpower_zFTP_watts != 0
+            f"{round(100 * safe_divide(plan.p1_w, rider.zwiftracingapp_zftp_watts)):>4}%"
+            if rider.zwiftracingapp_zftp_watts != 0
             else "N/A"
         )
         return f"{my_ftp_wkg_rounded_as_str} {p1_wkg} {p1_over_zFtp_ratio}"
@@ -139,9 +139,9 @@ class RiderContributionDisplayObject:
             ),
             zwift_racing_score                        = rider.zwift_racing_score,
             zwift_zrs_cat                             = RiderContributionDisplayObject.calculate_zwift_racing_score_cat(rider),
-            zwiftracingapp_zpFTP_cat                  = RiderContributionDisplayObject.calculate_zwiftracingapp_zpFTP_cat(rider),
+            zwift_cat_open                            = RiderContributionDisplayObject.get_zwift_cat_open(rider),
             zwiftracingapp_pretty_cat_descriptor      = RiderContributionDisplayObject.make_pretty_zwiftracingapp_cat(rider),
-            velo_zpftp_watts                          = rider.velo_zwiftpower_zFTP_watts,
+            velo_zpftp_watts                          = rider.zwiftracingapp_zftp_watts,
             zwiftracingapp_zpFTP_wkg                  = RiderContributionDisplayObject.calculate_zwiftracingapp_zpFTP_wkg(rider),
             pretty_zwiftracingapp_zpFTP_wkg           = RiderContributionDisplayObject.make_pretty_zwiftracingapp_zpFTP_wkg(rider),
             p1_duration                               = contribution.p1_duration,
@@ -149,7 +149,7 @@ class RiderContributionDisplayObject:
             pretty_pull                               = RiderContributionDisplayObject.make_pretty_pull(rider, contribution),
             pretty_pull_comparison                    = RiderContributionDisplayObject.make_pretty_pull_comparison(rider, contribution),
             p1_ratio_to_1hr_w                         = safe_divide(contribution.p1_w, rider.get_1_hour_curvefit_watts()),
-            p1_ratio_to_zwiftracingapp_zpFTP          = safe_divide(contribution.p1_w, rider.velo_zwiftpower_zFTP_watts),
+            p1_ratio_to_zwiftracingapp_zpFTP          = safe_divide(contribution.p1_w, rider.zwiftracingapp_zftp_watts),
             p1_w                                      = contribution.p1_w,
             p2_w                                      = contribution.p2_w,
             p3_w                                      = contribution.p3_w,
@@ -192,7 +192,7 @@ class RiderContributionDisplayObject:
 
 
 @dataclass
-class PacelineComputationReportDisplayObject:
+class PacelinePlanDisplayObject:
     guid: str = ""
     display_caption_left_aligned: str = ""
     display_caption_right_aligned: str = ""
@@ -207,78 +207,72 @@ class PacelineComputationReportDisplayObject:
     )
 
     @staticmethod
-    def from_paceline_computation_report_item(
-        report: PacelineComputationReportItem | None,
-    ) -> "PacelineComputationReportDisplayObject":
-        if report is None:
-            return PacelineComputationReportDisplayObject()
+    def from_paceline_plan_item(
+        plan: PacelinePlanItem | None,
+    ) -> "PacelinePlanDisplayObject":
+        if plan is None:
+            return PacelinePlanDisplayObject()
 
         rider_contributions_display_objects: dict[RiderComputeItem, RiderContributionDisplayObject] = (
-            RiderContributionDisplayObject.from_rider_contribution_items(report.rider_contributions)
-            if report.rider_contributions
+            RiderContributionDisplayObject.from_rider_contribution_items(plan.rider_contributions)
+            if plan.rider_contributions
             else defaultdict(RiderContributionDisplayObject)
         )
 
         # fmt: off
-        answer = PacelineComputationReportDisplayObject(
-            guid                                         = report.guid,
-            algorithm_ran_to_completion                  = report.algorithm_ran_to_completion,
-            compute_iterations_performed_count           = report.compute_iterations_performed_count,
-            computational_time                           = report.computational_time,
-            exertion_intensity_constraint_used           = report.exertion_intensity_constraint_used,
-            calculated_average_speed_of_paceline_kph     = report.calculated_average_speed_of_paceline_kph,
-            calculated_dispersion_of_intensity_of_effort = report.calculated_dispersion_of_intensity_of_effort,
+        answer = PacelinePlanDisplayObject(
+            guid                                         = plan.guid,
+            algorithm_ran_to_completion                  = plan.algorithm_ran_to_completion,
+            compute_iterations_performed_count           = plan.compute_iterations_performed_count,
+            computational_time                           = plan.computational_time,
+            exertion_intensity_constraint_used           = plan.exertion_intensity_constraint_used,
+            calculated_average_speed_of_paceline_kph     = plan.calculated_average_speed_of_paceline_kph,
+            calculated_dispersion_of_intensity_of_effort = plan.calculated_dispersion_of_intensity_of_effort,
             rider_contributions_display_objects          = rider_contributions_display_objects,
         )
         # fmt: on
         return answer
 
     @staticmethod
-    def from_paceline_computation_report_items(
-        reports: list[PacelineComputationReportItem] | None,
-    ) -> list["PacelineComputationReportDisplayObject"]:
-        if not reports:
+    def from_paceline_plan_items(
+        plans: list[PacelinePlanItem] | None,
+    ) -> list["PacelinePlanDisplayObject"]:
+        if not plans:
             return []
-        return [
-            PacelineComputationReportDisplayObject.from_paceline_computation_report_item(report) for report in reports
-        ]
+        return [PacelinePlanDisplayObject.from_paceline_plan_item(plan) for plan in plans]
 
 
 @dataclass
-class PackageOfPacelineComputationReportDisplayObject:
+class PacelinePlanCollectionDisplayObject:
     caption: str = ""
     total_pull_sequences_examined: int = 0
     total_compute_iterations_performed: int = 0
-    solutions: dict[PacelinePlanTypeEnum, PacelineComputationReportDisplayObject] = field(
-        default_factory=lambda: defaultdict(PacelineComputationReportDisplayObject)
+    dict_of_plans: dict[PacelinePlanTypeEnum, PacelinePlanDisplayObject] = field(
+        default_factory=lambda: defaultdict(PacelinePlanDisplayObject)
     )
 
     @staticmethod
-    def from_package_of_paceline_computation_report_item(
-        report: "PackageOfPacelineComputationReportItem | None",
-    ) -> "PackageOfPacelineComputationReportDisplayObject":
+    def from_paceline_plan_collection_item(
+        plan_collection: "PacelinePlanCollectionItem | None",
+    ) -> "PacelinePlanCollectionDisplayObject":
         """
-        Factory method to create a display object for all paceline solutions from a computation report item.
-        Missing solutions will be present as empty PacelineComputationReportDisplayObject instances.
+        Factory method to create a display object for all paceline plans from a plan collection item.
+        Missing plans will be present as empty PacelinePlanDisplayObject instances.
         """
-        if report is None:
-            return PackageOfPacelineComputationReportDisplayObject()
+        if plan_collection is None:
+            return PacelinePlanCollectionDisplayObject()
 
-        solutions: dict[PacelinePlanTypeEnum, PacelineComputationReportDisplayObject] = defaultdict(
-            PacelineComputationReportDisplayObject
-        )
+        dict_of_plans: dict[PacelinePlanTypeEnum, PacelinePlanDisplayObject] = defaultdict(PacelinePlanDisplayObject)
 
         for plan_type in PacelinePlanTypeEnum:
-            solution_item = report.dict_of_solutions.get(plan_type)
-            solutions[plan_type] = PacelineComputationReportDisplayObject.from_paceline_computation_report_item(
-                solution_item
-            )
+            plan_item = plan_collection.dict_of_plans.get(plan_type)
+            dict_of_plans[plan_type] = PacelinePlanDisplayObject.from_paceline_plan_item(plan_item)
 
         # fmt: off
-        return PackageOfPacelineComputationReportDisplayObject(
-            total_pull_sequences_examined      = report.total_pull_sequences_examined,
-            total_compute_iterations_performed = report.total_compute_iterations_performed,
-            solutions                          = solutions,
+        return PacelinePlanCollectionDisplayObject(
+            total_pull_sequences_examined      = plan_collection.total_pull_sequences_examined,
+            total_compute_iterations_performed = plan_collection.total_compute_iterations_performed,
+            dict_of_plans                      = dict_of_plans,
         )
         # fmt: on
 
@@ -297,16 +291,16 @@ DICT_OF_CAPTION_PARTS_FOREACH_PACELINE_PLAN: dict[PacelinePlanTypeEnum, tuple[st
 )
 
 
-def populate_title_for_pace_plan(
+def populate_title_for_paceline_plan(
     plan_type_enum: PacelinePlanTypeEnum,
-    plan_report_displayobject: PacelineComputationReportDisplayObject,
+    plan_display_object: PacelinePlanDisplayObject,
 ) -> None:
     caption_part_a, caption_part_b = DICT_OF_CAPTION_PARTS_FOREACH_PACELINE_PLAN[plan_type_enum]
-    plan_report_displayobject.display_caption_left_aligned = f"{caption_part_a} {caption_part_b} : {format_number_1dp(plan_report_displayobject.calculated_average_speed_of_paceline_kph)}kph"
+    plan_display_object.display_caption_left_aligned = f"{caption_part_a} {caption_part_b} : {format_number_1dp(plan_display_object.calculated_average_speed_of_paceline_kph)}kph"
 
 
-def populate_compute_statistics_for_pace_plan(
+def populate_compute_statistics_for_paceline_plan(
     total_pull_sequences_examined: int,
-    plan_report_displayobject: PacelineComputationReportDisplayObject,
+    plan_display_object: PacelinePlanDisplayObject,
 ) -> None:
-    plan_report_displayobject.display_caption_right_aligned = f"[sigma={format_number_1dp(100 * plan_report_displayobject.calculated_dispersion_of_intensity_of_effort)}%  variations={total_pull_sequences_examined}  compute={format_number_with_comma_separators(plan_report_displayobject.computational_time)}sec  ID={first_n_chars(plan_report_displayobject.guid, 3)}]"
+    plan_display_object.display_caption_right_aligned = f"[sigma={format_number_1dp(100 * plan_display_object.calculated_dispersion_of_intensity_of_effort)}%  variations={total_pull_sequences_examined}  compute={format_number_with_comma_separators(plan_display_object.computational_time)}sec  ID={first_n_chars(plan_display_object.guid, 3)}]"

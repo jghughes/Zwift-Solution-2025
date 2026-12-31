@@ -2,8 +2,8 @@ from collections import defaultdict
 from copy import deepcopy
 from typing import ClassVar
 
-from constants import DEFAULT_EXERTION_INTENSITY_FACTOR_LIMIT
 from jgh_list import JghList
+from physics_and_modelling_constants import DEFAULT_EXERTION_INTENSITY_FACTOR_LIMIT
 
 
 class RepositoryOfTeamRosters:

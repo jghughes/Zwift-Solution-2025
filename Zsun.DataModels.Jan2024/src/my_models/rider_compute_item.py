@@ -6,7 +6,9 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
-from constants import (
+from jgh_number import safe_divide
+from jgh_string import cleanup_name_string
+from physics_and_modelling_constants import (
     AERO_POSITION_FACTOR_DEFAULT,
     CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD,
     DEFAULT_RIDER_HEIGHT_CM,
@@ -15,8 +17,6 @@ from constants import (
     PULL_DURATION_OPTIONS_SEC,
     SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD,
 )
-from jgh_number import safe_divide
-from jgh_string import cleanup_name_string
 from rider_compute_dto import RiderComputeDTO
 from rider_speed_power_formulae import calculate_rider_kph_from_watts
 from zwift_id_base import FrozenZwiftIdBase
@@ -47,7 +47,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
     age_years: float = 0.0
     age_group: str = ""
     zwift_FTP_watts: float = 0.0
-    velo_zwiftpower_zFTP_watts: float = 0.0
+    zwiftracingapp_zftp_watts: float = 0.0
     zwift_racing_score: float = 0.0
     zwift_cat_open: str = ""  # A+, A, B, C, D, E
     zwift_cat_women: str = ""  # A+, A, B, C, D, E
@@ -113,7 +113,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
             zwift_age_years                    = item.age_years,
             velo_age_group                     = item.age_group,
             zwift_FTP_watts                    = item.zwift_FTP_watts,
-            velo_zwiftpower_zFTP_watts         = item.velo_zwiftpower_zFTP_watts,
+            zwiftracingapp_zftp_watts          = item.zwiftracingapp_zftp_watts,
             jgh_60_min_watts                   = _round_or_zero(item.get_1_hour_curvefit_watts()),
             jgh_60_min_km_0pc_slope            = _round_or_zero(item.get_1_hour_distance_km_on_slope(0.0), 1),
             jgh_60_min_km_2pc_slope            = _round_or_zero(item.get_1_hour_distance_km_on_slope(2.0), 1),
@@ -164,7 +164,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
             age_years                          = dto.zwift_age_years or 0.0,
             age_group                          = dto.velo_age_group or "",
             zwift_FTP_watts                    = dto.zwift_FTP_watts or 0.0,
-            velo_zwiftpower_zFTP_watts         = dto.velo_zwiftpower_zFTP_watts or 0.0,
+            zwiftracingapp_zftp_watts          = dto.zwiftracingapp_zftp_watts or 0.0,
             zwift_racing_score                 = dto.zwift_racing_score or 0.0,
             zwift_cat_open                     = dto.zwift_cat_open or "",
             zwift_cat_women                    = dto.zwift_cat_women or "",
@@ -253,81 +253,89 @@ class RiderComputeItem(FrozenZwiftIdBase):
 
         return answer if math.isfinite(answer) else 0.0
 
-    def get_proxy_pull_watts(self, seconds: float) -> float:
+    def get_repeatable_pull_watts(self, seconds: float) -> float:
+        """
+        The watts the rider can repeat on every pull of the given duration in a rotating paceline.
+        A pull is far shorter than a rider's all-out effort of that length because the rider must recover in the
+        paceline and then pull again, so each pull duration is mapped to the rider's curve-fitted watts for a
+        longer duration (for example a 30 second pull uses the 3.5 minute watts).
+        """
 
         if seconds not in PULL_DURATION_OPTIONS_SEC:
             raise ValueError(
-                f"Error calculating proxy_pull_watts: Invalid value. {seconds} seconds is not one of the permissable values {PULL_DURATION_OPTIONS_SEC} seconds."
+                f"Error calculating repeatable_pull_watts: Invalid value. {seconds} seconds is not one of the permissable values {PULL_DURATION_OPTIONS_SEC} seconds."
             )
         if seconds == 0:
             permissable_watts = 0.0  # a rider who takes no pull
         elif seconds == 30:
-            permissable_watts = self.get_proxy_30sec_pull_watts()
+            permissable_watts = self.get_repeatable_30sec_pull_watts()
         elif seconds == 60:
-            permissable_watts = self.get_proxy_1_minute_pull_watts()
+            permissable_watts = self.get_repeatable_1_minute_pull_watts()
         elif seconds == 120:
-            permissable_watts = self.get_proxy_2_minute_pull_watts()
+            permissable_watts = self.get_repeatable_2_minute_pull_watts()
         elif seconds == 180:
-            permissable_watts = self.get_proxy_3_minute_pull_watts()
+            permissable_watts = self.get_repeatable_3_minute_pull_watts()
         elif seconds == 240:
-            permissable_watts = self.get_proxy_4_minute_pull_watts()
+            permissable_watts = self.get_repeatable_4_minute_pull_watts()
         else:
             raise ValueError(
-                f"Error calculating proxy_pull_watts: no proxy is defined for {seconds} seconds. "
+                f"Error calculating repeatable_pull_watts: no repeatable watts are defined for {seconds} seconds. "
                 "Add a branch here when adding a value to PULL_DURATION_OPTIONS_SEC."
             )
 
         return permissable_watts
 
-    def get_proxy_30sec_pull_watts(self) -> float:
+    def get_repeatable_30sec_pull_watts(self) -> float:
         # apply 3.5 minute watts
-        proxy_sec = 210
-        return self.get_n_second_curvefit_watts(proxy_sec)
+        curvefit_duration_sec = 210
+        return self.get_n_second_curvefit_watts(curvefit_duration_sec)
 
-    def get_proxy_1_minute_pull_watts(self) -> float:
+    def get_repeatable_1_minute_pull_watts(self) -> float:
         # apply 5 minute watts
-        proxy_sec = 300
-        return self.get_n_second_curvefit_watts(proxy_sec)
+        curvefit_duration_sec = 300
+        return self.get_n_second_curvefit_watts(curvefit_duration_sec)
 
-    def get_proxy_2_minute_pull_watts(self) -> float:
+    def get_repeatable_2_minute_pull_watts(self) -> float:
         # apply 12 minute watts
-        proxy_sec = 720
-        return self.get_n_second_curvefit_watts(proxy_sec)
+        curvefit_duration_sec = 720
+        return self.get_n_second_curvefit_watts(curvefit_duration_sec)
 
-    def get_proxy_3_minute_pull_watts(self) -> float:
+    def get_repeatable_3_minute_pull_watts(self) -> float:
         # apply 15 minute watts
-        proxy_sec = 900
-        return self.get_n_second_curvefit_watts(proxy_sec)
+        curvefit_duration_sec = 900
+        return self.get_n_second_curvefit_watts(curvefit_duration_sec)
 
-    def get_proxy_4_minute_pull_watts(self) -> float:
+    def get_repeatable_4_minute_pull_watts(self) -> float:
         # apply 18 minute watts
-        proxy_sec = 1_080
-        return self.get_n_second_curvefit_watts(proxy_sec)
+        curvefit_duration_sec = 1_080
+        return self.get_n_second_curvefit_watts(curvefit_duration_sec)
 
     def get_1_hour_curvefit_watts(self) -> float:
-        proxy_sec = 3_600
-        return self.get_n_second_curvefit_watts(proxy_sec)
+        curvefit_duration_sec = 3_600
+        return self.get_n_second_curvefit_watts(curvefit_duration_sec)
 
     def get_watts_per_kg(self, wattage: float) -> float:
         return safe_divide(wattage, self.get_effective_weight_kg())
 
-    def get_velo_zwiftpower_zFTP_wkg(self) -> float:
-        return safe_divide(self.velo_zwiftpower_zFTP_watts, self.get_effective_weight_kg())
+    def get_zwiftracingapp_zftp_wkg(self) -> float:
+        return safe_divide(self.zwiftracingapp_zftp_watts, self.get_effective_weight_kg())
 
-    def get_proxy_1_minute_wkg(self) -> float:
-        return safe_divide(self.get_proxy_1_minute_pull_watts(), self.get_effective_weight_kg())
+    def get_repeatable_1_minute_pull_wkg(self) -> float:
+        return safe_divide(self.get_repeatable_1_minute_pull_watts(), self.get_effective_weight_kg())
 
     def get_1_hour_curvefit_wkg(self) -> float:
         return safe_divide(self.get_1_hour_curvefit_watts(), self.get_effective_weight_kg())
 
-    def get_proxy_30sec_pull_kph(self, slope_pc: float) -> float:
+    def get_repeatable_30sec_pull_kph(self, slope_pc: float) -> float:
         # apply 3.5 minute watts
-        return self._kph_from_watts_or_zero(self.get_proxy_30sec_pull_watts(), slope_pc, "get_proxy_30sec_pull_kph")
+        return self._kph_from_watts_or_zero(
+            self.get_repeatable_30sec_pull_watts(), slope_pc, "get_repeatable_30sec_pull_kph"
+        )
 
-    def get_proxy_1_minute_pull_kph(self, slope_pc: float) -> float:
+    def get_repeatable_1_minute_pull_kph(self, slope_pc: float) -> float:
         # apply 5 minute watts
         return self._kph_from_watts_or_zero(
-            self.get_proxy_1_minute_pull_watts(), slope_pc, "get_proxy_1_minute_pull_kph"
+            self.get_repeatable_1_minute_pull_watts(), slope_pc, "get_repeatable_1_minute_pull_kph"
         )
 
     def get_1_hour_distance_km_on_slope(self, slope_pc: float) -> float:
@@ -414,7 +422,7 @@ def build_rider_compute_item(
         age_years                          = zwift_item.age_years,
         age_group                          = zwift_racing_app_item.age_group,
         zwift_FTP_watts                    = round(zwift_item.ftp_on_zwift, 0),
-        velo_zwiftpower_zFTP_watts         = round(zwift_racing_app_item.zp_FTP, 0),
+        zwiftracingapp_zftp_watts          = round(zwift_racing_app_item.zp_FTP, 0),
         zwift_racing_score                 = round(zwift_item.competition_metrics.zwift_racing_score, 0),
         zwift_cat_open                     = zwift_item.competition_metrics.zwift_category_open,
         zwift_cat_women                    = zwift_item.competition_metrics.zwift_category_women,

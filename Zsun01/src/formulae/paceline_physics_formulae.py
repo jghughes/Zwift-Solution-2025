@@ -1,10 +1,13 @@
 import numpy as np
 
-from constants import AERO_POSITION_FACTOR_DEFAULT, POWER_CURVE_IN_PACELINE
 from jgh_number import safe_divide
 from paceline_modelling_items import RiderContributionItem, RiderExertionItem
+from physics_and_modelling_constants import AERO_POSITION_FACTOR_DEFAULT, POWER_CURVE_IN_PACELINE
 from rider_compute_item import RiderComputeItem
-from rider_solo_effort_formulae import solve_for_speed_at_one_hour_watts, solve_for_speed_at_proxy_30sec_pull_watts
+from rider_solo_effort_formulae import (
+    solve_for_speed_at_one_hour_watts,
+    solve_for_speed_at_repeatable_30sec_pull_watts,
+)
 from rider_speed_power_formulae import calculate_rider_kph_from_watts, calculate_rider_watts_from_kph
 
 # All of these functions are called during parallel processing. Logging forbidden
@@ -114,7 +117,7 @@ def calculate_rolling_averages(numbers: list[float], window_size: int) -> list[f
         [2.0, 3.0, 4.0]
 
     In this example, the rolling average is calculated for a window size of 3.
-    The first_name value in the returned list is the average of the first_name three numbers
+    The first value in the returned list is the average of the first three numbers
     in the input list (1, 2, 3), the second value is the average of the next
     three numbers (2, 3, 4), and so on.
 
@@ -176,7 +179,7 @@ def calculate_overall_average_speed_of_paceline_kph(
     if not exertions:
         return 0.0
 
-    # arbitrarily get the first_name RiderExertionItem in the exertions dict
+    # arbitrarily get the first RiderExertionItem in the exertions dict
     efforts = next(iter(exertions.values()))
 
     total_distance_km = sum(safe_divide((item.speed_kph * item.duration), 3600.0) for item in efforts)
@@ -206,12 +209,12 @@ def calculate_overall_intensity_factor_of_rider_contribution(
     return safe_divide(rider_contribution.normalized_watts, rider.get_1_hour_curvefit_watts())
 
 
-def solve_for_proxy_30sec_pull_speed_for_all_riders(
+def solve_for_repeatable_30sec_pull_speed_for_all_riders(
     riders: list[RiderComputeItem], slope_pc: float = 0.0
 ) -> dict[RiderComputeItem, float]:
     speeds: dict[RiderComputeItem, float] = {}
     for rider in riders:
-        speeds[rider] = solve_for_speed_at_proxy_30sec_pull_watts(rider, slope_pc)
+        speeds[rider] = solve_for_speed_at_repeatable_30sec_pull_watts(rider, slope_pc)
     return speeds
 
 

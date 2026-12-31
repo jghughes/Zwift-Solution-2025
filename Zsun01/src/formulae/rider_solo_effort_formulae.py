@@ -1,8 +1,8 @@
 from collections.abc import Callable
 
-from constants import AERO_POSITION_FACTOR_DEFAULT
 from cycling_physics_formulae import find_highest_value_that_is_not_too_high_using_binary_search
 from jgh_list import JghList
+from physics_and_modelling_constants import AERO_POSITION_FACTOR_DEFAULT
 from rider_compute_item import RiderComputeItem
 from rider_speed_power_formulae import calculate_rider_kph_from_watts
 from route_item import RouteItem
@@ -11,12 +11,12 @@ from route_segment_item import RouteSegmentItem
 # All of the following functions are called during parallel processing. Logging forbidden
 
 
-def solve_for_speed_at_proxy_30sec_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
+def solve_for_speed_at_repeatable_30sec_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
     """
     Calculate the speed (km/h) for a rider given their 30-second pull power output (watts).
     """
     speed_kph = calculate_rider_kph_from_watts(
-        rider.get_proxy_30sec_pull_watts(),
+        rider.get_repeatable_30sec_pull_watts(),
         rider.get_effective_weight_kg(),
         rider.get_effective_height_cm(),
         slope_pc,
@@ -25,12 +25,12 @@ def solve_for_speed_at_proxy_30sec_pull_watts(rider: RiderComputeItem, slope_pc:
     return speed_kph
 
 
-def solve_for_speed_at_proxy_1_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
+def solve_for_speed_at_repeatable_1_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
     """
     Calculate the speed (km/h) for a rider given their 1-minute pull power output (watts).
     """
     speed_kph = calculate_rider_kph_from_watts(
-        rider.get_proxy_1_minute_pull_watts(),
+        rider.get_repeatable_1_minute_pull_watts(),
         rider.get_effective_weight_kg(),
         rider.get_effective_height_cm(),
         slope_pc,
@@ -39,12 +39,12 @@ def solve_for_speed_at_proxy_1_minute_pull_watts(rider: RiderComputeItem, slope_
     return speed_kph
 
 
-def solve_for_speed_at_proxy_2_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
+def solve_for_speed_at_repeatable_2_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
     """
     Calculate the speed (km/h) for a rider given their 2-minute pull power output (watts).
     """
     speed_kph = calculate_rider_kph_from_watts(
-        rider.get_proxy_2_minute_pull_watts(),
+        rider.get_repeatable_2_minute_pull_watts(),
         rider.get_effective_weight_kg(),
         rider.get_effective_height_cm(),
         slope_pc,
@@ -53,12 +53,12 @@ def solve_for_speed_at_proxy_2_minute_pull_watts(rider: RiderComputeItem, slope_
     return speed_kph
 
 
-def solve_for_speed_at_proxy_3_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
+def solve_for_speed_at_repeatable_3_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
     """
     Calculate the speed (km/h) for a rider given their 3-minute pull power output (watts).
     """
     speed_kph = calculate_rider_kph_from_watts(
-        rider.get_proxy_3_minute_pull_watts(),
+        rider.get_repeatable_3_minute_pull_watts(),
         rider.get_effective_weight_kg(),
         rider.get_effective_height_cm(),
         slope_pc,
@@ -67,12 +67,12 @@ def solve_for_speed_at_proxy_3_minute_pull_watts(rider: RiderComputeItem, slope_
     return speed_kph
 
 
-def solve_for_speed_at_proxy_4_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
+def solve_for_speed_at_repeatable_4_minute_pull_watts(rider: RiderComputeItem, slope_pc: float = 0.0) -> float:
     """
     Calculate the speed (km/h) for a rider given their 4-minute pull power output (watts).
     """
     speed_kph = calculate_rider_kph_from_watts(
-        rider.get_proxy_4_minute_pull_watts(),
+        rider.get_repeatable_4_minute_pull_watts(),
         rider.get_effective_weight_kg(),
         rider.get_effective_height_cm(),
         slope_pc,

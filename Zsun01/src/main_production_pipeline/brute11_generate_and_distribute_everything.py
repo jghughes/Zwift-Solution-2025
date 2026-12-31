@@ -66,7 +66,7 @@ from jgh_read_write import (
     write_dataframe_as_xlsx_file,
     write_text_with_json_file_extension,
 )
-from jgh_string import format_seconds_to_hh_mm_ss, make_pretty_count_of_bytes
+from jgh_string import format_elapsed_seconds_for_display, make_pretty_count_of_bytes
 from repository_of_riders import RepositoryOfRiders
 from repository_of_routes import RepositoryOfRoutes
 from rider_aliases_dto import RiderAliasesDtoDictModel, RiderAliasesDtoListModel
@@ -176,7 +176,7 @@ async def main(route_name: str) -> None:
         route,
     )
     elapsed = time.time() - start_time
-    print(f"\nrider_repository populated in: {format_seconds_to_hh_mm_ss(elapsed)}")
+    print(f"\nrider_repository populated in: {format_elapsed_seconds_for_display(elapsed)}")
     print(f"ended up with {rider_repository.get_count_of_rider_compute_items()} curve fitted computed riders.")
 
     print(
@@ -187,7 +187,7 @@ async def main(route_name: str) -> None:
     sorted_items_rb = (
         JghList(items_rb.items())
         .order_by(
-            lambda kv: kv[1].get_velo_zwiftpower_zFTP_wkg() if hasattr(kv[1], "get_velo_zwiftpower_zFTP_wkg") else 0.0,
+            lambda kv: kv[1].get_zwiftracingapp_zftp_wkg() if hasattr(kv[1], "get_zwiftracingapp_zftp_wkg") else 0.0,
             descending=True,  # highest w/kg first
         )
         .then_by(lambda kv: kv[1].name.casefold())  # ties: alphabetical by name

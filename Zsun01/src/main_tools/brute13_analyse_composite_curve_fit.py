@@ -8,7 +8,7 @@ from brute07_analyse_sprint_curve_fit import (
 )
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
-from jgh_string import format_seconds_to_hh_mm_ss
+from jgh_string import format_elapsed_seconds_for_display
 from repository_of_riders import RepositoryOfRiders
 from rider_compute_item import RiderComputeItem
 from storage_config import (
@@ -38,7 +38,7 @@ def load_rider_compute_items_and_names_of_active_racers() -> tuple[dict[str, Rid
         None,
     )
     elapsed = time.time() - start_time
-    print(f"\nrider_repository populated in: {format_seconds_to_hh_mm_ss(elapsed)}")
+    print(f"\nrider_repository populated in: {format_elapsed_seconds_for_display(elapsed)}")
     print(f"ended up with {rider_repository.get_count_of_rider_compute_items()} active racers.")
 
     active_racers = rider_repository.get_rider_compute_items_by_zwift_id(None)

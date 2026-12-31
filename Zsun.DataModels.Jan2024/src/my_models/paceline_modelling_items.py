@@ -3,7 +3,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 # (No third-party imports)
-from jgh_enums import PacelinePlanTypeEnum
+from paceline_plan_type_enum import PacelinePlanTypeEnum
 from rider_compute_item import RiderComputeItem
 
 
@@ -52,7 +52,7 @@ class PacelineIngredientsItem:
 
 
 @dataclass
-class PacelineComputationReportItem:
+class PacelinePlanItem:
     guid: str = field(default_factory=lambda: str(uuid.uuid4()))
     algorithm_ran_to_completion: bool = False
     compute_iterations_performed_count: int = 0
@@ -66,18 +66,18 @@ class PacelineComputationReportItem:
 
 
 @dataclass
-class PackageOfPacelineComputationReportItem:
+class PacelinePlanCollectionItem:
     guid: str = field(default_factory=lambda: str(uuid.uuid4()))
     total_pull_sequences_examined: int = 0
     total_compute_iterations_performed: int = 0
-    dict_of_solutions: dict[PacelinePlanTypeEnum, PacelineComputationReportItem] = field(
-        default_factory=lambda: defaultdict(PacelineComputationReportItem)
+    dict_of_plans: dict[PacelinePlanTypeEnum, PacelinePlanItem] = field(
+        default_factory=lambda: defaultdict(PacelinePlanItem)
     )
 
 
 @dataclass
-class WorthyCandidateSolutionItem:
+class WorthyCandidatePlanItem:
     tag: str = ""
     speed_kph: float = float("-inf")
     dispersion: float = float("inf")
-    solution: PacelineComputationReportItem | None = None
+    plan: PacelinePlanItem | None = None

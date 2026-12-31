@@ -1,8 +1,8 @@
 """
-Module: paceline_solution_search_formulae
+Module: paceline_plan_search_formulae
 ======================
 
-Advanced algorithms and utilities for computing optimal paceline solutions for cycling teams,
+Advanced algorithms and utilities for computing optimal paceline plans for cycling teams,
 with a focus on exertion-constrained rotations. Supports both serial and parallel processing
 to efficiently evaluate large numbers of candidate paceline rotation sequences, leveraging
 work-stealing for multi-core performance.
@@ -10,22 +10,22 @@ work-stealing for multi-core performance.
 Key Features:
 -------------
 - Calculates upper and lower bounds for paceline speed under exertion constraints.
-- Generates all feasible paceline rotation sequences and prunes the solution space.
-- Computes rider work assignments, exertions, and contributions for each solution.
+- Generates all feasible paceline rotation sequences and prunes the search space.
+- Computes rider work assignments, exertions, and contributions for each plan.
 - Supports both serial and parallel (process pool) computation strategies.
-- Selects optimal solutions for several categories: balanced, everybody-pull-hard (tempo), and fastest (race, with a possible drop).
-- Includes robust validation and error handling for input parameters and solutions.
+- Selects optimal plans for several categories: balanced, everybody-pull-hard (tempo), and fastest (race, with a possible drop).
+- Includes robust validation and error handling for input parameters and plans.
 
 Usage:
 ------
-Import this module and use the main function `generate_package_of_paceline_solutions`
+Import this module and use the main function `generate_paceline_plan_collection`
 to compute and select optimal paceline strategies for a given set of riders and
 pull periods.
 
 Example:
 --------
-    from paceline_solution_search_formulae import generate_package_of_paceline_solutions
-    result = generate_package_of_paceline_solutions(paceline_ingredients)
+    from paceline_plan_search_formulae import generate_paceline_plan_collection
+    result = generate_paceline_plan_collection(paceline_ingredients)
     print(result)
 
 Notes:
@@ -49,35 +49,35 @@ import numpy as np
 from numpy.typing import NDArray
 from tabulate import tabulate
 
-from constants import (
-    DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
-    PULL_DURATION_OPTIONS_SEC,
-    ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL,
-    SERIAL_TO_PARALLEL_PROCESSING_THRESHOLD,
-)
-from jgh_enums import PacelinePlanTypeEnum
 from jgh_formatting import (
     format_number_with_comma_separators,
     truncate,
 )
 from jgh_number import safe_divide
 from paceline_modelling_items import (
-    PacelineComputationReportItem,
     PacelineIngredientsItem,
-    PackageOfPacelineComputationReportItem,
+    PacelinePlanCollectionItem,
+    PacelinePlanItem,
     RiderContributionItem,
-    WorthyCandidateSolutionItem,
+    WorthyCandidatePlanItem,
 )
 from paceline_physics_formulae import (
     calculate_dispersion_of_intensity_of_effort,
     calculate_overall_average_speed_of_paceline_kph,
-    solve_for_proxy_30sec_pull_speed_for_all_riders,
+    solve_for_repeatable_30sec_pull_speed_for_all_riders,
     solve_for_speed_at_one_hour_watts_for_all_riders,
 )
+from paceline_plan_type_enum import PacelinePlanTypeEnum
 from paceline_rider_contribution_formulae import populate_rider_contributions
 from paceline_rider_exertion_formulae import populate_rider_exertions
-from paceline_rotation_planning_formulae import generate_all_suitable_paceline_rotation_sequences_in_the_solution_space
+from paceline_rotation_planning_formulae import generate_all_suitable_paceline_rotation_sequences_in_the_search_space
 from paceline_work_assignment_formulae import populate_rider_work_assignments
+from physics_and_modelling_constants import (
+    DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
+    PULL_DURATION_OPTIONS_SEC,
+    ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL,
+    SERIAL_TO_PARALLEL_PROCESSING_THRESHOLD,
+)
 from rider_compute_item import RiderComputeItem
 
 # CRUCIAL WARNING. AT NO STAGE USE LOGGING STATEMENTS DIRECTLY OR INDIRECTLY INSIDE ANY CODE CALLED WITHIN THE ProcessPoolExecutor.
@@ -89,19 +89,19 @@ def log_multiline(lines: list[str]) -> None:
     print("\n".join(lines))
 
 
-def show_table_of_standard_proxy_speeds_for_all_riders(riders: list[RiderComputeItem]) -> None:
+def show_table_of_30sec_pull_and_one_hour_solo_speeds_for_all_riders(riders: list[RiderComputeItem]) -> None:
     print(
         f"\nILLUSTRATIVE RIDER CAPABILITIES : (gradient = {DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC}%) : Intensity Factor = 1.0\n"
     )
     names: list[str] = [rider.name for rider in riders]
     zFTPs: list[float] = [
-        round(safe_divide(rider.velo_zwiftpower_zFTP_watts, rider.get_effective_weight_kg()), 1) for rider in riders
+        round(safe_divide(rider.zwiftracingapp_zftp_watts, rider.get_effective_weight_kg()), 1) for rider in riders
     ]
-    proxy_standard_30sec_pull_speeds_dict = solve_for_proxy_30sec_pull_speed_for_all_riders(
+    repeatable_30sec_pull_speeds_dict = solve_for_repeatable_30sec_pull_speed_for_all_riders(
         riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC
     )
-    proxy_standard_30sec_pull_speed_values: list[float] = [
-        round(proxy_standard_30sec_pull_speeds_dict[rider], 1) for rider in riders
+    repeatable_30sec_pull_speed_values: list[float] = [
+        round(repeatable_30sec_pull_speeds_dict[rider], 1) for rider in riders
     ]
     standard_solo_speeds_at_one_hour_watts__dict = solve_for_speed_at_one_hour_watts_for_all_riders(
         riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC
@@ -109,9 +109,7 @@ def show_table_of_standard_proxy_speeds_for_all_riders(riders: list[RiderCompute
     standard_solo_speeds_at_one_hour_values: list[float] = [
         round(standard_solo_speeds_at_one_hour_watts__dict[rider], 1) for rider in riders
     ]
-    table = zip(
-        names, zFTPs, proxy_standard_30sec_pull_speed_values, standard_solo_speeds_at_one_hour_values, strict=False
-    )
+    table = zip(names, zFTPs, repeatable_30sec_pull_speed_values, standard_solo_speeds_at_one_hour_values, strict=False)
     print(tabulate(table, headers=["Rider", "zFTP (w/kg)", "30sec Pull (kph)", "1 Hour Solo (kph)"]))
 
 
@@ -132,7 +130,7 @@ def show_workload_suffix_message() -> None:
     log_multiline(message_lines)
 
 
-def populate_rider_contributions_in_a_single_paceline_solution_complying_with_exertion_constraints(
+def populate_rider_contributions_in_a_single_paceline_plan_complying_with_exertion_constraints(
     riders: list[RiderComputeItem],
     standard_pull_periods_seconds: list[float],
     pull_speeds_kph: list[float],
@@ -140,7 +138,7 @@ def populate_rider_contributions_in_a_single_paceline_solution_complying_with_ex
     max_exertion_intensity_factor: float,
 ) -> tuple[float, dict[RiderComputeItem, RiderContributionItem]]:
     """
-    Computes the contributions of each rider in a single paceline solution.
+    Computes the contributions of each rider in a single paceline plan.
 
     This function determines the work assignments, exertions, and final contributions for each rider
     based on the provided pull periods, target speeds, slope, and maximum allowed exertion intensity.
@@ -172,9 +170,9 @@ def populate_rider_contributions_in_a_single_paceline_solution_complying_with_ex
     return overall_av_speed_of_paceline, dict_of_rider_contributions
 
 
-def solve_for_a_single_paceline_solution_complying_with_exertion_constraints_using_binary_search(
+def solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_binary_search(
     paceline_ingredients: PacelineIngredientsItem,
-) -> PacelineComputationReportItem:
+) -> PacelinePlanItem:
     """
     Finds the highest paceline speed at which at least one rider's exertion intensity
     constraint is exactly met, using a two-phase binary search.
@@ -201,7 +199,7 @@ def solve_for_a_single_paceline_solution_complying_with_exertion_constraints_usi
     Answer:
         The converged upper bound is the answer — the lowest speed at which at least one
         rider is in violation.  A final call to
-        populate_rider_contributions_in_a_single_paceline_solution_complying_with_exertion_constraints(..)
+        populate_rider_contributions_in_a_single_paceline_plan_complying_with_exertion_constraints(..)
         at that speed produces the definitive rider contributions and the reported paceline
         average speed.
 
@@ -216,7 +214,7 @@ def solve_for_a_single_paceline_solution_complying_with_exertion_constraints_usi
               (normalised_watts / one-hour_watts) permitted for any rider.
 
     Returns:
-        PacelineComputationReportItem: The computation result, containing:
+        PacelinePlanItem: The computation result, containing:
             - algorithm_ran_to_completion (bool): True if the binary search converged
               normally; False if Phase 1 exhausted its iteration cap without finding a
               violation.
@@ -268,7 +266,7 @@ def solve_for_a_single_paceline_solution_complying_with_exertion_constraints_usi
 
     for _ in range(SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND):
         _, dict_of_rider_contributions = (
-            populate_rider_contributions_in_a_single_paceline_solution_complying_with_exertion_constraints(
+            populate_rider_contributions_in_a_single_paceline_plan_complying_with_exertion_constraints(
                 riders,
                 standard_pull_periods_seconds,
                 [upper_bound_for_next_search_iteration_kph] * num_riders,
@@ -288,7 +286,7 @@ def solve_for_a_single_paceline_solution_complying_with_exertion_constraints_usi
     else:
         # If we never find an upper_bound_for_next_search_iteration_kph bound, just bale and return the last result
         # fmt: off
-        return PacelineComputationReportItem(
+        return PacelinePlanItem(
             algorithm_ran_to_completion                  = False,  # We did not run to completion, we hit the max iterations
             exertion_intensity_constraint_used           = paceline_ingredients.max_exertion_intensity_factor,
             compute_iterations_performed_count           = upper_bound_scan_iterations,
@@ -314,7 +312,7 @@ def solve_for_a_single_paceline_solution_complying_with_exertion_constraints_usi
         )
 
         _, dict_of_rider_contributions = (
-            populate_rider_contributions_in_a_single_paceline_solution_complying_with_exertion_constraints(
+            populate_rider_contributions_in_a_single_paceline_plan_complying_with_exertion_constraints(
                 riders,
                 standard_pull_periods_seconds,
                 [mid_point_kph] * num_riders,
@@ -333,9 +331,9 @@ def solve_for_a_single_paceline_solution_complying_with_exertion_constraints_usi
         else:
             lower_bound_for_next_search_iteration_kph = mid_point_kph
 
-    # Knowing the speed, we can rework the contributions and thus the solution
+    # Knowing the speed, we can rework the contributions and thus the plan
     speed_of_paceline, dict_of_rider_contributions = (
-        populate_rider_contributions_in_a_single_paceline_solution_complying_with_exertion_constraints(
+        populate_rider_contributions_in_a_single_paceline_plan_complying_with_exertion_constraints(
             riders,
             standard_pull_periods_seconds,
             [upper_bound_for_next_search_iteration_kph] * num_riders,
@@ -345,7 +343,7 @@ def solve_for_a_single_paceline_solution_complying_with_exertion_constraints_usi
     )
 
     # fmt: off
-    answer = PacelineComputationReportItem(
+    answer = PacelinePlanItem(
         algorithm_ran_to_completion                  = True,
         compute_iterations_performed_count           = upper_bound_scan_iterations + binary_search_iterations,
         computational_time                           = time.perf_counter() - start_time,
@@ -361,13 +359,13 @@ def solve_for_a_single_paceline_solution_complying_with_exertion_constraints_usi
     return answer
 
 
-def generate_paceline_solutions_using_serial_processing_algorithm(
+def generate_paceline_plans_using_serial_processing_algorithm(
     paceline_ingredients: PacelineIngredientsItem, paceline_rotation_sequence_alternatives: NDArray[np.float64]
-) -> list[PacelineComputationReportItem]:
+) -> list[PacelinePlanItem]:
     """
-    Computes paceline solutions for a set of candidate pull period sequences using serial (single-threaded) processing.
+    Computes paceline plans for a set of candidate pull period sequences using serial (single-threaded) processing.
 
-    This function evaluates each candidate paceline rotation schedule one at a time, generating a solution for each by
+    This function evaluates each candidate paceline rotation schedule one at a time, generating a plan for each by
     invoking the exertion-constrained paceline solver. For each alternative, it constructs a PacelineIngredientsItem
     with the specified pull periods, computes the optimal paceline speed and rider contributions, and collects the results.
     Any exceptions encountered during computation are logged and the corresponding alternative is skipped.
@@ -380,9 +378,9 @@ def generate_paceline_solutions_using_serial_processing_algorithm(
             A 2D numpy array where each row is a candidate pull period schedule (list of pull durations in seconds).
 
     Returns:
-        list[PacelineComputationReportItem]:
-            A list of computation reports, one for each successfully evaluated alternative.
-            Each report contains the number of compute iterations performed and the computed rider contributions.
+        list[PacelinePlanItem]:
+            A list of plans, one for each successfully evaluated alternative.
+            Each plan contains the number of compute iterations performed and the computed rider contributions.
 
     Notes:
         - This function processes alternatives sequentially and is intended for use when the number of alternatives is small.
@@ -399,16 +397,16 @@ def generate_paceline_solutions_using_serial_processing_algorithm(
     )
     # fmt: on
 
-    paceline_computation_reports: list[PacelineComputationReportItem] = []
+    paceline_plans: list[PacelinePlanItem] = []
 
     for sequence in paceline_rotation_sequence_alternatives:
         try:
             paceline_ingredients.sequence_of_pull_periods_sec = list(sequence)
-            result = solve_for_a_single_paceline_solution_complying_with_exertion_constraints_using_binary_search(
+            result = solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_binary_search(
                 paceline_ingredients
             )
             # fmt: off
-            answer = PacelineComputationReportItem(
+            answer = PacelinePlanItem(
                 algorithm_ran_to_completion                  = result.algorithm_ran_to_completion,
                 compute_iterations_performed_count           = result.compute_iterations_performed_count,
                 exertion_intensity_constraint_used           = paceline_ingredients.max_exertion_intensity_factor,
@@ -420,20 +418,20 @@ def generate_paceline_solutions_using_serial_processing_algorithm(
             )
             # fmt: on
 
-            paceline_computation_reports.append(answer)
+            paceline_plans.append(answer)
 
         except Exception as exc:
             # serial processing, so we can log the error, logging OK
-            print(f"Exception in function generate_paceline_solutions_using_serial_processing_algorithm(): {exc}")
+            print(f"Exception in function generate_paceline_plans_using_serial_processing_algorithm(): {exc}")
 
-    return paceline_computation_reports
+    return paceline_plans
 
 
-def generate_paceline_solutions_using_parallel_workstealing_algorithm(
+def generate_paceline_plans_using_parallel_workstealing_algorithm(
     paceline_ingredients: PacelineIngredientsItem, paceline_rotation_sequence_alternatives: NDArray[np.float64]
-) -> list[PacelineComputationReportItem]:
+) -> list[PacelinePlanItem]:
     """
-    Computes paceline solutions for multiple candidate pull period sequences using parallel processing with a work-stealing process pool.
+    Computes paceline plans for multiple candidate pull period sequences using parallel processing with a work-stealing process pool.
 
     This function distributes the evaluation of each candidate paceline rotation schedule across available CPU cores using a process pool,
     allowing for efficient computation when the number of alternatives is large. For each alternative, it constructs a PacelineIngredientsItem
@@ -448,9 +446,9 @@ def generate_paceline_solutions_using_parallel_workstealing_algorithm(
             A 2D numpy array where each row is a candidate pull period schedule (list of pull durations in seconds).
 
     Returns:
-        list[PacelineComputationReportItem]:
-            A list of computation reports, one for each successfully evaluated alternative.
-            Each report contains the number of compute iterations performed and the computed rider contributions.
+        list[PacelinePlanItem]:
+            A list of plans, one for each successfully evaluated alternative.
+            Each plan contains the number of compute iterations performed and the computed rider contributions.
 
     Notes:
         - This function is intended for use when the number of alternatives is large enough to benefit from parallel processing.
@@ -473,12 +471,12 @@ def generate_paceline_solutions_using_parallel_workstealing_algorithm(
         paceline_ingredients.sequence_of_pull_periods_sec = list(sequence)
         list_of_instructions.append(deepcopy(paceline_ingredients))
 
-    paceline_computation_reports: list[PacelineComputationReportItem] = []
+    paceline_plans: list[PacelinePlanItem] = []
 
     with concurrent.futures.ProcessPoolExecutor(max_workers=os.cpu_count()) as executor:
         future_to_params = {
             executor.submit(
-                solve_for_a_single_paceline_solution_complying_with_exertion_constraints_using_binary_search, p
+                solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_binary_search, p
             ): p
             for p in list_of_instructions
         }
@@ -487,7 +485,7 @@ def generate_paceline_solutions_using_parallel_workstealing_algorithm(
                 result = future.result()
 
                 # fmt: off
-                answer = PacelineComputationReportItem(
+                answer = PacelinePlanItem(
                     algorithm_ran_to_completion                  = result.algorithm_ran_to_completion,
                     compute_iterations_performed_count           = result.compute_iterations_performed_count,
                     exertion_intensity_constraint_used           = paceline_ingredients.max_exertion_intensity_factor,
@@ -498,20 +496,18 @@ def generate_paceline_solutions_using_parallel_workstealing_algorithm(
                     rider_contributions                          = result.rider_contributions,
                 )
                 # fmt: on
-                paceline_computation_reports.append(answer)
+                paceline_plans.append(answer)
             except Exception as exc:
-                print(
-                    f"Exception in function generate_paceline_solutions_using_parallel_workstealing_algorithm(): {exc}"
-                )
+                print(f"Exception in function generate_paceline_plans_using_parallel_workstealing_algorithm(): {exc}")
 
-    return paceline_computation_reports
+    return paceline_plans
 
 
-def generate_paceline_solutions_using_serial_and_parallel_algorithms(
+def generate_paceline_plans_using_serial_and_parallel_algorithms(
     paceline_ingredients: PacelineIngredientsItem, rotation_sequences: NDArray[np.float64]
-) -> list[PacelineComputationReportItem]:
+) -> list[PacelinePlanItem]:
     """
-    Computes paceline solutions for a set of candidate pull period sequences using either serial or parallel processing,
+    Computes paceline plans for a set of candidate pull period sequences using either serial or parallel processing,
     automatically selecting the most efficient strategy based on the number of alternatives.
 
     This function evaluates each candidate paceline rotation schedule to determine the optimal paceline speed and rider
@@ -526,8 +522,8 @@ def generate_paceline_solutions_using_serial_and_parallel_algorithms(
             A 2D numpy array where each row is a candidate pull period schedule (list of pull durations in seconds).
 
     Returns:
-        list[PacelineComputationReportItem]:
-            A list of computation reports, one for each successfully evaluated alternative. Each report contains
+        list[PacelinePlanItem]:
+            A list of plans, one for each successfully evaluated alternative. Each plan contains
             the number of compute iterations performed and the computed rider contributions.
 
     Notes:
@@ -538,23 +534,21 @@ def generate_paceline_solutions_using_serial_and_parallel_algorithms(
 
     """
     if len(rotation_sequences) < SERIAL_TO_PARALLEL_PROCESSING_THRESHOLD:
-        return generate_paceline_solutions_using_serial_processing_algorithm(paceline_ingredients, rotation_sequences)
+        return generate_paceline_plans_using_serial_processing_algorithm(paceline_ingredients, rotation_sequences)
     else:
-        return generate_paceline_solutions_using_parallel_workstealing_algorithm(
-            paceline_ingredients, rotation_sequences
-        )
+        return generate_paceline_plans_using_parallel_workstealing_algorithm(paceline_ingredients, rotation_sequences)
 
 
 def validate_paceline_ingredients(paceline_ingredients: PacelineIngredientsItem) -> None:
     """
-    Validates the input PacelineIngredientsItem for paceline solution generation.
+    Validates the input PacelineIngredientsItem for paceline plan generation.
     Raises ValueError if any required field is missing or invalid.
     """
     if not paceline_ingredients.riders_list:
-        raise ValueError("No riders provided to generate_paceline_solutions_using_serial_processing_algorithm.")
+        raise ValueError("No riders provided to generate_paceline_plans_using_serial_processing_algorithm.")
     if not paceline_ingredients.sequence_of_pull_periods_sec:
         raise ValueError(
-            "No standard pull durations provided to generate_paceline_solutions_using_serial_processing_algorithm."
+            "No standard pull durations provided to generate_paceline_plans_using_serial_processing_algorithm."
         )
     if any(d < 0 or not np.isfinite(d) for d in paceline_ingredients.sequence_of_pull_periods_sec):
         raise ValueError("All standard pull durations must be positive and finite.")
@@ -566,53 +560,53 @@ def validate_paceline_ingredients(paceline_ingredients: PacelineIngredientsItem)
         raise ValueError("binary_search_seed must be positive and finite.")
 
 
-def is_valid_solution(this_solution: PacelineComputationReportItem) -> bool:
+def is_valid_plan(this_plan: PacelinePlanItem) -> bool:
     """
-    Validates the solution's speed and dispersion.
+    Validates the plan's speed and dispersion.
     Returns True if both are finite and dispersion is not the error value (100).
     Logs a warning and returns False otherwise.
     """
-    speed_kph = this_solution.calculated_average_speed_of_paceline_kph
+    speed_kph = this_plan.calculated_average_speed_of_paceline_kph
     if not np.isfinite(speed_kph):
         print(f"Binary search algorithm failure: iteration error: Non-finite speed_kph encountered: {speed_kph}")
         return False
 
-    dispersion = this_solution.calculated_dispersion_of_intensity_of_effort
+    dispersion = this_plan.calculated_dispersion_of_intensity_of_effort
     return bool(np.isfinite(dispersion) and dispersion != 100)
 
 
-def raise_error_if_any_solutions_missing(
-    balanced_intensity_candidate: WorthyCandidateSolutionItem,
-    everybody_pulls_hard_candidate: WorthyCandidateSolutionItem,
-    race_candidate: WorthyCandidateSolutionItem,
+def raise_error_if_any_plans_missing(
+    balanced_intensity_candidate: WorthyCandidatePlanItem,
+    everybody_pulls_hard_candidate: WorthyCandidatePlanItem,
+    race_candidate: WorthyCandidatePlanItem,
 ) -> None:
     """
-    Raises RuntimeError if any required candidate solution is missing.
+    Raises RuntimeError if any required candidate plan is missing.
     """
     if (
-        balanced_intensity_candidate.solution is None
-        and everybody_pulls_hard_candidate.solution is None
-        and race_candidate.solution is None
+        balanced_intensity_candidate.plan is None
+        and everybody_pulls_hard_candidate.plan is None
+        and race_candidate.plan is None
     ):
-        raise RuntimeError("No valid solutions found for balanced, everybody-pulls-hard, and race solutions.")
+        raise RuntimeError("No valid plans found for balanced, everybody-pulls-hard, and race plans.")
 
-    if everybody_pulls_hard_candidate.solution is None:
-        raise RuntimeError("No valid everybody-pulls-hard solution found")
-    if balanced_intensity_candidate.solution is None:
-        raise RuntimeError("No valid balanced-intensity solution found")
-    if race_candidate.solution is None:
-        raise RuntimeError("No valid race solution found")
+    if everybody_pulls_hard_candidate.plan is None:
+        raise RuntimeError("No valid everybody-pulls-hard plan found")
+    if balanced_intensity_candidate.plan is None:
+        raise RuntimeError("No valid balanced-intensity plan found")
+    if race_candidate.plan is None:
+        raise RuntimeError("No valid race plan found")
 
 
-def is_zero_dispersion_permissible_for_simple_solution(this_solution: PacelineComputationReportItem) -> bool:
+def is_zero_dispersion_permissible_for_simple_plan(this_plan: PacelinePlanItem) -> bool:
     """
-    Returns True if a dispersion of 0.0 is permissible for a 'simple solution' candidate.
+    Returns True if a dispersion of 0.0 is permissible for a 'simple plan' candidate.
     Rules:
       - If there are no riders or only one rider, zero dispersion is allowed.
       - If there are multiple riders, zero dispersion is only allowed if all pull durations
         and all pull watts are identical.
     """
-    rider_contributions: list[RiderContributionItem] = list(this_solution.rider_contributions.values())
+    rider_contributions: list[RiderContributionItem] = list(this_plan.rider_contributions.values())
     num_riders = len(rider_contributions)
     if num_riders <= 1:
         return True
@@ -622,14 +616,12 @@ def is_zero_dispersion_permissible_for_simple_solution(this_solution: PacelineCo
     return len(durations) == 1 and len(watts) == 1
 
 
-def is_balanced_intensity_solution_candidate(
-    this_solution: PacelineComputationReportItem, candidate: WorthyCandidateSolutionItem
-) -> bool:
+def is_balanced_intensity_plan_candidate(this_plan: PacelinePlanItem, candidate: WorthyCandidatePlanItem) -> bool:
     """
-    Determines if the given solution qualifies as a 'balanced solution' candidate.
+    Determines if the given plan qualifies as a 'balanced plan' candidate.
 
     Definition:
-        A 'balanced solution' is a paceline configuration that minimizes the standard deviation of rider intensity factors,
+        A 'balanced plan' is a paceline configuration that minimizes the standard deviation of rider intensity factors,
         distributing effort as evenly as possible among all riders, regardless of their absolute power or pull duration.
 
     Impact on Race Strategy:
@@ -640,48 +632,44 @@ def is_balanced_intensity_solution_candidate(
 
     Technical Description:
         - Checks that all riders have nonzero pull durations (`all_nonzero`).
-        - Ensures the solution's dispersion is less than or equal to the current candidate's.
-        - Allows zero dispersion only if all durations and watts are identical (using `is_zero_dispersion_permissible_for_simple_solution`).
-        - A solution is considered superior and will replace the current candidate if:
+        - Ensures the plan's dispersion is less than or equal to the current candidate's.
+        - Allows zero dispersion only if all durations and watts are identical (using `is_zero_dispersion_permissible_for_simple_plan`).
+        - A plan is considered superior and will replace the current candidate if:
             * It is has a lower dispersionthan the current candidate (regardless of speed), OR
             * It has the same dispersion as the current candidate and higher speed.
         - Returns True if all these conditions are met.
     """
 
-    this_solution_speed_kph = (
-        this_solution.calculated_average_speed_of_paceline_kph
+    this_plan_speed_kph = (
+        this_plan.calculated_average_speed_of_paceline_kph
     )  # accessed only for debug logger, see below
-    this_solution_dispersion = this_solution.calculated_dispersion_of_intensity_of_effort
-    all_nonzero = all(rider.p1_duration != 0.0 for rider in this_solution.rider_contributions.values())
+    this_plan_dispersion = this_plan.calculated_dispersion_of_intensity_of_effort
+    all_nonzero = all(rider.p1_duration != 0.0 for rider in this_plan.rider_contributions.values())
 
-    zero_dispersion_ok = this_solution_dispersion != 0.0 or is_zero_dispersion_permissible_for_simple_solution(
-        this_solution
-    )
+    zero_dispersion_ok = this_plan_dispersion != 0.0 or is_zero_dispersion_permissible_for_simple_plan(this_plan)
 
     answer = (
         (
-            (this_solution_dispersion < candidate.dispersion)
-            or (this_solution_dispersion == candidate.dispersion and this_solution_speed_kph > candidate.speed_kph)
+            (this_plan_dispersion < candidate.dispersion)
+            or (this_plan_dispersion == candidate.dispersion and this_plan_speed_kph > candidate.speed_kph)
         )
         and zero_dispersion_ok
         and all_nonzero
-        # and this_solution_speed_kph >= candidate.speed_kph # do not make this a requirement for a balanced solution! you will get unintended consequences!
+        # and this_plan_speed_kph >= candidate.speed_kph # do not make this a requirement for a balanced plan! you will get unintended consequences!
     )
     # if answer:
-    #     print(f"{first_n_chars(this_solution.guid,2)} {candidate.tag} {format_number_2dp(this_solution_speed_kph)}kph {format_number_3dp(this_solution_dispersion)}sigma isCandidate")
+    #     print(f"{first_n_chars(this_plan.guid,2)} {candidate.tag} {format_number_2dp(this_plan_speed_kph)}kph {format_number_3dp(this_plan_dispersion)}sigma isCandidate")
 
     return answer
 
 
-def is_everyone_pull_hard_solution_candidate(
-    this_solution: PacelineComputationReportItem, candidate: WorthyCandidateSolutionItem
-) -> bool:
+def is_everyone_pull_hard_plan_candidate(this_plan: PacelinePlanItem, candidate: WorthyCandidatePlanItem) -> bool:
     """
-    Determines if the given solution qualifies as a 'tempo solution' candidate.
+    Determines if the given plan qualifies as a 'tempo plan' candidate.
 
     Definition:
-        A 'tempo solution' is a paceline configuration where all riders contribute nonzero pulls (no one sits out),
-        and the solution is optimized for the highest possible speed under this constraint.
+        A 'tempo plan' is a paceline configuration where all riders contribute nonzero pulls (no one sits out),
+        and the plan is optimized for the highest possible speed under this constraint.
 
     Impact on Race Strategy:
         - Speed: Maximizes team speed while maintaining full participation.
@@ -691,44 +679,42 @@ def is_everyone_pull_hard_solution_candidate(
 
     Technical Description:
         - Checks that all riders have nonzero pull durations (`all_nonzero`).
-        - Ensures the solution is at least as fast as the current candidate and has lower dispersion.
-        - Allows zero dispersion only if all durations and watts are identical (using `is_zero_dispersion_permissible_for_simple_solution`).
-        - A solution is considered superior and will replace the current candidate if:
+        - Ensures the plan is at least as fast as the current candidate and has lower dispersion.
+        - Allows zero dispersion only if all durations and watts are identical (using `is_zero_dispersion_permissible_for_simple_plan`).
+        - A plan is considered superior and will replace the current candidate if:
             * It is faster than the current candidate (regardless of dispersion), OR
             * It is the same speed as the current candidate and has lower dispersion.
         - Returns True if all these conditions are met.
     """
 
-    this_solution_speed_kph = this_solution.calculated_average_speed_of_paceline_kph
-    this_solution_dispersion = this_solution.calculated_dispersion_of_intensity_of_effort
-    all_nonzero = all(rider.p1_duration != 0.0 for rider in this_solution.rider_contributions.values())
+    this_plan_speed_kph = this_plan.calculated_average_speed_of_paceline_kph
+    this_plan_dispersion = this_plan.calculated_dispersion_of_intensity_of_effort
+    all_nonzero = all(rider.p1_duration != 0.0 for rider in this_plan.rider_contributions.values())
 
-    zero_dispersion_ok = this_solution_dispersion != 0.0 or is_zero_dispersion_permissible_for_simple_solution(
-        this_solution
-    )
+    zero_dispersion_ok = this_plan_dispersion != 0.0 or is_zero_dispersion_permissible_for_simple_plan(this_plan)
 
     answer = (
         (
-            this_solution_speed_kph > candidate.speed_kph
-            or (this_solution_speed_kph == candidate.speed_kph and this_solution_dispersion < candidate.dispersion)
+            this_plan_speed_kph > candidate.speed_kph
+            or (this_plan_speed_kph == candidate.speed_kph and this_plan_dispersion < candidate.dispersion)
         )
         and zero_dispersion_ok
         and all_nonzero
     )
     # if answer:
-    #     print(f"{first_n_chars(this_solution.guid,2)} {candidate.tag} {format_number_2dp(this_solution_speed_kph)}kph {format_number_3dp(this_solution_dispersion)}sigma isCandidate")
+    #     print(f"{first_n_chars(this_plan.guid,2)} {candidate.tag} {format_number_2dp(this_plan_speed_kph)}kph {format_number_3dp(this_plan_dispersion)}sigma isCandidate")
 
     return answer
 
 
-def is_race_solution_with_possibility_of_drop_candidate(
-    this_solution: PacelineComputationReportItem, candidate: WorthyCandidateSolutionItem
+def is_race_plan_with_possibility_of_drop_candidate(
+    this_plan: PacelinePlanItem, candidate: WorthyCandidatePlanItem
 ) -> bool:
     """
-    Determines if the given solution qualifies as a 'drop solution' candidate.
+    Determines if the given plan qualifies as a 'drop plan' candidate.
 
     Definition:
-        A 'drop solution' is a paceline configuration where at least one rider does not pull (i.e., has a zero pull duration),
+        A 'drop plan' is a paceline configuration where at least one rider does not pull (i.e., has a zero pull duration),
         allowing the strongest riders to do all the work or for the group to drop the weakest links to maximize speed.
 
     Impact on Race Strategy:
@@ -739,27 +725,25 @@ def is_race_solution_with_possibility_of_drop_candidate(
 
     Technical Description:
         - Checks that at least one rider has a zero pull duration (`any_zero`) and at least one has a nonzero duration (`any_nonzero`).
-        - Ensures the solution is at least as fast as the current candidate and has lower dispersion.
-        - Allows zero dispersion only if all durations and watts are identical (using `is_zero_dispersion_permissible_for_simple_solution`).
-        - A solution is considered superior and will replace the current candidate if:
+        - Ensures the plan is at least as fast as the current candidate and has lower dispersion.
+        - Allows zero dispersion only if all durations and watts are identical (using `is_zero_dispersion_permissible_for_simple_plan`).
+        - A plan is considered superior and will replace the current candidate if:
             * It is faster than the current candidate (regardless of dispersion), OR
             * It is the same speed as the current candidate and has lower dispersion.
         - Returns True if all these conditions are met.
     """
 
-    this_solution_speed_kph = this_solution.calculated_average_speed_of_paceline_kph
-    this_solution_dispersion = this_solution.calculated_dispersion_of_intensity_of_effort
-    # any_zero = any(rider.p1_duration == 0.0 for rider in this_solution.rider_contributions.values())
-    # any_nonzero = any(rider.p1_duration != 0.0 for rider in this_solution.rider_contributions.values())
+    this_plan_speed_kph = this_plan.calculated_average_speed_of_paceline_kph
+    this_plan_dispersion = this_plan.calculated_dispersion_of_intensity_of_effort
+    # any_zero = any(rider.p1_duration == 0.0 for rider in this_plan.rider_contributions.values())
+    # any_nonzero = any(rider.p1_duration != 0.0 for rider in this_plan.rider_contributions.values())
 
-    zero_dispersion_ok = this_solution_dispersion != 0.0 or is_zero_dispersion_permissible_for_simple_solution(
-        this_solution
-    )
+    zero_dispersion_ok = this_plan_dispersion != 0.0 or is_zero_dispersion_permissible_for_simple_plan(this_plan)
 
     answer = (
         (
-            this_solution_speed_kph > candidate.speed_kph
-            or (this_solution_speed_kph == candidate.speed_kph and this_solution_dispersion < candidate.dispersion)
+            this_plan_speed_kph > candidate.speed_kph
+            or (this_plan_speed_kph == candidate.speed_kph and this_plan_dispersion < candidate.dispersion)
         )
         and zero_dispersion_ok
         # and any_zero
@@ -767,49 +751,49 @@ def is_race_solution_with_possibility_of_drop_candidate(
     )
 
     # if answer:
-    #     print(f"{first_n_chars(this_solution.guid,2)} {candidate.tag} {format_number_2dp(this_solution_speed_kph)}kph {format_number_3dp(this_solution_dispersion)}sigma isCandidate")
+    #     print(f"{first_n_chars(this_plan.guid,2)} {candidate.tag} {format_number_2dp(this_plan_speed_kph)}kph {format_number_3dp(this_plan_dispersion)}sigma isCandidate")
 
     return answer
 
 
-def update_candidate_solution(
-    this_solution: PacelineComputationReportItem,
-    candidate: WorthyCandidateSolutionItem,
+def update_candidate_plan(
+    this_plan: PacelinePlanItem,
+    candidate: WorthyCandidatePlanItem,
 ) -> None:
     """
-    Updates the candidate WorthyCandidateSolutionItem in-place if the current solution is better.
+    Updates the candidate WorthyCandidatePlanItem in-place if the current plan is better.
 
     Args:
-        this_solution: The candidate PacelineComputationReportItem.
-        candidate: The WorthyCandidateSolutionItem instance to update.
+        this_plan: The candidate PacelinePlanItem.
+        candidate: The WorthyCandidatePlanItem instance to update.
         logger: Logger instance.
 
     Returns:
         None. The candidate object is updated in-place.
     """
-    this_solution_speed_kph = this_solution.calculated_average_speed_of_paceline_kph
-    this_solution_dispersion = this_solution.calculated_dispersion_of_intensity_of_effort
+    this_plan_speed_kph = this_plan.calculated_average_speed_of_paceline_kph
+    this_plan_dispersion = this_plan.calculated_dispersion_of_intensity_of_effort
 
-    candidate.speed_kph = this_solution_speed_kph
-    candidate.dispersion = this_solution_dispersion
-    candidate.solution = this_solution
+    candidate.speed_kph = this_plan_speed_kph
+    candidate.dispersion = this_plan_dispersion
+    candidate.plan = this_plan
 
 
 # heap powerful
-def generate_package_of_paceline_solutions(
+def generate_paceline_plan_collection(
     paceline_ingredients: PacelineIngredientsItem,
-) -> PackageOfPacelineComputationReportItem:
+) -> PacelinePlanCollectionItem:
     """
-    Generates and returns optimal paceline solutions based on the provided paceline ingredients.
+    Generates and returns optimal paceline plans based on the provided paceline ingredients.
 
     This function explores a large space of possible paceline rotation schedules, evaluates each under exertion constraints,
-    and selects the best solutions for several categories:
-      - Balanced: The solution with the lowest standard deviation of rider intensity factors (most balanced effort).
-      - Everybody pull hard (tempo): The fastest solution where all riders contribute nonzero pulls.
-      - Fastest (race): The fastest solution where at least one rider does not pull.
+    and selects the best plans for several categories:
+      - Balanced: The plan with the lowest standard deviation of rider intensity factors (most balanced effort).
+      - Everybody pull hard (tempo): The fastest plan where all riders contribute nonzero pulls.
+      - Fastest (race): The fastest plan where at least one rider does not pull.
 
     The function leverages efficient serial or parallel computation depending on the number of alternatives, and returns a detailed
-    computation report including timing and iteration statistics.
+    plan collection including timing and iteration statistics.
 
     Args:
         paceline_ingredients (PacelineIngredientsItem):
@@ -817,82 +801,82 @@ def generate_package_of_paceline_solutions(
             and maximum exertion intensity factor.
 
     Returns:
-        PackageOfPacelineComputationReportItem:
+        PacelinePlanCollectionItem:
             An object containing:
                 - total_pull_sequences_examined (int): Number of candidate paceline rotation schedules evaluated.
-                - total_compute_iterations_performed (int): Total number of compute iterations performed across all solutions.
-                - dict_of_solutions (dict[PacelinePlanTypeEnum, PacelineComputationReportItem]): The best solution found
-                  for each category that has one: BALANCED_INTENSITY (the most balanced solution),
-                  EVERYBODY_PULL_HARD (the best tempo solution) and FASTEST (the best solution with a possible drop).
+                - total_compute_iterations_performed (int): Total number of compute iterations performed across all plans.
+                - dict_of_plans (dict[PacelinePlanTypeEnum, PacelinePlanItem]): The best plan found
+                  for each category that has one: BALANCED_INTENSITY (the most balanced plan),
+                  EVERYBODY_PULL_HARD (the best tempo plan) and FASTEST (the best plan with a possible drop).
 
     Raises:
         ValueError: If required input parameters are missing or invalid.
-        RuntimeError: If no valid solutions are found for any of the categories.
+        RuntimeError: If no valid plans are found for any of the categories.
 
     Notes:
-        - The function first_name generates all feasible paceline rotation alternatives, then prunes the solution space for efficiency.
+        - The function first generates all feasible paceline rotation alternatives, then prunes the search space for efficiency.
         - If the number of alternatives is very large, a warning is logged.
-        - Only solutions with valid, finite metrics are considered for selection.
-        - The returned solutions are intended to represent both the fastest and the most equitable paceline configurations.
+        - Only plans with valid, finite metrics are considered for selection.
+        - The returned plans are intended to represent both the fastest and the most equitable paceline configurations.
     """
 
     validate_paceline_ingredients(paceline_ingredients)
 
-    pruned_sequences = generate_all_suitable_paceline_rotation_sequences_in_the_solution_space(paceline_ingredients)
+    pruned_sequences = generate_all_suitable_paceline_rotation_sequences_in_the_search_space(paceline_ingredients)
 
     # Convert to list of lists for downstream compatibility
     # pruned_sequences = pruned_sequences.tolist()
 
     if len(pruned_sequences) > ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL:
         print(
-            f"\n\nWarning. The number of riders is {len(paceline_ingredients.riders_list)}. The number of different pull-periods in the system is {format_number_with_comma_separators(len(PULL_DURATION_OPTIONS_SEC))}. For n riders and k pull-periods, the Cartesian product generates k^n possible rider sequences to be evaluated. We have pruned the rider sequences to be evaluated down to {format_number_with_comma_separators(len(pruned_sequences))} sequences. This is still a big number. Computation could take a while - like more than twenty seconds or even more than a minute. If this is a problem, reduce the number of riders. Pull-periods are specified in system Constants and it would be a pity to reduce them because it would make solutions less broad.\n\n"
+            f"\n\nWarning. The number of riders is {len(paceline_ingredients.riders_list)}. The number of different pull-periods in the system is {format_number_with_comma_separators(len(PULL_DURATION_OPTIONS_SEC))}. For n riders and k pull-periods, the Cartesian product generates k^n possible rider sequences to be evaluated. We have pruned the rider sequences to be evaluated down to {format_number_with_comma_separators(len(pruned_sequences))} sequences. This is still a big number. Computation could take a while - like more than twenty seconds or even more than a minute. If this is a problem, reduce the number of riders. Pull-periods are specified in system Constants and it would be a pity to reduce them because it would make plans less broad.\n\n"
         )
 
     start_time = time.perf_counter()
 
-    all_computation_reports = generate_paceline_solutions_using_serial_and_parallel_algorithms(
+    all_paceline_plans = generate_paceline_plans_using_serial_and_parallel_algorithms(
         paceline_ingredients, pruned_sequences
     )
 
     time_taken_to_compute = time.perf_counter() - start_time
 
     # the tags are merely for pretty debugging and logging purposes
-    balanced_intensity_candidate = WorthyCandidateSolutionItem(tag="bal     ")
-    everybody_pulls_hard_candidate = WorthyCandidateSolutionItem(tag="allpush ")
-    race_with_possible_drop_candidate = WorthyCandidateSolutionItem(tag="race    ")
+    balanced_intensity_candidate = WorthyCandidatePlanItem(tag="bal     ")
+    everybody_pulls_hard_candidate = WorthyCandidatePlanItem(tag="allpush ")
+    race_with_possible_drop_candidate = WorthyCandidatePlanItem(tag="race    ")
 
     total_compute_iterations_performed = 0
 
-    for this_solution in all_computation_reports:
-        this_solution.computational_time = time_taken_to_compute
+    for this_plan in all_paceline_plans:
+        this_plan.computational_time = time_taken_to_compute
 
-        total_compute_iterations_performed += this_solution.compute_iterations_performed_count
+        total_compute_iterations_performed += this_plan.compute_iterations_performed_count
 
-        if not is_valid_solution(this_solution):
+        if not is_valid_plan(this_plan):
             continue
 
-        if is_balanced_intensity_solution_candidate(this_solution, balanced_intensity_candidate):
-            update_candidate_solution(this_solution, balanced_intensity_candidate)
+        if is_balanced_intensity_plan_candidate(this_plan, balanced_intensity_candidate):
+            update_candidate_plan(this_plan, balanced_intensity_candidate)
 
-        if is_everyone_pull_hard_solution_candidate(this_solution, everybody_pulls_hard_candidate):
-            update_candidate_solution(this_solution, everybody_pulls_hard_candidate)
+        if is_everyone_pull_hard_plan_candidate(this_plan, everybody_pulls_hard_candidate):
+            update_candidate_plan(this_plan, everybody_pulls_hard_candidate)
 
-        if is_race_solution_with_possibility_of_drop_candidate(this_solution, race_with_possible_drop_candidate):
-            update_candidate_solution(this_solution, race_with_possible_drop_candidate)
+        if is_race_plan_with_possibility_of_drop_candidate(this_plan, race_with_possible_drop_candidate):
+            update_candidate_plan(this_plan, race_with_possible_drop_candidate)
 
-    raise_error_if_any_solutions_missing(
+    raise_error_if_any_plans_missing(
         balanced_intensity_candidate, everybody_pulls_hard_candidate, race_with_possible_drop_candidate
     )
 
-    answer: PackageOfPacelineComputationReportItem = PackageOfPacelineComputationReportItem(
+    answer: PacelinePlanCollectionItem = PacelinePlanCollectionItem(
         total_pull_sequences_examined=len(pruned_sequences),
         total_compute_iterations_performed=total_compute_iterations_performed,
     )
-    if balanced_intensity_candidate.solution is not None:
-        answer.dict_of_solutions[PacelinePlanTypeEnum.BALANCED_INTENSITY] = balanced_intensity_candidate.solution
-    if everybody_pulls_hard_candidate.solution is not None:
-        answer.dict_of_solutions[PacelinePlanTypeEnum.EVERYBODY_PULL_HARD] = everybody_pulls_hard_candidate.solution
-    if race_with_possible_drop_candidate.solution is not None:
-        answer.dict_of_solutions[PacelinePlanTypeEnum.FASTEST] = race_with_possible_drop_candidate.solution
+    if balanced_intensity_candidate.plan is not None:
+        answer.dict_of_plans[PacelinePlanTypeEnum.BALANCED_INTENSITY] = balanced_intensity_candidate.plan
+    if everybody_pulls_hard_candidate.plan is not None:
+        answer.dict_of_plans[PacelinePlanTypeEnum.EVERYBODY_PULL_HARD] = everybody_pulls_hard_candidate.plan
+    if race_with_possible_drop_candidate.plan is not None:
+        answer.dict_of_plans[PacelinePlanTypeEnum.FASTEST] = race_with_possible_drop_candidate.plan
 
     return answer

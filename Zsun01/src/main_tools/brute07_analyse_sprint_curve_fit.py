@@ -15,7 +15,7 @@ from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from jgh_read_write import write_dataframe_as_xlsx_file
-from jgh_string import format_seconds_to_hh_mm_ss
+from jgh_string import format_elapsed_seconds_for_display
 from power_curve_fitting import compute_bundle_of_fitted_curves
 from repository_of_riders import RepositoryOfRiders
 from sprint_curve_dto import SprintCurveDTO
@@ -73,7 +73,7 @@ def load_zwiftpower_90_day_best_watts_and_names_of_active_racers() -> tuple[
         None,
     )
     elapsed = time.time() - start_time
-    print(f"\nrider_repository populated in: {format_seconds_to_hh_mm_ss(elapsed)}")
+    print(f"\nrider_repository populated in: {format_elapsed_seconds_for_display(elapsed)}")
     print(f"ended up with {rider_repository.get_count_of_rider_compute_items()} active racers.")
 
     active_racers = rider_repository.get_rider_compute_items_by_zwift_id(None)

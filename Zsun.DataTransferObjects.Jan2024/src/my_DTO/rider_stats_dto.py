@@ -61,7 +61,7 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "route_elevation_m": AliasChoices("route_elevation_m"),
     "route_intensity_factor_limit": AliasChoices("route_intensity_factor_limit"),
     "route_sec": AliasChoices("route_sec"),
-    "route_hh_mm_ss": AliasChoices("route_hh_mm_ss"),
+    "route_time_for_display": AliasChoices("route_time_for_display"),
     "route_watts": AliasChoices("route_watts"),
     "route_wkg": AliasChoices("route_wkg"),
     "route_kph": AliasChoices("route_kph"),
@@ -137,7 +137,7 @@ class RiderStatsDTO(BaseModel):
     route_elevation_m: float = 0.0
     route_intensity_factor_limit: float = 0.0
     route_sec: float = 0.0
-    route_hh_mm_ss: str = ""
+    route_time_for_display: str = ""
     route_watts: float = 0.0
     route_wkg: float = 0.0
     route_kph: float = 0.0

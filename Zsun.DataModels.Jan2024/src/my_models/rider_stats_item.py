@@ -63,7 +63,7 @@ class RiderStatsItem(ZwiftIdBase):
     route_elevation_m: float = 0.0
     route_intensity_factor_limit: float = 0.0
     route_sec: float = 0.0
-    route_hh_mm_ss: str = ""
+    route_time_for_display: str = ""
     route_watts: float = 0.0
     route_wkg: float = 0.0
     route_kph: float = 0.0
@@ -134,7 +134,7 @@ class RiderStatsItem(ZwiftIdBase):
             route_elevation_m            = item.route_elevation_m,
             route_intensity_factor_limit = item.route_intensity_factor_limit,
             route_sec                    = item.route_sec,
-            route_hh_mm_ss               = item.route_hh_mm_ss,
+            route_time_for_display       = item.route_time_for_display,
             route_watts                  = item.route_watts,
             route_wkg                    = item.route_wkg,
             route_kph                    = item.route_kph,
@@ -211,7 +211,7 @@ class RiderStatsItem(ZwiftIdBase):
         item.route_elevation_m            = dto.route_elevation_m
         item.route_intensity_factor_limit = dto.route_intensity_factor_limit
         item.route_sec                    = dto.route_sec
-        item.route_hh_mm_ss               = dto.route_hh_mm_ss
+        item.route_time_for_display       = dto.route_time_for_display
         item.route_watts                  = dto.route_watts
         item.route_wkg                    = dto.route_wkg
         item.route_kph                    = dto.route_kph

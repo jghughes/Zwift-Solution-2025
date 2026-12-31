@@ -1,9 +1,9 @@
 import numpy as np
 from numpy.typing import NDArray
 
-from constants import ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL
 from jgh_list import JghList
 from paceline_modelling_items import PacelineIngredientsItem
+from physics_and_modelling_constants import ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL
 from rider_compute_item import RiderComputeItem
 
 # All of these functions are called during parallel processing. Logging forbidden
@@ -19,8 +19,8 @@ def order_paceline_by_desired_order_of_riders(riders: list[RiderComputeItem]) ->
 def _arrange_riders_by_zwiftracingapp_zpFTP_strength(riders: list[RiderComputeItem]) -> JghList[RiderComputeItem]:
     sorted_riders = (
         JghList(riders)
-        .order_by(lambda rider: rider.get_velo_zwiftpower_zFTP_wkg(), descending=True)
-        .then_by(lambda rider: rider.get_proxy_1_minute_wkg(), descending=True)
+        .order_by(lambda rider: rider.get_zwiftracingapp_zftp_wkg(), descending=True)
+        .then_by(lambda rider: rider.get_repeatable_1_minute_pull_wkg(), descending=True)
         .then_by(lambda rider: rider.name.casefold())
     )
     return sorted_riders
@@ -31,8 +31,8 @@ def _arrange_riders_by_1_minute_strength(
 ) -> JghList[RiderComputeItem]:
     sorted_riders = (
         JghList(riders)
-        .order_by(lambda rider: rider.get_proxy_1_minute_wkg(), descending=True)
-        .then_by(lambda rider: rider.get_velo_zwiftpower_zFTP_wkg(), descending=True)
+        .order_by(lambda rider: rider.get_repeatable_1_minute_pull_wkg(), descending=True)
+        .then_by(lambda rider: rider.get_zwiftracingapp_zftp_wkg(), descending=True)
         .then_by(lambda rider: rider.name.casefold())
     )
     return sorted_riders
@@ -47,7 +47,7 @@ def _arrange_riders_by_1_minute_strength_interleaved(
     Riders are ranked according to their strength, from strongest to weakest.
     The strongest rider is ranked 1, and the weakest rider is ranked n.
     The strength of a rider is determined by the value returned from the
-    `RiderComputeItem.get_proxy_1_minute_wkg()` method.
+    `RiderComputeItem.get_repeatable_1_minute_pull_wkg()` method.
 
     To arrange the riders in optimal order, the riders are interleaved as follows:
     - The strongest rider is placed at the front (position 1).
@@ -62,8 +62,8 @@ def _arrange_riders_by_1_minute_strength_interleaved(
     # Step 1: Calculate the strength of each rider and sort them in descending order
     sorted_riders = (
         JghList(riders)
-        .order_by(lambda rider: rider.get_proxy_1_minute_wkg(), descending=True)
-        .then_by(lambda rider: rider.get_velo_zwiftpower_zFTP_wkg(), descending=True)
+        .order_by(lambda rider: rider.get_repeatable_1_minute_pull_wkg(), descending=True)
+        .then_by(lambda rider: rider.get_zwiftracingapp_zftp_wkg(), descending=True)
         .then_by(lambda rider: rider.name.casefold())
     )
 
@@ -80,19 +80,19 @@ def select_n_riders_at_the_top_of_the_list(riders: list[RiderComputeItem], n: in
     return JghList(riders).take(n)
 
 
-def prune_all_sequences_of_pull_periods_in_the_total_solution_space(
+def prune_all_sequences_of_pull_periods_in_the_total_search_space(
     pull_period_sequences_being_pruned: NDArray[np.float64], riders: list[RiderComputeItem]
 ) -> NDArray[np.float64]:
     """
     Efficiently prunes a large set of paceline pull pull_duration sequences (pull pull_duration assignments) using empirical rules
-    based on rider strength, to reduce the solution space for further computation.
+    based on rider strength, to reduce the search space for further computation.
 
     This function applies two main filters:
       1. No rider (except the second weakest) can have a pull pull_duration shorter than the weakest rider's pull pull_duration.
       2. For n in 1..12 (or up to the number of riders), no rider (except the top n-1 strongest) can have a pull
          pull_duration longer than the nth strongest rider's pull pull_duration.
 
-    Filtering stops as soon as the number of remaining pull pull_duration sequences drops below the configured solution space constraint.
+    Filtering stops as soon as the number of remaining pull pull_duration sequences drops below the configured search space constraint.
 
     Args:
         pull_period_sequences_being_pruned (NDArray[np.float_]):
@@ -106,7 +106,7 @@ def prune_all_sequences_of_pull_periods_in_the_total_solution_space(
             The filtered 2D NumPy array of paceline pull pull_duration sequences, reduced according to empirical rules.
 
     Notes:
-        - Filtering is only applied if the number of input sequences exceeds the solution space size constraint.
+        - Filtering is only applied if the number of input sequences exceeds the search space size constraint.
         - Uses NumPy for efficient vectorized filtering.
         - Intended to improve computational performance by discarding unlikely or suboptimal sequences before
           more expensive computations are performed.
@@ -115,7 +115,7 @@ def prune_all_sequences_of_pull_periods_in_the_total_solution_space(
         return pull_period_sequences_being_pruned
 
     arr: NDArray[np.float64] = pull_period_sequences_being_pruned
-    strengths: NDArray[np.float64] = np.array([r.get_proxy_1_minute_wkg() for r in riders])
+    strengths: NDArray[np.float64] = np.array([r.get_repeatable_1_minute_pull_wkg() for r in riders])
     sorted_indices: NDArray[np.intp] = np.argsort(strengths)
     weakest_idx = sorted_indices[0]
     second_weakest_idx = sorted_indices[1] if len(sorted_indices) > 1 else None
@@ -149,7 +149,7 @@ def prune_all_sequences_of_pull_periods_in_the_total_solution_space(
     return arr
 
 
-def generate_all_paceline_rotation_sequences_in_the_total_solution_space(
+def generate_all_paceline_rotation_sequences_in_the_total_search_space(
     num_riders: int, list_of_allowable_pull_durations_sec: list[float]
 ) -> NDArray[np.float64]:
     """
@@ -181,7 +181,7 @@ def generate_all_paceline_rotation_sequences_in_the_total_solution_space(
     return complete_sequences
 
 
-def generate_all_suitable_paceline_rotation_sequences_in_the_solution_space(
+def generate_all_suitable_paceline_rotation_sequences_in_the_search_space(
     paceline_ingredients: PacelineIngredientsItem,
 ) -> NDArray[np.float64]:
     """

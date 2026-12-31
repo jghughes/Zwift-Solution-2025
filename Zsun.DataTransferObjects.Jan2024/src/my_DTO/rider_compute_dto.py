@@ -15,7 +15,7 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "zwift_cat_women": AliasChoices("zwift_cat_women"),
     "zwift_racing_score": AliasChoices("zwift_racing_score"),
     "zwift_FTP_watts": AliasChoices("zwift_FTP_watts"),
-    "velo_zwiftpower_zFTP_watts": AliasChoices("velo_zwiftpower_zFTP_watts"),
+    "zwiftracingapp_zftp_watts": AliasChoices("zwiftracingapp_zftp_watts"),
     "velo_cat_num_30_days": AliasChoices("velo_cat_num_30_days"),
     "velo_rating_30_days": AliasChoices("velo_rating_30_days"),
     "velo_cat_name_30_days": AliasChoices("velo_cat_name_30_days"),
@@ -65,7 +65,7 @@ class RiderComputeDTO(BaseModel):
     zwift_cat_women: str = ""
     zwift_racing_score: float = 0.0
     zwift_FTP_watts: float = 0.0
-    velo_zwiftpower_zFTP_watts: float = 0.0
+    zwiftracingapp_zftp_watts: float = 0.0
     velo_cat_num_30_days: int = 0
     velo_rating_30_days: float = 0.0
     velo_cat_name_30_days: str = ""

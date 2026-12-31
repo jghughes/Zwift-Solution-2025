@@ -1,5 +1,5 @@
 """
-Renders paceline plan reports as HTML using Jinja2 templates.
+Renders paceline plans as HTML using Jinja2 templates.
 
 The HTML lives in the templates folder next to this module:
         templates/one_page_summary.html        - the complete page
@@ -15,14 +15,14 @@ from pathlib import Path
 
 import pandas as pd
 
-from jgh_enums import PacelinePlanTypeEnum
 from jgh_formatting import format_timestamp_as_yyyy_mm_dd
 from jgh_html_rendering import HtmlTemplateRenderer
 from jgh_read_write import read_text_from_path
 from paceline_display_objects import (
-    PacelineComputationReportDisplayObject,
-    PackageOfPacelineComputationReportDisplayObject,
+    PacelinePlanCollectionDisplayObject,
+    PacelinePlanDisplayObject,
 )
+from paceline_plan_type_enum import PacelinePlanTypeEnum
 
 TEMPLATE_DIRPATH = Path(__file__).parent / "templates"
 FILEPATH_OF_PACELINE_PLAN_SUMMARY_CSS = str(Path(__file__).parent / "paceline_plan_summary.css")
@@ -113,7 +113,7 @@ def make_filename_for_one_page_summary_html_doc(team_name: str) -> str:
     return f"{created}_{team_name}.html"
 
 
-def _make_rider_table_html(plan_report: PacelineComputationReportDisplayObject) -> str:
+def _make_rider_table_html(plan_display_object: PacelinePlanDisplayObject) -> str:
     rows_of_data: list[list[object]] = [
         [
             z.index,
@@ -127,7 +127,7 @@ def _make_rider_table_html(plan_report: PacelineComputationReportDisplayObject) 
             z.pretty_intensity_factor,
             z.pretty_effort_constraint_violation_reason,
         ]
-        for rider, z in plan_report.rider_contributions_display_objects.items()
+        for rider, z in plan_display_object.rider_contributions_display_objects.items()
     ]
     df = pd.DataFrame(rows_of_data, columns=RIDER_TABLE_COLUMN_HEADERS)
     return df.to_html(
@@ -144,7 +144,7 @@ def _make_rider_table_html(plan_report: PacelineComputationReportDisplayObject) 
 
 
 def format_single_paceline_plan_as_html_fragment(
-    plan_report: PacelineComputationReportDisplayObject,
+    plan_display_object: PacelinePlanDisplayObject,
     html_footnotes: str = "",
     css: str = "",
 ) -> str:
@@ -153,9 +153,9 @@ def format_single_paceline_plan_as_html_fragment(
     """
     # fmt: off
     model = PacelinePlanFragmentModel(
-        caption_left   = plan_report.display_caption_left_aligned,
-        caption_right  = plan_report.display_caption_right_aligned,
-        table_html     = _make_rider_table_html(plan_report),
+        caption_left   = plan_display_object.display_caption_left_aligned,
+        caption_right  = plan_display_object.display_caption_right_aligned,
+        table_html     = _make_rider_table_html(plan_display_object),
         footnotes_html = html_footnotes,
         css            = css,
     )
@@ -164,20 +164,20 @@ def format_single_paceline_plan_as_html_fragment(
 
 
 def format_paceline_plans_as_one_page_html_doc(
-    package_report_displayobject: PackageOfPacelineComputationReportDisplayObject,
+    plan_collection_display_object: PacelinePlanCollectionDisplayObject,
 ) -> str:
     """
-    Render all plans in the package as one complete HTML page. The css and footnotes
+    Render all plans in the collection as one complete HTML page. The css and footnotes
     are read from the asset files next to this module.
     """
     plan_fragments = [
-        format_single_paceline_plan_as_html_fragment(solution)
+        format_single_paceline_plan_as_html_fragment(plan)
         for plan_type in DISPLAY_ORDER_OF_PACELINE_PLANS
-        if (solution := package_report_displayobject.solutions[plan_type]).rider_contributions_display_objects
+        if (plan := plan_collection_display_object.dict_of_plans[plan_type]).rider_contributions_display_objects
     ]
     # fmt: off
     model = OnePageSummaryModel(
-        title          = package_report_displayobject.caption,
+        title          = plan_collection_display_object.caption,
         css            = _read_asset_text(FILEPATH_OF_PACELINE_PLAN_SUMMARY_CSS),
         footnotes_html = _read_asset_text(FILEPATH_OF_PACELINE_PLAN_FOOTNOTES_HTML),
         plan_fragments = plan_fragments,
