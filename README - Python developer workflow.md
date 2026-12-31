@@ -66,7 +66,7 @@ instead; CI runs on pull requests too.
 
 1. **Commit.** Commit before you pull: pulling with uncommitted changes can fail or tangle with incoming changes.
    Write a one-line imperative summary that starts with a verb, as in the existing history
-   (`Update rider compute item and brute scripts`, `Add brute13 composite curve fit tool and tests`). Keep related
+   (`Update rider compute item and entry point scripts`, `Add composite curve fit tool and tests`). Keep related
    changes together, and commit a requirements file with the code that uses the package.
 2. **Let the commit hook run.** If it fails:
    - If ruff, the final-newline fixer or the trailing-whitespace fixer rewrote files, the commit is rejected on purpose. Stage the rewritten files and commit again.

@@ -16,6 +16,27 @@ editing; apply the general and Azure sections everywhere.
 - Path-scoped, per-language guidance lives in `.github/instructions/*.instructions.md`; add a new file there (with an
   `applyTo` glob) for each new language or project type, such as C#, rather than growing this file.
 
+## Solution layout and naming (all languages)
+
+Every project is named `<Prefix>.<Purpose>.<MonthYear>`; the suffix is the month and year the project was created, so a
+maintainer can see at a glance whether it is a candidate for modernisation. The prefix says which layer it belongs to.
+Layers, bottom to top (a project may import only from itself and the layers below it, enforced by
+`Thon.SolutionTools.Nov2026/tests/test_project_layering.py`):
+
+1. `Thon.CommonUtilities.*`, then `Thon.AzureBlobStorage.*`: generic base libraries, reusable by any project and never
+   tied to ZSUN. Anything ZSUN-specific belongs in `Zsun.*`, not here.
+2. `Zsun.Foundation.*`: ZSUN constants and formulae that every ZSUN project shares.
+3. `Zsun.DataTransferObjects.*`, then `Zsun.DataModels.*`: the persisted shapes and the domain models.
+4. `Zsun.RiderDataPreparation.*`: reading, fitting and building rider data, shared by all apps.
+5. `ZsunApp.*`: runnable applications (`ZsunApp.ProductionPipeline.*`, `ZsunApp.PowerCurveAnalysis.*`,
+   `ZsunApp.TeamTimeTrialPlanning.*`). Apps may import from lower layers but never from each other.
+
+`Thon.SolutionTools.*` holds repository tooling and is outside the layers.
+
+Module naming: modules and classes are named for what they do, with no author prefix (no `jgh_`). A module name must
+not match a Python standard library module (`check_import_roots.py` enforces this). Each app keeps its entry-point
+scripts, which have a `main` function, in `src/entry_points/` and names them `run_<what_it_does>.py`.
+
 ## Python (`*.py`, `*.pyproj`, `pyproject.toml`)
 
 - Target Python 3.12. Use modern syntax (`X | None`, `list[str]`, `match`, f-strings); do not use `typing.List`/`Optional`.
@@ -62,8 +83,7 @@ editing; apply the general and Azure sections everywhere.
   merge-marker guards, line-ending and whitespace checks, import roots, ruff) run on `git commit`; `mypy`, `pyright` and `pytest` run on `git push`.
   Enable all of them once per clone with `.venv\Scripts\pre-commit install`. Never bypass them with `--no-verify`.
   If ruff rewrites files during a commit, stage the changes and commit again.
-- Commit messages are a one-line imperative summary starting with a verb (for example "Update rider compute item
-  and brute scripts"; a `commit-msg` hook rejects a first line that does not start with a capitalised word).
+- Commit messages are a one-line imperative summary starting with a verb (for example "Update rider compute item and entry point scripts"; a `commit-msg` hook rejects a first line that does not start with a capitalised word).
   Commit, then pull, then push, and confirm CI is green after the push. Full sequence: `README - Python developer
   workflow.md`, section 3.
 
