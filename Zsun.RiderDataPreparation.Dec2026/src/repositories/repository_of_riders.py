@@ -4,11 +4,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
+from chainable_dictionary import ChainableDictionary
+from chainable_list import ChainableList
 from custom_file_read_write import (
     read_team_member_dict_from_json,
 )
-from jgh_dictionary import JghDictionary
-from jgh_list import JghList
 from power_curve_fitting import compute_bundle_of_fitted_curves
 from rider_aliases_item import RiderAliasesItem
 from rider_compute_item import RiderComputeItem, build_rider_compute_item
@@ -131,7 +131,7 @@ class RepositoryOfRiders:
         all_zwift_ids_as_set = set(self._zwift_items_by_zwift_id.keys()).union(
             self._zwiftpower_90_day_best_watts_items_by_zwift_id.keys(), self._zwift_racing_app_items_by_zwift_id.keys()
         )
-        all_zwift_ids = JghList(all_zwift_ids_as_set).order_by(lambda zwift_id: zwift_id)
+        all_zwift_ids = ChainableList(all_zwift_ids_as_set).order_by(lambda zwift_id: zwift_id)
 
         self._bundle_of_fitted_curves_items_by_zwift_id = self._make_bundle_of_fitted_curves_items_by_zwift_id(
             all_zwift_ids
@@ -343,9 +343,9 @@ class RepositoryOfRiders:
         return answer
 
     @staticmethod
-    def _select_by_ids[T](source: dict[str, T], zwift_ids: list[str] | None) -> JghDictionary[str, T]:
+    def _select_by_ids[T](source: dict[str, T], zwift_ids: list[str] | None) -> ChainableDictionary[str, T]:
         """Returns a new dictionary of the entries for the given Zwift IDs, or of all entries if zwift_ids is None or empty."""
-        entries = JghDictionary(source)
+        entries = ChainableDictionary(source)
         return entries.intersect_keys(zwift_ids) if zwift_ids else entries
 
     def get_zwift_items_by_zwift_id(self, zwift_ids: list[str] | None) -> dict[str, ZwiftItem]:

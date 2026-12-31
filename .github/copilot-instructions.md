@@ -34,13 +34,13 @@ editing; apply the general and Azure sections everywhere.
   pre-commit and CI) rather than editing them by hand. New `.py` files must also be added to the `.pyproj`.
 - Libraries: pandas, numpy, scipy, scikit-learn, matplotlib, httpx, Jinja2, tabulate, aiofiles, Azure SDK. scipy and
   scikit-learn are untyped (treated as `Any` by a mypy override).
-- Collections: `JghList[T]` gives C# developers LINQ-style chaining, but it is not a blanket replacement for the
-  built-ins. See `.github/instructions/python-jghlist.instructions.md` for when to use it and when not to.
-  `JghMultimap[TKey, TValue]` is a separate, unrelated class: a multi-map (each key maps to an ordered list of
-  values) for grouping and processing values. It is not a `JghList` and not a general-purpose dictionary; it has its own
-  guide: `.github/instructions/python-jghmultimap.instructions.md`. `JghDictionary[TKey, TValue]` is the enhanced
+- Collections: `ChainableList[T]` gives C# developers LINQ-style chaining, but it is not a blanket replacement for the
+  built-ins. See `.github/instructions/python-chainable-list.instructions.md` for when to use it and when not to.
+  `Multimap[TKey, TValue]` is a separate, unrelated class: a multi-map (each key maps to an ordered list of
+  values) for grouping and processing values. It is not a `ChainableList` and not a general-purpose dictionary; it has its own
+  guide: `.github/instructions/python-multimap.instructions.md`. `ChainableDictionary[TKey, TValue]` is the enhanced
   `dict[K, V]` (C#-style `Dictionary` and LINQ conveniences); it has its own guide:
-  `.github/instructions/python-jghdictionary.instructions.md`. Do not use `JghMultimap` for a plain dictionary.
+  `.github/instructions/python-chainable-dictionary.instructions.md`. Do not use `Multimap` for a plain dictionary.
 - Tests: use `pytest`. Each project keeps its tests in a `tests/` folder beside `src/` (named `test_<module>.py`), run
   from the repo root with `python -m pytest`. `[tool.pytest.ini_options]` in `pyproject.toml` holds `testpaths` (add the
   project's `tests` folder when it gets its first test) and `pythonpath` (maintained by `check_import_roots.py`).

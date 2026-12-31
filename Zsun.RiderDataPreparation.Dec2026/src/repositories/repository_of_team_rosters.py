@@ -2,7 +2,7 @@ from collections import defaultdict
 from copy import deepcopy
 from typing import ClassVar
 
-from jgh_list import JghList
+from chainable_list import ChainableList
 
 
 class RepositoryOfTeamRosters:
@@ -268,10 +268,10 @@ class RepositoryOfTeamRosters:
         return deepcopy(dict(RepositoryOfTeamRosters._team_rosters_as_dict_of_list))
 
     @staticmethod
-    def get_zwift_ids_of_riders_on_a_team(team_nickname: str) -> JghList[str]:
+    def get_zwift_ids_of_riders_on_a_team(team_nickname: str) -> ChainableList[str]:
         """Zwift IDs in roster order, one per slot. A rider filling two slots appears twice."""
         if team_nickname in RepositoryOfTeamRosters._team_rosters_as_dict_of_list:
-            return JghList(RepositoryOfTeamRosters._team_rosters_as_dict_of_list[team_nickname]).map(
+            return ChainableList(RepositoryOfTeamRosters._team_rosters_as_dict_of_list[team_nickname]).map(
                 lambda slot: slot[0]
             )
         else:
@@ -280,9 +280,9 @@ class RepositoryOfTeamRosters:
             )
 
     @staticmethod
-    def get_unique_zwift_ids_of_riders_on_a_team(team_nickname: str) -> JghList[str]:
+    def get_unique_zwift_ids_of_riders_on_a_team(team_nickname: str) -> ChainableList[str]:
         """Distinct Zwift IDs in order of first appearance on the roster."""
-        return JghList(RepositoryOfTeamRosters.get_zwift_ids_of_riders_on_a_team(team_nickname)).distinct()
+        return ChainableList(RepositoryOfTeamRosters.get_zwift_ids_of_riders_on_a_team(team_nickname)).distinct()
 
     @staticmethod
     def get_rider_nick_name(team_nickname: str, zwift_id: str) -> str:

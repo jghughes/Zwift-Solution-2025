@@ -23,14 +23,14 @@
     <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="src\jgh_dictionary.py" />
+    <Compile Include="src\chainable_dictionary.py" />
     <Compile Include="src\jgh_exceptions.py" />
     <Compile Include="src\jgh_exception_helpers.py" />
     <Compile Include="src\jgh_formatting.py" />
     <Compile Include="src\jgh_html_rendering.py" />
     <Compile Include="src\jgh_internet_helpers.py" />
-    <Compile Include="src\jgh_list.py" />
-    <Compile Include="src\jgh_multimap.py" />
+    <Compile Include="src\chainable_list.py" />
+    <Compile Include="src\multimap.py" />
     <Compile Include="src\jgh_mime_type_map.py" />
     <Compile Include="src\jgh_number.py" />
     <Compile Include="src\jgh_path_helpers.py" />
@@ -39,10 +39,10 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="src\jgh_logging.py" />
-    <Compile Include="tests\test_jgh_dictionary.py" />
+    <Compile Include="tests\test_chainable_dictionary.py" />
     <Compile Include="tests\test_jgh_formatting.py" />
-    <Compile Include="tests\test_jgh_list.py" />
-    <Compile Include="tests\test_jgh_multimap.py" />
+    <Compile Include="tests\test_chainable_list.py" />
+    <Compile Include="tests\test_multimap.py" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="src\" />

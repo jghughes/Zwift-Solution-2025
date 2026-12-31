@@ -5,9 +5,8 @@ from typing import Any
 
 import pandas as pd
 
-from jgh_dictionary import JghDictionary
-from jgh_list import JghList
-from jgh_multimap import JghMultimap
+from chainable_dictionary import ChainableDictionary
+from chainable_list import ChainableList
 from jgh_path_helpers import throw_if_file_path_ingredients_invalid_or_not_exists
 from jgh_read_write import (
     list_file_paths_recursive,
@@ -16,6 +15,7 @@ from jgh_read_write import (
     write_dataframe_as_xlsx_file,
     write_text_with_json_file_extension,
 )
+from multimap import Multimap
 from regression_modelling_dto import RegressionModellingDTO, RegressionModellingDtoDictModel
 from regression_modelling_item import RegressionModellingItem
 from rider_compute_dto import RiderComputeDtoDictModel, RiderComputeDtoListModel
@@ -50,7 +50,9 @@ def read_rider_compute_dict_from_json(dirpath: Path, filename: str) -> dict[str,
     text = read_text(dirpath, filename)
     something = json.loads(text)
     answer = RiderComputeDtoDictModel.model_validate(something, strict=True).root
-    return defaultdict(RiderComputeItem, JghDictionary(answer).map_values(RiderComputeItem.from_dataTransferObject))
+    return defaultdict(
+        RiderComputeItem, ChainableDictionary(answer).map_values(RiderComputeItem.from_dataTransferObject)
+    )
 
 
 def read_rider_compute_list_from_json(dirpath: Path, filename: str) -> list[RiderComputeItem]:
@@ -130,7 +132,7 @@ def read_zwiftpower_90_day_best_watts_dict_from_json(
     answer = ZwiftPower90DayBestWattsDtoDictModel.model_validate(something, strict=True).root
     return defaultdict(
         ZwiftPower90DayBestWattsItem,
-        JghDictionary(answer).map_values(ZwiftPower90DayBestWattsItem.from_dataTransferObject),
+        ChainableDictionary(answer).map_values(ZwiftPower90DayBestWattsItem.from_dataTransferObject),
     )
 
 
@@ -158,7 +160,7 @@ def read_regression_modelling_dict_from_json(dirpath: Path, filename: str) -> di
     answer = RegressionModellingDtoDictModel.model_validate(something, strict=True).root
     return defaultdict(
         RegressionModellingItem,
-        JghDictionary(answer).map_values(RegressionModellingItem.from_dataTransferObject),
+        ChainableDictionary(answer).map_values(RegressionModellingItem.from_dataTransferObject),
     )
 
 
@@ -183,7 +185,7 @@ def write_zwiftpower_90_day_best_watts_dict_to_json(
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    data_as_dict_dto: JghDictionary[str, ZwiftPower90DayBestWattsDTO] = JghDictionary(data).map_values(
+    data_as_dict_dto: ChainableDictionary[str, ZwiftPower90DayBestWattsDTO] = ChainableDictionary(data).map_values(
         ZwiftPower90DayBestWattsItem.to_dataTransferObject
     )
     model = ZwiftPower90DayBestWattsDtoDictModel(data_as_dict_dto)
@@ -212,7 +214,7 @@ def write_regression_modelling_dict_to_json(
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    data_as_dict_dto: JghDictionary[str, RegressionModellingDTO] = JghDictionary(data).map_values(
+    data_as_dict_dto: ChainableDictionary[str, RegressionModellingDTO] = ChainableDictionary(data).map_values(
         RegressionModellingItem.to_dataTransferObject
     )
     model = RegressionModellingDtoDictModel(data_as_dict_dto)
@@ -291,7 +293,7 @@ def read_rider_list_from_single_event(dirpath: Path, filename: str) -> list[Team
     return TeamMemberItem.from_dataTransferObjects(answer_as_dto)
 
 
-def read_universe_of_riders_from_multiple_events_by_zwift_id(dirpath: Path) -> JghMultimap[str, TeamMemberItem]:
+def read_universe_of_riders_from_multiple_events_by_zwift_id(dirpath: Path) -> Multimap[str, TeamMemberItem]:
     """
     Reads every JSON event-result file in a directory and builds a lookup of
     the distinct team names associated with each rider across all events.
@@ -300,7 +302,7 @@ def read_universe_of_riders_from_multiple_events_by_zwift_id(dirpath: Path) -> J
         dirpath: Directory containing the event-result JSON files.
 
     Returns:
-        A JghMultimap mapping each rider's zwift_id to a list of the
+        A Multimap mapping each rider's zwift_id to a list of the
         distinct team names that rider appears under.
 
     Raises:
@@ -308,7 +310,7 @@ def read_universe_of_riders_from_multiple_events_by_zwift_id(dirpath: Path) -> J
     """
     file_paths: list[Path] = list_file_paths_recursive(dirpath, "*.json")
 
-    answer_as_list_dict: JghMultimap[str, TeamMemberItem] = JghMultimap()
+    answer_as_list_dict: Multimap[str, TeamMemberItem] = Multimap()
 
     for file_path in file_paths:
         file_name = file_path.name
@@ -321,7 +323,7 @@ def read_universe_of_riders_from_multiple_events_by_zwift_id(dirpath: Path) -> J
     return answer_as_list_dict
 
 
-def read_universe_of_riders_from_multiple_events_by_rider_name(dirpath: Path) -> JghMultimap[str, TeamMemberItem]:
+def read_universe_of_riders_from_multiple_events_by_rider_name(dirpath: Path) -> Multimap[str, TeamMemberItem]:
     """
     Reads every JSON event-result file in a directory and builds a lookup of
     the distinct team names associated with each rider across all events.
@@ -330,7 +332,7 @@ def read_universe_of_riders_from_multiple_events_by_rider_name(dirpath: Path) ->
         dirpath: Directory containing the event-result JSON files.
 
     Returns:
-        A JghMultimap mapping each rider's name to a list of the
+        A Multimap mapping each rider's name to a list of the
         distinct team names that rider appears under.
 
     Raises:
@@ -338,7 +340,7 @@ def read_universe_of_riders_from_multiple_events_by_rider_name(dirpath: Path) ->
     """
     file_paths: list[Path] = list_file_paths_recursive(dirpath, "*.json")
 
-    answer_as_list_dict: JghMultimap[str, TeamMemberItem] = JghMultimap()
+    answer_as_list_dict: Multimap[str, TeamMemberItem] = Multimap()
 
     for file_path in file_paths:
         file_name = file_path.name
@@ -390,7 +392,7 @@ def read_json_list_and_export_tabular(
         raise ValueError(f"No DTOs found after validating '{input_filename}'.")
 
     column_order = list(validated_list[0].model_fields.keys())
-    rows = JghList(validated_list).map(lambda dto: dto.model_dump(exclude_none=False))
+    rows = ChainableList(validated_list).map(lambda dto: dto.model_dump(exclude_none=False))
     dataframe = pd.DataFrame(rows, columns=column_order)
 
     write_dataframe_as_csv_file(output_dirpath, f"{stem}.csv", dataframe)

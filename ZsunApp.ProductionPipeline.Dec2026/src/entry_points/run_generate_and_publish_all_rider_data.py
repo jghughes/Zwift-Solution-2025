@@ -55,11 +55,11 @@ from typing import Any
 import pandas as pd
 
 from azure_blob_text_publishing import upload_text_to_blob_storage_in_azure
-from jgh_dictionary import JghDictionary
+from chainable_dictionary import ChainableDictionary
+from chainable_list import ChainableList
 from jgh_exceptions import AlertMessageError
 from jgh_formatting import format_timestamp_as_yyyy_mm_dd
 from jgh_internet_helpers import throw_if_no_internet_connection
-from jgh_list import JghList
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from jgh_read_write import (
     write_dataframe_as_csv_file,
@@ -172,14 +172,14 @@ async def main(route_name: str) -> None:
 
     items_rb = rider_repository.get_rider_compute_items_by_zwift_id(None)
     sorted_items_rb = (
-        JghList(items_rb.items())
+        ChainableList(items_rb.items())
         .order_by(
             lambda kv: kv[1].get_zwiftpower_ftp_wkg() if hasattr(kv[1], "get_zwiftpower_ftp_wkg") else 0.0,
             descending=True,  # highest w/kg first
         )
         .then_by(lambda kv: kv[1].name.casefold())  # ties: alphabetical by name
     )
-    dto_dict_rb = JghDictionary(sorted_items_rb).map_values(RiderComputeItem.to_dataTransferObject)
+    dto_dict_rb = ChainableDictionary(sorted_items_rb).map_values(RiderComputeItem.to_dataTransferObject)
     for row_num, (_, item) in enumerate(dto_dict_rb.items(), start=1):
         item.row = row_num
 
@@ -194,22 +194,22 @@ async def main(route_name: str) -> None:
 
     items_rs = rider_repository.get_rider_stats_items_by_zwift_id(None)
     sorted_items_rs = (
-        JghList(items_rs.items())
+        ChainableList(items_rs.items())
         .order_by(lambda kv: _safe_zwift_zftp_wkg(kv[1]), descending=True)  # highest w/kg first
         .then_by(lambda kv: kv[1].name.casefold())  # ties: alphabetical by name
     )
 
-    dto_dict_rs = JghDictionary(sorted_items_rs).map_values(RiderStatsItem.to_dataTransferObject)
+    dto_dict_rs = ChainableDictionary(sorted_items_rs).map_values(RiderStatsItem.to_dataTransferObject)
     for row_num, (_, rs_item) in enumerate(dto_dict_rs.items(), start=1):
         rs_item.row = row_num
 
     items_ra = rider_repository.get_rider_aliases_items_by_zwift_id(None)
     sorted_items_ra = (
-        JghList(items_ra.items())
+        ChainableList(items_ra.items())
         .order_by(lambda kv: kv[1].alias_rider_stats_item.casefold())  # alphabetical by name
         .then_by(lambda kv: kv[0])  # ties: by zwift id
     )
-    dto_dict_ra = JghDictionary(sorted_items_ra).map_values(RiderAliasesItem.to_dataTransferObject)
+    dto_dict_ra = ChainableDictionary(sorted_items_ra).map_values(RiderAliasesItem.to_dataTransferObject)
     for row_num, (_, ra_item) in enumerate(dto_dict_ra.items(), start=1):
         ra_item.row = row_num
 

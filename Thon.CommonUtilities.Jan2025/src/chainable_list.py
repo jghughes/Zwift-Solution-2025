@@ -13,21 +13,21 @@ type _NaPosition = Literal["first", "last"]
 type _Ordering[T] = tuple[Callable[[T], SupportsRichComparison | None], bool, _NaPosition | None]
 
 
-class JghList[T](list[T]):
+class ChainableList[T](list[T]):
     """
-    A regular list with LINQ-style conveniences added. Every JghList is a list: all inherited
+    A regular list with LINQ-style conveniences added. Every ChainableList is a list: all inherited
     behaviour is unchanged, mutators still return None, and None items are accepted like any other item.
 
     The methods added here never modify the list and never return the list itself. They return a
-    new JghList (or a plain value), so the result never shares state with the original list.
-    Slices, +, * and copy() also return a JghList, where a plain list would return a list.
+    new ChainableList (or a plain value), so the result never shares state with the original list.
+    Slices, +, * and copy() also return a ChainableList, where a plain list would return a list.
 
     Names follow C# LINQ (snake_case) except where Python already has a built-in of the same meaning
     (map, filter, any, all, sum, min, max). Where a built-in already does the job on a plain list
     (zip, concatenation with +), no method is added. list.count(value) is deliberately left as it is.
     """
 
-    # --- operations that keep the JghList type ---
+    # --- operations that keep the ChainableList type ---
 
     @overload
     def __getitem__(self, index: SupportsIndex, /) -> T: ...
@@ -50,7 +50,7 @@ class JghList[T](list[T]):
         return type(self)(super().__mul__(value))
 
     def copy(self) -> Self:
-        """Returns a shallow copy, as a JghList."""
+        """Returns a shallow copy, as a ChainableList."""
         return type(self)(self)
 
     # --- reading ---
@@ -81,7 +81,7 @@ class JghList[T](list[T]):
         """
         return next((item for item in reversed(self) if predicate is None or predicate(item)), default)
 
-    def take(self, count: int) -> JghList[T]:
+    def take(self, count: int) -> ChainableList[T]:
         """
         Returns a new list of the first `count` items (fewer if the list is shorter).
 
@@ -92,7 +92,7 @@ class JghList[T](list[T]):
             raise ValueError("count must not be negative")
         return self[:count]
 
-    def skip(self, count: int) -> JghList[T]:
+    def skip(self, count: int) -> ChainableList[T]:
         """
         Returns a new list without the first `count` items (empty if the list is shorter).
 
@@ -103,13 +103,13 @@ class JghList[T](list[T]):
             raise ValueError("count must not be negative")
         return self[count:]
 
-    def take_while(self, predicate: Callable[[T], bool]) -> JghList[T]:
+    def take_while(self, predicate: Callable[[T], bool]) -> ChainableList[T]:
         """Returns a new list of the leading items for which the predicate is true."""
-        return JghList(takewhile(predicate, self))
+        return ChainableList(takewhile(predicate, self))
 
-    def skip_while(self, predicate: Callable[[T], bool]) -> JghList[T]:
+    def skip_while(self, predicate: Callable[[T], bool]) -> ChainableList[T]:
         """Returns a new list without the leading items for which the predicate is true."""
-        return JghList(dropwhile(predicate, self))
+        return ChainableList(dropwhile(predicate, self))
 
     def any(self, predicate: Callable[[T], bool]) -> bool:
         """Returns True if the predicate is true for at least one item. False for an empty list."""
@@ -193,23 +193,23 @@ class JghList[T](list[T]):
 
     # --- transforming ---
 
-    def map[U](self, function: Callable[[T], U]) -> JghList[U]:
+    def map[U](self, function: Callable[[T], U]) -> ChainableList[U]:
         """Returns a new list of the results of applying the function to each item."""
-        return JghList(function(item) for item in self)
+        return ChainableList(function(item) for item in self)
 
-    def filter(self, predicate: Callable[[T], bool]) -> JghList[T]:
+    def filter(self, predicate: Callable[[T], bool]) -> ChainableList[T]:
         """Returns a new list of the items for which the predicate is true, in order."""
-        return JghList(item for item in self if predicate(item))
+        return ChainableList(item for item in self if predicate(item))
 
-    def partition(self, predicate: Callable[[T], bool]) -> tuple[JghList[T], JghList[T]]:
+    def partition(self, predicate: Callable[[T], bool]) -> tuple[ChainableList[T], ChainableList[T]]:
         """Returns (items for which the predicate is true, the remaining items), each in original order."""
-        matching: JghList[T] = JghList()
-        remaining: JghList[T] = JghList()
+        matching: ChainableList[T] = ChainableList()
+        remaining: ChainableList[T] = ChainableList()
         for item in self:
             (matching if predicate(item) else remaining).append(item)
         return matching, remaining
 
-    def distinct(self, key: Callable[[T], object] | None = None) -> JghList[T]:
+    def distinct(self, key: Callable[[T], object] | None = None) -> ChainableList[T]:
         """
         Returns a new list keeping only the first item for each distinct value, in original order.
 
@@ -220,7 +220,7 @@ class JghList[T](list[T]):
             The values (the items themselves if no key) must be hashable.
         """
         seen: set[object] = set()
-        result: JghList[T] = JghList()
+        result: ChainableList[T] = ChainableList()
         for item in self:
             identity = item if key is None else key(item)
             if identity not in seen:
@@ -228,14 +228,14 @@ class JghList[T](list[T]):
                 result.append(item)
         return result
 
-    def flatten[U](self: Iterable[Iterable[U]]) -> JghList[U]:
+    def flatten[U](self: Iterable[Iterable[U]]) -> ChainableList[U]:
         """
         Returns a new list with the items of each item, one level deep. A string item is flattened
         into its characters, as with itertools.chain.from_iterable.
         """
-        return JghList(inner for outer in self for inner in outer)
+        return ChainableList(inner for outer in self for inner in outer)
 
-    def batched(self, size: int) -> JghList[JghList[T]]:
+    def batched(self, size: int) -> ChainableList[ChainableList[T]]:
         """
         Returns a new list of consecutive sublists of the given size. The last one may be shorter.
 
@@ -244,17 +244,17 @@ class JghList[T](list[T]):
         """
         if size < 1:
             raise ValueError("size must be at least 1")
-        return JghList(self[start : start + size] for start in range(0, len(self), size))
+        return ChainableList(self[start : start + size] for start in range(0, len(self), size))
 
     @overload
     def order_by(
         self, key: Callable[[T], SupportsRichComparison], *, descending: bool = False
-    ) -> JghOrderedList[T]: ...
+    ) -> ChainableOrderedList[T]: ...
 
     @overload
     def order_by(
         self, key: Callable[[T], SupportsRichComparison | None], *, descending: bool = False, na_position: _NaPosition
-    ) -> JghOrderedList[T]: ...
+    ) -> ChainableOrderedList[T]: ...
 
     def order_by(
         self,
@@ -262,7 +262,7 @@ class JghList[T](list[T]):
         *,
         descending: bool = False,
         na_position: _NaPosition | None = None,
-    ) -> JghOrderedList[T]:
+    ) -> ChainableOrderedList[T]:
         """
         Returns a new list sorted by the key, ascending unless descending is true. The sort is stable.
         Chain then_by() on the result to break ties, as in LINQ's OrderBy().ThenBy().
@@ -278,17 +278,17 @@ class JghList[T](list[T]):
             TypeError: If two keys cannot be compared with each other.
         """
         orderings: tuple[_Ordering[T], ...] = ((key, descending, na_position),)
-        return JghOrderedList(_sorted(self, orderings), orderings)
+        return ChainableOrderedList(_sorted(self, orderings), orderings)
 
-    def group_by[K](self, key: Callable[[T], K]) -> dict[K, JghList[T]]:
+    def group_by[K](self, key: Callable[[T], K]) -> dict[K, ChainableList[T]]:
         """
-        Returns a dict mapping each key to a JghList of the items that have it. Keys appear in order of first
+        Returns a dict mapping each key to a ChainableList of the items that have it. Keys appear in order of first
         use and items keep their original order. None keys and None items are kept like any other.
-        Pass the result to JghMultimap.from_dict() for the multi-map API (which raises ValueError on None).
+        Pass the result to Multimap.from_dict() for the multi-map API (which raises ValueError on None).
         """
-        result: dict[K, JghList[T]] = {}
+        result: dict[K, ChainableList[T]] = {}
         for item in self:
-            result.setdefault(key(item), JghList()).append(item)
+            result.setdefault(key(item), ChainableList()).append(item)
         return result
 
     @overload
@@ -353,15 +353,15 @@ def _sorted[T](items: Iterable[T], orderings: tuple[_Ordering[T], ...]) -> list[
     return result
 
 
-class JghOrderedList[T](JghList[T]):
+class ChainableOrderedList[T](ChainableList[T]):
     """
-    The result of JghList.order_by(). It is a JghList that remembers how it was ordered so that
+    The result of ChainableList.order_by(). It is a ChainableList that remembers how it was ordered so that
     then_by() can add tie-breaking keys.
 
     Only a list returned directly by order_by() or then_by() can be extended with then_by(). A list
     derived from it (a slice, a copy, + or *, which keep this type) has no ordering, and then_by()
     raises ValueError on it, as LINQ has no ThenBy after Take. Copying and pickling an ordered list
-    yield a plain JghList.
+    yield a plain ChainableList.
     """
 
     def __init__(self, items: Iterable[T] = (), orderings: tuple[_Ordering[T], ...] = ()) -> None:
@@ -369,15 +369,17 @@ class JghOrderedList[T](JghList[T]):
         self._orderings = orderings
 
     def __reduce__(self) -> tuple[object, ...]:
-        return (JghList, (list(self),))
+        return (ChainableList, (list(self),))
 
     @overload
-    def then_by(self, key: Callable[[T], SupportsRichComparison], *, descending: bool = False) -> JghOrderedList[T]: ...
+    def then_by(
+        self, key: Callable[[T], SupportsRichComparison], *, descending: bool = False
+    ) -> ChainableOrderedList[T]: ...
 
     @overload
     def then_by(
         self, key: Callable[[T], SupportsRichComparison | None], *, descending: bool = False, na_position: _NaPosition
-    ) -> JghOrderedList[T]: ...
+    ) -> ChainableOrderedList[T]: ...
 
     def then_by(
         self,
@@ -385,7 +387,7 @@ class JghOrderedList[T](JghList[T]):
         *,
         descending: bool = False,
         na_position: _NaPosition | None = None,
-    ) -> JghOrderedList[T]:
+    ) -> ChainableOrderedList[T]:
         """
         Returns a new list sorted by the earlier keys and then, for items that tie, by this key.
         The parameters are as for order_by().
@@ -398,4 +400,4 @@ class JghOrderedList[T](JghList[T]):
         if not self._orderings:
             raise ValueError("then_by must follow order_by or then_by directly")
         orderings: tuple[_Ordering[T], ...] = (*self._orderings, (key, descending, na_position))
-        return JghOrderedList(_sorted(self, orderings), orderings)
+        return ChainableOrderedList(_sorted(self, orderings), orderings)

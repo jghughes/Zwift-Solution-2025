@@ -7,18 +7,18 @@ from types import ModuleType
 
 import pytest
 
-import jgh_dictionary
-import jgh_list
-import jgh_multimap
-from jgh_dictionary import JghDictionary
+import chainable_dictionary
+import chainable_list
+import multimap
+from chainable_dictionary import ChainableDictionary
 
-_AGES = JghDictionary({"ann": 31, "bob": 25, "cy": 40, "di": 25})
+_AGES = ChainableDictionary({"ann": 31, "bob": 25, "cy": 40, "di": 25})
 
 # --- it is a dict ---
 
 
 def test_is_a_dict_and_equals_a_plain_dict() -> None:
-    d = JghDictionary({"a": 1, "b": 2})
+    d = ChainableDictionary({"a": 1, "b": 2})
 
     assert isinstance(d, dict)
     assert d == {"a": 1, "b": 2}
@@ -26,7 +26,7 @@ def test_is_a_dict_and_equals_a_plain_dict() -> None:
 
 
 def test_inherited_behaviour_is_unchanged() -> None:
-    d = JghDictionary({"a": 1})
+    d = ChainableDictionary({"a": 1})
 
     d["b"] = 2
     d.update({"c": 3})
@@ -39,7 +39,7 @@ def test_inherited_behaviour_is_unchanged() -> None:
 
 
 def test_none_keys_and_values_are_accepted_like_any_other() -> None:
-    d = JghDictionary[str | None, int | None]()
+    d = ChainableDictionary[str | None, int | None]()
 
     d[None] = None
     d["x"] = None
@@ -49,80 +49,80 @@ def test_none_keys_and_values_are_accepted_like_any_other() -> None:
 
 def test_is_unhashable_like_a_dict() -> None:
     with pytest.raises(TypeError):
-        hash(JghDictionary({"a": 1}))
+        hash(ChainableDictionary({"a": 1}))
 
 
 def test_json_deepcopy_and_pickle_round_trip() -> None:
-    d = JghDictionary({"a": [1]})
+    d = ChainableDictionary({"a": [1]})
 
     assert json.dumps(d) == '{"a": [1]}'
     deep = copy.deepcopy(d)
-    assert type(deep) is JghDictionary
+    assert type(deep) is ChainableDictionary
     assert deep == d
     assert deep["a"] is not d["a"]
-    assert type(pickle.loads(pickle.dumps(d))) is JghDictionary  # noqa: S301 - our own data
+    assert type(pickle.loads(pickle.dumps(d))) is ChainableDictionary  # noqa: S301 - our own data
 
 
 # --- operations that keep the type ---
 
 
-def test_copy_returns_an_independent_jgh_dictionary() -> None:
-    d = JghDictionary({"a": 1})
+def test_copy_returns_an_independent_chainable_dictionary() -> None:
+    d = ChainableDictionary({"a": 1})
 
     duplicate = d.copy()
     duplicate["b"] = 2
 
-    assert type(duplicate) is JghDictionary
+    assert type(duplicate) is ChainableDictionary
     assert d == {"a": 1}
-    assert type(copy.copy(d)) is JghDictionary
+    assert type(copy.copy(d)) is ChainableDictionary
 
 
-def test_or_operators_return_a_jgh_dictionary() -> None:
-    d = JghDictionary({"a": 1, "b": 2})
+def test_or_operators_return_a_chainable_dictionary() -> None:
+    d = ChainableDictionary({"a": 1, "b": 2})
 
-    assert type(d | {"b": 9, "c": 3}) is JghDictionary
+    assert type(d | {"b": 9, "c": 3}) is ChainableDictionary
     assert d | {"b": 9, "c": 3} == {"a": 1, "b": 9, "c": 3}
-    assert type({"x": 0} | d) is JghDictionary
+    assert type({"x": 0} | d) is ChainableDictionary
     assert {"a": 0, "z": 0} | d == {"a": 1, "z": 0, "b": 2}
     assert d == {"a": 1, "b": 2}
 
 
 def test_in_place_or_modifies_and_keeps_the_type() -> None:
-    d = JghDictionary({"a": 1})
+    d = ChainableDictionary({"a": 1})
 
     d |= {"b": 2}
 
-    assert type(d) is JghDictionary
+    assert type(d) is ChainableDictionary
     assert d == {"a": 1, "b": 2}
 
 
-def test_fromkeys_returns_a_jgh_dictionary() -> None:
-    assert type(JghDictionary.fromkeys(["a", "b"], 0)) is JghDictionary
+def test_fromkeys_returns_a_chainable_dictionary() -> None:
+    assert type(ChainableDictionary.fromkeys(["a", "b"], 0)) is ChainableDictionary
 
 
 # --- from_items ---
 
 
 def test_from_items_maps_key_to_item() -> None:
-    result = JghDictionary.from_items(["apple", "kiwi"], len)
+    result = ChainableDictionary.from_items(["apple", "kiwi"], len)
 
-    assert type(result) is JghDictionary
+    assert type(result) is ChainableDictionary
     assert result == {5: "apple", 4: "kiwi"}
 
 
 def test_from_items_with_value_selector() -> None:
-    result = JghDictionary.from_items(["apple", "kiwi"], lambda s: s[0], len)
+    result = ChainableDictionary.from_items(["apple", "kiwi"], lambda s: s[0], len)
 
     assert result == {"a": 5, "k": 4}
 
 
 def test_from_items_rejects_duplicate_keys() -> None:
     with pytest.raises(ValueError, match="duplicate key"):
-        JghDictionary.from_items(["apple", "avocado"], lambda s: s[0])
+        ChainableDictionary.from_items(["apple", "avocado"], lambda s: s[0])
 
 
 def test_from_items_of_empty_input_is_empty() -> None:
-    assert JghDictionary.from_items([], str) == {}
+    assert ChainableDictionary.from_items([], str) == {}
 
 
 # --- reading ---
@@ -136,7 +136,7 @@ def test_contains_key_and_contains_value() -> None:
 
 
 def test_contains_value_works_with_unhashable_values() -> None:
-    d = JghDictionary({"a": [1, 2]})
+    d = ChainableDictionary({"a": [1, 2]})
 
     assert d.contains_value([1, 2])
     assert not d.contains_value([3])
@@ -155,7 +155,7 @@ def test_first_and_last_with_predicate() -> None:
 def test_first_and_last_default_when_nothing_matches() -> None:
     assert _AGES.first(lambda k, v: v > 100) is None
     assert _AGES.first(lambda k, v: v > 100, default=("none", 0)) == ("none", 0)
-    assert JghDictionary[str, int]().last(default="empty") == "empty"
+    assert ChainableDictionary[str, int]().last(default="empty") == "empty"
 
 
 def test_any_and_all() -> None:
@@ -166,7 +166,7 @@ def test_any_and_all() -> None:
 
 
 def test_any_is_false_and_all_is_true_when_empty() -> None:
-    empty = JghDictionary[str, int]()
+    empty = ChainableDictionary[str, int]()
 
     assert not empty.any(lambda k, v: True)
     assert empty.all(lambda k, v: False)
@@ -180,13 +180,13 @@ def test_min_by_and_max_by_return_the_entry_and_the_first_of_ties() -> None:
 
 def test_min_by_and_max_by_raise_on_empty() -> None:
     with pytest.raises(ValueError, match="empty"):
-        JghDictionary[str, int]().min_by(lambda k, v: v)
+        ChainableDictionary[str, int]().min_by(lambda k, v: v)
     with pytest.raises(ValueError, match="empty"):
-        JghDictionary[str, int]().max_by(lambda k, v: v)
+        ChainableDictionary[str, int]().max_by(lambda k, v: v)
 
 
 def test_min_by_and_max_by_reject_a_none_selection() -> None:
-    d = JghDictionary({"a": 1, "b": None})
+    d = ChainableDictionary({"a": 1, "b": None})
 
     with pytest.raises(ValueError, match="None key"):
         d.min_by(lambda k, v: v)  # type: ignore[arg-type, return-value]
@@ -202,7 +202,7 @@ def test_filter_variants_keep_order_and_return_new_dictionaries() -> None:
     by_key = _AGES.filter_keys(lambda k: len(k) == 2)
     by_value = _AGES.filter_values(lambda v: v > 30)
 
-    assert type(by_both) is JghDictionary
+    assert type(by_both) is ChainableDictionary
     assert list(by_both.items()) == [("bob", 25), ("cy", 40), ("di", 25)]
     assert by_key == {"cy": 40, "di": 25}
     assert by_value == {"ann": 31, "cy": 40}
@@ -214,8 +214,8 @@ def test_partition_splits_in_order() -> None:
 
     assert list(young) == ["bob", "di"]
     assert list(old) == ["ann", "cy"]
-    assert type(young) is JghDictionary
-    assert type(old) is JghDictionary
+    assert type(young) is ChainableDictionary
+    assert type(old) is ChainableDictionary
 
 
 def test_map_returns_a_plain_list() -> None:
@@ -228,14 +228,14 @@ def test_map_returns_a_plain_list() -> None:
 def test_map_values_keeps_keys_and_order() -> None:
     result = _AGES.map_values(lambda v: v * 2)
 
-    assert type(result) is JghDictionary
+    assert type(result) is ChainableDictionary
     assert list(result.items()) == [("ann", 62), ("bob", 50), ("cy", 80), ("di", 50)]
 
 
 def test_map_keys_keeps_values_and_order() -> None:
     result = _AGES.map_keys(str.upper)
 
-    assert type(result) is JghDictionary
+    assert type(result) is ChainableDictionary
     assert list(result.items()) == [("ANN", 31), ("BOB", 25), ("CY", 40), ("DI", 25)]
 
 
@@ -245,7 +245,7 @@ def test_map_keys_rejects_collisions() -> None:
 
 
 def test_transforms_of_an_empty_dictionary_are_empty() -> None:
-    empty = JghDictionary[str, int]()
+    empty = ChainableDictionary[str, int]()
 
     assert empty.filter(lambda k, v: True) == {}
     assert empty.map(lambda k, v: v) == []
@@ -260,7 +260,7 @@ def test_transforms_of_an_empty_dictionary_are_empty() -> None:
 def test_order_by_value_ascending_is_stable() -> None:
     result = _AGES.order_by(lambda k, v: v)
 
-    assert type(result) is JghDictionary
+    assert type(result) is ChainableDictionary
     assert list(result) == ["bob", "di", "ann", "cy"]
 
 
@@ -281,7 +281,7 @@ def test_order_by_does_not_modify_the_original() -> None:
 
 
 def test_order_by_rejects_none_unless_na_position_is_given() -> None:
-    d = JghDictionary({"a": 2, "b": None, "c": 1})
+    d = ChainableDictionary({"a": 2, "b": None, "c": 1})
 
     with pytest.raises(ValueError, match="None key"):
         d.order_by(lambda k, v: v)  # type: ignore[arg-type, return-value]
@@ -294,11 +294,11 @@ def test_order_by_rejects_none_unless_na_position_is_given() -> None:
 
 
 def test_merge_other_wins_by_default_and_original_positions_are_kept() -> None:
-    d = JghDictionary({"a": 1, "b": 2})
+    d = ChainableDictionary({"a": 1, "b": 2})
 
     result = d.merge({"b": 20, "c": 30})
 
-    assert type(result) is JghDictionary
+    assert type(result) is ChainableDictionary
     assert list(result.items()) == [("a", 1), ("b", 20), ("c", 30)]
     assert d == {"a": 1, "b": 2}
 
@@ -310,7 +310,7 @@ def test_merge_with_resolver_only_resolves_conflicts() -> None:
         calls.append((key, mine, theirs))
         return mine + theirs
 
-    result = JghDictionary({"a": 1, "b": 2}).merge({"b": 20, "c": 30}, resolve)
+    result = ChainableDictionary({"a": 1, "b": 2}).merge({"b": 20, "c": 30}, resolve)
 
     assert result == {"a": 1, "b": 22, "c": 30}
     assert calls == [("b", 2, 20)]
@@ -319,7 +319,7 @@ def test_merge_with_resolver_only_resolves_conflicts() -> None:
 def test_merge_accepts_any_mapping() -> None:
     from types import MappingProxyType
 
-    assert JghDictionary({"a": 1}).merge(MappingProxyType({"b": 2})) == {"a": 1, "b": 2}
+    assert ChainableDictionary({"a": 1}).merge(MappingProxyType({"b": 2})) == {"a": 1, "b": 2}
 
 
 def test_except_keys_and_intersect_keys_keep_order_and_ignore_unknown_keys() -> None:
@@ -335,14 +335,14 @@ def test_except_and_intersect_return_independent_dictionaries() -> None:
     result["new"] = 1
 
     assert "new" not in _AGES
-    assert type(result) is JghDictionary
+    assert type(result) is ChainableDictionary
 
 
 # --- modifying ---
 
 
 def test_add_rejects_an_existing_key_and_changes_nothing() -> None:
-    d = JghDictionary({"a": 1})
+    d = ChainableDictionary({"a": 1})
 
     d.add("b", 2)
     with pytest.raises(ValueError, match="already exists"):
@@ -352,7 +352,7 @@ def test_add_rejects_an_existing_key_and_changes_nothing() -> None:
 
 
 def test_try_add() -> None:
-    d = JghDictionary({"a": 1})
+    d = ChainableDictionary({"a": 1})
 
     assert d.try_add("b", 2) is True
     assert d.try_add("a", 99) is False
@@ -360,7 +360,7 @@ def test_try_add() -> None:
 
 
 def test_remove_never_raises() -> None:
-    d = JghDictionary({"a": 1})
+    d = ChainableDictionary({"a": 1})
 
     assert d.remove("a") is True
     assert d.remove("a") is False
@@ -368,7 +368,7 @@ def test_remove_never_raises() -> None:
 
 
 def test_remove_where_returns_the_count() -> None:
-    d = JghDictionary(_AGES)
+    d = ChainableDictionary(_AGES)
 
     removed = d.remove_where(lambda k, v: v == 25)
 
@@ -378,7 +378,7 @@ def test_remove_where_returns_the_count() -> None:
 
 
 def test_get_or_add_calls_the_factory_only_when_absent() -> None:
-    d = JghDictionary({"a": 1})
+    d = ChainableDictionary({"a": 1})
     calls: list[str] = []
 
     def factory(key: str) -> int:
@@ -392,7 +392,7 @@ def test_get_or_add_calls_the_factory_only_when_absent() -> None:
 
 
 def test_get_or_add_adds_nothing_if_the_factory_raises() -> None:
-    d = JghDictionary[str, int]()
+    d = ChainableDictionary[str, int]()
 
     def failing(key: str) -> int:
         raise RuntimeError("boom")
@@ -404,7 +404,7 @@ def test_get_or_add_adds_nothing_if_the_factory_raises() -> None:
 
 
 def test_get_or_add_supports_the_grouping_idiom() -> None:
-    groups = JghDictionary[str, list[int]]()
+    groups = ChainableDictionary[str, list[int]]()
 
     for word_length in [1, 2, 1]:
         groups.get_or_add("k", lambda key: []).append(word_length)
@@ -413,7 +413,7 @@ def test_get_or_add_supports_the_grouping_idiom() -> None:
 
 
 def test_add_or_update_adds_then_updates_and_returns_the_stored_value() -> None:
-    d = JghDictionary[str, int]()
+    d = ChainableDictionary[str, int]()
 
     assert d.add_or_update("a", 1, lambda k, v: v + 10) == 1
     assert d.add_or_update("a", 1, lambda k, v: v + 10) == 11
@@ -435,8 +435,8 @@ def _modules_imported_by(module: ModuleType) -> set[str]:
 
 
 def test_modules_are_independent() -> None:
-    """None of jgh_dictionary, jgh_list and jgh_multimap may import another, so a circular import is impossible."""
-    assert "jgh_list" not in _modules_imported_by(jgh_dictionary)
-    assert "jgh_multimap" not in _modules_imported_by(jgh_dictionary)
-    assert "jgh_dictionary" not in _modules_imported_by(jgh_multimap)
-    assert "jgh_dictionary" not in _modules_imported_by(jgh_list)
+    """None of chainable_dictionary, chainable_list and multimap may import another, so a circular import is impossible."""
+    assert "chainable_list" not in _modules_imported_by(chainable_dictionary)
+    assert "multimap" not in _modules_imported_by(chainable_dictionary)
+    assert "chainable_dictionary" not in _modules_imported_by(multimap)
+    assert "chainable_dictionary" not in _modules_imported_by(chainable_list)

@@ -1,7 +1,7 @@
 import numpy as np
 from numpy.typing import NDArray
 
-from jgh_list import JghList
+from chainable_list import ChainableList
 from paceline_constants import ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL
 from paceline_modelling_items import PacelineIngredientsItem
 from rider_compute_item import RiderComputeItem
@@ -9,16 +9,16 @@ from rider_compute_item import RiderComputeItem
 # All of these functions are called during parallel processing. Logging forbidden
 
 
-def order_paceline_by_desired_order_of_riders(riders: list[RiderComputeItem]) -> JghList[RiderComputeItem]:
+def order_paceline_by_desired_order_of_riders(riders: list[RiderComputeItem]) -> ChainableList[RiderComputeItem]:
     """
     Reorder the list of riders to match the desired order.
     """
     return _arrange_riders_by_zwiftracingapp_zpFTP_strength(riders=riders)
 
 
-def _arrange_riders_by_zwiftracingapp_zpFTP_strength(riders: list[RiderComputeItem]) -> JghList[RiderComputeItem]:
+def _arrange_riders_by_zwiftracingapp_zpFTP_strength(riders: list[RiderComputeItem]) -> ChainableList[RiderComputeItem]:
     sorted_riders = (
-        JghList(riders)
+        ChainableList(riders)
         .order_by(lambda rider: rider.get_zwiftpower_ftp_wkg(), descending=True)
         .then_by(lambda rider: rider.get_repeatable_1_minute_pull_wkg(), descending=True)
         .then_by(lambda rider: rider.name.casefold())
@@ -28,9 +28,9 @@ def _arrange_riders_by_zwiftracingapp_zpFTP_strength(riders: list[RiderComputeIt
 
 def _arrange_riders_by_1_minute_strength(
     riders: list[RiderComputeItem], slope_percent: float = 0.0
-) -> JghList[RiderComputeItem]:
+) -> ChainableList[RiderComputeItem]:
     sorted_riders = (
-        JghList(riders)
+        ChainableList(riders)
         .order_by(lambda rider: rider.get_repeatable_1_minute_pull_wkg(), descending=True)
         .then_by(lambda rider: rider.get_zwiftpower_ftp_wkg(), descending=True)
         .then_by(lambda rider: rider.name.casefold())
@@ -40,7 +40,7 @@ def _arrange_riders_by_1_minute_strength(
 
 def _arrange_riders_by_1_minute_strength_interleaved(
     riders: list[RiderComputeItem], slope_percent: float = 0.0
-) -> JghList[RiderComputeItem]:
+) -> ChainableList[RiderComputeItem]:
     """
     Arrange the riders in an optimal order based on their strength metric.
 
@@ -57,11 +57,11 @@ def _arrange_riders_by_1_minute_strength_interleaved(
     - This pattern continues until all riders are placed.
 
     Returns:
-        JghList[RiderComputeItem]: The list of riders arranged in the optimal interleaved order.
+        ChainableList[RiderComputeItem]: The list of riders arranged in the optimal interleaved order.
     """
     # Step 1: Calculate the strength of each rider and sort them in descending order
     sorted_riders = (
-        JghList(riders)
+        ChainableList(riders)
         .order_by(lambda rider: rider.get_repeatable_1_minute_pull_wkg(), descending=True)
         .then_by(lambda rider: rider.get_zwiftpower_ftp_wkg(), descending=True)
         .then_by(lambda rider: rider.name.casefold())
@@ -75,9 +75,9 @@ def _arrange_riders_by_1_minute_strength_interleaved(
     return optimal_order
 
 
-def select_n_riders_at_the_top_of_the_list(riders: list[RiderComputeItem], n: int) -> JghList[RiderComputeItem]:
+def select_n_riders_at_the_top_of_the_list(riders: list[RiderComputeItem], n: int) -> ChainableList[RiderComputeItem]:
     # we assume the riders have already been sorted from best to worst. we just take the top n
-    return JghList(riders).take(n)
+    return ChainableList(riders).take(n)
 
 
 def prune_all_paceline_rotation_sequences_in_the_total_search_space(

@@ -39,7 +39,7 @@ def _remove_all[T](values: list[T], value: T) -> int:
     return removed
 
 
-class JghMultimap[TKey, TValue]:
+class Multimap[TKey, TValue]:
     """
     A multi-map: each key maps to an ordered list of values, like a C# Dictionary<TKey, List<TValue>> that never
     needs the "if key not in d: d[key] = []" ritual, and like a C# Lookup in that a missing key gives an empty list.
@@ -74,7 +74,7 @@ class JghMultimap[TKey, TValue]:
     round trip turns non-string keys into strings, which is a JSON limitation.
 
     The storage (_store) is private, and each instance has its own. The methods are grouped in the same order as
-    in JghList: conversion, the dictionary protocol, reading, then modifying.
+    in ChainableList: conversion, the dictionary protocol, reading, then modifying.
     """
 
     def __init__(self) -> None:
@@ -183,7 +183,7 @@ class JghMultimap[TKey, TValue]:
 
     def __eq__(self, other: object) -> bool:
         """Equal if the keys match (in any order, like dict) and each key's list matches (in order)."""
-        if not isinstance(other, JghMultimap):
+        if not isinstance(other, Multimap):
             return NotImplemented
         return self._store == other._store
 

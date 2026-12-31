@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from chainable_list import ChainableList
 from custom_file_read_write import (
     read_rider_compute_list_from_json,
     read_universe_of_riders_from_multiple_events_by_rider_name,
@@ -11,11 +12,10 @@ from custom_file_read_write import (
     write_team_member_list_to_json,
 )
 from jgh_exceptions import AlertMessageError
-from jgh_list import JghList
 from jgh_logging import log_event, setup_json_logging
-from jgh_multimap import JghMultimap
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from jgh_read_write import write_dataframe_as_xlsx_file
+from multimap import Multimap
 from rider_compute_item import RiderComputeItem
 from storage_config import (
     DIRPATH_LOGGING,
@@ -38,16 +38,18 @@ drs_team_member_filename_as_json = FILENAME_TEAM_MEMBER_DTO_JSON_LIST
 drs_team_member_filename_as_xlsx = FILENAME_TEAM_MEMBER_DTO_XLSX_LIST
 
 
-def build_distinct_team_member_items_by_team_name(team_member_items: list[TeamMemberItem]) -> JghList[TeamMemberItem]:
+def build_distinct_team_member_items_by_team_name(
+    team_member_items: list[TeamMemberItem],
+) -> ChainableList[TeamMemberItem]:
     """Return a new list keeping only the first item for each team name, in original order."""
-    return JghList(team_member_items).distinct(key=lambda team_member_item: team_member_item.team_name)
+    return ChainableList(team_member_items).distinct(key=lambda team_member_item: team_member_item.team_name)
 
 
 def build_distinct_team_member_items_dict_by_zwift_id(
-    team_member_items_dict_by_zwift_id: JghMultimap[str, TeamMemberItem],
-) -> JghMultimap[str, TeamMemberItem]:
+    team_member_items_dict_by_zwift_id: Multimap[str, TeamMemberItem],
+) -> Multimap[str, TeamMemberItem]:
     """Return a new dictionary in which each Zwift id's team member items have unique team names. The input is not modified."""
-    distinct_team_member_items_dict_by_zwift_id: JghMultimap[str, TeamMemberItem] = JghMultimap[str, TeamMemberItem]()
+    distinct_team_member_items_dict_by_zwift_id: Multimap[str, TeamMemberItem] = Multimap[str, TeamMemberItem]()
     for zwift_id in team_member_items_dict_by_zwift_id:
         distinct_team_member_items_dict_by_zwift_id[zwift_id] = build_distinct_team_member_items_by_team_name(
             team_member_items_dict_by_zwift_id[zwift_id]
@@ -56,10 +58,10 @@ def build_distinct_team_member_items_dict_by_zwift_id(
 
 
 def build_distinct_team_member_items_dict_by_rider_name(
-    team_member_items_dict_by_rider_name: JghMultimap[str, TeamMemberItem],
-) -> JghMultimap[str, TeamMemberItem]:
+    team_member_items_dict_by_rider_name: Multimap[str, TeamMemberItem],
+) -> Multimap[str, TeamMemberItem]:
     """Return a new dictionary in which each rider name's team member items have unique team names. The input is not modified."""
-    distinct_team_member_items_dict_by_rider_name: JghMultimap[str, TeamMemberItem] = JghMultimap[str, TeamMemberItem]()
+    distinct_team_member_items_dict_by_rider_name: Multimap[str, TeamMemberItem] = Multimap[str, TeamMemberItem]()
     for rider_name in team_member_items_dict_by_rider_name:
         distinct_team_member_items_dict_by_rider_name[rider_name] = build_distinct_team_member_items_by_team_name(
             team_member_items_dict_by_rider_name[rider_name]
@@ -76,13 +78,13 @@ def build_rider_compute_items_dict_by_zwift_id(
 
 def match_team_member_items_to_rider_compute_items(
     rider_compute_items: list[RiderComputeItem],
-    team_member_items_dict_by_zwift_id: JghMultimap[str, TeamMemberItem],
-) -> JghMultimap[RiderComputeItem, TeamMemberItem]:
+    team_member_items_dict_by_zwift_id: Multimap[str, TeamMemberItem],
+) -> Multimap[RiderComputeItem, TeamMemberItem]:
     """Return a new dictionary with every rider compute item as a key, holding the team member items of matching riders.
 
     Team member items whose Zwift id is not in the rider compute items are ignored. The inputs are not modified.
     """
-    team_member_items_dict_by_rider_compute_item: JghMultimap[RiderComputeItem, TeamMemberItem] = JghMultimap[
+    team_member_items_dict_by_rider_compute_item: Multimap[RiderComputeItem, TeamMemberItem] = Multimap[
         RiderComputeItem, TeamMemberItem
     ]()
     for rider_compute_item in rider_compute_items:
@@ -99,15 +101,17 @@ def match_team_member_items_to_rider_compute_items(
 
 
 def _join_team_names_alphabetically(team_member_items: list[TeamMemberItem]) -> str:
-    return " | ".join(JghList(team_member_items).order_by(lambda z: z.team_name.casefold()).map(lambda z: z.team_name))
+    return " | ".join(
+        ChainableList(team_member_items).order_by(lambda z: z.team_name.casefold()).map(lambda z: z.team_name)
+    )
 
 
 def build_lookup_rows_per_rider_compute_item(
-    team_member_items_dict_by_rider_compute_item: JghMultimap[RiderComputeItem, TeamMemberItem],
-) -> JghList[tuple[RiderComputeItem, str]]:
+    team_member_items_dict_by_rider_compute_item: Multimap[RiderComputeItem, TeamMemberItem],
+) -> ChainableList[tuple[RiderComputeItem, str]]:
     """Return (rider compute item, 'team A | team B') rows for riders with team names, sorted by team names then name."""
     return (
-        JghList(team_member_items_dict_by_rider_compute_item.keys())
+        ChainableList(team_member_items_dict_by_rider_compute_item.keys())
         .filter(lambda rider_compute_item: len(team_member_items_dict_by_rider_compute_item[rider_compute_item]) > 0)
         .map(
             lambda rider_compute_item: (
@@ -121,11 +125,11 @@ def build_lookup_rows_per_rider_compute_item(
 
 
 def build_lookup_rows_per_rider_name(
-    team_member_items_dict_by_rider_name: JghMultimap[str, TeamMemberItem],
-) -> JghList[tuple[str, str]]:
+    team_member_items_dict_by_rider_name: Multimap[str, TeamMemberItem],
+) -> ChainableList[tuple[str, str]]:
     """Return (rider name, 'team A | team B') rows for riders with team names, sorted by team names then name."""
     return (
-        JghList(team_member_items_dict_by_rider_name.keys())
+        ChainableList(team_member_items_dict_by_rider_name.keys())
         .filter(lambda rider_name: len(team_member_items_dict_by_rider_name[rider_name]) > 0)
         .map(
             lambda rider_name: (
@@ -201,7 +205,7 @@ def main01() -> None:
 
     # step 2: read DRS riders from all events in season
     print(f"\nreading DRS riders from all events in season\n   Dirpath: {generated_drs_events_results_dirpath}")
-    drs_team_member_items_dict_by_zwift_id: JghMultimap[str, TeamMemberItem] = (
+    drs_team_member_items_dict_by_zwift_id: Multimap[str, TeamMemberItem] = (
         read_universe_of_riders_from_multiple_events_by_zwift_id(generated_drs_events_results_dirpath)
     )
     print(f"\nriders\n   {drs_team_member_items_dict_by_zwift_id.count_of_keys}")
@@ -230,7 +234,7 @@ def main01() -> None:
 
     # step 5: save team member items list to Excel file
     team_member_items_as_list = (
-        JghList(team_member_items_dict_by_rider_compute_item.all_values())
+        ChainableList(team_member_items_dict_by_rider_compute_item.all_values())
         .order_by(lambda z: z.team_name.casefold())
         .then_by(lambda z: z.rider_name.casefold())
     )
@@ -270,7 +274,7 @@ def main02() -> None:
 
     # step 2: read ZRL riders from all events in season
     print(f"\nreading ZRL riders from all events in season\n   Dirpath: {generated_zrl_events_results_dirpath}")
-    zrl_team_member_items_dict_by_rider_name: JghMultimap[str, TeamMemberItem] = (
+    zrl_team_member_items_dict_by_rider_name: Multimap[str, TeamMemberItem] = (
         read_universe_of_riders_from_multiple_events_by_rider_name(generated_zrl_events_results_dirpath)
     )
     print(f"\nriders\n   {zrl_team_member_items_dict_by_rider_name.count_of_keys}")

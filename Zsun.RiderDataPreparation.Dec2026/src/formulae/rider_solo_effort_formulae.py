@@ -1,8 +1,8 @@
 from collections.abc import Callable
 
+from chainable_list import ChainableList
 from cycling_physics_constants import AERO_POSITION_FACTOR_DEFAULT
 from cycling_physics_formulae import find_highest_value_that_is_not_too_high_using_binary_search
-from jgh_list import JghList
 from rider_compute_item import RiderComputeItem
 from rider_speed_power_formulae import calculate_rider_kph_from_watts
 from route_item import RouteItem
@@ -363,7 +363,9 @@ def _add_residual_distance_to_route_segments(route: RouteItem) -> None:
 
     # tolerance avoids appending ever-smaller segments because of floating point rounding
     if residual_distance > 1e-9:
-        zero_slope_segment = JghList(route.route_segments).first(lambda segment: segment.segment_slope_percent == 0.0)
+        zero_slope_segment = ChainableList(route.route_segments).first(
+            lambda segment: segment.segment_slope_percent == 0.0
+        )
         if zero_slope_segment:
             zero_slope_segment.segment_length_km += residual_distance
         else:
