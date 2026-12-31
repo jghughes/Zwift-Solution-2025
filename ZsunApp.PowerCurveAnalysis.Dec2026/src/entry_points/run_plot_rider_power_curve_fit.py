@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from tabulate import tabulate
 
 from application_exceptions import AlertMessageError
-from bundle_of_datasets_to_plot import BundleOfDatasetsToPlot, PortrayalEnum
+from bundle_of_datasets_to_plot import BundleOfDatasetsToPlot, CurveSamplingEnum, CurveXRangeEnum
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
 from dataset_to_plot import FittedCurveKindEnum
 from file_path_validation import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
@@ -63,7 +63,8 @@ def validate_dirpaths_and_filenames() -> None:
 
 def plot_chart_for_single_rider(
     bundle: BundleOfDatasetsToPlot,
-    portrayal_enum: PortrayalEnum,
+    sampling: CurveSamplingEnum,
+    x_range: CurveXRangeEnum,
     must_plot_composite_curve_only: bool = False,
 ) -> None:
     """
@@ -76,7 +77,8 @@ def plot_chart_for_single_rider(
 
     Args:
         bundle: The rider's fitted curves and raw data. The rider's name is used as the chart title.
-        portrayal_enum: The style to use for plotting the curves.
+        sampling: At which x values the fitted curves are evaluated.
+        x_range: Which stretch of the x axis each fitted curve covers.
         must_plot_composite_curve_only: If True, only the composite curve is plotted.
     """
     raw_datasets = [
@@ -102,7 +104,7 @@ def plot_chart_for_single_rider(
     if must_plot_composite_curve_only:
         plot_dataset(make_composite_line_dataset_to_plot(bundle))
     else:
-        for line_dataset in make_fitted_line_datasets_to_plot(bundle, portrayal_enum):
+        for line_dataset in make_fitted_line_datasets_to_plot(bundle, sampling, x_range):
             plot_dataset(line_dataset)
 
     plt.xlabel("Duration (minutes)")
@@ -124,7 +126,9 @@ def plot_comparative_charts_for_list_of_riders(
     dict_of_bundles_to_plot: dict[str, BundleOfDatasetsToPlot],
 ) -> None:
     dict_of_line_datasets_to_plot = {
-        rider_name: make_fitted_line_datasets_to_plot(bundle_to_plot, PortrayalEnum.SMOOTH)
+        rider_name: make_fitted_line_datasets_to_plot(
+            bundle_to_plot, CurveSamplingEnum.EVENLY_SPACED, CurveXRangeEnum.EACH_CURVE_WITHIN_ITS_OWN_ZONE
+        )
         for rider_name, bundle_to_plot in dict_of_bundles_to_plot.items()
     }
     plot_chart_of_line_datasets_for_list_of_riders(
@@ -301,13 +305,20 @@ def main(team_name: str, zwift_ids_of_riders_to_model: list[str], zwift_id_of_ri
 
     plot_chart_for_single_rider(
         bundle_to_plot,
-        PortrayalEnum.SMOOTH,
+        CurveSamplingEnum.EVENLY_SPACED,
+        CurveXRangeEnum.EACH_CURVE_WITHIN_ITS_OWN_ZONE,
     )
     plot_chart_for_single_rider(
         bundle_to_plot,
-        PortrayalEnum.FULL_RANGE,
+        CurveSamplingEnum.EVENLY_SPACED,
+        CurveXRangeEnum.ONE_SHARED_RANGE_FOR_ALL_CURVES,
     )
-    plot_chart_for_single_rider(bundle_to_plot, PortrayalEnum.SMOOTH, must_plot_composite_curve_only=True)
+    plot_chart_for_single_rider(
+        bundle_to_plot,
+        CurveSamplingEnum.EVENLY_SPACED,
+        CurveXRangeEnum.EACH_CURVE_WITHIN_ITS_OWN_ZONE,
+        must_plot_composite_curve_only=True,
+    )
 
     # plot multiple riders on shared charts for side-by-side visual comparison
     plot_comparative_charts_for_list_of_riders(

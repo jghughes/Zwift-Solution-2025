@@ -3,7 +3,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from application_exceptions import AlertMessageError
-from bundle_of_datasets_to_plot import BundleOfDatasetsToPlot, PortrayalEnum
+from bundle_of_datasets_to_plot import BundleOfDatasetsToPlot, CurveSamplingEnum, CurveXRangeEnum
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
 from dataset_to_plot import ColorEnum, DatasetToPlot, FittedCurveKindEnum, PlotKindEnum
 from matplotlib_axis_tick_helpers import (
@@ -124,18 +124,28 @@ def make_bundle_of_datasets_to_plot(
 
 def make_fitted_line_datasets_to_plot(
     self: BundleOfDatasetsToPlot,
-    style: PortrayalEnum,
+    sampling: CurveSamplingEnum,
+    x_range: CurveXRangeEnum,
     x_min: float | None = None,
     x_max: float | None = None,
 ) -> list[DatasetToPlot]:
     """
-    Evaluate the three fitted curves according to style, as line datasets.
+    Evaluate the three fitted curves as line datasets, sampled and ranged as requested.
 
     x_min and x_max default to the extent of the raw data (x_min is never
-    below 1 second). For RAW_POINTS and SMOOTH they clip each curve to its own zone; a curve left
-    with no x values is omitted. For FULL_RANGE they set the shared x range directly, and may
+    below 1 second). With EACH_CURVE_WITHIN_ITS_OWN_ZONE they clip each curve to its own zone; a curve left
+    with no x values is omitted. With ONE_SHARED_RANGE_FOR_ALL_CURVES they set the shared x range directly, and may
     extend beyond the raw data.
+
+    Raises:
+        ValueError: If x_min is not less than x_max, or if sampling is AT_RAW_SAMPLE_POINTS together with
+            ONE_SHARED_RANGE_FOR_ALL_CURVES, because the raw sample points belong to the zones, not to a shared range.
     """
+    if (
+        sampling is CurveSamplingEnum.AT_RAW_SAMPLE_POINTS
+        and x_range is CurveXRangeEnum.ONE_SHARED_RANGE_FOR_ALL_CURVES
+    ):
+        raise ValueError("AT_RAW_SAMPLE_POINTS cannot be combined with ONE_SHARED_RANGE_FOR_ALL_CURVES.")
     rider = self.rider
     zone_x_values = [
         self.sprint_dataset.x_values,
@@ -149,19 +159,15 @@ def make_fitted_line_datasets_to_plot(
         raise ValueError(f"x range is empty: x_min {lo} must be less than x_max {hi}.")
 
     def x_for(zone_x_values_to_clip: NDArray[np.float64]) -> NDArray[np.float64]:
-        match style:
-            case PortrayalEnum.FULL_RANGE:
-                return np.linspace(start=lo, stop=hi, num=500)
-            case PortrayalEnum.SMOOTH:
-                zone_lo = max(lo, float(zone_x_values_to_clip.min()))
-                zone_hi = min(hi, float(zone_x_values_to_clip.max()))
-                if zone_lo < zone_hi:
-                    return np.linspace(start=zone_lo, stop=zone_hi, num=200)
-                return np.array([], dtype=float)
-            case PortrayalEnum.RAW_POINTS:
-                return zone_x_values_to_clip[(zone_x_values_to_clip >= lo) & (zone_x_values_to_clip <= hi)]
-            case _:
-                raise ValueError("PortrayalEnum value. not recognized. this is a coding error.")
+        if x_range is CurveXRangeEnum.ONE_SHARED_RANGE_FOR_ALL_CURVES:
+            return np.linspace(start=lo, stop=hi, num=500)
+        if sampling is CurveSamplingEnum.EVENLY_SPACED:
+            zone_lo = max(lo, float(zone_x_values_to_clip.min()))
+            zone_hi = min(hi, float(zone_x_values_to_clip.max()))
+            if zone_lo < zone_hi:
+                return np.linspace(start=zone_lo, stop=zone_hi, num=200)
+            return np.array([], dtype=float)
+        return zone_x_values_to_clip[(zone_x_values_to_clip >= lo) & (zone_x_values_to_clip <= hi)]
 
     x_sprint, x_cp_w_prime, x_endurance = (x_for(x_values) for x_values in zone_x_values)
     # fmt: off
@@ -219,7 +225,9 @@ def make_composite_line_dataset_to_plot(self: BundleOfDatasetsToPlot) -> Dataset
     of class RiderComputeItem(FrozenZwiftIdBase).
     """
     rider = self.rider
-    fitted_line_datasets = make_fitted_line_datasets_to_plot(self, PortrayalEnum.RAW_POINTS)
+    fitted_line_datasets = make_fitted_line_datasets_to_plot(
+        self, CurveSamplingEnum.AT_RAW_SAMPLE_POINTS, CurveXRangeEnum.EACH_CURVE_WITHIN_ITS_OWN_ZONE
+    )
     if not fitted_line_datasets:
         raise AlertMessageError(f"Rider {rider.name} has no raw data points from which to build a composite curve.")
     aggregate_x_values = np.concatenate([line_dataset.x_values for line_dataset in fitted_line_datasets])

@@ -5,10 +5,20 @@ from dataset_to_plot import DatasetToPlot
 from rider_compute_item import RiderComputeItem
 
 
-class PortrayalEnum(Enum):
-    RAW_POINTS = "raw_points"  # each line dataset at the raw x values of the zone it was fitted to
-    SMOOTH = "smooth"  # each line dataset smooth, only across the x range of its own zone
-    FULL_RANGE = "full_range"  # all three line datasets smooth, across one shared x range
+class CurveSamplingEnum(Enum):
+    """At which x values a fitted curve is evaluated to make a line dataset."""
+
+    AT_RAW_SAMPLE_POINTS = "at_raw_sample_points"  # only at the x values of the raw samples the curve was fitted to
+    EVENLY_SPACED = "evenly_spaced"  # at evenly spaced x values, which draws a smooth line
+
+
+class CurveXRangeEnum(Enum):
+    """Which stretch of the x axis a fitted curve covers when it is drawn."""
+
+    EACH_CURVE_WITHIN_ITS_OWN_ZONE = (
+        "each_curve_within_its_own_zone"  # sprint, cp_w_prime and endurance each cover only their own zone
+    )
+    ONE_SHARED_RANGE_FOR_ALL_CURVES = "one_shared_range_for_all_curves"  # all three curves cover the same x range
 
 
 @dataclass(frozen=True)
