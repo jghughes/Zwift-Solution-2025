@@ -26,6 +26,7 @@ from cycling_physics_constants import DEFAULT_ROAD_SLOPE_PERCENT
 from file_path_validation import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from file_reading_and_writing import write_text_with_html_file_extension
 from internet_connectivity import throw_if_no_internet_connection
+from number_and_time_formatting import format_byte_count_for_display
 from paceline_constants import ALLOWED_PULL_DURATIONS_SECONDS
 from paceline_display_objects import (
     PacelinePlanCollectionDisplayObject,
@@ -67,7 +68,7 @@ from team_time_trial_storage_config import (
     AZURE_CONTAINERNAME_TEAM_TIME_TRIAL_PLANS,
     DIRPATH_TEAM_TIME_TRIAL_PUBLIC_DOCUMENTS,
 )
-from text_helpers import capitalize_first_letter, make_pretty_count_of_bytes
+from text_helpers import capitalize_first_letter
 from zwift_id_base import lookup_items_by_zwift_id
 
 
@@ -103,7 +104,7 @@ async def generate_team_time_trial_scenarios(team_name: str) -> None:
         blob_as_bytes: bytes = await azure_client.download_block_blob_as_bytes_async(
             AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_ZSUN, AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST
         )
-        blob_size = make_pretty_count_of_bytes(len(blob_as_bytes))
+        blob_size = format_byte_count_for_display(len(blob_as_bytes))
         print(f"downloaded : {blob_size}")
 
         blob_as_text = blob_as_bytes.decode("utf-8")

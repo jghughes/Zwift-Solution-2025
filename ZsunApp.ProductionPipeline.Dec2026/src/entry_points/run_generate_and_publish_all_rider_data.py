@@ -65,7 +65,11 @@ from file_reading_and_writing import (
     write_text_with_json_file_extension,
 )
 from internet_connectivity import throw_if_no_internet_connection
-from number_and_time_formatting import format_timestamp_as_yyyy_mm_dd
+from number_and_time_formatting import (
+    format_byte_count_for_display,
+    format_elapsed_seconds_for_display,
+    format_timestamp_as_yyyy_mm_dd,
+)
 from repository_of_riders import RepositoryOfRiders
 from repository_of_routes import RepositoryOfRoutes
 from rider_aliases_dto import RiderAliasesDtoDictModel, RiderAliasesDtoListModel
@@ -110,7 +114,6 @@ from storage_config import (
     FILENAME_RIDER_STATS_DTO_XLSX_LIST,
     FILENAME_TEAM_MEMBER_DTO_JSON_LIST,
 )
-from text_helpers import format_elapsed_seconds_for_display, make_pretty_count_of_bytes
 
 
 # HEAP POWERFUL TOOL
@@ -380,7 +383,7 @@ async def export_and_upload_dtos(
             (upload_results[4], len(dto_list_as_csv.encode("utf-8"))),
         ]
         for url, size in upload_log:
-            msg = f"Uploaded blob: {url} ({make_pretty_count_of_bytes(size)})"
+            msg = f"Uploaded blob: {url} ({format_byte_count_for_display(size)})"
             print(msg)
             logger.info(msg)
 

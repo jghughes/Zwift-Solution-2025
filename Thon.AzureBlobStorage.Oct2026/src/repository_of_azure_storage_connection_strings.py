@@ -4,7 +4,7 @@ from application_exceptions import AlertMessageError
 from file_reading_and_writing import read_lines
 
 
-class ConnectionStringRepository:
+class RepositoryOfAzureStorageConnectionStrings:
     """
     Repository for managing Azure Storage account connection strings.
 

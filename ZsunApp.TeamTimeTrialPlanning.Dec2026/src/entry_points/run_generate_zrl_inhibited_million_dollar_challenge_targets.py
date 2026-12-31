@@ -8,6 +8,7 @@ from application_exceptions import AlertMessageError
 from azure_blob_storage_service_client import AzureBlobStorageServiceClient
 from file_path_validation import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from internet_connectivity import throw_if_no_internet_connection
+from number_and_time_formatting import format_byte_count_for_display
 from paceline_plan_search_formulae import show_table_of_30sec_pull_and_one_hour_solo_speeds_for_all_riders
 from paceline_rotation_planning_formulae import order_paceline_by_desired_order_of_riders
 from repository_of_team_rosters import RepositoryOfTeamRosters
@@ -22,7 +23,6 @@ from storage_config import (
     FILEPATH_AZURE_CONNECTION_STRINGS,
 )
 from team_time_trial_storage_config import DIRPATH_TEAM_TIME_TRIAL_PUBLIC_DOCUMENTS
-from text_helpers import make_pretty_count_of_bytes
 from zwift_id_base import lookup_items_by_zwift_id
 
 
@@ -56,7 +56,7 @@ async def generate_team_targets() -> None:
         blob_as_bytes: bytes = await azure_client.download_block_blob_as_bytes_async(
             AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_ZSUN, AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST
         )
-        blob_size = make_pretty_count_of_bytes(len(blob_as_bytes))
+        blob_size = format_byte_count_for_display(len(blob_as_bytes))
         # ===========================
         print(f"\ndownloaded {blob_size}")
         # ===========================

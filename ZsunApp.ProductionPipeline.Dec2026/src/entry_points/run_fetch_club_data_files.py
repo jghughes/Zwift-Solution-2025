@@ -7,6 +7,7 @@ import httpx
 
 from file_reading_and_writing import list_file_paths_recursive, read_text
 from internet_connectivity import throw_if_no_internet_connection
+from number_and_time_formatting import format_elapsed_seconds_for_display
 from storage_config import (
     DIRPATH_CLUB_MEMBERSHIP_LIST,
     DIRPATH_ZWIFT_FILES,
@@ -18,7 +19,6 @@ from storage_config import (
     URL_ROOT_FOR_ZWIFTPOWER_90_DAY_BEST_FILES,
     URL_ROOT_FOR_ZWIFTRACINGAPP_FILES,
 )
-from text_helpers import format_elapsed_seconds_for_display
 from zwiftid_named_file_fetcher import download_and_save_many_files_to_hard_drive_async
 
 

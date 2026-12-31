@@ -1,10 +1,5 @@
 import re
 import unicodedata
-from datetime import UTC, datetime
-
-CallTimedOut = "Call timed out. Please try again later."
-MethodFailed = "Method failed to complete."
-
 
 # ============================================================
 # Basic String Utilities
@@ -77,53 +72,6 @@ def concat_as_paragraphs(*array_of_texts: str) -> str:
     Skips texts that are null or whitespace.
     """
     return concat_with_separator("\n\n", *array_of_texts)
-
-
-# ============================================================
-# Formatting and Messaging Helpers
-# ============================================================
-
-
-def format_elapsed_seconds_for_display(elapsed_time: float) -> str:
-    """
-    Returns a human-readable string representing the elapsed time, e.g. "12.34 seconds", "1 min 2.0 sec"
-    or "1 hr 2 min 3 sec". Uses seconds, minutes, or hours as appropriate (not a fixed hh:mm:ss layout).
-    Assumes elapsed_time is in seconds.
-    """
-    if elapsed_time < 60:
-        return f"{elapsed_time:.2f} seconds"
-    elif elapsed_time < 3600:
-        minutes = int(elapsed_time // 60)
-        seconds = elapsed_time % 60
-        return f"{minutes} min {seconds:.1f} sec"
-    else:
-        hours = int(elapsed_time // 3600)
-        minutes = int((elapsed_time % 3600) // 60)
-        seconds = elapsed_time % 60
-        return f"{hours} hr {minutes} min {seconds:.0f} sec"
-
-
-def make_pretty_count_of_bytes(number_of_bytes: int) -> str:
-    """
-    Returns a human-readable string representing the size in bytes, KB, or MB.
-    """
-    if number_of_bytes < 1024:
-        return f"{number_of_bytes} bytes"
-    elif number_of_bytes < 1024 * 1024:
-        kb = number_of_bytes / 1024
-        return f"{kb:.1f} KB"
-    else:
-        mb = number_of_bytes / (1024 * 1024)
-        return f"{mb:.2f} MB"
-
-
-def make_wait_time_msg(start_timestamp: datetime) -> str:
-    """
-    Returns a pretty message describing the wait time since start_timestamp.
-    start_timestamp must be timezone-aware, e.g. datetime.now(UTC).
-    """
-    elapsed_seconds = (datetime.now(UTC) - start_timestamp).total_seconds()
-    return f"Wait time was {elapsed_seconds:.1f} seconds."
 
 
 # ============================================================

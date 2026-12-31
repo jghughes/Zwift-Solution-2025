@@ -221,3 +221,36 @@ def get_current_utc_iso8601_timestamp() -> str:
     dt = datetime.now(UTC)
     ms = int(dt.microsecond / 1000)
     return dt.strftime(f"%Y-%m-%dT%H:%M:%S.{ms:03d}Z")
+
+
+def format_elapsed_seconds_for_display(elapsed_time: float) -> str:
+    """
+    Returns a human-readable string representing the elapsed time, e.g. "12.34 seconds", "1 min 2.0 sec"
+    or "1 hr 2 min 3 sec". Uses seconds, minutes, or hours as appropriate (not a fixed hh:mm:ss layout).
+    Assumes elapsed_time is in seconds.
+    """
+    if elapsed_time < 60:
+        return f"{elapsed_time:.2f} seconds"
+    elif elapsed_time < 3600:
+        minutes = int(elapsed_time // 60)
+        seconds = elapsed_time % 60
+        return f"{minutes} min {seconds:.1f} sec"
+    else:
+        hours = int(elapsed_time // 3600)
+        minutes = int((elapsed_time % 3600) // 60)
+        seconds = elapsed_time % 60
+        return f"{hours} hr {minutes} min {seconds:.0f} sec"
+
+
+def format_byte_count_for_display(number_of_bytes: int) -> str:
+    """
+    Returns a human-readable string representing the size in bytes, KB, or MB.
+    """
+    if number_of_bytes < 1024:
+        return f"{number_of_bytes} bytes"
+    elif number_of_bytes < 1024 * 1024:
+        kb = number_of_bytes / 1024
+        return f"{kb:.1f} KB"
+    else:
+        mb = number_of_bytes / (1024 * 1024)
+        return f"{mb:.2f} MB"

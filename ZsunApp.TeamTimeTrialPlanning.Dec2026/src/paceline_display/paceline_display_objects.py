@@ -42,7 +42,7 @@ class RiderContributionDisplayObject:
     p3_w: float = 0.0
     p4_w: float = 0.0
     pretty_p1_2_3_4_w: str = ""
-    jgh_60_min_watts: float = 0.0
+    curvefit_60_min_watts: float = 0.0
     average_watts: float = 0.0
     average_wkg: float = 0.0
     pretty_average_watts: str = ""
@@ -160,7 +160,7 @@ class RiderContributionDisplayObject:
                 contribution.position_3_watts,
                 contribution.position_4_watts,
             ),
-            jgh_60_min_watts                          = rider.get_1_hour_curvefit_watts(),
+            curvefit_60_min_watts                     = rider.get_1_hour_curvefit_watts(),
             average_watts                             = contribution.average_watts,
             average_wkg                               = safe_divide(contribution.average_watts, rider.get_effective_weight_kg()),
             pretty_average_watts                      = RiderContributionDisplayObject.make_pretty_average_watts(rider, contribution),

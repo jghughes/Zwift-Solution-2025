@@ -2,6 +2,7 @@ import time
 from pathlib import Path
 
 from file_path_validation import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
+from number_and_time_formatting import format_elapsed_seconds_for_display
 from repository_of_riders import RepositoryOfRiders
 from storage_config import (
     DIRPATH_TEAM_MEMBER_DTO,
@@ -10,7 +11,6 @@ from storage_config import (
     DIRPATH_ZWIFTRACINGAPP_FILES,
     FILENAME_TEAM_MEMBER_DTO_JSON_LIST,
 )
-from text_helpers import format_elapsed_seconds_for_display
 from zwiftpower_90_day_best_watts_item import (
     ZwiftPower90DayBestWattsItem,
 )

@@ -3,6 +3,7 @@ import math
 
 from cycling_physics_constants import DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS
 from number_and_time_formatting import (
+    format_elapsed_seconds_for_display,
     format_number_0dp_padded1,
     format_number_0dp_padded3,
     format_number_0dp_padded4,
@@ -17,7 +18,6 @@ from rider_stats_item import RiderStatsItem
 from route_item import RouteItem
 from safe_arithmetic import safe_divide
 from team_member_item import TeamMemberItem
-from text_helpers import format_elapsed_seconds_for_display
 from zwift_item import ZwiftItem
 from zwift_rider_name_cleaning import cleanup_name_string
 from zwiftpower_90_day_best_watts_item import ZwiftPower90DayBestWattsItem

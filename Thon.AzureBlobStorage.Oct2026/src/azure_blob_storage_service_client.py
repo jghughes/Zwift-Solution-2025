@@ -7,8 +7,19 @@ from application_exceptions import AlertMessageError, AppTimeoutError, NetworkEr
 from azure_blob_storage_accessor import AzureBlobStorageAccessor
 from azure_blob_storage_name_validation import throw_if_any_parameter_is_invalid
 from internet_connectivity import warn_if_internet_not_connected
-from repository_of_connectionstrings import ConnectionStringRepository
-from text_helpers import CallTimedOut, MethodFailed, make_wait_time_msg
+from repository_of_azure_storage_connection_strings import RepositoryOfAzureStorageConnectionStrings
+
+_METHOD_FAILED_MESSAGE = "Method failed to complete."
+_CALL_TIMED_OUT_MESSAGE = "Call timed out. Please try again later."
+
+
+def _make_wait_time_message(start_timestamp: datetime) -> str:
+    """
+    Returns a message describing the wait time since start_timestamp.
+    start_timestamp must be timezone-aware, e.g. datetime.now(UTC).
+    """
+    elapsed_seconds = (datetime.now(UTC) - start_timestamp).total_seconds()
+    return f"Wait time was {elapsed_seconds:.1f} seconds."
 
 
 class AzureBlobStorageServiceClient:
@@ -44,7 +55,7 @@ class AzureBlobStorageServiceClient:
         one per line. The caller owns its location so that this library stays application-neutral.
         """
         self.__storage_gateway = AzureBlobStorageAccessor()
-        self.__connection_string_repository = ConnectionStringRepository(connection_strings_filepath)
+        self.__connection_string_repository = RepositoryOfAzureStorageConnectionStrings(connection_strings_filepath)
         self.__timeout_seconds = timeout_seconds
 
     async def _execute_async[T](
@@ -69,7 +80,7 @@ class AzureBlobStorageServiceClient:
         except TimeoutError as ex:
             await self.__throw_if_offline_async(ex)
             raise AppTimeoutError(
-                message=f"{MethodFailed} {CallTimedOut} {make_wait_time_msg(start)}",
+                message=f"{_METHOD_FAILED_MESSAGE} {_CALL_TIMED_OUT_MESSAGE} {_make_wait_time_message(start)}",
                 timeout_seconds=self.__timeout_seconds,
                 inner_exception=ex,
             ) from ex
