@@ -12,13 +12,11 @@ def _best_power_validation_alias(field_name: str) -> AliasChoices | str:
     return field_name
 
 
-config_dict_v1 = ConfigDict(alias_generator=AliasGenerator(alias=None, validation_alias=_best_power_validation_alias))
-
-preferred_config_dict = config_dict_v1
+DTO_MODEL_CONFIG = ConfigDict(alias_generator=AliasGenerator(alias=None, validation_alias=_best_power_validation_alias))
 
 
 class ZwiftPower90DayBestWattsDto(BaseModel):
-    model_config = preferred_config_dict
+    model_config = DTO_MODEL_CONFIG
     zwift_id: str = ""
     best_power_1s_watts: float = 0.0
     best_power_2s_watts: float = 0.0

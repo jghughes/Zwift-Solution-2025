@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 from route_segment_dto import RouteSegmentDto
 
 # this class belongs to me, so I don't need the paraphenalia
-# for pydantic validation_alias_choices_map, etc
+# for pydantic VALIDATION_ALIAS_CHOICES_MAP, etc
 
 
 class RouteDto(BaseModel):

@@ -4,7 +4,7 @@ from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field,
 
 from text_helpers import sanitize_string
 
-validation_alias_choices_map_zwift_dto: dict[str, AliasChoices] = {
+VALIDATION_ALIAS_CHOICES_MAP_ZWIFT_DTO: dict[str, AliasChoices] = {
     "zwift_id": AliasChoices("zwift_id", "id"),
     "first_name": AliasChoices("first_name", "firstName"),
     "last_name": AliasChoices("last_name", "lastName"),
@@ -18,37 +18,35 @@ validation_alias_choices_map_zwift_dto: dict[str, AliasChoices] = {
     "competition_metrics": AliasChoices("competition_metrics", "competitionMetrics"),
 }
 
-validation_alias_choices_map_competition_metrics_dto: dict[str, AliasChoices] = {
+VALIDATION_ALIAS_CHOICES_MAP_COMPETITION_METRICS_DTO: dict[str, AliasChoices] = {
     "zwift_racing_score": AliasChoices("zwift_racing_score", "racingScore"),
     "zwift_category_open": AliasChoices("zwift_category_open", "category"),
     "zwift_category_women": AliasChoices("zwift_category_women", "categoryWomen"),
 }
 
-validation_alias_choices_map_consolidated: dict[str, AliasChoices] = {
-    **validation_alias_choices_map_zwift_dto,
-    **validation_alias_choices_map_competition_metrics_dto,
+VALIDATION_ALIAS_CHOICES_MAP_CONSOLIDATED: dict[str, AliasChoices] = {
+    **VALIDATION_ALIAS_CHOICES_MAP_ZWIFT_DTO,
+    **VALIDATION_ALIAS_CHOICES_MAP_COMPETITION_METRICS_DTO,
 }
 
 
-config_dict_v1 = ConfigDict(
+DTO_MODEL_CONFIG = ConfigDict(
     alias_generator=AliasGenerator(
         alias=None,
-        validation_alias=lambda field_name: validation_alias_choices_map_consolidated.get(field_name, field_name),
+        validation_alias=lambda field_name: VALIDATION_ALIAS_CHOICES_MAP_CONSOLIDATED.get(field_name, field_name),
     )
 )
 
-preferred_config_dict = config_dict_v1
-
 
 class CompetitionMetricsDto(BaseModel):
-    model_config = preferred_config_dict
+    model_config = DTO_MODEL_CONFIG
     zwift_racing_score: float | None = 0.0
     zwift_category_open: str | None = ""
     zwift_category_women: str | None = ""
 
 
 class ZwiftRiderProfileDto(BaseModel):
-    model_config = preferred_config_dict
+    model_config = DTO_MODEL_CONFIG
     zwift_id: str = ""  # Zwift ID of the rider
     first_name: str | None = ""  # First name of the rider
     last_name: str | None = ""  # Last name of the rider

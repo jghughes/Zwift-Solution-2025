@@ -2,7 +2,7 @@ from typing import Any, cast
 
 from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field, field_validator
 
-validation_alias_choices_map: dict[str, AliasChoices] = {
+VALIDATION_ALIAS_CHOICES_MAP: dict[str, AliasChoices] = {
     "zwift_id": AliasChoices("zwift_id", "zwiftID", "zwiftId"),
     "rider_name": AliasChoices("rider_name"),
     "p_max_watts": AliasChoices("p_max_watts"),
@@ -15,17 +15,15 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "actual_and_predicted_watts": AliasChoices("actual_and_predicted_watts"),
 }
 
-config_dict_v1 = ConfigDict(
+DTO_MODEL_CONFIG = ConfigDict(
     alias_generator=AliasGenerator(
-        alias=None, validation_alias=lambda field_name: validation_alias_choices_map.get(field_name, field_name)
+        alias=None, validation_alias=lambda field_name: VALIDATION_ALIAS_CHOICES_MAP.get(field_name, field_name)
     )
 )
 
-preferred_config_dict = config_dict_v1
-
 
 class SprintCurveDto(BaseModel):
-    model_config = preferred_config_dict
+    model_config = DTO_MODEL_CONFIG
     zwift_id: str = ""
     rider_name: str = ""
     p_max_watts: float = 0.0

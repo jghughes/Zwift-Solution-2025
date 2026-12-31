@@ -8,7 +8,7 @@ Applies only to the DTO project. The repository-wide rules in `copilot-instructi
 
 - A DTO is a Pydantic v2 `BaseModel` named `<Name>Dto` (for example `RiderStatsDto`; write the acronym as `Dto`, not `DTO`), holding plain serializable fields with defaults.
 - Accept alternative incoming field names with `AliasChoices` through the module's
-  `validation_alias_choices_map` and `AliasGenerator`; keep the Python field name first in each `AliasChoices`.
+  `VALIDATION_ALIAS_CHOICES_MAP` and `AliasGenerator`; keep the Python field name first in each `AliasChoices`.
   See `first_party_dto/team_member_dto.py` for the pattern.
 - Do not define wrapper classes for collections of DTOs. To read or write a JSON list or dictionary of DTOs, use a
   Pydantic `TypeAdapter`, for example `TypeAdapter(list[RiderStatsDto]).validate_python(data, strict=True)`; see

@@ -1,6 +1,6 @@
 from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict
 
-validation_alias_choices_map: dict[str, AliasChoices] = {
+VALIDATION_ALIAS_CHOICES_MAP: dict[str, AliasChoices] = {
     "curvefit_60_min_watts": AliasChoices("curvefit_60_min_watts", "jgh_60_min_watts"),
     "curvefit_40_min_watts": AliasChoices("curvefit_40_min_watts", "jgh_40_minute_watts"),
     "zwiftpower_ftp_watts": AliasChoices("zwiftpower_ftp_watts", "velo_zpftp_watts"),
@@ -12,16 +12,14 @@ def _validation_alias(field_name: str) -> AliasChoices | str:
     if field_name.startswith("best_power_") and field_name.endswith("s_watts"):
         seconds = field_name.removeprefix("best_power_").removesuffix("s_watts")
         return AliasChoices(field_name, f"bp_{seconds}")
-    return validation_alias_choices_map.get(field_name, field_name)
+    return VALIDATION_ALIAS_CHOICES_MAP.get(field_name, field_name)
 
 
-config_dict_v1 = ConfigDict(alias_generator=AliasGenerator(alias=None, validation_alias=_validation_alias))
-
-preferred_config_dict = config_dict_v1
+DTO_MODEL_CONFIG = ConfigDict(alias_generator=AliasGenerator(alias=None, validation_alias=_validation_alias))
 
 
 class RiderRegressionInputsDto(BaseModel):
-    model_config = preferred_config_dict
+    model_config = DTO_MODEL_CONFIG
     zwift_id: str = ""
     name: str = ""  # Name of the rider
     gender: str = ""  # Gender of the rider

@@ -2,7 +2,7 @@ from typing import Any, cast
 
 from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, field_validator
 
-validation_alias_choices_map: dict[str, AliasChoices] = {
+VALIDATION_ALIAS_CHOICES_MAP: dict[str, AliasChoices] = {
     "row": AliasChoices("row"),
     "zwift_id": AliasChoices("zwift_id", "zwiftId"),
     "alias_rider_stats_item": AliasChoices("alias_rider_stats_item"),
@@ -14,17 +14,15 @@ validation_alias_choices_map: dict[str, AliasChoices] = {
     "alias_zwiftracing_app": AliasChoices("alias_zwiftracing_app"),
 }
 
-config_dict_v1 = ConfigDict(
+DTO_MODEL_CONFIG = ConfigDict(
     alias_generator=AliasGenerator(
-        alias=None, validation_alias=lambda field_name: validation_alias_choices_map.get(field_name, field_name)
+        alias=None, validation_alias=lambda field_name: VALIDATION_ALIAS_CHOICES_MAP.get(field_name, field_name)
     )
 )
 
-preferred_config_dict = config_dict_v1
-
 
 class RiderAliasesDto(BaseModel):
-    model_config = preferred_config_dict
+    model_config = DTO_MODEL_CONFIG
     row: int = 0
     zwift_id: str = ""
     alias_rider_stats_item: str = ""

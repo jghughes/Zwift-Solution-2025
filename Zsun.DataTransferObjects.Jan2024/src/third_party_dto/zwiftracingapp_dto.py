@@ -11,7 +11,7 @@ def _is_optional_float_annotation(field_type: Any) -> bool:
     return origin in (Union, UnionType) and float in get_args(field_type) and type(None) in get_args(field_type)
 
 
-validation_alias_choices_map_zwift_racing_app_dto: dict[str, AliasChoices] = {
+VALIDATION_ALIAS_CHOICES_MAP_ZWIFT_RACING_APP_DTO: dict[str, AliasChoices] = {
     "zwift_id": AliasChoices("zwift_id", "riderId"),
     "full_name": AliasChoices("full_name", "name"),
     "gender_code": AliasChoices("gender_code", "gender"),
@@ -27,7 +27,7 @@ validation_alias_choices_map_zwift_racing_app_dto: dict[str, AliasChoices] = {
     "timestamp": AliasChoices("timestamp", "timestamp"),
     "status": AliasChoices("status", "status"),
 }
-validation_alias_choices_map_power_profile_dto: dict[str, AliasChoices] = {
+VALIDATION_ALIAS_CHOICES_MAP_POWER_PROFILE_DTO: dict[str, AliasChoices] = {
     "wkg_5s": AliasChoices("wkg_5s", "wkg5"),
     "wkg_15s": AliasChoices("wkg_15s", "wkg15"),
     "wkg_30s": AliasChoices("wkg_30s", "wkg30"),
@@ -45,58 +45,56 @@ validation_alias_choices_map_power_profile_dto: dict[str, AliasChoices] = {
     "w_cp": AliasChoices("w_cp", "w_CP", "CP"),
     "kj_awc": AliasChoices("kj_awc", "kJ_AWC", "AWC"),
 }
-validation_alias_choices_map_max_ratings_dto: dict[str, AliasChoices] = {
+VALIDATION_ALIAS_CHOICES_MAP_MAX_RATINGS_DTO: dict[str, AliasChoices] = {
     "max_rating_30_days": AliasChoices("max_rating_30_days", "racing_score_max30_obj", "max30"),
     "max_rating_90_days": AliasChoices("max_rating_90_days", "racing_score_max90_obj", "max90"),
 }
-validation_alias_choices_map_rating_with_category_dto: dict[str, AliasChoices] = {
+VALIDATION_ALIAS_CHOICES_MAP_RATING_WITH_CATEGORY_DTO: dict[str, AliasChoices] = {
     "velo_rating": AliasChoices("velo_rating", "rating"),
     "velo_category": AliasChoices("velo_category", "mixed_things_obj", "mixed", "open"),
 }
-validation_alias_choices_map_velo_category_dto: dict[str, AliasChoices] = {
+VALIDATION_ALIAS_CHOICES_MAP_VELO_CATEGORY_DTO: dict[str, AliasChoices] = {
     "velo_cat_name": AliasChoices("velo_cat_name", "category", "name"),
     "velo_cat_num": AliasChoices("velo_cat_num", "number"),
 }
 
 # Combine all alias maps into one consolidated map
-validation_alias_choices_map_consolidated: dict[str, AliasChoices] = {
-    **validation_alias_choices_map_zwift_racing_app_dto,
-    **validation_alias_choices_map_power_profile_dto,
-    **validation_alias_choices_map_max_ratings_dto,
-    **validation_alias_choices_map_rating_with_category_dto,
-    **validation_alias_choices_map_velo_category_dto,
+VALIDATION_ALIAS_CHOICES_MAP_CONSOLIDATED: dict[str, AliasChoices] = {
+    **VALIDATION_ALIAS_CHOICES_MAP_ZWIFT_RACING_APP_DTO,
+    **VALIDATION_ALIAS_CHOICES_MAP_POWER_PROFILE_DTO,
+    **VALIDATION_ALIAS_CHOICES_MAP_MAX_RATINGS_DTO,
+    **VALIDATION_ALIAS_CHOICES_MAP_RATING_WITH_CATEGORY_DTO,
+    **VALIDATION_ALIAS_CHOICES_MAP_VELO_CATEGORY_DTO,
 }
 
-config_dict_v1 = ConfigDict(
+DTO_MODEL_CONFIG = ConfigDict(
     alias_generator=AliasGenerator(
         alias=None,
-        validation_alias=lambda field_name: validation_alias_choices_map_consolidated.get(field_name, field_name),
+        validation_alias=lambda field_name: VALIDATION_ALIAS_CHOICES_MAP_CONSOLIDATED.get(field_name, field_name),
     )
 )
 
-preferred_config_dict = config_dict_v1
-
 
 class VeloCategoryDto(BaseModel):
-    model_config = preferred_config_dict
+    model_config = DTO_MODEL_CONFIG
     velo_cat_name: str | None = ""
     velo_cat_num: int | None = 0
 
 
 class RatingWithCategoryDto(BaseModel):
-    model_config = preferred_config_dict
+    model_config = DTO_MODEL_CONFIG
     velo_rating: float | None = 0.0
     velo_category: VeloCategoryDto | None = Field(default_factory=VeloCategoryDto)
 
 
 class MaxRatingsDto(BaseModel):
-    model_config = preferred_config_dict
+    model_config = DTO_MODEL_CONFIG
     max_rating_30_days: RatingWithCategoryDto | None = Field(default_factory=RatingWithCategoryDto)
     max_rating_90_days: RatingWithCategoryDto | None = Field(default_factory=RatingWithCategoryDto)
 
 
 class PowerProfileDto(BaseModel):
-    model_config = preferred_config_dict
+    model_config = DTO_MODEL_CONFIG
     wkg_5s: float | None = 0.0
     wkg_15s: float | None = 0.0
     wkg_30s: float | None = 0.0
@@ -129,7 +127,7 @@ class PowerProfileDto(BaseModel):
 
 
 class ZwiftRacingAppDto(BaseModel):
-    model_config = preferred_config_dict
+    model_config = DTO_MODEL_CONFIG
     zwift_id: str = ""  # Zwift ID of the rider
     full_name: str | None = ""  # Name of the rider
     gender_code: str | None = ""  # Gender of the rider "M" or "F"
