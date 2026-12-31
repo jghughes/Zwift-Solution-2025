@@ -183,12 +183,12 @@ def calculate_overall_average_speed_of_paceline_kph(
     efforts = next(iter(exertions.values()))
 
     total_distance_km = sum(safe_divide((item.speed_kph * item.duration), 3600.0) for item in efforts)
-    total_duration_sec = sum(item.duration for item in efforts)
+    total_duration_seconds = sum(item.duration for item in efforts)
 
-    if total_duration_sec == 0:
+    if total_duration_seconds == 0:
         return 0.0
 
-    average_speed_kph = safe_divide(total_distance_km, safe_divide(total_duration_sec, 3600.0))
+    average_speed_kph = safe_divide(total_distance_km, safe_divide(total_duration_seconds, 3600.0))
 
     return average_speed_kph
 

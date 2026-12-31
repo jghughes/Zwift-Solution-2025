@@ -162,7 +162,7 @@ def solve_for_route_duration_at_constant_tt_power_throughout(
 
     _add_residual_distance_to_route_segments(route_item)
 
-    def simulate_route_duration_sec(power_watts: float) -> float:
+    def simulate_route_duration_seconds(power_watts: float) -> float:
         # Note: This mutates route_item in-place.
         simulated_route = _calculate_route_duration_at_constant_watts(rider, route_item, power_watts)
         if any(segment.calculated_segment_duration_sec == float("inf") for segment in simulated_route.route_segments):
@@ -170,7 +170,7 @@ def solve_for_route_duration_at_constant_tt_power_throughout(
         return sum(segment.calculated_segment_duration_sec for segment in simulated_route.route_segments)
 
     max_sustainable_watts = _find_max_sustainable_watts_using_binary_search(
-        rider, simulate_route_duration_sec, intensity_factor
+        rider, simulate_route_duration_seconds, intensity_factor
     )
 
     # Failsafe: no solution found, so return the route_item as-is.
@@ -258,7 +258,7 @@ def _solve_for_single_segment_duration_based_on_n_second_power_using_binary_sear
 
     distance_meters = segment_item.segment_length_km * 1000.0
 
-    def simulate_duration_sec(power_watts: float) -> float:
+    def simulate_duration_seconds(power_watts: float) -> float:
         speed_kph = calculate_rider_kph_from_watts(
             power_watts,
             rider.get_effective_weight_kg(),
@@ -271,7 +271,7 @@ def _solve_for_single_segment_duration_based_on_n_second_power_using_binary_sear
         return distance_meters / (speed_kph / 3.6)
 
     max_sustainable_watts = _find_max_sustainable_watts_using_binary_search(
-        rider, simulate_duration_sec, intensity_factor
+        rider, simulate_duration_seconds, intensity_factor
     )
 
     # Failsafe: no solution found, so return the segment as-is.
@@ -284,11 +284,11 @@ def _solve_for_single_segment_duration_based_on_n_second_power_using_binary_sear
 
 
 def _find_max_sustainable_watts_using_binary_search(
-    rider: RiderComputeItem, simulate_duration_sec: Callable[[float], float], intensity_factor: float
+    rider: RiderComputeItem, simulate_duration_seconds: Callable[[float], float], intensity_factor: float
 ) -> float | None:
     """
     Finds the highest constant power the rider can just barely sustain for the duration that power
-    produces, where simulate_duration_sec(power_watts) returns the duration (sec) of the effort at that
+    produces, where simulate_duration_seconds(power_watts) returns the duration (sec) of the effort at that
     power, or inf if the rider stalls (power too low to overcome gravity).
 
     The duration falls as power rises, while the power the rider can sustain
@@ -304,13 +304,13 @@ def _find_max_sustainable_watts_using_binary_search(
     MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION = 40  # conservative?
 
     def is_beyond_rider_capability(power_watts: float) -> bool:
-        simulated_duration_sec = simulate_duration_sec(power_watts)
+        simulated_duration_seconds = simulate_duration_seconds(power_watts)
 
         # A stalled rider means the test power is simply too low, not too high.
-        if simulated_duration_sec == float("inf"):
+        if simulated_duration_seconds == float("inf"):
             return False
 
-        best_90_day_power_for_duration = float(rider.get_n_second_curvefit_watts(simulated_duration_sec))
+        best_90_day_power_for_duration = float(rider.get_n_second_curvefit_watts(simulated_duration_seconds))
         return power_watts > best_90_day_power_for_duration * intensity_factor
 
     bounds = find_highest_value_that_is_not_too_high_using_binary_search(
@@ -348,8 +348,8 @@ def _populate_segment_at_watts(rider: RiderComputeItem, segment: RouteSegmentIte
         segment.calculated_segment_speed_kph = 0.0
         segment.calculated_segment_duration_sec = float("inf")
     else:
-        duration_sec: float = (segment.segment_length_km * 1000.0) / (speed_kph / 3.6)
-        segment.calculated_segment_duration_sec = round(duration_sec, 1)
+        duration_seconds: float = (segment.segment_length_km * 1000.0) / (speed_kph / 3.6)
+        segment.calculated_segment_duration_sec = round(duration_seconds, 1)
         segment.calculated_segment_speed_kph = round(speed_kph, 2)
 
 
@@ -401,10 +401,10 @@ def _calculate_route_duration_at_constant_watts(rider: RiderComputeItem, route: 
         speed_meters_per_second: float = speed_kph / 3.6
         distance_meters: float = segment.segment_length_km * 1000.0
 
-        segment_duration_sec: float = distance_meters / speed_meters_per_second
+        segment_duration_seconds: float = distance_meters / speed_meters_per_second
 
         segment.calculated_segment_watts = power
         segment.calculated_segment_speed_kph = speed_kph
-        segment.calculated_segment_duration_sec = segment_duration_sec
+        segment.calculated_segment_duration_sec = segment_duration_seconds
 
     return route

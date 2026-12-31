@@ -31,8 +31,8 @@ TEMPLATE_NAME_ONE_PAGE_SUMMARY = "one_page_summary.html"
 TEMPLATE_NAME_PLAN_FRAGMENT = "paceline_plan_fragment.html"
 
 DISPLAY_ORDER_OF_PACELINE_PLANS: list[PacelinePlanTypeEnum] = [
-    PacelinePlanTypeEnum.THIRTY_SEC_PULL,
-    PacelinePlanTypeEnum.SIXTY_SEC_PULL,
+    PacelinePlanTypeEnum.THIRTY_SECOND_PULL,
+    PacelinePlanTypeEnum.SIXTY_SECOND_PULL,
     PacelinePlanTypeEnum.BALANCED_INTENSITY,
     PacelinePlanTypeEnum.EVERYBODY_PULL_HARD,
     PacelinePlanTypeEnum.FASTEST,
@@ -41,8 +41,8 @@ DISPLAY_ORDER_OF_PACELINE_PLANS: list[PacelinePlanTypeEnum] = [
 ]
 
 DICT_OF_SAVE_FILE_NAMES_FOR_PACELINE_PLANS: dict[PacelinePlanTypeEnum, str] = {
-    PacelinePlanTypeEnum.THIRTY_SEC_PULL: "01_no_drop_thirty_second_pulls.html",
-    PacelinePlanTypeEnum.SIXTY_SEC_PULL: "02_no_drop_one_minute_pulls.html",
+    PacelinePlanTypeEnum.THIRTY_SECOND_PULL: "01_no_drop_thirty_second_pulls.html",
+    PacelinePlanTypeEnum.SIXTY_SECOND_PULL: "02_no_drop_one_minute_pulls.html",
     PacelinePlanTypeEnum.BALANCED_INTENSITY: "03_no_drop_most_balanced_intensity.html",
     PacelinePlanTypeEnum.EVERYBODY_PULL_HARD: "04_no_drop_hardest_intensity.html",
     PacelinePlanTypeEnum.FASTEST: "05_fastest_full_team.html",

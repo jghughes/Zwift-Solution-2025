@@ -2,8 +2,8 @@ from enum import Enum
 
 
 class PacelinePlanTypeEnum(Enum):
-    THIRTY_SEC_PULL = "thirty_sec_pull"
-    SIXTY_SEC_PULL = "sixty_sec_pull"
+    THIRTY_SECOND_PULL = "thirty_second_pull"
+    SIXTY_SECOND_PULL = "sixty_second_pull"
     BALANCED_INTENSITY = "balanced_intensity"
     EVERYBODY_PULL_HARD = "everybody_pull_hard"
     FASTEST = "fastest"

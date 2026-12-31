@@ -287,32 +287,32 @@ class RiderComputeItem(FrozenZwiftIdBase):
 
     def get_repeatable_30sec_pull_watts(self) -> float:
         # apply 3.5 minute watts
-        curvefit_duration_sec = 210
-        return self.get_n_second_curvefit_watts(curvefit_duration_sec)
+        curvefit_duration_seconds = 210
+        return self.get_n_second_curvefit_watts(curvefit_duration_seconds)
 
     def get_repeatable_1_minute_pull_watts(self) -> float:
         # apply 5 minute watts
-        curvefit_duration_sec = 300
-        return self.get_n_second_curvefit_watts(curvefit_duration_sec)
+        curvefit_duration_seconds = 300
+        return self.get_n_second_curvefit_watts(curvefit_duration_seconds)
 
     def get_repeatable_2_minute_pull_watts(self) -> float:
         # apply 12 minute watts
-        curvefit_duration_sec = 720
-        return self.get_n_second_curvefit_watts(curvefit_duration_sec)
+        curvefit_duration_seconds = 720
+        return self.get_n_second_curvefit_watts(curvefit_duration_seconds)
 
     def get_repeatable_3_minute_pull_watts(self) -> float:
         # apply 15 minute watts
-        curvefit_duration_sec = 900
-        return self.get_n_second_curvefit_watts(curvefit_duration_sec)
+        curvefit_duration_seconds = 900
+        return self.get_n_second_curvefit_watts(curvefit_duration_seconds)
 
     def get_repeatable_4_minute_pull_watts(self) -> float:
         # apply 18 minute watts
-        curvefit_duration_sec = 1_080
-        return self.get_n_second_curvefit_watts(curvefit_duration_sec)
+        curvefit_duration_seconds = 1_080
+        return self.get_n_second_curvefit_watts(curvefit_duration_seconds)
 
     def get_1_hour_curvefit_watts(self) -> float:
-        curvefit_duration_sec = 3_600
-        return self.get_n_second_curvefit_watts(curvefit_duration_sec)
+        curvefit_duration_seconds = 3_600
+        return self.get_n_second_curvefit_watts(curvefit_duration_seconds)
 
     def get_watts_per_kg(self, wattage: float) -> float:
         return safe_divide(wattage, self.get_effective_weight_kg())

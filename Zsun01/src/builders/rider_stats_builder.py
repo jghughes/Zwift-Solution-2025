@@ -182,18 +182,18 @@ def build_rider_stats_item(
     route_item = solve_for_route_duration_as_aggregate_of_segment_durations_at_max_individual_power(
         rider_compute_item, copy.deepcopy(route_item), DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS
     )
-    route_time_sec = sum(segment.calculated_segment_duration_sec for segment in route_item.route_segments)
+    route_time_seconds = sum(segment.calculated_segment_duration_sec for segment in route_item.route_segments)
 
-    if not math.isfinite(route_time_sec):
+    if not math.isfinite(route_time_seconds):
         answer.route_sec = 0.0
         answer.route_time_for_display = "n/a"
     else:
-        answer.route_sec = round(route_time_sec, 1)
-        answer.route_time_for_display = format_elapsed_seconds_for_display(route_time_sec)
+        answer.route_sec = round(route_time_seconds, 1)
+        answer.route_time_for_display = format_elapsed_seconds_for_display(route_time_seconds)
 
     route_watts = route_item.route_segments[0].calculated_segment_watts if len(route_item.route_segments) > 0 else 0.0
     route_wkg = safe_divide(route_watts, answer.weight_kg)
-    route_kph = safe_divide(route_item.route_lead_in_km + route_item.route_length_km, route_time_sec / 3600.0)
+    route_kph = safe_divide(route_item.route_lead_in_km + route_item.route_length_km, route_time_seconds / 3600.0)
 
     answer.route_watts = round(route_watts, 1)
     answer.route_wkg = round(route_wkg, 2)

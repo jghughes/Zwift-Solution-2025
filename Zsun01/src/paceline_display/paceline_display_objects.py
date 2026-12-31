@@ -280,8 +280,8 @@ class PacelinePlanCollectionDisplayObject:
 DICT_OF_CAPTION_PARTS_FOREACH_PACELINE_PLAN: dict[PacelinePlanTypeEnum, tuple[str, str]] = defaultdict(
     lambda: ("", ""),
     {
-        PacelinePlanTypeEnum.THIRTY_SEC_PULL: ("Scenario #1:", "THIRTY-SECOND PULLS"),
-        PacelinePlanTypeEnum.SIXTY_SEC_PULL: ("Scenario #2:", "ONE-MINUTE PULLS"),
+        PacelinePlanTypeEnum.THIRTY_SECOND_PULL: ("Scenario #1:", "THIRTY-SECOND PULLS"),
+        PacelinePlanTypeEnum.SIXTY_SECOND_PULL: ("Scenario #2:", "ONE-MINUTE PULLS"),
         PacelinePlanTypeEnum.BALANCED_INTENSITY: ("Scenario #3:", "MOST BALANCED INTENSITY"),
         PacelinePlanTypeEnum.EVERYBODY_PULL_HARD: ("Scenario #4:", "HARD, EVERYBODY PULLS, NO-DROP"),
         PacelinePlanTypeEnum.FASTEST: ("Scenario #5:", "FASTEST (FULL-TEAM) "),

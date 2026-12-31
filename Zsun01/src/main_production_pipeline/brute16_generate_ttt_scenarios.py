@@ -168,7 +168,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_binary_search(paceline_ingredients)
     )
     plan_30sec_display_object = PacelinePlanDisplayObject.from_paceline_plan_item(plan_30sec)
-    populate_title_for_paceline_plan(PacelinePlanTypeEnum.THIRTY_SEC_PULL, plan_30sec_display_object)
+    populate_title_for_paceline_plan(PacelinePlanTypeEnum.THIRTY_SECOND_PULL, plan_30sec_display_object)
     populate_compute_statistics_for_paceline_plan(1, plan_30sec_display_object)
 
     # ===========================
@@ -193,7 +193,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_binary_search(paceline_ingredients)
     )
     plan_60sec_display_object = PacelinePlanDisplayObject.from_paceline_plan_item(plan_60sec)
-    populate_title_for_paceline_plan(PacelinePlanTypeEnum.SIXTY_SEC_PULL, plan_60sec_display_object)
+    populate_title_for_paceline_plan(PacelinePlanTypeEnum.SIXTY_SECOND_PULL, plan_60sec_display_object)
     populate_compute_statistics_for_paceline_plan(1, plan_60sec_display_object)
 
     # ===========================
@@ -308,8 +308,8 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
     plan_collection_display_object = PacelinePlanCollectionDisplayObject()
 
     # gather all the display objects into the dict of plan display objects
-    plan_collection_display_object.dict_of_plans[PacelinePlanTypeEnum.THIRTY_SEC_PULL] = plan_30sec_display_object
-    plan_collection_display_object.dict_of_plans[PacelinePlanTypeEnum.SIXTY_SEC_PULL] = plan_60sec_display_object
+    plan_collection_display_object.dict_of_plans[PacelinePlanTypeEnum.THIRTY_SECOND_PULL] = plan_30sec_display_object
+    plan_collection_display_object.dict_of_plans[PacelinePlanTypeEnum.SIXTY_SECOND_PULL] = plan_60sec_display_object
     plan_collection_display_object.dict_of_plans[PacelinePlanTypeEnum.BALANCED_INTENSITY] = (
         plan_balanced_intensity_display_object
     )

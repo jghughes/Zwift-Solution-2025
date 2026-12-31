@@ -185,15 +185,15 @@ def format_number_0dp_padded4(x: int | float) -> str:
 
 def format_pretty_duration_hms(seconds: float) -> str:
     hours, remainder = divmod(seconds, 3600)
-    minutes, secs = divmod(remainder, 60)
+    minutes, remaining_seconds = divmod(remainder, 60)
     # Format seconds with one leading zero if < 10, else no leading zero
-    sec_str = f"{secs:03.1f}" if secs < 10 else f"{secs:0.1f}"
+    remaining_seconds_text = f"{remaining_seconds:03.1f}" if remaining_seconds < 10 else f"{remaining_seconds:0.1f}"
     if hours >= 1:
-        return f"{int(hours)} hours {int(minutes):02} minutes {sec_str} seconds"
+        return f"{int(hours)} hours {int(minutes):02} minutes {remaining_seconds_text} seconds"
     elif minutes >= 1:
-        return f"{int(minutes):02} minutes {sec_str} seconds"
+        return f"{int(minutes):02} minutes {remaining_seconds_text} seconds"
     else:
-        return f"{sec_str} seconds"
+        return f"{remaining_seconds_text} seconds"
 
 
 def format_timestamp_as_yyyy_mm_dd(ts: float | None = None) -> str:
