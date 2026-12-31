@@ -13,7 +13,7 @@ from tabulate import tabulate
 from application_exceptions import AlertMessageError
 from bundle_of_datasets_to_plot import BundleOfDatasetsToPlot, PortrayalEnum
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
-from dataset_to_plot import FittedModelEnum
+from dataset_to_plot import FittedCurveKindEnum
 from file_path_validation import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from json_logging import log_event, setup_json_logging
 from matplotlib_axis_tick_helpers import set_x_axis_seconds_in_minute_ticks, set_y_axis_units_ticks
@@ -130,7 +130,9 @@ def plot_comparative_charts_for_list_of_riders(
     plot_chart_of_line_datasets_for_list_of_riders(
         "Comparatives: exponential fatigue formula (sprint)",
         {
-            rider_name: [dataset for dataset in line_datasets if dataset.fitted_model == FittedModelEnum.SPRINT]
+            rider_name: [
+                dataset for dataset in line_datasets if dataset.fitted_curve_kind == FittedCurveKindEnum.SPRINT
+            ]
             for rider_name, line_datasets in dict_of_line_datasets_to_plot.items()
         },
         must_show_x_axis_in_seconds=True,
@@ -141,7 +143,7 @@ def plot_comparative_charts_for_list_of_riders(
             rider_name: [
                 dataset
                 for dataset in line_datasets
-                if dataset.fitted_model in (FittedModelEnum.CP_W_PRIME, FittedModelEnum.ENDURANCE)
+                if dataset.fitted_curve_kind in (FittedCurveKindEnum.CP_W_PRIME, FittedCurveKindEnum.ENDURANCE)
             ]
             for rider_name, line_datasets in dict_of_line_datasets_to_plot.items()
         },
@@ -152,7 +154,7 @@ def plot_comparative_charts_for_list_of_riders(
             rider_name: [
                 dataset
                 for dataset in line_datasets
-                if dataset.fitted_model in (FittedModelEnum.SPRINT, FittedModelEnum.CP_W_PRIME)
+                if dataset.fitted_curve_kind in (FittedCurveKindEnum.SPRINT, FittedCurveKindEnum.CP_W_PRIME)
             ]
             for rider_name, line_datasets in dict_of_line_datasets_to_plot.items()
         },

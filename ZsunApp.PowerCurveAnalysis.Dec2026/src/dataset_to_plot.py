@@ -15,7 +15,7 @@ class ColorEnum(Enum):
     TEAM_TIME_TRIAL_PULL_REPEATABLE_WATTS_DOTS = "blue"
 
 
-class FittedModelEnum(Enum):
+class FittedCurveKindEnum(Enum):
     NONE = "none"  # standalone coordinates with no fitted curve
     COMPOSITE = "composite"
     SPRINT = "sprint"
@@ -32,7 +32,7 @@ class PlotKindEnum(Enum):
 class DatasetToPlot:
     """One dataset ready to plot: its x-y coordinates, label, color and the kind of plot to draw."""
 
-    fitted_model: FittedModelEnum  # which model: sprint, cp_w_prime, endurance, composite, or none
+    fitted_curve_kind: FittedCurveKindEnum  # which model: sprint, cp_w_prime, endurance, composite, or none
     label: str = ""
     color: ColorEnum = ColorEnum.COMPOSITE
     plot_kind: PlotKindEnum = PlotKindEnum.LINE

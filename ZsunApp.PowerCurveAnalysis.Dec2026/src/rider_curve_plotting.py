@@ -5,7 +5,7 @@ from numpy.typing import NDArray
 from application_exceptions import AlertMessageError
 from bundle_of_datasets_to_plot import BundleOfDatasetsToPlot, PortrayalEnum
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
-from dataset_to_plot import ColorEnum, DatasetToPlot, FittedModelEnum, PlotKindEnum
+from dataset_to_plot import ColorEnum, DatasetToPlot, FittedCurveKindEnum, PlotKindEnum
 from matplotlib_axis_tick_helpers import (
     set_x_axis_seconds_in_minute_ticks,
     set_x_axis_units_ticks,
@@ -84,35 +84,35 @@ def make_bundle_of_datasets_to_plot(
     return BundleOfDatasetsToPlot(
         rider                   = rider_compute_item,
         sprint_dataset          = DatasetToPlot(
-            fitted_model      = FittedModelEnum.SPRINT,
+            fitted_curve_kind = FittedCurveKindEnum.SPRINT,
             label             = label_sprint,
             color            = ColorEnum.SPRINT,
             plot_kind         = PlotKindEnum.SCATTER,
             x_to_y            = {float(x): float(y) for x, y in x_to_y_sprint.items()},
         ),
         cp_w_prime_dataset      = DatasetToPlot(
-            fitted_model      = FittedModelEnum.CP_W_PRIME,
+            fitted_curve_kind = FittedCurveKindEnum.CP_W_PRIME,
             label             = label_cp_w_prime,
             color            = ColorEnum.CP_W_PRIME,
             plot_kind         = PlotKindEnum.SCATTER,
             x_to_y            = {float(x): float(y) for x, y in x_to_y_cp_w_prime.items()},
         ),
         endurance_dataset       = DatasetToPlot(
-            fitted_model      = FittedModelEnum.ENDURANCE,
+            fitted_curve_kind = FittedCurveKindEnum.ENDURANCE,
             label             = label_endurance,
             color            = ColorEnum.ENDURANCE,
             plot_kind         = PlotKindEnum.SCATTER,
             x_to_y            = {float(x): float(y) for x, y in x_to_y_endurance.items()},
         ),
         team_time_trial_pull_watts_dataset = DatasetToPlot(
-            fitted_model      = FittedModelEnum.NONE,
+            fitted_curve_kind = FittedCurveKindEnum.NONE,
             label             = label_team_time_trial_pull_watts,
             color            = ColorEnum.TEAM_TIME_TRIAL_PULL_REPEATABLE_WATTS_DOTS,
             plot_kind         = PlotKindEnum.SCATTER,
             x_to_y            = x_to_y_team_time_trial_pull_watts,
         ),
         bespoke_dataset         = DatasetToPlot(
-            fitted_model      = FittedModelEnum.NONE,
+            fitted_curve_kind = FittedCurveKindEnum.NONE,
             label             = label_bespoke,
             color            = ColorEnum.BESPOKE,
             plot_kind         = PlotKindEnum.SCATTER,
@@ -167,7 +167,7 @@ def make_fitted_line_datasets_to_plot(
     # fmt: off
     line_datasets_to_plot = [
         DatasetToPlot(
-            fitted_model      = FittedModelEnum.SPRINT,
+            fitted_curve_kind = FittedCurveKindEnum.SPRINT,
             label             = self.sprint_dataset.label,
             color            = ColorEnum.SPRINT,
             plot_kind         = PlotKindEnum.LINE,
@@ -182,7 +182,7 @@ def make_fitted_line_datasets_to_plot(
             ),
         ),
         DatasetToPlot(
-            fitted_model      = FittedModelEnum.CP_W_PRIME,
+            fitted_curve_kind = FittedCurveKindEnum.CP_W_PRIME,
             label             = self.cp_w_prime_dataset.label,
             color            = ColorEnum.CP_W_PRIME,
             plot_kind         = PlotKindEnum.LINE,
@@ -196,7 +196,7 @@ def make_fitted_line_datasets_to_plot(
             ),
         ),
         DatasetToPlot(
-            fitted_model      = FittedModelEnum.ENDURANCE,
+            fitted_curve_kind = FittedCurveKindEnum.ENDURANCE,
             label             = self.endurance_dataset.label,
             color            = ColorEnum.ENDURANCE,
             plot_kind         = PlotKindEnum.LINE,
@@ -237,7 +237,7 @@ def make_composite_line_dataset_to_plot(self: BundleOfDatasetsToPlot) -> Dataset
     )
     # fmt: off
     return DatasetToPlot(
-        fitted_model      = FittedModelEnum.COMPOSITE,
+        fitted_curve_kind = FittedCurveKindEnum.COMPOSITE,
         label             = label,
         color            = ColorEnum.COMPOSITE,
         plot_kind         = PlotKindEnum.LINE,

@@ -17,7 +17,7 @@ class BundleOfDatasetsToPlot:
 
     In sprint_dataset, cp_w_prime_dataset and endurance_dataset, x_to_y holds the raw sample
     points of the zone, and label is the label of the fitted line to draw through them. team_time_trial_pull_watts_dataset and
-    bespoke_dataset are standalone coordinates with no fitted curve (FittedModelEnum.NONE).
+    bespoke_dataset are standalone coordinates with no fitted curve (FittedCurveKindEnum.NONE).
     """
 
     rider: RiderComputeItem

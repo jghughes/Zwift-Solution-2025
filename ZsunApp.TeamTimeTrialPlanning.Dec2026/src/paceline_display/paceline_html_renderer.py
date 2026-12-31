@@ -70,7 +70,7 @@ RIDER_TABLE_COLUMN_HEADERS: list[str] = [
 
 
 @dataclass(frozen=True)
-class PacelinePlanFragmentModel:
+class PacelinePlanFragmentTemplateData:
     caption_left: str
     caption_right: str
     table_html: str
@@ -79,7 +79,7 @@ class PacelinePlanFragmentModel:
 
 
 @dataclass(frozen=True)
-class OnePageSummaryModel:
+class OnePageSummaryTemplateData:
     title: str
     css: str
     footnotes_html: str
@@ -152,7 +152,7 @@ def format_single_paceline_plan_as_html_fragment(
     Render one plan as an HTML fragment (no <html> or <head>). Pass css only for a standalone fragment.
     """
     # fmt: off
-    model = PacelinePlanFragmentModel(
+    model = PacelinePlanFragmentTemplateData(
         caption_left   = plan_display_object.display_caption_left_aligned,
         caption_right  = plan_display_object.display_caption_right_aligned,
         table_html     = _make_rider_table_html(plan_display_object),
@@ -176,7 +176,7 @@ def format_paceline_plans_as_one_page_html_doc(
         if (plan := plan_collection_display_object.dict_of_plans[plan_type]).rider_contributions_display_objects
     ]
     # fmt: off
-    model = OnePageSummaryModel(
+    model = OnePageSummaryTemplateData(
         title          = plan_collection_display_object.caption,
         css            = _read_asset_text(FILEPATH_OF_PACELINE_PLAN_SUMMARY_CSS),
         footnotes_html = _read_asset_text(FILEPATH_OF_PACELINE_PLAN_FOOTNOTES_HTML),
