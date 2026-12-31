@@ -57,7 +57,7 @@ ignore = [
 # change validation results, so os.path is kept on purpose.
 "Thon.CommonUtilities.Jan2025/src/jgh_path_helpers.py" = ["PTH122"]
 "Thon.AzureBlobStorage.Oct2026/src/azure_blob_storage_name_validation.py" = ["PTH119"]
-"Thon.CommonUtilities.Jan2025/src/jgh_mime_type_map.py" = ["PTH122"]
+"Thon.CommonUtilities.Jan2025/src/mime_type_map.py" = ["PTH122"]
 # pytest tests are plain `assert` statements.
 "**/tests/**/*.py" = ["S101"]
 

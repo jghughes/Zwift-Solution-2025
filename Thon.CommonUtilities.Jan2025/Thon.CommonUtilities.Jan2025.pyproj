@@ -24,23 +24,23 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="src\chainable_dictionary.py" />
-    <Compile Include="src\jgh_exceptions.py" />
-    <Compile Include="src\jgh_exception_helpers.py" />
-    <Compile Include="src\jgh_formatting.py" />
-    <Compile Include="src\jgh_html_rendering.py" />
-    <Compile Include="src\jgh_internet_helpers.py" />
+    <Compile Include="src\application_exceptions.py" />
+    <Compile Include="src\exception_description.py" />
+    <Compile Include="src\number_and_time_formatting.py" />
+    <Compile Include="src\html_template_rendering.py" />
+    <Compile Include="src\internet_connectivity.py" />
     <Compile Include="src\chainable_list.py" />
     <Compile Include="src\multimap.py" />
-    <Compile Include="src\jgh_mime_type_map.py" />
-    <Compile Include="src\jgh_number.py" />
+    <Compile Include="src\mime_type_map.py" />
+    <Compile Include="src\safe_arithmetic.py" />
     <Compile Include="src\jgh_path_helpers.py" />
-    <Compile Include="src\jgh_read_write.py" />
-    <Compile Include="src\jgh_string.py">
+    <Compile Include="src\file_reading_and_writing.py" />
+    <Compile Include="src\text_helpers.py">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="src\jgh_logging.py" />
+    <Compile Include="src\json_logging.py" />
     <Compile Include="tests\test_chainable_dictionary.py" />
-    <Compile Include="tests\test_jgh_formatting.py" />
+    <Compile Include="tests\test_number_and_time_formatting.py" />
     <Compile Include="tests\test_chainable_list.py" />
     <Compile Include="tests\test_multimap.py" />
   </ItemGroup>

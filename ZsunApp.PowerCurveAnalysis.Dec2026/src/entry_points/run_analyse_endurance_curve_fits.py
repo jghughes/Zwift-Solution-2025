@@ -13,11 +13,11 @@ from active_racer_power_data_loading import (
     load_zwiftpower_90_day_best_watts_and_names_of_active_racers,
     validate_dirpaths_and_filenames,
 )
+from application_exceptions import AlertMessageError
 from endurance_curve_dto import EnduranceCurveDTO
+from file_reading_and_writing import write_dataframe_as_xlsx_file
 from fitted_endurance_curve_item import FittedEnduranceCurveItem
-from jgh_exceptions import AlertMessageError
-from jgh_logging import log_event, setup_json_logging
-from jgh_read_write import write_dataframe_as_xlsx_file
+from json_logging import log_event, setup_json_logging
 from matplotlib_figure_output import save_figures_as_pdf_and_show
 from power_curve_fitting import compute_bundle_of_fitted_curves
 from storage_config import (
@@ -262,8 +262,8 @@ def main() -> None:
 if __name__ == "__main__":
     import logging
 
-    from jgh_exceptions import AlertMessageError
-    from jgh_logging import log_event, setup_json_logging
+    from application_exceptions import AlertMessageError
+    from json_logging import log_event, setup_json_logging
     from storage_config import DIRPATH_LOGGING
 
     setup_json_logging(DIRPATH_LOGGING)

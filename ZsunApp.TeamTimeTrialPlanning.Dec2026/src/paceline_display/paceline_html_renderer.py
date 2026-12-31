@@ -6,7 +6,7 @@ The HTML lives in the templates folder next to this module:
         templates/paceline_plan_fragment.html  - one plan: captions, rider table, optional footnotes
 
 This module only prepares the data (the models below) and calls the generic
-HtmlTemplateRenderer from jgh_html_rendering. It does no file saving or uploading.
+HtmlTemplateRenderer from html_template_rendering. It does no file saving or uploading.
 """
 
 from dataclasses import dataclass
@@ -15,9 +15,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from jgh_formatting import format_timestamp_as_yyyy_mm_dd
-from jgh_html_rendering import HtmlTemplateRenderer
-from jgh_read_write import read_text_from_path
+from file_reading_and_writing import read_text_from_path
+from html_template_rendering import HtmlTemplateRenderer
+from number_and_time_formatting import format_timestamp_as_yyyy_mm_dd
 from paceline_display_objects import (
     PacelinePlanCollectionDisplayObject,
     PacelinePlanDisplayObject,

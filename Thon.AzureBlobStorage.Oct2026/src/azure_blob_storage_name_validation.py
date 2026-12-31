@@ -1,7 +1,7 @@
 import os
 import re
 
-from jgh_exceptions import AlertMessageError
+from application_exceptions import AlertMessageError
 from jgh_path_helpers import (
     validate_file_extension_present,
     validate_ntfs_filename_format,

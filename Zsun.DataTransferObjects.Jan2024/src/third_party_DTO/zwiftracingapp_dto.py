@@ -3,7 +3,7 @@ from typing import Any, Union, cast, get_args, get_origin
 
 from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field, field_validator
 
-from jgh_string import sanitise_string
+from text_helpers import sanitise_string
 
 
 def _is_optional_float_annotation(field_type: Any) -> bool:

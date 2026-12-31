@@ -2,22 +2,22 @@ import copy
 import math
 
 from cycling_physics_constants import DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS
-from jgh_formatting import (
+from number_and_time_formatting import (
     format_number_0dp_padded1,
     format_number_0dp_padded3,
     format_number_0dp_padded4,
     format_number_2dp,
     get_current_utc_iso8601_timestamp,
 )
-from jgh_number import safe_divide
-from jgh_string import format_elapsed_seconds_for_display
 from rider_compute_item import RiderComputeItem
 from rider_solo_effort_formulae import (
     solve_for_route_duration_as_aggregate_of_segment_durations_at_max_individual_power,
 )
 from rider_stats_item import RiderStatsItem
 from route_item import RouteItem
+from safe_arithmetic import safe_divide
 from team_member_item import TeamMemberItem
+from text_helpers import format_elapsed_seconds_for_display
 from zwift_item import ZwiftItem
 from zwift_rider_name_cleaning import cleanup_name_string
 from zwiftpower_90_day_best_watts_item import ZwiftPower90DayBestWattsItem

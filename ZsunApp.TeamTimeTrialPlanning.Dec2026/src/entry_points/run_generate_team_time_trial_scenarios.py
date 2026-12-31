@@ -19,14 +19,13 @@ import time
 from pathlib import Path
 from typing import Any
 
+from application_exceptions import AlertMessageError
+from azure_blob_storage_service_client import AzureBlobStorageServiceClient
 from azure_blob_text_publishing import upload_text_to_blob_storage_in_azure
 from cycling_physics_constants import DEFAULT_ROAD_SLOPE_PERCENT
-from jgh_azure_storage_service_client import AzureStorageServiceClient
-from jgh_exceptions import AlertMessageError
-from jgh_internet_helpers import throw_if_no_internet_connection
+from file_reading_and_writing import write_text_with_html_file_extension
+from internet_connectivity import throw_if_no_internet_connection
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
-from jgh_read_write import write_text_with_html_file_extension
-from jgh_string import capitalize_first_letter, make_pretty_count_of_bytes
 from paceline_constants import ALLOWED_PULL_DURATIONS_SECONDS
 from paceline_display_objects import (
     PacelinePlanCollectionDisplayObject,
@@ -68,6 +67,7 @@ from team_time_trial_storage_config import (
     AZURE_CONTAINERNAME_TEAM_TIME_TRIAL_PLANS,
     DIRPATH_TEAM_TIME_TRIAL_PUBLIC_DOCUMENTS,
 )
+from text_helpers import capitalize_first_letter, make_pretty_count_of_bytes
 from zwift_id_base import lookup_items_by_zwift_id
 
 
@@ -98,7 +98,7 @@ async def generate_team_time_trial_scenarios(team_name: str) -> None:
             f"\nDownloading file from Azure\n   Account: {AZURE_ACCOUNTNAME_ZSUN}\n   Container: {AZURE_CONTAINERNAME_ZSUN}\n   Blob: {AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST}"
         )
         # ===========================
-        azure_client = AzureStorageServiceClient(Path(FILEPATH_AZURE_CONNECTION_STRINGS))
+        azure_client = AzureBlobStorageServiceClient(Path(FILEPATH_AZURE_CONNECTION_STRINGS))
 
         blob_as_bytes: bytes = await azure_client.download_block_blob_as_bytes_async(
             AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_ZSUN, AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST
@@ -320,7 +320,7 @@ async def generate_team_time_trial_scenarios(team_name: str) -> None:
 
 
 if __name__ == "__main__":
-    from jgh_logging import log_event, setup_json_logging
+    from json_logging import log_event, setup_json_logging
     from storage_config import DIRPATH_LOGGING
 
     setup_json_logging(DIRPATH_LOGGING)

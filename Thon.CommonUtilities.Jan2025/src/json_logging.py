@@ -4,7 +4,7 @@ from pathlib import Path
 from types import TracebackType
 from typing import Any
 
-from jgh_formatting import get_current_utc_iso8601_timestamp
+from number_and_time_formatting import get_current_utc_iso8601_timestamp
 
 
 class JsonFileHandler(logging.FileHandler):

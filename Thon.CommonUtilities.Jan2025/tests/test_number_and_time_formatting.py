@@ -1,6 +1,6 @@
 import pytest
 
-from jgh_formatting import truncate
+from number_and_time_formatting import truncate
 
 
 @pytest.mark.parametrize(

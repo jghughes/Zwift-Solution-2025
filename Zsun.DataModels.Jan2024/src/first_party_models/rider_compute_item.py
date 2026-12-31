@@ -7,7 +7,6 @@ import numpy as np
 
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
 from cycling_physics_constants import AERO_POSITION_FACTOR_DEFAULT, DEFAULT_RIDER_HEIGHT_CM, DEFAULT_RIDER_MASS_KG
-from jgh_number import safe_divide
 from power_curve_fitting_constants import (
     CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD,
     PEAK_WATTS_CLAMP_ZONE_X_ORD,
@@ -15,6 +14,7 @@ from power_curve_fitting_constants import (
 )
 from rider_compute_dto import RiderComputeDTO
 from rider_speed_power_formulae import calculate_rider_kph_from_watts
+from safe_arithmetic import safe_divide
 from zwift_id_base import FrozenZwiftIdBase
 from zwift_item import ZwiftItem
 from zwift_rider_name_cleaning import cleanup_name_string

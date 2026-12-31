@@ -3,17 +3,17 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
+from application_exceptions import AlertMessageError, AppTimeoutError, NetworkError
+from azure_blob_storage_accessor import AzureBlobStorageAccessor
 from azure_blob_storage_name_validation import throw_if_any_parameter_is_invalid
-from jgh_azure_storage_accessor import AzureStorageAccessor
-from jgh_exceptions import AlertMessageError, AppTimeoutError, NetworkError
-from jgh_internet_helpers import warn_if_internet_not_connected
-from jgh_string import CallTimedOut, MethodFailed, make_wait_time_msg
+from internet_connectivity import warn_if_internet_not_connected
 from repository_of_connectionstrings import ConnectionStringRepository
+from text_helpers import CallTimedOut, MethodFailed, make_wait_time_msg
 
 
-class AzureStorageServiceClient:
+class AzureBlobStorageServiceClient:
     """
-    Thin service layer over AzureStorageAccessor. Each public method validates its arguments, resolves the
+    Thin service layer over AzureBlobStorageAccessor. Each public method validates its arguments, resolves the
     connection string for the named storage account, and invokes the accessor under a timeout.
 
     Error contract (applies to every method that calls the accessor):
@@ -25,7 +25,7 @@ class AzureStorageServiceClient:
             covers the whole operation, including every page of a listing and the full transfer of an upload or
             download. Cancelling on timeout means the outcome of an upload or delete is then unknown.
       - Valid credentials without permission for the operation arrive as NetworkError with
-            http_status 403, not AuthenticationError. See AzureStorageAccessor.
+            http_status 403, not AuthenticationError. See AzureBlobStorageAccessor.
       - Everything else raised by the accessor (AuthenticationError, NetworkError, NotFoundError,
             AlreadyExistsError, AppValidationError, AppErrorBase) propagates unchanged, with its details intact.
             See the accessor's docstrings for exactly when each is raised.
@@ -43,7 +43,7 @@ class AzureStorageServiceClient:
         connection_strings_filepath is the text file holding the Azure storage account connection strings,
         one per line. The caller owns its location so that this library stays application-neutral.
         """
-        self.__storage_gateway = AzureStorageAccessor()
+        self.__storage_gateway = AzureBlobStorageAccessor()
         self.__connection_string_repository = ConnectionStringRepository(connection_strings_filepath)
         self.__timeout_seconds = timeout_seconds
 

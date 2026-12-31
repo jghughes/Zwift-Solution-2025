@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from fitted_cp_w_prime_curve_item import FittedCpWPrimeCurveItem
 from fitted_endurance_curve_item import FittedEnduranceCurveItem
 from fitted_sprint_curve_item import FittedSprintCurveItem
-from jgh_formatting import (
+from number_and_time_formatting import (
     get_current_utc_iso8601_timestamp,
 )
 

@@ -41,11 +41,11 @@ from collections import defaultdict
 
 from tabulate import tabulate
 
-from jgh_number import safe_divide
 from paceline_modelling_items import RiderContributionItem, RiderExertionItem
 from paceline_physics_formulae import calculate_overall_average_watts, calculate_overall_normalized_watts
 from paceline_rider_entry_formulae import get_repeatable_pull_watts
 from rider_compute_item import RiderComputeItem
+from safe_arithmetic import safe_divide
 
 
 # This function called during parallel processing. Logging forbidden

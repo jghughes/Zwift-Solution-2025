@@ -1,14 +1,12 @@
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from jgh_formatting import (
+from number_and_time_formatting import (
     format_number_1dp,
     format_number_2dp,
     format_number_with_comma_separators,
     round_to_nearest_10,
 )
-from jgh_number import safe_divide
-from jgh_string import first_n_chars
 from paceline_modelling_items import (
     PacelinePlanCollectionItem,
     PacelinePlanItem,
@@ -16,6 +14,8 @@ from paceline_modelling_items import (
 )
 from paceline_plan_type_enum import PacelinePlanTypeEnum
 from rider_compute_item import RiderComputeItem
+from safe_arithmetic import safe_divide
+from text_helpers import first_n_chars
 
 
 @dataclass

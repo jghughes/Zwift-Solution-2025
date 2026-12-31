@@ -1,4 +1,4 @@
-from jgh_string import sanitise_string
+from text_helpers import sanitise_string
 
 
 def make_short_displayname(old_name: str) -> str:

@@ -2,10 +2,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 from numpy.typing import NDArray
 
+from application_exceptions import AlertMessageError
 from bundle_of_datasets_to_plot import BundleOfDatasetsToPlot, PortrayalEnum
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
 from dataset_to_plot import ColourEnum, DatasetToPlot, FittedModelEnum, PlotKindEnum
-from jgh_exceptions import AlertMessageError
 from matplotlib_axis_tick_helpers import (
     set_x_axis_seconds_in_minute_ticks,
     set_x_axis_units_ticks,

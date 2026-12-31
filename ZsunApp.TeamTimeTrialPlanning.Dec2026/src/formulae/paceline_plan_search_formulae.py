@@ -50,11 +50,10 @@ from numpy.typing import NDArray
 from tabulate import tabulate
 
 from cycling_physics_constants import DEFAULT_ROAD_SLOPE_PERCENT
-from jgh_formatting import (
+from number_and_time_formatting import (
     format_number_with_comma_separators,
     truncate,
 )
-from jgh_number import safe_divide
 from paceline_constants import (
     ALLOWED_PULL_DURATIONS_SECONDS,
     ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL,
@@ -79,6 +78,7 @@ from paceline_rider_exertion_formulae import populate_rider_exertions
 from paceline_rotation_planning_formulae import generate_all_suitable_paceline_rotation_sequences_in_the_search_space
 from paceline_work_assignment_formulae import populate_rider_work_assignments
 from rider_compute_item import RiderComputeItem
+from safe_arithmetic import safe_divide
 
 # CRUCIAL WARNING. AT NO STAGE USE LOGGING STATEMENTS DIRECTLY OR INDIRECTLY INSIDE ANY CODE CALLED WITHIN THE ProcessPoolExecutor.
 # IT WILL LEAD TO GARBAGE OUTPUT. THE LOGGER CANT HANDLE MULTIPLE THREADS IN MULTIPLE CORES WRITING TO IT AT

@@ -2,7 +2,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
-from jgh_exception_helpers import flatten_dict
+from exception_description import flatten_dict
 
 __all__ = [
     "AlertMessageError",

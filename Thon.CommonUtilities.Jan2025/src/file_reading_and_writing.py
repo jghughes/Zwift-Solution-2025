@@ -12,7 +12,7 @@ from jgh_path_helpers import (
     throw_if_file_path_ingredients_invalid_or_not_exists,
     throw_if_file_path_invalid_or_not_exists,
 )
-from jgh_string import sanitise_string
+from text_helpers import sanitise_string
 
 logger = logging.getLogger(__name__)
 

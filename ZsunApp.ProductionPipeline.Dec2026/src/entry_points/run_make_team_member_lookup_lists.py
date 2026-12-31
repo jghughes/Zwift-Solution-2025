@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from application_exceptions import AlertMessageError
 from chainable_list import ChainableList
 from custom_file_read_write import (
     read_rider_compute_list_from_json,
@@ -11,10 +12,9 @@ from custom_file_read_write import (
     read_universe_of_riders_from_multiple_events_by_zwift_id,
     write_team_member_list_to_json,
 )
-from jgh_exceptions import AlertMessageError
-from jgh_logging import log_event, setup_json_logging
+from file_reading_and_writing import write_dataframe_as_xlsx_file
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
-from jgh_read_write import write_dataframe_as_xlsx_file
+from json_logging import log_event, setup_json_logging
 from multimap import Multimap
 from rider_compute_item import RiderComputeItem
 from storage_config import (
@@ -295,7 +295,7 @@ def main02() -> None:
 
 # main runner
 if __name__ == "__main__":
-    from jgh_logging import log_event, setup_json_logging
+    from json_logging import log_event, setup_json_logging
     from storage_config import DIRPATH_LOGGING
 
     setup_json_logging(DIRPATH_LOGGING)

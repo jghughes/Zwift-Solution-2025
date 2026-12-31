@@ -4,7 +4,7 @@ from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import urlparse
 
-from jgh_exceptions import AlertMessageError
+from application_exceptions import AlertMessageError
 
 # =========================
 # Format-only Validation Functions

@@ -22,13 +22,13 @@ from azure_exception_mapping import (
     map_azure_service_response_error,
     map_azure_value_type_error,
 )
-from jgh_mime_type_map import get_extension_from_name, get_mime_type
+from mime_type_map import get_extension_from_name, get_mime_type
 
 
 async def _execute_async[T](failure_msg: str, operation: Callable[[], Awaitable[T]]) -> T:
     """
     Runs the operation and translates Azure SDK exceptions into the application's own exceptions
-    (see jgh_exceptions.py) so that Azure exception types never propagate to callers. The failure message
+    (see application_exceptions.py) so that Azure exception types never propagate to callers. The failure message
     is stamped on every translated exception.
     Everything that can throw, including argument checks and construction of the Azure clients, must be
     inside the operation so that it is caught here.
@@ -92,14 +92,14 @@ def _normalise_filter_list(values: list[str] | str | None) -> list[str] | None:
     return items or None
 
 
-class AzureStorageAccessor:
+class AzureBlobStorageAccessor:
     """
     Async accessor
     connection string passed in, and closes it before returning.
 
     Error contract (applies to every public method, so the method docstrings do not repeat it):
       - Azure SDK exceptions never escape. They are translated by _execute_async into the application's
-        own exceptions (jgh_exceptions.py).
+        own exceptions (application_exceptions.py).
       - AuthenticationError means the credentials themselves were rejected: a wrong account key, an invalid or
         expired SAS signature. HTTP 401, or an Azure error code of AuthenticationFailed or
         InvalidAuthenticationInfo.

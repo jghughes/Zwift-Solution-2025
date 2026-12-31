@@ -5,8 +5,8 @@ from pathlib import Path
 import aiofiles
 import httpx
 
-from jgh_logging import log_event, setup_json_logging
 from jgh_path_helpers import parse_filename, validate_dirpath_format, validate_foldername_format, validate_url_format
+from json_logging import log_event, setup_json_logging
 from storage_config import DIRPATH_LOGGING
 
 setup_json_logging(DIRPATH_LOGGING)

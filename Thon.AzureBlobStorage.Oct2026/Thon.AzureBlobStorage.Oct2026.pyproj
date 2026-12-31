@@ -28,8 +28,8 @@
   <ItemGroup>
     <Compile Include="src\azure_blob_storage_name_validation.py" />
     <Compile Include="src\azure_exception_mapping.py" />
-    <Compile Include="src\jgh_azure_storage_accessor.py" />
-    <Compile Include="src\jgh_azure_storage_service_client.py" />
+    <Compile Include="src\azure_blob_storage_accessor.py" />
+    <Compile Include="src\azure_blob_storage_service_client.py" />
     <Compile Include="src\repository_of_connectionstrings.py" />
   </ItemGroup>
   <ItemGroup>

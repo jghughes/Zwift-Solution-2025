@@ -6,10 +6,10 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from jgh_exceptions import AlertMessageError
-from jgh_logging import log_event, setup_json_logging
+from application_exceptions import AlertMessageError
+from file_reading_and_writing import read_text_from_path
 from jgh_path_helpers import find_all_file_paths_in_folder, throw_if_dirpath_invalid_or_not_exists
-from jgh_read_write import read_text_from_path
+from json_logging import log_event, setup_json_logging
 from storage_config import DIRPATH_LOGGING
 from zwift_dto import ZwiftDTO
 from zwift_id_base import HasZwiftId

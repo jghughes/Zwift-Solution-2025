@@ -1,6 +1,6 @@
 from typing import Any, NoReturn
 
-from jgh_exceptions import (
+from application_exceptions import (
     AlreadyExistsError,
     AppErrorBase,
     AppValidationError,

@@ -1,7 +1,6 @@
 import numpy as np
 
 from cycling_physics_constants import AERO_POSITION_FACTOR_DEFAULT
-from jgh_number import safe_divide
 from paceline_constants import POWER_CURVE_IN_PACELINE
 from paceline_modelling_items import RiderContributionItem, RiderExertionItem
 from rider_compute_item import RiderComputeItem
@@ -10,6 +9,7 @@ from rider_solo_effort_formulae import (
     solve_for_speed_at_repeatable_30sec_pull_watts,
 )
 from rider_speed_power_formulae import calculate_rider_kph_from_watts, calculate_rider_watts_from_kph
+from safe_arithmetic import safe_divide
 
 # All of these functions are called during parallel processing. Logging forbidden
 

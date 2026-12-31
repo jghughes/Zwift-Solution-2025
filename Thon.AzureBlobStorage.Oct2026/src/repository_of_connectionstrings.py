@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from jgh_exceptions import AlertMessageError
-from jgh_read_write import read_lines
+from application_exceptions import AlertMessageError
+from file_reading_and_writing import read_lines
 
 
 class ConnectionStringRepository:

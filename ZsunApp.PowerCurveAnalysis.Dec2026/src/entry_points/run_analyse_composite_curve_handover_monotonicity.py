@@ -4,9 +4,8 @@ import time
 from tabulate import tabulate
 
 from active_racer_power_data_loading import validate_dirpaths_and_filenames
-from jgh_exceptions import AlertMessageError
-from jgh_logging import log_event, setup_json_logging
-from jgh_string import format_elapsed_seconds_for_display
+from application_exceptions import AlertMessageError
+from json_logging import log_event, setup_json_logging
 from repository_of_riders import RepositoryOfRiders
 from rider_compute_item import RiderComputeItem
 from storage_config import (
@@ -17,6 +16,7 @@ from storage_config import (
     DIRPATH_ZWIFTRACINGAPP_FILES,
     FILENAME_TEAM_MEMBER_DTO_JSON_LIST,
 )
+from text_helpers import format_elapsed_seconds_for_display
 
 SAVE_FILENAME_STEM = "monotonicity_of_composite_curve_fit_analysis"
 
@@ -126,8 +126,8 @@ def main() -> None:
 if __name__ == "__main__":
     import logging
 
-    from jgh_exceptions import AlertMessageError
-    from jgh_logging import log_event, setup_json_logging
+    from application_exceptions import AlertMessageError
+    from json_logging import log_event, setup_json_logging
     from storage_config import DIRPATH_LOGGING
 
     setup_json_logging(DIRPATH_LOGGING)

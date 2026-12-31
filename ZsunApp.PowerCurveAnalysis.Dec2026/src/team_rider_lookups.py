@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from jgh_exceptions import AlertMessageError
+from application_exceptions import AlertMessageError
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from storage_config import DIRPATH_ZWIFTPOWER_90_DAY_BEST_FILES
 from zwiftid_named_file_reader import read_zwiftpower_90_day_best_watts_dto_files_to_item_dict_sync

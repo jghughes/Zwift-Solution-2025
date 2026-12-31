@@ -4,11 +4,10 @@ import logging
 import time
 from pathlib import Path
 
-from jgh_azure_storage_service_client import AzureStorageServiceClient
-from jgh_exceptions import AlertMessageError
-from jgh_internet_helpers import throw_if_no_internet_connection
+from application_exceptions import AlertMessageError
+from azure_blob_storage_service_client import AzureBlobStorageServiceClient
+from internet_connectivity import throw_if_no_internet_connection
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
-from jgh_string import make_pretty_count_of_bytes
 from paceline_plan_search_formulae import show_table_of_30sec_pull_and_one_hour_solo_speeds_for_all_riders
 from paceline_rotation_planning_formulae import order_paceline_by_desired_order_of_riders
 from repository_of_team_rosters import RepositoryOfTeamRosters
@@ -23,6 +22,7 @@ from storage_config import (
     FILEPATH_AZURE_CONNECTION_STRINGS,
 )
 from team_time_trial_storage_config import DIRPATH_TEAM_TIME_TRIAL_PUBLIC_DOCUMENTS
+from text_helpers import make_pretty_count_of_bytes
 from zwift_id_base import lookup_items_by_zwift_id
 
 
@@ -51,7 +51,7 @@ async def generate_team_targets() -> None:
     # ===========================
 
     try:
-        azure_client = AzureStorageServiceClient(Path(FILEPATH_AZURE_CONNECTION_STRINGS))
+        azure_client = AzureBlobStorageServiceClient(Path(FILEPATH_AZURE_CONNECTION_STRINGS))
 
         blob_as_bytes: bytes = await azure_client.download_block_blob_as_bytes_async(
             AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_ZSUN, AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST
@@ -101,7 +101,7 @@ async def generate_team_targets() -> None:
 
 
 if __name__ == "__main__":
-    from jgh_logging import log_event, setup_json_logging
+    from json_logging import log_event, setup_json_logging
     from storage_config import DIRPATH_LOGGING
 
     setup_json_logging(DIRPATH_LOGGING)

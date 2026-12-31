@@ -1,6 +1,6 @@
 import socket
 
-from jgh_exceptions import AlertMessageError
+from application_exceptions import AlertMessageError
 
 # =========================
 # I/O Utilities
@@ -24,7 +24,7 @@ def warn_if_internet_not_connected() -> str | None:
 def throw_if_no_internet_connection() -> None:
     """
     Checks for internet connectivity and raises an exception if not connected.
-    :raises JghAlertMessageException: If there is no internet connection.
+    :raises AlertMessageError: If there is no internet connection.
     """
     warning = warn_if_internet_not_connected()
     if warning:

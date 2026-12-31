@@ -1,5 +1,5 @@
 """
-jgh_mime_type_map.py
+mime_type_map.py
 
 A utility module for mapping between file extensions and MIME types, ported from MimeTypeMap.cs.
 Provides bidirectional lookup: extension-to-MIME and MIME-to-extension, as well as extraction of file extensions from paths.
