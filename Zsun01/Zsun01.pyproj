@@ -5,7 +5,7 @@
     <ProjectGuid>3f670ad8-602c-4e11-aebe-3d1b70b55de2</ProjectGuid>
     <ProjectHome>.</ProjectHome>
     <StartupFile>src\main_production_pipeline\brute11_generate_and_distribute_everything.py</StartupFile>
-    <SearchPath>src;src\builders;src\curve_fitting;src\custom_file_io;src\formulae;src\main_little_utilities;src\main_production_pipeline;src\main_tools;src\matplotlib_plotting;src\paceline_display;src\repositories;tests;..\Thon.AzureBlobStorage.Oct2026\src;..\Thon.CommonUtilities.Jan2025\src;..\Thon.CommonUtilities.Jan2025\tests;..\Thon.SolutionTools.Nov2026\src;..\Zsun.DataModels.Jan2024\src\curve_plotting;..\Zsun.DataModels.Jan2024\src\fitted_curve_models;..\Zsun.DataModels.Jan2024\src\my_models;..\Zsun.DataModels.Jan2024\src\third_party_models;..\Zsun.DataTransferObjects.Jan2024\src\curve_DTO;..\Zsun.DataTransferObjects.Jan2024\src\my_DTO;..\Zsun.DataTransferObjects.Jan2024\src\third_party_DTO;..\Zsun.Foundation.Dec2026\src;..\Zsun.Foundation.Dec2026\tests</SearchPath>
+    <SearchPath>src\custom_file_io;src\formulae;src\main_little_utilities;src\main_production_pipeline;src\main_tools;src\matplotlib_plotting;src\paceline_display;src\repositories;tests;..\Thon.AzureBlobStorage.Oct2026\src;..\Thon.CommonUtilities.Jan2025\src;..\Thon.CommonUtilities.Jan2025\tests;..\Thon.SolutionTools.Nov2026\src;..\Zsun.DataModels.Jan2024\src\curve_plotting;..\Zsun.DataModels.Jan2024\src\fitted_curve_models;..\Zsun.DataModels.Jan2024\src\my_models;..\Zsun.DataModels.Jan2024\src\third_party_models;..\Zsun.DataTransferObjects.Jan2024\src\curve_DTO;..\Zsun.DataTransferObjects.Jan2024\src\my_DTO;..\Zsun.DataTransferObjects.Jan2024\src\third_party_DTO;..\Zsun.Foundation.Dec2026\src;..\Zsun.Foundation.Dec2026\tests;..\Zsun.RiderDataPreparation.Dec2026\src;..\Zsun.RiderDataPreparation.Dec2026\src\builders;..\Zsun.RiderDataPreparation.Dec2026\src\curve_fitting;..\Zsun.RiderDataPreparation.Dec2026\src\custom_file_io;..\Zsun.RiderDataPreparation.Dec2026\src\formulae;..\Zsun.RiderDataPreparation.Dec2026\src\repositories;..\Zsun.RiderDataPreparation.Dec2026\tests</SearchPath>
     <InterpreterId>MSBuild|.venv|$(MSBuildProjectFullPath)</InterpreterId>
     <WorkingDirectory>.</WorkingDirectory>
     <OutputPath>.</OutputPath>
@@ -28,8 +28,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Folder Include="docs\" />
-    <Folder Include="src\builders\" />
-    <Folder Include="src\curve_fitting\" />
     <Folder Include="src\main_tools\" />
     <Folder Include="src\main_little_utilities\" />
     <Folder Include="src\custom_file_io\" />
@@ -68,30 +66,19 @@
     <Compile Include="src\formulae\paceline_physics_formulae.py" />
     <Compile Include="src\formulae\paceline_rotation_planning_formulae.py" />
     <Compile Include="src\paceline_display\paceline_html_renderer.py" />
-    <Compile Include="src\repositories\repository_of_routes.py" />
     <Compile Include="src\custom_file_io\zwiftid_named_file_fetcher.py" />
-    <Compile Include="src\custom_file_io\zwiftid_named_file_reader.py" />
-    <Compile Include="src\formulae\rider_solo_effort_formulae.py" />
+    <Compile Include="src\repositories\repository_of_routes.py" />
     <Compile Include="src\formulae\paceline_plan_search_formulae.py" />
-    <Compile Include="src\storage_config.py" />
-    <Compile Include="src\repositories\repository_of_team_rosters.py" />
-    <Compile Include="tests\test_power_curve_fitting.py" />
     <Compile Include="tests\test_project_layering.py" />
     <Compile Include="tests\test_rider_compute_item_crossover.py" />
     <Compile Include="tests\test_rider_compute_item_effective_values.py" />
     <Compile Include="tests\test_rider_compute_item_repeated_riders.py" />
     <Content Include="docs\zwiftinsider_stuff.txt" />
-    <Compile Include="src\repositories\repository_of_riders.py" />
-    <Compile Include="src\builders\rider_stats_builder.py" />
     <Compile Include="src\matplotlib_plotting\matplotlib_axis_tick_helpers.py" />
     <Compile Include="src\main_production_pipeline\brute16_generate_ttt_scenarios.py" />
     <Compile Include="src\formulae\paceline_rider_contribution_formulae.py" />
-    <Compile Include="src\custom_file_io\custom_file_read_write.py" />
     <Compile Include="src\formulae\paceline_work_assignment_formulae.py" />
     <Compile Include="src\formulae\paceline_rider_exertion_formulae.py" />
-    <Compile Include="src\curve_fitting\power_curve_fitting.py">
-      <SubType>Code</SubType>
-    </Compile>
     <Compile Include="src\main_tools\brute05_plot_curve_fit_for_an_individual.py">
       <SubType>Code</SubType>
     </Compile>
