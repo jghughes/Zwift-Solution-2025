@@ -36,7 +36,7 @@ class FittedSprintCurveItem:
         return self.rmse / p_15_seconds_watts * 100.0
 
     @staticmethod
-    def to_dataTransferObject(item: "FittedSprintCurveItem | None") -> SprintCurveDTO:
+    def to_data_transfer_object(item: "FittedSprintCurveItem | None") -> SprintCurveDTO:
         if item is None:
             return SprintCurveDTO()
         # fmt: off
@@ -55,15 +55,15 @@ class FittedSprintCurveItem:
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObjects(
+    def to_data_transfer_objects(
         items: Sequence["FittedSprintCurveItem | None"] | None,
     ) -> list[SprintCurveDTO]:
         if items is None:
             return []
-        return [FittedSprintCurveItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [FittedSprintCurveItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObject(dto: "SprintCurveDTO | None") -> "FittedSprintCurveItem":
+    def from_data_transfer_object(dto: "SprintCurveDTO | None") -> "FittedSprintCurveItem":
         if dto is None:
             return FittedSprintCurveItem()
         # fmt: off
@@ -81,9 +81,9 @@ class FittedSprintCurveItem:
         # fmt: on
 
     @staticmethod
-    def from_dataTransferObjects(
+    def from_data_transfer_objects(
         dtos: Sequence[SprintCurveDTO | None] | None,
     ) -> list["FittedSprintCurveItem"]:
         if dtos is None:
             return []
-        return [FittedSprintCurveItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [FittedSprintCurveItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]

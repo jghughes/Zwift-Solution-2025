@@ -16,7 +16,7 @@ class RouteItem:
     route_segments: list[RouteSegmentItem] = field(default_factory=list)
 
     @staticmethod
-    def from_dataTransferObject(dto: RouteDTO | None) -> "RouteItem":
+    def from_data_transfer_object(dto: RouteDTO | None) -> "RouteItem":
         if dto is None:
             return RouteItem()
         # fmt: off
@@ -27,12 +27,12 @@ class RouteItem:
             route_lead_in_km  = dto.route_lead_in_km,
             route_length_km   = dto.route_length_km,
             route_elevation_m = dto.route_elevation_m,
-            route_segments    = RouteSegmentItem.from_dataTransferObjects(dto.route_segments),
+            route_segments    = RouteSegmentItem.from_data_transfer_objects(dto.route_segments),
         )
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObject(item: "RouteItem | None") -> RouteDTO:
+    def to_data_transfer_object(item: "RouteItem | None") -> RouteDTO:
         if item is None:
             return RouteDTO()
         # fmt: off
@@ -43,18 +43,18 @@ class RouteItem:
             route_lead_in_km  = item.route_lead_in_km,
             route_length_km   = item.route_length_km,
             route_elevation_m = item.route_elevation_m,
-            route_segments    = RouteSegmentItem.to_dataTransferObjects(item.route_segments),
+            route_segments    = RouteSegmentItem.to_data_transfer_objects(item.route_segments),
         )
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObjects(items: Sequence["RouteItem | None"] | None) -> list[RouteDTO]:
+    def to_data_transfer_objects(items: Sequence["RouteItem | None"] | None) -> list[RouteDTO]:
         if items is None:
             return []
-        return [RouteItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [RouteItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObjects(dtos: Sequence[RouteDTO | None] | None) -> list["RouteItem"]:
+    def from_data_transfer_objects(dtos: Sequence[RouteDTO | None] | None) -> list["RouteItem"]:
         if dtos is None:
             return []
-        return [RouteItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [RouteItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]

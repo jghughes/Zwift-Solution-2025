@@ -25,7 +25,7 @@ multi-map class) or to `ChainableDictionary` (the enhanced `dict`). It is a conv
 - **Returning or exposing a list** that callers will chain on: annotate the return type `ChainableList[T]`. It is still a
   `list`, so existing callers keep working.
 - **Converting a list of objects, as a single mapping step with a named function**:
-  `ChainableList(dtos).map(Item.from_dataTransferObject)`.
+  `ChainableList(dtos).map(Item.from_data_transfer_object)`.
 
 ## Keep the built-ins when
 

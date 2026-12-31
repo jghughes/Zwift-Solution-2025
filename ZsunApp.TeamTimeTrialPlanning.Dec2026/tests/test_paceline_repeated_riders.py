@@ -89,7 +89,7 @@ def test_with_slots_assigned_handles_empty_list() -> None:
 def test_slot_is_persisted_in_data_transfer_object() -> None:
     repeat = with_paceline_repeat_entry_indexes_assigned_to_repeated_riders([TONY, TONY])[1]
 
-    round_tripped = RiderComputeItem.from_dataTransferObject(RiderComputeItem.to_dataTransferObject(repeat))
+    round_tripped = RiderComputeItem.from_data_transfer_object(RiderComputeItem.to_data_transfer_object(repeat))
 
     assert round_tripped.paceline_repeat_entry_index == 1
     assert round_tripped.name == "tony (2)"

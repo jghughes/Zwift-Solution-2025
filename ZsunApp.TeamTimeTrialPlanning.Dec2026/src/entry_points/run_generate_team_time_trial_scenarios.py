@@ -110,7 +110,7 @@ async def generate_team_time_trial_scenarios(team_name: str) -> None:
         blob_as_text = blob_as_bytes.decode("utf-8")
         something = json.loads(blob_as_text)
         list_of_rider_dto: list[RiderComputeDTO] = RiderComputeDtoListModel.model_validate(something, strict=True).root
-        list_of_rider_item: list[RiderComputeItem] = RiderComputeItem.from_dataTransferObjects(list_of_rider_dto)
+        list_of_rider_item: list[RiderComputeItem] = RiderComputeItem.from_data_transfer_objects(list_of_rider_dto)
 
         dict_of_rider_item: dict[str, RiderComputeItem] = {
             rider_dataclasses.zwift_id: rider_dataclasses for rider_dataclasses in list_of_rider_item

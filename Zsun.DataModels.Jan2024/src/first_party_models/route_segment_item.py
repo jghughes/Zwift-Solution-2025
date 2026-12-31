@@ -15,7 +15,7 @@ class RouteSegmentItem:
     calculated_segment_duration_sec: float = float("inf")
 
     @staticmethod
-    def from_dataTransferObject(dto: RouteSegmentDTO | None) -> "RouteSegmentItem":
+    def from_data_transfer_object(dto: RouteSegmentDTO | None) -> "RouteSegmentItem":
         if dto is None:
             return RouteSegmentItem()
         # fmt: off
@@ -31,7 +31,7 @@ class RouteSegmentItem:
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObject(item: "RouteSegmentItem | None") -> RouteSegmentDTO:
+    def to_data_transfer_object(item: "RouteSegmentItem | None") -> RouteSegmentDTO:
         if item is None:
             return RouteSegmentDTO()
         # fmt: off
@@ -47,13 +47,13 @@ class RouteSegmentItem:
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObjects(items: Sequence["RouteSegmentItem | None"] | None) -> list[RouteSegmentDTO]:
+    def to_data_transfer_objects(items: Sequence["RouteSegmentItem | None"] | None) -> list[RouteSegmentDTO]:
         if items is None:
             return []
-        return [RouteSegmentItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [RouteSegmentItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObjects(dtos: Sequence[RouteSegmentDTO | None] | None) -> list["RouteSegmentItem"]:
+    def from_data_transfer_objects(dtos: Sequence[RouteSegmentDTO | None] | None) -> list["RouteSegmentItem"]:
         if dtos is None:
             return []
-        return [RouteSegmentItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [RouteSegmentItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]

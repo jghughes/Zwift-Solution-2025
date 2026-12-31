@@ -33,7 +33,7 @@ class FittedEnduranceCurveItem:
         return self.rmse / p_40_minute_watts * 100.0
 
     @staticmethod
-    def to_dataTransferObject(item: "FittedEnduranceCurveItem | None") -> EnduranceCurveDTO:
+    def to_data_transfer_object(item: "FittedEnduranceCurveItem | None") -> EnduranceCurveDTO:
         if item is None:
             return EnduranceCurveDTO()
         # fmt: off
@@ -52,15 +52,15 @@ class FittedEnduranceCurveItem:
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObjects(
+    def to_data_transfer_objects(
         items: Sequence["FittedEnduranceCurveItem | None"] | None,
     ) -> list[EnduranceCurveDTO]:
         if items is None:
             return []
-        return [FittedEnduranceCurveItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [FittedEnduranceCurveItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObject(dto: "EnduranceCurveDTO | None") -> "FittedEnduranceCurveItem":
+    def from_data_transfer_object(dto: "EnduranceCurveDTO | None") -> "FittedEnduranceCurveItem":
         if dto is None:
             return FittedEnduranceCurveItem()
         # fmt: off
@@ -78,9 +78,9 @@ class FittedEnduranceCurveItem:
         # fmt: on
 
     @staticmethod
-    def from_dataTransferObjects(
+    def from_data_transfer_objects(
         dtos: Sequence[EnduranceCurveDTO | None] | None,
     ) -> list["FittedEnduranceCurveItem"]:
         if dtos is None:
             return []
-        return [FittedEnduranceCurveItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [FittedEnduranceCurveItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]

@@ -14,4 +14,4 @@ Applies only to the DTO project. The repository-wide rules in `copilot-instructi
 - Use `@field_validator(..., mode="before")` for input coercion (for example int to str) and annotate the value as `Any`.
 - DTOs must not import from the domain-model project (`Zsun.DataModels.Jan2024`); the dependency points the other way.
 - Renaming a field is a cross-project change: update the matching `*Item` class and its
-  `to_dataTransferObject` / `from_dataTransferObject` converters in the same change.
+  `to_data_transfer_object` / `from_data_transfer_object` converters in the same change.

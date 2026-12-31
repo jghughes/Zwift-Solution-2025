@@ -51,7 +51,7 @@ def read_rider_compute_dict_from_json(dirpath: Path, filename: str) -> dict[str,
     something = json.loads(text)
     answer = RiderComputeDtoDictModel.model_validate(something, strict=True).root
     return defaultdict(
-        RiderComputeItem, ChainableDictionary(answer).map_values(RiderComputeItem.from_dataTransferObject)
+        RiderComputeItem, ChainableDictionary(answer).map_values(RiderComputeItem.from_data_transfer_object)
     )
 
 
@@ -62,7 +62,7 @@ def read_rider_compute_list_from_json(dirpath: Path, filename: str) -> list[Ride
     text = read_text(dirpath, filename)
     something = json.loads(text)
     answer = RiderComputeDtoListModel.model_validate(something, strict=True).root
-    return RiderComputeItem.from_dataTransferObjects(answer)
+    return RiderComputeItem.from_data_transfer_objects(answer)
 
 
 def read_rider_stats_list_from_json(dirpath: Path, filename: str) -> list[RiderStatsItem]:
@@ -85,7 +85,7 @@ def read_rider_stats_list_from_json(dirpath: Path, filename: str) -> list[RiderS
     text = read_text(dirpath, filename)
     something = json.loads(text)
     answer = RiderStatsDtoListModel.model_validate(something, strict=True).root
-    return RiderStatsItem.from_dataTransferObjects(answer)
+    return RiderStatsItem.from_data_transfer_objects(answer)
 
 
 def read_team_member_list_from_json(dirpath: Path, filename: str) -> list[TeamMemberItem]:
@@ -95,7 +95,7 @@ def read_team_member_list_from_json(dirpath: Path, filename: str) -> list[TeamMe
     text = read_text(dirpath, filename)
     something = json.loads(text)
     answer = TeamMemberDtoListModel.model_validate(something, strict=True).root
-    return TeamMemberItem.from_dataTransferObjects(answer)
+    return TeamMemberItem.from_data_transfer_objects(answer)
 
 
 def read_team_member_dict_from_json(dirpath: Path, filename: str) -> dict[str, TeamMemberItem]:
@@ -132,7 +132,7 @@ def read_zwiftpower_90_day_best_watts_dict_from_json(
     answer = ZwiftPower90DayBestWattsDtoDictModel.model_validate(something, strict=True).root
     return defaultdict(
         ZwiftPower90DayBestWattsItem,
-        ChainableDictionary(answer).map_values(ZwiftPower90DayBestWattsItem.from_dataTransferObject),
+        ChainableDictionary(answer).map_values(ZwiftPower90DayBestWattsItem.from_data_transfer_object),
     )
 
 
@@ -160,7 +160,7 @@ def read_rider_regression_inputs_dict_from_json(dirpath: Path, filename: str) ->
     answer = RiderRegressionInputsDtoDictModel.model_validate(something, strict=True).root
     return defaultdict(
         RiderRegressionInputsItem,
-        ChainableDictionary(answer).map_values(RiderRegressionInputsItem.from_dataTransferObject),
+        ChainableDictionary(answer).map_values(RiderRegressionInputsItem.from_data_transfer_object),
     )
 
 
@@ -186,7 +186,7 @@ def write_zwiftpower_90_day_best_watts_dict_to_json(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
     data_as_dict_dto: ChainableDictionary[str, ZwiftPower90DayBestWattsDTO] = ChainableDictionary(data).map_values(
-        ZwiftPower90DayBestWattsItem.to_dataTransferObject
+        ZwiftPower90DayBestWattsItem.to_data_transfer_object
     )
     model = ZwiftPower90DayBestWattsDtoDictModel(data_as_dict_dto)
     text = model.model_dump_json(exclude_none=False)
@@ -215,7 +215,7 @@ def write_rider_regression_inputs_dict_to_json(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
     data_as_dict_dto: ChainableDictionary[str, RiderRegressionInputsDTO] = ChainableDictionary(data).map_values(
-        RiderRegressionInputsItem.to_dataTransferObject
+        RiderRegressionInputsItem.to_data_transfer_object
     )
     model = RiderRegressionInputsDtoDictModel(data_as_dict_dto)
     text = model.model_dump_json(exclude_none=False)
@@ -240,7 +240,7 @@ def write_rider_stats_list_to_json(dirpath: Path, filename: str, data: list[Ride
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    data_as_list_dto = RiderStatsItem.to_dataTransferObjects(data)
+    data_as_list_dto = RiderStatsItem.to_data_transfer_objects(data)
     model = RiderStatsDtoListModel(data_as_list_dto)
     text = model.model_dump_json(exclude_none=False)
     write_text_with_json_file_extension(dirpath, filename, text)
@@ -264,7 +264,7 @@ def write_team_member_list_to_json(dirpath: Path, filename: str, data: list[Team
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    data_as_list_dto = TeamMemberItem.to_dataTransferObjects(data)
+    data_as_list_dto = TeamMemberItem.to_data_transfer_objects(data)
     model = TeamMemberDtoListModel(data_as_list_dto)
     text = model.model_dump_json(exclude_none=False)
     write_text_with_json_file_extension(dirpath, filename, text)
@@ -290,7 +290,7 @@ def read_rider_list_from_single_event(dirpath: Path, filename: str) -> list[Team
     text = read_text(dirpath, filename)
     something = json.loads(text)
     answer_as_dto = TeamMemberDtoListModel.model_validate(something, strict=True).root
-    return TeamMemberItem.from_dataTransferObjects(answer_as_dto)
+    return TeamMemberItem.from_data_transfer_objects(answer_as_dto)
 
 
 def read_universe_of_riders_from_multiple_events_by_zwift_id(dirpath: Path) -> Multimap[str, TeamMemberItem]:

@@ -21,7 +21,7 @@ class EffortItem:
     y_watts: float = 0.0  # y-coordinate
 
     @staticmethod
-    def from_dataTransferObject(dto: EffortDTO | None) -> "EffortItem":
+    def from_data_transfer_object(dto: EffortDTO | None) -> "EffortItem":
         if dto is None:
             return EffortItem()
         # fmt: off
@@ -32,7 +32,7 @@ class EffortItem:
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObject(item: "EffortItem | None") -> EffortDTO:
+    def to_data_transfer_object(item: "EffortItem | None") -> EffortDTO:
         if item is None:
             return EffortDTO()
         # fmt: off
@@ -43,16 +43,16 @@ class EffortItem:
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObjects(items: Sequence["EffortItem | None"] | None) -> list[EffortDTO]:
+    def to_data_transfer_objects(items: Sequence["EffortItem | None"] | None) -> list[EffortDTO]:
         if items is None:
             return []
-        return [EffortItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [EffortItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObjects(dtos: Sequence[EffortDTO | None] | None) -> list["EffortItem"]:
+    def from_data_transfer_objects(dtos: Sequence[EffortDTO | None] | None) -> list["EffortItem"]:
         if dtos is None:
             return []
-        return [EffortItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [EffortItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]
 
 
 @dataclass
@@ -1059,7 +1059,7 @@ class ZwiftPower90DayBestWattsItem(ZwiftIdBase):
                 setattr(self, mapping[key], value)
 
     @staticmethod
-    def to_dataTransferObject(item: "ZwiftPower90DayBestWattsItem") -> ZwiftPower90DayBestWattsDTO:
+    def to_data_transfer_object(item: "ZwiftPower90DayBestWattsItem") -> ZwiftPower90DayBestWattsDTO:
         # fmt: off
         return ZwiftPower90DayBestWattsDTO(
             zwift_id               = item.zwift_id,
@@ -1166,15 +1166,15 @@ class ZwiftPower90DayBestWattsItem(ZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObjects(
+    def to_data_transfer_objects(
         items: Sequence["ZwiftPower90DayBestWattsItem | None"] | None,
     ) -> list[ZwiftPower90DayBestWattsDTO]:
         if items is None:
             return []
-        return [ZwiftPower90DayBestWattsItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [ZwiftPower90DayBestWattsItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObject(
+    def from_data_transfer_object(
         dto: ZwiftPower90DayBestWattsDTO | None,
     ) -> "ZwiftPower90DayBestWattsItem":
         if dto is None:
@@ -1285,12 +1285,12 @@ class ZwiftPower90DayBestWattsItem(ZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def from_dataTransferObjects(
+    def from_data_transfer_objects(
         dtos: Sequence[ZwiftPower90DayBestWattsDTO | None] | None,
     ) -> list["ZwiftPower90DayBestWattsItem"]:
         if dtos is None:
             return []
-        return [ZwiftPower90DayBestWattsItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [ZwiftPower90DayBestWattsItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]
 
     @staticmethod
     def from_zwiftpower_graph_watts_dto(dto: ZwiftPowerGraphWattsDTO | None) -> "ZwiftPower90DayBestWattsItem":
@@ -1301,7 +1301,7 @@ class ZwiftPower90DayBestWattsItem(ZwiftIdBase):
             dto.efforts_by_window_key.get(SELECTED_ZWIFTPOWER_GRAPH_WINDOW_KEY, []) if dto.efforts_by_window_key else []
         )
 
-        effort_items = EffortItem.from_dataTransferObjects(selected_window_effort_dtos)
+        effort_items = EffortItem.from_data_transfer_objects(selected_window_effort_dtos)
 
         best_power_x_to_y = {
             effort.x_seconds: float(effort.y_watts) for effort in effort_items if effort.x_seconds and effort.y_watts

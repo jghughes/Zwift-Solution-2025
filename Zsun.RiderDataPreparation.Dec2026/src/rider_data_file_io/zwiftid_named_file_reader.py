@@ -144,7 +144,7 @@ def read_zwiftdto_files_to_item_dict_sync(
         specified_zwift_ids,
         ZwiftRiderProfileDTO,
         ZwiftRiderProfileItem,
-        ZwiftRiderProfileItem.from_dataTransferObject,
+        ZwiftRiderProfileItem.from_data_transfer_object,
     )
     return answer
 
@@ -153,7 +153,11 @@ def read_zwiftracingappdto_files_to_item_dict_sync(
     dirpath: Path, specified_zwift_ids: list[str] | None
 ) -> dict[str, ZwiftRacingAppItem]:
     answer = read_many_files_named_by_zwift_id_to_dict_sync(
-        dirpath, specified_zwift_ids, ZwiftRacingAppDTO, ZwiftRacingAppItem, ZwiftRacingAppItem.from_dataTransferObject
+        dirpath,
+        specified_zwift_ids,
+        ZwiftRacingAppDTO,
+        ZwiftRacingAppItem,
+        ZwiftRacingAppItem.from_data_transfer_object,
     )
     return answer
 

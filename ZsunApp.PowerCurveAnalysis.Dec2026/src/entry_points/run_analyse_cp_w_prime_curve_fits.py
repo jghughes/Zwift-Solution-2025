@@ -203,7 +203,7 @@ def print_all_curve_fits_in_name_order(all_riders: list[FittedCpWPrimeCurveItem]
 
 def save_results_and_display_plots(all_riders: list[FittedCpWPrimeCurveItem]) -> None:
     """Save the results as excel, then save the plots as a PDF and display them."""
-    dtos = FittedCpWPrimeCurveItem.to_dataTransferObjects(all_riders)
+    dtos = FittedCpWPrimeCurveItem.to_data_transfer_objects(all_riders)
     column_order = [name for name in CpWPrimeCurveDTO.model_fields if name != "actual_and_predicted_watts"]
     rows = [dto.model_dump(exclude_none=False) for dto in dtos]
     results_dataframe = pd.DataFrame(rows, columns=column_order)

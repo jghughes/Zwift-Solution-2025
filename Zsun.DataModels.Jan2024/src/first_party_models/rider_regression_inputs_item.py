@@ -37,7 +37,7 @@ class RiderRegressionInputsItem(ZwiftIdBase):
     endurance_curve_exponent: float = 0.0
 
     @staticmethod
-    def from_dataTransferObject(dto: RiderRegressionInputsDTO) -> "RiderRegressionInputsItem":
+    def from_data_transfer_object(dto: RiderRegressionInputsDTO) -> "RiderRegressionInputsItem":
         # fmt: off
         return RiderRegressionInputsItem(
             zwift_id                        = dto.zwift_id or "",
@@ -73,15 +73,15 @@ class RiderRegressionInputsItem(ZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def from_dataTransferObjects(
+    def from_data_transfer_objects(
         dtos: Sequence[RiderRegressionInputsDTO | None] | None,
     ) -> list["RiderRegressionInputsItem"]:
         if dtos is None:
             return []
-        return [RiderRegressionInputsItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [RiderRegressionInputsItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]
 
     @staticmethod
-    def to_dataTransferObject(item: "RiderRegressionInputsItem") -> RiderRegressionInputsDTO:
+    def to_data_transfer_object(item: "RiderRegressionInputsItem") -> RiderRegressionInputsDTO:
         # fmt: off
         return RiderRegressionInputsDTO(
             zwift_id                        = item.zwift_id,
@@ -117,9 +117,9 @@ class RiderRegressionInputsItem(ZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObjects(
+    def to_data_transfer_objects(
         items: Sequence["RiderRegressionInputsItem | None"] | None,
     ) -> list[RiderRegressionInputsDTO]:
         if items is None:
             return []
-        return [RiderRegressionInputsItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [RiderRegressionInputsItem.to_data_transfer_object(item) for item in items if item is not None]

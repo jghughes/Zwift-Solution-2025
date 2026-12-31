@@ -16,7 +16,7 @@ class RiderAliasesItem(ZwiftIdBase):
     alias_zwiftracing_app: str = ""
 
     @staticmethod
-    def to_dataTransferObject(item: "RiderAliasesItem | None") -> RiderAliasesDTO:
+    def to_data_transfer_object(item: "RiderAliasesItem | None") -> RiderAliasesDTO:
         if item is None:
             return RiderAliasesDTO()
         # fmt: off
@@ -33,13 +33,13 @@ class RiderAliasesItem(ZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObjects(items: Sequence["RiderAliasesItem | None"] | None) -> list[RiderAliasesDTO]:
+    def to_data_transfer_objects(items: Sequence["RiderAliasesItem | None"] | None) -> list[RiderAliasesDTO]:
         if items is None:
             return []
-        return [RiderAliasesItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [RiderAliasesItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObject(dto: "RiderAliasesDTO | None") -> "RiderAliasesItem":
+    def from_data_transfer_object(dto: "RiderAliasesDTO | None") -> "RiderAliasesItem":
         if dto is None:
             return RiderAliasesItem()
         item = RiderAliasesItem()
@@ -56,7 +56,7 @@ class RiderAliasesItem(ZwiftIdBase):
         return item
 
     @staticmethod
-    def from_dataTransferObjects(dtos: Sequence[RiderAliasesDTO | None] | None) -> list["RiderAliasesItem"]:
+    def from_data_transfer_objects(dtos: Sequence[RiderAliasesDTO | None] | None) -> list["RiderAliasesItem"]:
         if dtos is None:
             return []
-        return [RiderAliasesItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [RiderAliasesItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]

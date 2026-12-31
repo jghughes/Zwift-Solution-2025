@@ -224,9 +224,9 @@ def test_rmse_percentages_are_written_to_the_data_transfer_objects() -> None:
     cp_w_prime = _plausible_cp_w_prime_item()
     endurance = FittedEnduranceCurveItem(coefficient=900.0, exponent=0.2, rmse=4.0)
 
-    sprint_dto = FittedSprintCurveItem.to_dataTransferObject(sprint)
-    cp_w_prime_dto = FittedCpWPrimeCurveItem.to_dataTransferObject(cp_w_prime)
-    endurance_dto = FittedEnduranceCurveItem.to_dataTransferObject(endurance)
+    sprint_dto = FittedSprintCurveItem.to_data_transfer_object(sprint)
+    cp_w_prime_dto = FittedCpWPrimeCurveItem.to_data_transfer_object(cp_w_prime)
+    endurance_dto = FittedEnduranceCurveItem.to_data_transfer_object(endurance)
 
     assert sprint_dto.rmse_percent_of_p_15_seconds_watts == sprint.rmse_percent_of_p_15_seconds_watts
     assert cp_w_prime_dto.rmse_percent_of_p_5_minute_watts == cp_w_prime.rmse_percent_of_p_5_minute_watts

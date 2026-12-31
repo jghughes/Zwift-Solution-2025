@@ -43,7 +43,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
     field are different keys, which is why paceline_repeat_entry_index exists.
 
     Build new instances with build_rider_compute_item. Convert to and from RiderComputeDTO for persistence with
-    to_dataTransferObject and from_dataTransferObject.
+    to_data_transfer_object and from_data_transfer_object.
     """
 
     name: str = ""
@@ -80,7 +80,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
     )
 
     @staticmethod
-    def to_dataTransferObject(item: "RiderComputeItem | None") -> RiderComputeDTO:
+    def to_data_transfer_object(item: "RiderComputeItem | None") -> RiderComputeDTO:
         if item is None:
             return RiderComputeDTO()
         # fmt: off
@@ -125,13 +125,13 @@ class RiderComputeItem(FrozenZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObjects(items: Sequence["RiderComputeItem | None"] | None) -> list[RiderComputeDTO]:
+    def to_data_transfer_objects(items: Sequence["RiderComputeItem | None"] | None) -> list[RiderComputeDTO]:
         if items is None:
             return []
-        return [RiderComputeItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [RiderComputeItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObject(dto: RiderComputeDTO | None) -> "RiderComputeItem":
+    def from_data_transfer_object(dto: RiderComputeDTO | None) -> "RiderComputeItem":
         if dto is None:
             return RiderComputeItem()
         # fmt: off
@@ -171,10 +171,10 @@ class RiderComputeItem(FrozenZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def from_dataTransferObjects(dtos: Sequence[RiderComputeDTO | None] | None) -> list["RiderComputeItem"]:
+    def from_data_transfer_objects(dtos: Sequence[RiderComputeDTO | None] | None) -> list["RiderComputeItem"]:
         if dtos is None:
             return []
-        return [RiderComputeItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [RiderComputeItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]
 
     def get_sprint_watts(self, seconds: float) -> float:
         return float(

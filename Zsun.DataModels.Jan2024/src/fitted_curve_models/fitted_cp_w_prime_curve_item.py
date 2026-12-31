@@ -32,7 +32,7 @@ class FittedCpWPrimeCurveItem:
         return self.rmse / p_5_minute_watts * 100.0
 
     @staticmethod
-    def to_dataTransferObject(item: "FittedCpWPrimeCurveItem | None") -> CpWPrimeCurveDTO:
+    def to_data_transfer_object(item: "FittedCpWPrimeCurveItem | None") -> CpWPrimeCurveDTO:
         if item is None:
             return CpWPrimeCurveDTO()
         # fmt: off
@@ -50,15 +50,15 @@ class FittedCpWPrimeCurveItem:
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObjects(
+    def to_data_transfer_objects(
         items: Sequence["FittedCpWPrimeCurveItem | None"] | None,
     ) -> list[CpWPrimeCurveDTO]:
         if items is None:
             return []
-        return [FittedCpWPrimeCurveItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [FittedCpWPrimeCurveItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObject(dto: "CpWPrimeCurveDTO | None") -> "FittedCpWPrimeCurveItem":
+    def from_data_transfer_object(dto: "CpWPrimeCurveDTO | None") -> "FittedCpWPrimeCurveItem":
         if dto is None:
             return FittedCpWPrimeCurveItem()
         # fmt: off
@@ -75,9 +75,9 @@ class FittedCpWPrimeCurveItem:
         # fmt: on
 
     @staticmethod
-    def from_dataTransferObjects(
+    def from_data_transfer_objects(
         dtos: Sequence[CpWPrimeCurveDTO | None] | None,
     ) -> list["FittedCpWPrimeCurveItem"]:
         if dtos is None:
             return []
-        return [FittedCpWPrimeCurveItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [FittedCpWPrimeCurveItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]

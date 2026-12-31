@@ -188,7 +188,7 @@ def plot_scatter_of_one_hour_power_versus_rmse_percent(all_riders: list[FittedEn
 
 def save_results_and_display_plots(all_riders: list[FittedEnduranceCurveItem]) -> None:
     """Save the results as excel, then save the plots as a PDF and display them."""
-    dtos = FittedEnduranceCurveItem.to_dataTransferObjects(all_riders)
+    dtos = FittedEnduranceCurveItem.to_data_transfer_objects(all_riders)
     column_order = [name for name in EnduranceCurveDTO.model_fields if name != "actual_and_predicted_watts"]
     rows = [dto.model_dump(exclude_none=False) for dto in dtos]
     results_dataframe = pd.DataFrame(rows, columns=column_order)

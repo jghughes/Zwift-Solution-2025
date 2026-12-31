@@ -318,7 +318,7 @@ def plot_scatter_of_p_max_versus_rmse_percent(all_riders: list[FittedSprintCurve
 
 def save_results_and_display_plots(all_riders: list[FittedSprintCurveItem]) -> None:
     """Save the results as excel, then save the plots as a PDF and display them."""
-    dtos = FittedSprintCurveItem.to_dataTransferObjects(all_riders)
+    dtos = FittedSprintCurveItem.to_data_transfer_objects(all_riders)
     column_order = [name for name in SprintCurveDTO.model_fields if name != "actual_and_predicted_watts"]
     rows = [dto.model_dump(exclude_none=False) for dto in dtos]
     results_dataframe = pd.DataFrame(rows, columns=column_order)

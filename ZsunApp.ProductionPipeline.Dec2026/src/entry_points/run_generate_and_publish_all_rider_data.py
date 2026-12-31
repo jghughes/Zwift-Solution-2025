@@ -182,7 +182,7 @@ async def main(route_name: str) -> None:
         )
         .then_by(lambda kv: kv[1].name.casefold())  # ties: alphabetical by name
     )
-    dto_dict_rb = ChainableDictionary(sorted_items_rb).map_values(RiderComputeItem.to_dataTransferObject)
+    dto_dict_rb = ChainableDictionary(sorted_items_rb).map_values(RiderComputeItem.to_data_transfer_object)
     for row_num, (_, item) in enumerate(dto_dict_rb.items(), start=1):
         item.row = row_num
 
@@ -202,7 +202,7 @@ async def main(route_name: str) -> None:
         .then_by(lambda kv: kv[1].name.casefold())  # ties: alphabetical by name
     )
 
-    dto_dict_rs = ChainableDictionary(sorted_items_rs).map_values(RiderStatsItem.to_dataTransferObject)
+    dto_dict_rs = ChainableDictionary(sorted_items_rs).map_values(RiderStatsItem.to_data_transfer_object)
     for row_num, (_, rs_item) in enumerate(dto_dict_rs.items(), start=1):
         rs_item.row = row_num
 
@@ -212,7 +212,7 @@ async def main(route_name: str) -> None:
         .order_by(lambda kv: kv[1].alias_rider_stats_item.casefold())  # alphabetical by name
         .then_by(lambda kv: kv[0])  # ties: by zwift id
     )
-    dto_dict_ra = ChainableDictionary(sorted_items_ra).map_values(RiderAliasesItem.to_dataTransferObject)
+    dto_dict_ra = ChainableDictionary(sorted_items_ra).map_values(RiderAliasesItem.to_data_transfer_object)
     for row_num, (_, ra_item) in enumerate(dto_dict_ra.items(), start=1):
         ra_item.row = row_num
 
