@@ -10,11 +10,11 @@ from jgh_number import safe_divide
 from jgh_string import cleanup_name_string
 from physics_and_modelling_constants import (
     AERO_POSITION_FACTOR_DEFAULT,
+    ALLOWED_PULL_DURATIONS_SECONDS,
     CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD,
     DEFAULT_RIDER_HEIGHT_CM,
     DEFAULT_RIDER_MASS_KG,
     PEAK_WATTS_CLAMP_ZONE_X_ORD,
-    PULL_DURATION_OPTIONS_SEC,
     SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD,
 )
 from rider_compute_dto import RiderComputeDTO
@@ -261,9 +261,9 @@ class RiderComputeItem(FrozenZwiftIdBase):
         longer duration (for example a 30 second pull uses the 3.5 minute watts).
         """
 
-        if seconds not in PULL_DURATION_OPTIONS_SEC:
+        if seconds not in ALLOWED_PULL_DURATIONS_SECONDS:
             raise ValueError(
-                f"Error calculating repeatable_pull_watts: Invalid value. {seconds} seconds is not one of the permissable values {PULL_DURATION_OPTIONS_SEC} seconds."
+                f"Error calculating repeatable_pull_watts: Invalid value. {seconds} seconds is not one of the permissable values {ALLOWED_PULL_DURATIONS_SECONDS} seconds."
             )
         if seconds == 0:
             permissable_watts = 0.0  # a rider who takes no pull
@@ -280,7 +280,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
         else:
             raise ValueError(
                 f"Error calculating repeatable_pull_watts: no repeatable watts are defined for {seconds} seconds. "
-                "Add a branch here when adding a value to PULL_DURATION_OPTIONS_SEC."
+                "Add a branch here when adding a value to ALLOWED_PULL_DURATIONS_SECONDS."
             )
 
         return permissable_watts

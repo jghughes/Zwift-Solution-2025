@@ -20,7 +20,7 @@ Usage:
 ------
 Import this module and use the main function `generate_paceline_plan_collection`
 to compute and select optimal paceline strategies for a given set of riders and
-pull periods.
+pull durations.
 
 Example:
 --------
@@ -33,7 +33,7 @@ Notes:
 - Logging is restricted to the main thread; do not use logging inside functions
   called by ProcessPoolExecutor.
 - The module is designed for extensibility and robust error handling.
-- For large teams or many pull-period options, computation time may be significant.
+- For large teams or many allowed pull durations, computation time may be significant.
 
 Author: GitHub Copilot
 Date: August 25, 2025
@@ -73,8 +73,8 @@ from paceline_rider_exertion_formulae import populate_rider_exertions
 from paceline_rotation_planning_formulae import generate_all_suitable_paceline_rotation_sequences_in_the_search_space
 from paceline_work_assignment_formulae import populate_rider_work_assignments
 from physics_and_modelling_constants import (
+    ALLOWED_PULL_DURATIONS_SECONDS,
     DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
-    PULL_DURATION_OPTIONS_SEC,
     ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL,
     SERIAL_TO_PARALLEL_PROCESSING_THRESHOLD,
 )
@@ -132,7 +132,7 @@ def show_workload_suffix_message() -> None:
 
 def populate_rider_contributions_in_a_single_paceline_plan_complying_with_exertion_constraints(
     riders: list[RiderComputeItem],
-    standard_pull_periods_seconds: list[float],
+    pull_durations_seconds: list[float],
     pull_speeds_kph: list[float],
     slope: float,
     max_exertion_intensity_factor: float,
@@ -141,12 +141,12 @@ def populate_rider_contributions_in_a_single_paceline_plan_complying_with_exerti
     Computes the contributions of each rider in a single paceline plan.
 
     This function determines the work assignments, exertions, and final contributions for each rider
-    based on the provided pull periods, target speeds, slope, and maximum allowed exertion intensity.
+    based on the provided pull durations, target speeds, slope, and maximum allowed exertion intensity.
     It returns the overall average speed of the paceline and a mapping of each rider to their computed contribution.
 
     Args:
         riders: List of RiderComputeItem objects representing the riders in the paceline.
-        standard_pull_periods_seconds: List of pull durations (in seconds) for each rider.
+        pull_durations_seconds: List of pull durations (in seconds) for each rider.
         pull_speeds_kph: List of target pull speeds (in kph) for each rider.
         slope: The slope of the terrain (in percentage).
         max_exertion_intensity_factor: Maximum allowed exertion intensity factor for any rider.
@@ -158,7 +158,7 @@ def populate_rider_contributions_in_a_single_paceline_plan_complying_with_exerti
                 Mapping of each rider to their computed RiderContributionItem, including effort metrics and constraint violations.
     """
     dict_of_rider_work_assignments = populate_rider_work_assignments(
-        riders, standard_pull_periods_seconds, pull_speeds_kph, slope
+        riders, pull_durations_seconds, pull_speeds_kph, slope
     )
 
     dict_of_rider_exertions = populate_rider_exertions(dict_of_rider_work_assignments)
@@ -206,7 +206,7 @@ def solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_b
     Args:
         paceline_ingredients (PacelineIngredientsItem): All inputs for the computation:
             - riders_list (list[RiderComputeItem]): The riders in the paceline.
-            - sequence_of_pull_periods_sec (list[float]): Pull duration (seconds) for each rider.
+            - pull_durations_seconds (list[float]): Pull duration (seconds) for each rider.
             - pull_speeds_kph (list[float]): Only pull_speeds_kph[0] is consumed, as the
               starting lower bound for the speed search.  Remaining elements are ignored.
             - slope_pc (float): Road slope as a percentage (e.g. 5.0 for 5 %). Defaults to 0.0.
@@ -240,7 +240,7 @@ def solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_b
 
     # get ready
     riders = paceline_ingredients.riders_list
-    standard_pull_periods_seconds: list[float] = list(paceline_ingredients.sequence_of_pull_periods_sec)
+    pull_durations_seconds: list[float] = list(paceline_ingredients.pull_durations_seconds)
     lowest_conceivable_kph = truncate(
         paceline_ingredients.pull_speeds_kph[0], 3
     )  # This line sets the starting lower bound for the paceline speed search, using the first provided speed (formatted to three decimal places), ensuring the algorithm begins with a valid, precise, and user-supplied minimum speed
@@ -268,7 +268,7 @@ def solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_b
         _, dict_of_rider_contributions = (
             populate_rider_contributions_in_a_single_paceline_plan_complying_with_exertion_constraints(
                 riders,
-                standard_pull_periods_seconds,
+                pull_durations_seconds,
                 [upper_bound_for_next_search_iteration_kph] * num_riders,
                 slope,
                 max_exertion_intensity_factor,
@@ -314,7 +314,7 @@ def solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_b
         _, dict_of_rider_contributions = (
             populate_rider_contributions_in_a_single_paceline_plan_complying_with_exertion_constraints(
                 riders,
-                standard_pull_periods_seconds,
+                pull_durations_seconds,
                 [mid_point_kph] * num_riders,
                 slope,
                 max_exertion_intensity_factor,
@@ -335,7 +335,7 @@ def solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_b
     speed_of_paceline, dict_of_rider_contributions = (
         populate_rider_contributions_in_a_single_paceline_plan_complying_with_exertion_constraints(
             riders,
-            standard_pull_periods_seconds,
+            pull_durations_seconds,
             [upper_bound_for_next_search_iteration_kph] * num_riders,
             slope,
             max_exertion_intensity_factor,
@@ -360,22 +360,22 @@ def solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_b
 
 
 def generate_paceline_plans_using_serial_processing_algorithm(
-    paceline_ingredients: PacelineIngredientsItem, paceline_rotation_sequence_alternatives: NDArray[np.float64]
+    paceline_ingredients: PacelineIngredientsItem, rotation_sequences: NDArray[np.float64]
 ) -> list[PacelinePlanItem]:
     """
-    Computes paceline plans for a set of candidate pull period sequences using serial (single-threaded) processing.
+    Computes paceline plans for a set of candidate rotation sequences using serial (single-threaded) processing.
 
-    This function evaluates each candidate paceline rotation schedule one at a time, generating a plan for each by
+    This function evaluates each candidate paceline rotation sequence one at a time, generating a plan for each by
     invoking the exertion-constrained paceline solver. For each alternative, it constructs a PacelineIngredientsItem
-    with the specified pull periods, computes the optimal paceline speed and rider contributions, and collects the results.
+    with the specified pull durations, computes the optimal paceline speed and rider contributions, and collects the results.
     Any exceptions encountered during computation are logged and the corresponding alternative is skipped.
 
     Args:
         paceline_ingredients (PacelineIngredientsItem):
             The base input parameters for the computation, including the list of riders, initial pull speeds,
-            and exertion constraints. The pull periods are overridden for each alternative.
-        paceline_rotation_sequence_alternatives (NDArray[np.float64]):
-            A 2D numpy array where each row is a candidate pull period schedule (list of pull durations in seconds).
+            and exertion constraints. The pull durations are overridden for each alternative.
+        rotation_sequences (NDArray[np.float64]):
+            A 2D numpy array where each row is a candidate rotation sequence (the pull duration in seconds of each rider).
 
     Returns:
         list[PacelinePlanItem]:
@@ -399,9 +399,9 @@ def generate_paceline_plans_using_serial_processing_algorithm(
 
     paceline_plans: list[PacelinePlanItem] = []
 
-    for sequence in paceline_rotation_sequence_alternatives:
+    for rotation_sequence in rotation_sequences:
         try:
-            paceline_ingredients.sequence_of_pull_periods_sec = list(sequence)
+            paceline_ingredients.pull_durations_seconds = list(rotation_sequence)
             result = solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_binary_search(
                 paceline_ingredients
             )
@@ -428,22 +428,22 @@ def generate_paceline_plans_using_serial_processing_algorithm(
 
 
 def generate_paceline_plans_using_parallel_workstealing_algorithm(
-    paceline_ingredients: PacelineIngredientsItem, paceline_rotation_sequence_alternatives: NDArray[np.float64]
+    paceline_ingredients: PacelineIngredientsItem, rotation_sequences: NDArray[np.float64]
 ) -> list[PacelinePlanItem]:
     """
-    Computes paceline plans for multiple candidate pull period sequences using parallel processing with a work-stealing process pool.
+    Computes paceline plans for multiple candidate rotation sequences using parallel processing with a work-stealing process pool.
 
-    This function distributes the evaluation of each candidate paceline rotation schedule across available CPU cores using a process pool,
+    This function distributes the evaluation of each candidate paceline rotation sequence across available CPU cores using a process pool,
     allowing for efficient computation when the number of alternatives is large. For each alternative, it constructs a PacelineIngredientsItem
-    with the specified pull periods, computes the optimal paceline speed and rider contributions, and collects the results. Invalid or incomplete
+    with the specified pull durations, computes the optimal paceline speed and rider contributions, and collects the results. Invalid or incomplete
     results are skipped. Logging is only performed in the main thread; do not use logging in any code executed by the ProcessPoolExecutor.
 
     Args:
         paceline_ingredients (PacelineIngredientsItem):
             The base input parameters for the computation, including the list of riders, initial pull speeds,
-            and exertion constraints. The pull periods are overridden for each alternative.
-        paceline_rotation_sequence_alternatives (NDArray[np.float64]):
-            A 2D numpy array where each row is a candidate pull period schedule (list of pull durations in seconds).
+            and exertion constraints. The pull durations are overridden for each alternative.
+        rotation_sequences (NDArray[np.float64]):
+            A 2D numpy array where each row is a candidate rotation sequence (the pull duration in seconds of each rider).
 
     Returns:
         list[PacelinePlanItem]:
@@ -467,8 +467,8 @@ def generate_paceline_plans_using_parallel_workstealing_algorithm(
 
     list_of_instructions: list[PacelineIngredientsItem] = []
 
-    for sequence in paceline_rotation_sequence_alternatives:
-        paceline_ingredients.sequence_of_pull_periods_sec = list(sequence)
+    for rotation_sequence in rotation_sequences:
+        paceline_ingredients.pull_durations_seconds = list(rotation_sequence)
         list_of_instructions.append(deepcopy(paceline_ingredients))
 
     paceline_plans: list[PacelinePlanItem] = []
@@ -507,19 +507,19 @@ def generate_paceline_plans_using_serial_and_parallel_algorithms(
     paceline_ingredients: PacelineIngredientsItem, rotation_sequences: NDArray[np.float64]
 ) -> list[PacelinePlanItem]:
     """
-    Computes paceline plans for a set of candidate pull period sequences using either serial or parallel processing,
+    Computes paceline plans for a set of candidate rotation sequences using either serial or parallel processing,
     automatically selecting the most efficient strategy based on the number of alternatives.
 
-    This function evaluates each candidate paceline rotation schedule to determine the optimal paceline speed and rider
+    This function evaluates each candidate paceline rotation sequence to determine the optimal paceline speed and rider
     contributions under exertion constraints. For a small number of alternatives, it uses serial (single-threaded)
     processing; for larger sets, it leverages parallel work-stealing to utilize multiple CPU cores for improved performance.
 
     Args:
         paceline_ingredients (PacelineIngredientsItem):
             The base input parameters for the computation, including the list of riders, initial pull speeds,
-            and exertion constraints. The pull periods are overridden for each alternative.
+            and exertion constraints. The pull durations are overridden for each alternative.
         rotation_sequences (NDArray[np.float64]):
-            A 2D numpy array where each row is a candidate pull period schedule (list of pull durations in seconds).
+            A 2D numpy array where each row is a candidate rotation sequence (the pull duration in seconds of each rider).
 
     Returns:
         list[PacelinePlanItem]:
@@ -546,11 +546,11 @@ def validate_paceline_ingredients(paceline_ingredients: PacelineIngredientsItem)
     """
     if not paceline_ingredients.riders_list:
         raise ValueError("No riders provided to generate_paceline_plans_using_serial_processing_algorithm.")
-    if not paceline_ingredients.sequence_of_pull_periods_sec:
+    if not paceline_ingredients.pull_durations_seconds:
         raise ValueError(
             "No standard pull durations provided to generate_paceline_plans_using_serial_processing_algorithm."
         )
-    if any(d < 0 or not np.isfinite(d) for d in paceline_ingredients.sequence_of_pull_periods_sec):
+    if any(d < 0 or not np.isfinite(d) for d in paceline_ingredients.pull_durations_seconds):
         raise ValueError("All standard pull durations must be positive and finite.")
     if (
         not paceline_ingredients.pull_speeds_kph
@@ -803,7 +803,7 @@ def generate_paceline_plan_collection(
     Returns:
         PacelinePlanCollectionItem:
             An object containing:
-                - total_pull_sequences_examined (int): Number of candidate paceline rotation schedules evaluated.
+                - total_rotation_sequences_examined (int): Number of candidate paceline rotation sequences evaluated.
                 - total_compute_iterations_performed (int): Total number of compute iterations performed across all plans.
                 - dict_of_plans (dict[PacelinePlanTypeEnum, PacelinePlanItem]): The best plan found
                   for each category that has one: BALANCED_INTENSITY (the most balanced plan),
@@ -814,7 +814,7 @@ def generate_paceline_plan_collection(
         RuntimeError: If no valid plans are found for any of the categories.
 
     Notes:
-        - The function first generates all feasible paceline rotation alternatives, then prunes the search space for efficiency.
+        - The function first generates all feasible paceline rotation sequences, then prunes the search space for efficiency.
         - If the number of alternatives is very large, a warning is logged.
         - Only plans with valid, finite metrics are considered for selection.
         - The returned plans are intended to represent both the fastest and the most equitable paceline configurations.
@@ -822,20 +822,22 @@ def generate_paceline_plan_collection(
 
     validate_paceline_ingredients(paceline_ingredients)
 
-    pruned_sequences = generate_all_suitable_paceline_rotation_sequences_in_the_search_space(paceline_ingredients)
+    pruned_rotation_sequences = generate_all_suitable_paceline_rotation_sequences_in_the_search_space(
+        paceline_ingredients
+    )
 
     # Convert to list of lists for downstream compatibility
-    # pruned_sequences = pruned_sequences.tolist()
+    # pruned_rotation_sequences = pruned_rotation_sequences.tolist()
 
-    if len(pruned_sequences) > ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL:
+    if len(pruned_rotation_sequences) > ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL:
         print(
-            f"\n\nWarning. The number of riders is {len(paceline_ingredients.riders_list)}. The number of different pull-periods in the system is {format_number_with_comma_separators(len(PULL_DURATION_OPTIONS_SEC))}. For n riders and k pull-periods, the Cartesian product generates k^n possible rider sequences to be evaluated. We have pruned the rider sequences to be evaluated down to {format_number_with_comma_separators(len(pruned_sequences))} sequences. This is still a big number. Computation could take a while - like more than twenty seconds or even more than a minute. If this is a problem, reduce the number of riders. Pull-periods are specified in system Constants and it would be a pity to reduce them because it would make plans less broad.\n\n"
+            f"\n\nWarning. The number of riders is {len(paceline_ingredients.riders_list)}. The number of different allowed pull durations in the system is {format_number_with_comma_separators(len(ALLOWED_PULL_DURATIONS_SECONDS))}. For n riders and k allowed pull durations, the Cartesian product generates k^n possible rotation sequences to be evaluated. We have pruned the rotation sequences to be evaluated down to {format_number_with_comma_separators(len(pruned_rotation_sequences))} sequences. This is still a big number. Computation could take a while - like more than twenty seconds or even more than a minute. If this is a problem, reduce the number of riders. The allowed pull durations are specified in system Constants and it would be a pity to reduce them because it would make plans less broad.\n\n"
         )
 
     start_time = time.perf_counter()
 
     all_paceline_plans = generate_paceline_plans_using_serial_and_parallel_algorithms(
-        paceline_ingredients, pruned_sequences
+        paceline_ingredients, pruned_rotation_sequences
     )
 
     time_taken_to_compute = time.perf_counter() - start_time
@@ -869,7 +871,7 @@ def generate_paceline_plan_collection(
     )
 
     answer: PacelinePlanCollectionItem = PacelinePlanCollectionItem(
-        total_pull_sequences_examined=len(pruned_sequences),
+        total_rotation_sequences_examined=len(pruned_rotation_sequences),
         total_compute_iterations_performed=total_compute_iterations_performed,
     )
     if balanced_intensity_candidate.plan is not None:

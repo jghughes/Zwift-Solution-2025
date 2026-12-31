@@ -20,7 +20,7 @@ Key Features:
 
 Functions:
 ----------
-- populate_rider_work_assignments(riders, pull_durations,
+- populate_rider_work_assignments(riders, pull_durations_seconds,
   pull_speeds_kph): Generate work assignments for each rider.
 - log_rider_work_assignments(test_description, result): Log rider
   assignments in a tabular format.
@@ -43,13 +43,16 @@ from rider_compute_item import RiderComputeItem
 
 # This function called during parallel processing. Logging forbidden
 def populate_rider_work_assignments(
-    riders: list[RiderComputeItem], pull_durations: list[float], pull_speeds_kph: list[float], slope_pc: float = 0.0
+    riders: list[RiderComputeItem],
+    pull_durations_seconds: list[float],
+    pull_speeds_kph: list[float],
+    slope_pc: float = 0.0,
 ) -> dict[RiderComputeItem, list[RiderWorkAssignmentItem]]:
     """
     Generates a mapping for a team of riders in a Team Time Trial race to their workloads.
     Riders circulate in a cyclical pattern in a paceline, with each rider taking a turn
     at the head (a pull) and then rotating to the tail sequentially. The sequence
-    of pulls is according to pull_durations and pull_speeds_kph lists. Each rider has as many
+    of pulls is according to pull_durations_seconds and pull_speeds_kph lists. Each rider has as many
     workunits as there are positions/riders in the circulating paceline. Each workunit
     is an instance of RiderWorkAssignmentItem according to position of the rider
     in the paceline, and his duration and speed in that position as dictated
@@ -57,7 +60,7 @@ def populate_rider_work_assignments(
 
     Args:
         riders (list[RiderComputeItem]): The list of Zwift riders from head to tail.
-        pull_durations (list[float]): The list of pull durations from head to tail.
+        pull_durations_seconds (list[float]): The list of pull durations from head to tail.
         pull_speeds_kph (list[float]): The list of pull speeds from head to tail.
         slope_pc (float): The slope of the course in percentage.
 
@@ -71,13 +74,13 @@ def populate_rider_work_assignments(
     if n == 0:
         return defaultdict(list)
 
-    if len(pull_durations) == 0 or len(pull_speeds_kph) == 0:
+    if len(pull_durations_seconds) == 0 or len(pull_speeds_kph) == 0:
         dd: dict[RiderComputeItem, list[RiderWorkAssignmentItem]] = defaultdict(list)
         for rider in riders:
             dd[rider] = [RiderWorkAssignmentItem()]
         return dd
 
-    min_length = min(len(pull_durations), len(pull_speeds_kph))
+    min_length = min(len(pull_durations_seconds), len(pull_speeds_kph))
 
     rider_workunits: dict[RiderComputeItem, list[RiderWorkAssignmentItem]] = defaultdict(list)
     for k in range(1, n + 1):
@@ -88,7 +91,7 @@ def populate_rider_work_assignments(
             # handles the wrap-around, and the addition of 1 converts the result to a 1-based index.
             position = (k + n - j - 1) % n + 1
             if j < min_length:
-                duration = pull_durations[j]
+                duration = pull_durations_seconds[j]
                 speed = pull_speeds_kph[j]
                 workunit = RiderWorkAssignmentItem(position=position, duration=duration, speed=speed, slope_pc=slope_pc)
             else:

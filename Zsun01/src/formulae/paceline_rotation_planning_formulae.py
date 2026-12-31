@@ -80,30 +80,30 @@ def select_n_riders_at_the_top_of_the_list(riders: list[RiderComputeItem], n: in
     return JghList(riders).take(n)
 
 
-def prune_all_sequences_of_pull_periods_in_the_total_search_space(
-    pull_period_sequences_being_pruned: NDArray[np.float64], riders: list[RiderComputeItem]
+def prune_all_paceline_rotation_sequences_in_the_total_search_space(
+    rotation_sequences_being_pruned: NDArray[np.float64], riders: list[RiderComputeItem]
 ) -> NDArray[np.float64]:
     """
-    Efficiently prunes a large set of paceline pull pull_duration sequences (pull pull_duration assignments) using empirical rules
+    Efficiently prunes a large set of paceline rotation sequences (a pull duration assigned to each rider) using empirical rules
     based on rider strength, to reduce the search space for further computation.
 
     This function applies two main filters:
-      1. No rider (except the second weakest) can have a pull pull_duration shorter than the weakest rider's pull pull_duration.
+      1. No rider (except the second weakest) can have a pull duration shorter than the weakest rider's pull duration.
       2. For n in 1..12 (or up to the number of riders), no rider (except the top n-1 strongest) can have a pull
-         pull_duration longer than the nth strongest rider's pull pull_duration.
+         duration longer than the nth strongest rider's pull duration.
 
-    Filtering stops as soon as the number of remaining pull pull_duration sequences drops below the configured search space constraint.
+    Filtering stops as soon as the number of remaining rotation sequences drops below the configured search space constraint.
 
     Args:
-        pull_period_sequences_being_pruned (NDArray[np.float_]):
-            2D NumPy array of extended_seq paceline pull pull_duration sequences, where each row is a sequence of pull periods (seconds)
+        rotation_sequences_being_pruned (NDArray[np.float_]):
+            2D NumPy array of paceline rotation sequences, where each row holds the pull duration (seconds)
             for each rider.
         riders (list[RiderComputeItem]):
             List of rider objects, used to determine rider strength order for filtering.
 
     Returns:
         NDArray[np.float_]:
-            The filtered 2D NumPy array of paceline pull pull_duration sequences, reduced according to empirical rules.
+            The filtered 2D NumPy array of paceline rotation sequences, reduced according to empirical rules.
 
     Notes:
         - Filtering is only applied if the number of input sequences exceeds the search space size constraint.
@@ -111,10 +111,10 @@ def prune_all_sequences_of_pull_periods_in_the_total_search_space(
         - Intended to improve computational performance by discarding unlikely or suboptimal sequences before
           more expensive computations are performed.
     """
-    if len(pull_period_sequences_being_pruned) < ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL + 1:
-        return pull_period_sequences_being_pruned
+    if len(rotation_sequences_being_pruned) < ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL + 1:
+        return rotation_sequences_being_pruned
 
-    arr: NDArray[np.float64] = pull_period_sequences_being_pruned
+    arr: NDArray[np.float64] = rotation_sequences_being_pruned
     strengths: NDArray[np.float64] = np.array([r.get_repeatable_1_minute_pull_wkg() for r in riders])
     sorted_indices: NDArray[np.intp] = np.argsort(strengths)
     weakest_idx = sorted_indices[0]
@@ -150,30 +150,29 @@ def prune_all_sequences_of_pull_periods_in_the_total_search_space(
 
 
 def generate_all_paceline_rotation_sequences_in_the_total_search_space(
-    num_riders: int, list_of_allowable_pull_durations_sec: list[float]
+    num_riders: int, allowed_pull_durations_seconds: list[float]
 ) -> NDArray[np.float64]:
     """
-    Generate all possible assignments of pull periods to a paceline as a NumPy array.
+    Generate all possible assignments of pull durations to a paceline as a NumPy array.
 
-    This function produces the Cartesian product of the allowed pull periods for each rider.
-    For n riders and k allowed pull periods, it generates k^n possible sequences.
-    Each row in the returned array is a sequence of pull periods for the paceline.
+    This function produces the Cartesian product of the allowed pull durations for each rider.
+    For n riders and k allowed pull durations, it generates k^n possible rotation sequences.
+    Each row in the returned array is a rotation sequence: one pull duration per rider, in paceline order.
 
-    For n riders and k allowed pull periods, it generates k^n possible sequences.
-    Six pull periods and eight riders generates 6^8 = 1,679,616 possible sequences.
+    Six allowed pull durations and eight riders generates 6^8 = 1,679,616 possible rotation sequences.
     This is a large number, but it is manageable for the algorithm to process within
     a reasonable time frame, especially with the filtering applied later in the process.
 
     Args:
         num_riders (int): Number of riders in the paceline.
-        list_of_allowable_pull_durations_sec (list[float]): Allowed pull durations (in seconds).
+        allowed_pull_durations_seconds (list[float]): Allowed pull durations (in seconds).
 
     Returns:
-        NDArray[np.float64]: All possible paceline pull pull_duration sequences as a 2D NumPy array.
+        NDArray[np.float64]: All possible paceline rotation sequences as a 2D NumPy array.
     """
-    # Create a meshgrid for all possible pull pull_duration assignments
+    # Create a meshgrid for all possible pull duration assignments
     grids: tuple[NDArray[np.float64], ...] = np.meshgrid(
-        *([list_of_allowable_pull_durations_sec] * num_riders), indexing="ij"
+        *([allowed_pull_durations_seconds] * num_riders), indexing="ij"
     )
     # Stack and reshape to get all combinations as rows
     complete_sequences: NDArray[np.float64] = np.stack(grids, axis=-1).reshape(-1, num_riders)
@@ -185,7 +184,7 @@ def generate_all_suitable_paceline_rotation_sequences_in_the_search_space(
     paceline_ingredients: PacelineIngredientsItem,
 ) -> NDArray[np.float64]:
     """
-    This function constructs a NumPy array of all possible permutations of assignments of pull periods to
+    This function constructs a NumPy array of all possible permutations of assignments of pull durations to
     each and every rider in a paceline. The matrix is populated such that each rider is ultimately assigned every pull from the allowed
     set e.g. 30s, 60s, 120s etc. Basically we are generating a cross-product of all possible pull durations for all riders.
     Only those combinations are included where no riders do stronger pulls than riders who are
@@ -199,25 +198,25 @@ def generate_all_suitable_paceline_rotation_sequences_in_the_search_space(
         paceline_ingredients (PacelineIngredientsItem):
             An object containing:
                 - riders_list: List of RiderComputeItem, the riders in the paceline.
-                - sequence_of_pull_periods_sec: list[float], allowed pull durations (in seconds).
+                - pull_durations_seconds: list[float], allowed pull durations (in seconds).
 
     Returns:
-        NDArray[np.float64]: 2D NumPy array of valid paceline pull duration sequences.
-            Each row is a sequence of pull periods (length = number of riders), satisfying the
+        NDArray[np.float64]: 2D NumPy array of valid paceline rotation sequences.
+            Each row is a rotation sequence (length = number of riders), satisfying the
             non-increasing constraint and mapped to the ordered rider list.
 
     Notes:
-        - The function ensures that the mapping between pull periods and riders is consistent,
+        - The function ensures that the mapping between pull durations and riders is consistent,
           even if the input rider list is not ordered by strength.
         - Returns an empty array if input lists are empty or if no valid combinations exist.
     """
     num_riders = len(paceline_ingredients.riders_list)
-    list_of_available_pull_durations_sec = (
-        paceline_ingredients.sequence_of_pull_periods_sec
+    allowed_pull_durations_seconds = (
+        paceline_ingredients.pull_durations_seconds
     )  # this is the normally standard sequence, but modifiable by the user
 
     # Error handling: Check for empty lists
-    if num_riders == 0 or not list_of_available_pull_durations_sec:
+    if num_riders == 0 or not allowed_pull_durations_seconds:
         return np.empty((0, num_riders), dtype=np.float64)
 
     # Error handling: fn to check for non-unique riders. Riders are compared by value, as they are dictionary keys downstream.
@@ -235,25 +234,22 @@ def generate_all_suitable_paceline_rotation_sequences_in_the_search_space(
     # This is done by building up the sets one pull at a time, and
     # adding pulls one by one that are less than or equal to the last pull in the growing set.
     # This ensures that the final sequence of pulls in a set is non-increasing.
-    list_of_sequences_of_pull_periods_being_built: list[list[float]] = [[]]
+    rotation_sequences_being_built: list[list[float]] = [[]]
     for _ in range(num_riders):
         extended_sequences: list[list[float]] = []
-        for single_sequence_of_pull_durations_being_built in list_of_sequences_of_pull_periods_being_built:
-            for pull_duration in list_of_available_pull_durations_sec:
-                if (
-                    single_sequence_of_pull_durations_being_built
-                    and pull_duration > single_sequence_of_pull_durations_being_built[-1]
-                ):
+        for rotation_sequence_being_built in rotation_sequences_being_built:
+            for pull_duration in allowed_pull_durations_seconds:
+                if rotation_sequence_being_built and pull_duration > rotation_sequence_being_built[-1]:
                     continue  # enforce non-increasing constraint
-                extended_seq = [*single_sequence_of_pull_durations_being_built, pull_duration]
+                extended_seq = [*rotation_sequence_being_built, pull_duration]
                 extended_sequences.append(extended_seq)
-        list_of_sequences_of_pull_periods_being_built = extended_sequences
+        rotation_sequences_being_built = extended_sequences
 
     # --- transition: all sequences are now fully formed ---
-    list_of_sequences_of_pull_periods: list[list[float]] = list_of_sequences_of_pull_periods_being_built
+    complete_rotation_sequences: list[list[float]] = rotation_sequences_being_built
 
     # Error handling: Check for empty sets
-    if not list_of_sequences_of_pull_periods:
+    if not complete_rotation_sequences:
         return np.empty((0, num_riders), dtype=np.float64)
 
     # Prepare rider lists
@@ -261,9 +257,9 @@ def generate_all_suitable_paceline_rotation_sequences_in_the_search_space(
     riders_strongest_first = order_paceline_by_desired_order_of_riders(input_list_of_riders)
 
     # Error handling: Check for NaN or Inf in complete_sequences
-    array_of_sequences_of_pull_periods = np.array(list_of_sequences_of_pull_periods, dtype=np.float64)
-    if np.isnan(array_of_sequences_of_pull_periods).any() or np.isinf(array_of_sequences_of_pull_periods).any():
-        raise ValueError("NaN or infinite value found in array_of_sequences_of_pull_periods.")
+    rotation_sequences_array = np.array(complete_rotation_sequences, dtype=np.float64)
+    if np.isnan(rotation_sequences_array).any() or np.isinf(rotation_sequences_array).any():
+        raise ValueError("NaN or infinite value found in rotation_sequences_array.")
 
     # If the order is already the same, return as is (no-op)
     riders_are_already_ordered_by_strength = all(
@@ -271,7 +267,7 @@ def generate_all_suitable_paceline_rotation_sequences_in_the_search_space(
         for ordered_rider, original_rider in zip(riders_strongest_first, input_list_of_riders, strict=False)
     )
     if riders_are_already_ordered_by_strength:
-        return array_of_sequences_of_pull_periods
+        return rotation_sequences_array
 
     # Build index map for reordering
     try:
@@ -279,9 +275,9 @@ def generate_all_suitable_paceline_rotation_sequences_in_the_search_space(
     except ValueError as e:
         raise ValueError("A rider in paceline_ingredients.riders_list was not found in riders_strongest_first.") from e
 
-    # For each sequence of pull durations, reorder the sequence to match the original input order of riders
+    # For each rotation sequence, reorder the pull durations to match the original input order of riders
     sequences_in_original_order = [
-        [single_sequence_of_pull_periods[reorder_index] for reorder_index in reorder_indices]
-        for single_sequence_of_pull_periods in array_of_sequences_of_pull_periods
+        [rotation_sequence[reorder_index] for reorder_index in reorder_indices]
+        for rotation_sequence in rotation_sequences_array
     ]
     return np.array(sequences_in_original_order, dtype=np.float64)

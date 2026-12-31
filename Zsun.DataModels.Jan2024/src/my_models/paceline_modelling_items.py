@@ -45,7 +45,8 @@ class RiderContributionItem:
 @dataclass
 class PacelineIngredientsItem:
     riders_list: list[RiderComputeItem] = field(default_factory=list)
-    sequence_of_pull_periods_sec: list[float] = field(default_factory=list)
+    # One pull duration per rider in paceline order when solving a single plan; the allowed pull durations when searching.
+    pull_durations_seconds: list[float] = field(default_factory=list)
     pull_speeds_kph: list[float] = field(default_factory=list)
     slope_pc: float = 0.0
     max_exertion_intensity_factor: float = 0.95  # Default to 95% of one hour power, can be overridden by caller
@@ -68,7 +69,7 @@ class PacelinePlanItem:
 @dataclass
 class PacelinePlanCollectionItem:
     guid: str = field(default_factory=lambda: str(uuid.uuid4()))
-    total_pull_sequences_examined: int = 0
+    total_rotation_sequences_examined: int = 0
     total_compute_iterations_performed: int = 0
     dict_of_plans: dict[PacelinePlanTypeEnum, PacelinePlanItem] = field(
         default_factory=lambda: defaultdict(PacelinePlanItem)

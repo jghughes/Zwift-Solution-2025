@@ -245,7 +245,7 @@ class PacelinePlanDisplayObject:
 @dataclass
 class PacelinePlanCollectionDisplayObject:
     caption: str = ""
-    total_pull_sequences_examined: int = 0
+    total_rotation_sequences_examined: int = 0
     total_compute_iterations_performed: int = 0
     dict_of_plans: dict[PacelinePlanTypeEnum, PacelinePlanDisplayObject] = field(
         default_factory=lambda: defaultdict(PacelinePlanDisplayObject)
@@ -270,7 +270,7 @@ class PacelinePlanCollectionDisplayObject:
 
         # fmt: off
         return PacelinePlanCollectionDisplayObject(
-            total_pull_sequences_examined      = plan_collection.total_pull_sequences_examined,
+            total_rotation_sequences_examined  = plan_collection.total_rotation_sequences_examined,
             total_compute_iterations_performed = plan_collection.total_compute_iterations_performed,
             dict_of_plans                      = dict_of_plans,
         )
@@ -300,7 +300,7 @@ def populate_title_for_paceline_plan(
 
 
 def populate_compute_statistics_for_paceline_plan(
-    total_pull_sequences_examined: int,
+    total_rotation_sequences_examined: int,
     plan_display_object: PacelinePlanDisplayObject,
 ) -> None:
-    plan_display_object.display_caption_right_aligned = f"[sigma={format_number_1dp(100 * plan_display_object.calculated_dispersion_of_intensity_of_effort)}%  variations={total_pull_sequences_examined}  compute={format_number_with_comma_separators(plan_display_object.computational_time)}sec  ID={first_n_chars(plan_display_object.guid, 3)}]"
+    plan_display_object.display_caption_right_aligned = f"[sigma={format_number_1dp(100 * plan_display_object.calculated_dispersion_of_intensity_of_effort)}%  variations={total_rotation_sequences_examined}  compute={format_number_with_comma_separators(plan_display_object.computational_time)}sec  ID={first_n_chars(plan_display_object.guid, 3)}]"

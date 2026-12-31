@@ -48,7 +48,10 @@ from paceline_rotation_planning_formulae import (
     order_paceline_by_desired_order_of_riders,
     select_n_riders_at_the_top_of_the_list,
 )
-from physics_and_modelling_constants import DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC, PULL_DURATION_OPTIONS_SEC
+from physics_and_modelling_constants import (
+    ALLOWED_PULL_DURATIONS_SECONDS,
+    DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
+)
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_compute_dto import RiderComputeDTO, RiderComputeDtoListModel
 from rider_compute_item import RiderComputeItem
@@ -148,7 +151,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
     # ===========================
 
     riders = order_paceline_by_desired_order_of_riders(full_team_of_riders)
-    pull_periods_sec_as_list: list[float] = [30.0] * len(riders)
+    pull_durations_seconds: list[float] = [30.0] * len(riders)
     paceline_ingredients = PacelineIngredientsItem(
         riders_list=riders,
         pull_speeds_kph=[
@@ -158,7 +161,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         ]
         * len(riders),
         max_exertion_intensity_factor=_intensity_factor,
-        sequence_of_pull_periods_sec=pull_periods_sec_as_list,
+        pull_durations_seconds=pull_durations_seconds,
         slope_pc=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
     )
     plan_30sec: PacelinePlanItem = (
@@ -173,7 +176,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
     # ===========================
 
     riders = order_paceline_by_desired_order_of_riders(full_team_of_riders)
-    pull_periods_sec_as_list = [60.0] * len(riders)
+    pull_durations_seconds = [60.0] * len(riders)
     paceline_ingredients = PacelineIngredientsItem(
         riders_list=riders,
         pull_speeds_kph=[
@@ -183,7 +186,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         ]
         * len(riders),
         max_exertion_intensity_factor=_intensity_factor,
-        sequence_of_pull_periods_sec=pull_periods_sec_as_list,
+        pull_durations_seconds=pull_durations_seconds,
         slope_pc=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
     )
     plan_60sec: PacelinePlanItem = (
@@ -197,7 +200,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
     print("Task #3: computing 3rd to 5th scenarios - full team")
     # ===========================
     riders = order_paceline_by_desired_order_of_riders(full_team_of_riders)
-    pull_periods_sec_as_list = PULL_DURATION_OPTIONS_SEC
+    pull_durations_seconds = ALLOWED_PULL_DURATIONS_SECONDS
     ingredients: PacelineIngredientsItem = PacelineIngredientsItem(
         riders_list=riders,
         pull_speeds_kph=[
@@ -206,7 +209,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
             )
         ]
         * len(riders),
-        sequence_of_pull_periods_sec=pull_periods_sec_as_list,
+        pull_durations_seconds=pull_durations_seconds,
         max_exertion_intensity_factor=_intensity_factor,
         slope_pc=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
     )
@@ -216,7 +219,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
     plan_balanced_intensity_display_object = PacelinePlanDisplayObject.from_paceline_plan_item(plan_balanced_intensity)
     populate_title_for_paceline_plan(PacelinePlanTypeEnum.BALANCED_INTENSITY, plan_balanced_intensity_display_object)
     populate_compute_statistics_for_paceline_plan(
-        plan_collection.total_pull_sequences_examined, plan_balanced_intensity_display_object
+        plan_collection.total_rotation_sequences_examined, plan_balanced_intensity_display_object
     )
 
     plan_everybody_pull_hard = plan_collection.dict_of_plans[PacelinePlanTypeEnum.EVERYBODY_PULL_HARD]
@@ -225,14 +228,14 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
     )
     populate_title_for_paceline_plan(PacelinePlanTypeEnum.EVERYBODY_PULL_HARD, plan_everybody_pull_hard_display_object)
     populate_compute_statistics_for_paceline_plan(
-        plan_collection.total_pull_sequences_examined, plan_everybody_pull_hard_display_object
+        plan_collection.total_rotation_sequences_examined, plan_everybody_pull_hard_display_object
     )
 
     plan_fastest_full_team = plan_collection.dict_of_plans[PacelinePlanTypeEnum.FASTEST]
     plan_fastest_full_team_display_object = PacelinePlanDisplayObject.from_paceline_plan_item(plan_fastest_full_team)
     populate_title_for_paceline_plan(PacelinePlanTypeEnum.FASTEST, plan_fastest_full_team_display_object)
     populate_compute_statistics_for_paceline_plan(
-        plan_collection.total_pull_sequences_examined, plan_fastest_full_team_display_object
+        plan_collection.total_rotation_sequences_examined, plan_fastest_full_team_display_object
     )
 
     # ===========================
@@ -241,7 +244,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
     riders = order_paceline_by_desired_order_of_riders(full_team_of_riders)
     riders = select_n_riders_at_the_top_of_the_list(riders, 5)
 
-    pull_periods_sec_as_list = PULL_DURATION_OPTIONS_SEC
+    pull_durations_seconds = ALLOWED_PULL_DURATIONS_SECONDS
     ingredients = PacelineIngredientsItem(
         riders_list=riders,
         pull_speeds_kph=[
@@ -250,7 +253,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
             )
         ]
         * len(riders),
-        sequence_of_pull_periods_sec=pull_periods_sec_as_list,
+        pull_durations_seconds=pull_durations_seconds,
         max_exertion_intensity_factor=_intensity_factor,
         slope_pc=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
     )
@@ -264,7 +267,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         PacelinePlanTypeEnum.FASTEST_STRONGEST_FIVE, plan_fastest_strongest_five_display_object
     )
     populate_compute_statistics_for_paceline_plan(
-        plan_collection.total_pull_sequences_examined, plan_fastest_strongest_five_display_object
+        plan_collection.total_rotation_sequences_examined, plan_fastest_strongest_five_display_object
     )
 
     # ===========================
@@ -273,7 +276,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
     riders = order_paceline_by_desired_order_of_riders(full_team_of_riders)
     riders = select_n_riders_at_the_top_of_the_list(riders, 4)
 
-    pull_periods_sec_as_list = PULL_DURATION_OPTIONS_SEC
+    pull_durations_seconds = ALLOWED_PULL_DURATIONS_SECONDS
     ingredients = PacelineIngredientsItem(
         riders_list=riders,
         pull_speeds_kph=[
@@ -282,7 +285,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
             )
         ]
         * len(riders),
-        sequence_of_pull_periods_sec=pull_periods_sec_as_list,
+        pull_durations_seconds=pull_durations_seconds,
         max_exertion_intensity_factor=_intensity_factor,
         slope_pc=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC,
     )
@@ -295,7 +298,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
         PacelinePlanTypeEnum.FASTEST_STRONGEST_FOUR, plan_fastest_strongest_four_display_object
     )
     populate_compute_statistics_for_paceline_plan(
-        plan_collection.total_pull_sequences_examined, plan_fastest_strongest_four_display_object
+        plan_collection.total_rotation_sequences_examined, plan_fastest_strongest_four_display_object
     )
 
     # ===========================
@@ -322,7 +325,7 @@ async def generate_ttt_scenarios_with_brute(team_name: str) -> None:
     )
 
     plan_collection_display_object.caption = f"TTT scenarios for {capitalize_first_letter(team_name)} : Constant gradient = {DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PC}% : Intensity factor limit = {_intensity_factor}"
-    plan_collection_display_object.total_pull_sequences_examined = 999  # dummy value. not currently used
+    plan_collection_display_object.total_rotation_sequences_examined = 999  # dummy value. not currently used
     plan_collection_display_object.total_compute_iterations_performed = 99999  # dummy value. not currently used
 
     html_file_and_blob_name = f"{make_filename_for_one_page_summary_html_doc(team_name)}"

@@ -40,7 +40,7 @@ def _make_ingredients(riders: list[RiderComputeItem]) -> PacelineIngredientsItem
         riders_list                   = riders,
         pull_speeds_kph               = [1.0] * len(riders),
         max_exertion_intensity_factor = 1.0,
-        sequence_of_pull_periods_sec  = [30.0, 60.0],
+        pull_durations_seconds        = [30.0, 60.0],
         slope_pc                      = 0.0,
     )
     # fmt: on
