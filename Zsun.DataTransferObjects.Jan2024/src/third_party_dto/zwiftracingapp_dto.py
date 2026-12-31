@@ -77,25 +77,25 @@ config_dict_v1 = ConfigDict(
 preferred_config_dict = config_dict_v1
 
 
-class VeloCategoryDTO(BaseModel):
+class VeloCategoryDto(BaseModel):
     model_config = preferred_config_dict
     velo_cat_name: str | None = ""
     velo_cat_num: int | None = 0
 
 
-class RatingWithCategoryDTO(BaseModel):
+class RatingWithCategoryDto(BaseModel):
     model_config = preferred_config_dict
     velo_rating: float | None = 0.0
-    velo_category: VeloCategoryDTO | None = Field(default_factory=VeloCategoryDTO)
+    velo_category: VeloCategoryDto | None = Field(default_factory=VeloCategoryDto)
 
 
-class MaxRatingsDTO(BaseModel):
+class MaxRatingsDto(BaseModel):
     model_config = preferred_config_dict
-    max_rating_30_days: RatingWithCategoryDTO | None = Field(default_factory=RatingWithCategoryDTO)
-    max_rating_90_days: RatingWithCategoryDTO | None = Field(default_factory=RatingWithCategoryDTO)
+    max_rating_30_days: RatingWithCategoryDto | None = Field(default_factory=RatingWithCategoryDto)
+    max_rating_90_days: RatingWithCategoryDto | None = Field(default_factory=RatingWithCategoryDto)
 
 
-class PowerProfileDTO(BaseModel):
+class PowerProfileDto(BaseModel):
     model_config = preferred_config_dict
     wkg_5s: float | None = 0.0
     wkg_15s: float | None = 0.0
@@ -128,7 +128,7 @@ class PowerProfileDTO(BaseModel):
             return None
 
 
-class ZwiftRacingAppDTO(BaseModel):
+class ZwiftRacingAppDto(BaseModel):
     model_config = preferred_config_dict
     zwift_id: str = ""  # Zwift ID of the rider
     full_name: str | None = ""  # Name of the rider
@@ -139,9 +139,9 @@ class ZwiftRacingAppDTO(BaseModel):
     weight_kg: float | None = 0.0  # Weight of the rider in kilograms
     zwiftpower_race_category: str | None = ""  # ZwiftPower category, such as C or D
     zwiftpower_ftp_watts: float | None = 0.0  # ZwiftPower FTP (Functional Threshold Power)
-    power_profile: PowerProfileDTO | None = Field(default_factory=PowerProfileDTO)  # Power data of the rider
-    race_max_ratings: MaxRatingsDTO | None = Field(default_factory=MaxRatingsDTO)  # Race data of the rider
-    velo_max_ratings: MaxRatingsDTO | None = Field(default_factory=MaxRatingsDTO)  # Velo2 data of the rider
+    power_profile: PowerProfileDto | None = Field(default_factory=PowerProfileDto)  # Power data of the rider
+    race_max_ratings: MaxRatingsDto | None = Field(default_factory=MaxRatingsDto)  # Race data of the rider
+    velo_max_ratings: MaxRatingsDto | None = Field(default_factory=MaxRatingsDto)  # Velo2 data of the rider
     timestamp: str | None = ""  # Date when the Zwift Racing App data for the rider was last updated
 
     # Validator for zwift_id to convert int to string

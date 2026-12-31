@@ -13,7 +13,7 @@ config_dict_v1 = ConfigDict(
 preferred_config_dict = config_dict_v1
 
 
-class RouteSegmentDTO(BaseModel):
+class RouteSegmentDto(BaseModel):
     model_config = preferred_config_dict
     segment_description: str = ""
     segment_length_km: float = 0.0

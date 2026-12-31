@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from rider_stats_dto import RiderStatsDTO
+from rider_stats_dto import RiderStatsDto
 from zwift_id_base import ZwiftIdBase
 
 
@@ -72,11 +72,11 @@ class RiderStatsItem(ZwiftIdBase):
     )
 
     @staticmethod
-    def to_data_transfer_object(item: "RiderStatsItem | None") -> RiderStatsDTO:
+    def to_data_transfer_object(item: "RiderStatsItem | None") -> RiderStatsDto:
         if item is None:
-            return RiderStatsDTO()
+            return RiderStatsDto()
         # fmt: off
-        return RiderStatsDTO(
+        return RiderStatsDto(
             zwift_id                     = item.zwift_id,
             full_name                    = item.name,
             zwift_country_code3          = item.zwift_country_code3,
@@ -143,13 +143,13 @@ class RiderStatsItem(ZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_objects(items: Sequence["RiderStatsItem | None"] | None) -> list[RiderStatsDTO]:
+    def to_data_transfer_objects(items: Sequence["RiderStatsItem | None"] | None) -> list[RiderStatsDto]:
         if items is None:
             return []
         return [RiderStatsItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_data_transfer_object(dto: RiderStatsDTO | None) -> "RiderStatsItem":
+    def from_data_transfer_object(dto: RiderStatsDto | None) -> "RiderStatsItem":
         if dto is None:
             return RiderStatsItem()
         item = RiderStatsItem()
@@ -220,7 +220,7 @@ class RiderStatsItem(ZwiftIdBase):
         return item
 
     @staticmethod
-    def from_data_transfer_objects(dtos: Sequence[RiderStatsDTO | None] | None) -> list["RiderStatsItem"]:
+    def from_data_transfer_objects(dtos: Sequence[RiderStatsDto | None] | None) -> list["RiderStatsItem"]:
         if dtos is None:
             return []
         return [RiderStatsItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]

@@ -19,7 +19,7 @@ from fitted_sprint_curve_item import FittedSprintCurveItem
 from json_logging import log_event, setup_json_logging
 from matplotlib_figure_output import save_figures_as_pdf_and_show
 from power_curve_fitting import compute_bundle_of_fitted_curves
-from sprint_curve_dto import SprintCurveDTO
+from sprint_curve_dto import SprintCurveDto
 from storage_config import (
     DIRPATH_LOGGING,
     DIRPATH_RUBBISH_SCRATCHPAD,
@@ -319,7 +319,7 @@ def plot_scatter_of_p_max_versus_rmse_percent(all_riders: list[FittedSprintCurve
 def save_results_and_display_plots(all_riders: list[FittedSprintCurveItem]) -> None:
     """Save the results as excel, then save the plots as a PDF and display them."""
     dtos = FittedSprintCurveItem.to_data_transfer_objects(all_riders)
-    column_order = [name for name in SprintCurveDTO.model_fields if name != "actual_and_predicted_watts"]
+    column_order = [name for name in SprintCurveDto.model_fields if name != "actual_and_predicted_watts"]
     rows = [dto.model_dump(exclude_none=False) for dto in dtos]
     results_dataframe = pd.DataFrame(rows, columns=column_order)
 

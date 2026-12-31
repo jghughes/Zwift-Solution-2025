@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from cp_w_prime_curve_dto import CpWPrimeCurveDTO
+from cp_w_prime_curve_dto import CpWPrimeCurveDto
 from zwiftpower_90_day_best_curve_fitting_formulae import cp_w_prime_formula
 
 
@@ -32,11 +32,11 @@ class FittedCpWPrimeCurveItem:
         return self.rmse / p_5_minute_watts * 100.0
 
     @staticmethod
-    def to_data_transfer_object(item: "FittedCpWPrimeCurveItem | None") -> CpWPrimeCurveDTO:
+    def to_data_transfer_object(item: "FittedCpWPrimeCurveItem | None") -> CpWPrimeCurveDto:
         if item is None:
-            return CpWPrimeCurveDTO()
+            return CpWPrimeCurveDto()
         # fmt: off
-        return CpWPrimeCurveDTO(
+        return CpWPrimeCurveDto(
             zwift_id                         = item.zwift_id,
             rider_name                       = item.rider_name,
             critical_power_watts             = item.critical_power_watts,
@@ -52,13 +52,13 @@ class FittedCpWPrimeCurveItem:
     @staticmethod
     def to_data_transfer_objects(
         items: Sequence["FittedCpWPrimeCurveItem | None"] | None,
-    ) -> list[CpWPrimeCurveDTO]:
+    ) -> list[CpWPrimeCurveDto]:
         if items is None:
             return []
         return [FittedCpWPrimeCurveItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_data_transfer_object(dto: "CpWPrimeCurveDTO | None") -> "FittedCpWPrimeCurveItem":
+    def from_data_transfer_object(dto: "CpWPrimeCurveDto | None") -> "FittedCpWPrimeCurveItem":
         if dto is None:
             return FittedCpWPrimeCurveItem()
         # fmt: off
@@ -76,7 +76,7 @@ class FittedCpWPrimeCurveItem:
 
     @staticmethod
     def from_data_transfer_objects(
-        dtos: Sequence[CpWPrimeCurveDTO | None] | None,
+        dtos: Sequence[CpWPrimeCurveDto | None] | None,
     ) -> list["FittedCpWPrimeCurveItem"]:
         if dtos is None:
             return []

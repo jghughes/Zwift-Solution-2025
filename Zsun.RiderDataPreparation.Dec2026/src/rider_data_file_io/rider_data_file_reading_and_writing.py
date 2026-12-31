@@ -17,28 +17,28 @@ from file_reading_and_writing import (
     write_text_with_json_file_extension,
 )
 from multimap import Multimap
-from rider_compute_dto import RiderComputeDTO
+from rider_compute_dto import RiderComputeDto
 from rider_compute_item import RiderComputeItem
-from rider_regression_inputs_dto import RiderRegressionInputsDTO
+from rider_regression_inputs_dto import RiderRegressionInputsDto
 from rider_regression_inputs_item import RiderRegressionInputsItem
-from rider_stats_dto import RiderStatsDTO
+from rider_stats_dto import RiderStatsDto
 from rider_stats_item import RiderStatsItem
-from team_member_dto import TeamMemberDTO
+from team_member_dto import TeamMemberDto
 from team_member_item import TeamMemberItem
-from zwiftpower_90_day_best_watts_dto import ZwiftPower90DayBestWattsDTO
+from zwiftpower_90_day_best_watts_dto import ZwiftPower90DayBestWattsDto
 from zwiftpower_90_day_best_watts_item import ZwiftPower90DayBestWattsItem
 
 # A JSON file holds either a list of DTOs or a dictionary of DTOs keyed by id. These adapters validate and serialize those
 # top-level shapes.
-_RIDER_COMPUTE_DTO_DICT_ADAPTER: TypeAdapter[dict[str, RiderComputeDTO]] = TypeAdapter(dict[str, RiderComputeDTO])
-_RIDER_COMPUTE_DTO_LIST_ADAPTER: TypeAdapter[list[RiderComputeDTO]] = TypeAdapter(list[RiderComputeDTO])
-_RIDER_STATS_DTO_LIST_ADAPTER: TypeAdapter[list[RiderStatsDTO]] = TypeAdapter(list[RiderStatsDTO])
-_TEAM_MEMBER_DTO_LIST_ADAPTER: TypeAdapter[list[TeamMemberDTO]] = TypeAdapter(list[TeamMemberDTO])
-_ZWIFTPOWER_90_DAY_BEST_WATTS_DTO_DICT_ADAPTER: TypeAdapter[dict[str, ZwiftPower90DayBestWattsDTO]] = TypeAdapter(
-    dict[str, ZwiftPower90DayBestWattsDTO]
+_RIDER_COMPUTE_DTO_DICT_ADAPTER: TypeAdapter[dict[str, RiderComputeDto]] = TypeAdapter(dict[str, RiderComputeDto])
+_RIDER_COMPUTE_DTO_LIST_ADAPTER: TypeAdapter[list[RiderComputeDto]] = TypeAdapter(list[RiderComputeDto])
+_RIDER_STATS_DTO_LIST_ADAPTER: TypeAdapter[list[RiderStatsDto]] = TypeAdapter(list[RiderStatsDto])
+_TEAM_MEMBER_DTO_LIST_ADAPTER: TypeAdapter[list[TeamMemberDto]] = TypeAdapter(list[TeamMemberDto])
+_ZWIFTPOWER_90_DAY_BEST_WATTS_DTO_DICT_ADAPTER: TypeAdapter[dict[str, ZwiftPower90DayBestWattsDto]] = TypeAdapter(
+    dict[str, ZwiftPower90DayBestWattsDto]
 )
-_RIDER_REGRESSION_INPUTS_DTO_DICT_ADAPTER: TypeAdapter[dict[str, RiderRegressionInputsDTO]] = TypeAdapter(
-    dict[str, RiderRegressionInputsDTO]
+_RIDER_REGRESSION_INPUTS_DTO_DICT_ADAPTER: TypeAdapter[dict[str, RiderRegressionInputsDto]] = TypeAdapter(
+    dict[str, RiderRegressionInputsDto]
 )
 
 
@@ -199,7 +199,7 @@ def write_zwiftpower_90_day_best_watts_dict_to_json(
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    data_as_dict_dto: ChainableDictionary[str, ZwiftPower90DayBestWattsDTO] = ChainableDictionary(data).map_values(
+    data_as_dict_dto: ChainableDictionary[str, ZwiftPower90DayBestWattsDto] = ChainableDictionary(data).map_values(
         ZwiftPower90DayBestWattsItem.to_data_transfer_object
     )
     text = _ZWIFTPOWER_90_DAY_BEST_WATTS_DTO_DICT_ADAPTER.dump_json(data_as_dict_dto, exclude_none=False).decode()
@@ -227,7 +227,7 @@ def write_rider_regression_inputs_dict_to_json(
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    data_as_dict_dto: ChainableDictionary[str, RiderRegressionInputsDTO] = ChainableDictionary(data).map_values(
+    data_as_dict_dto: ChainableDictionary[str, RiderRegressionInputsDto] = ChainableDictionary(data).map_values(
         RiderRegressionInputsItem.to_data_transfer_object
     )
     text = _RIDER_REGRESSION_INPUTS_DTO_DICT_ADAPTER.dump_json(data_as_dict_dto, exclude_none=False).decode()

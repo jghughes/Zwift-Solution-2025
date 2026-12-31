@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from route_segment_dto import RouteSegmentDTO
+from route_segment_dto import RouteSegmentDto
 
 
 @dataclass()
@@ -15,7 +15,7 @@ class RouteSegmentItem:
     calculated_segment_duration_sec: float = float("inf")
 
     @staticmethod
-    def from_data_transfer_object(dto: RouteSegmentDTO | None) -> "RouteSegmentItem":
+    def from_data_transfer_object(dto: RouteSegmentDto | None) -> "RouteSegmentItem":
         if dto is None:
             return RouteSegmentItem()
         # fmt: off
@@ -31,11 +31,11 @@ class RouteSegmentItem:
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_object(item: "RouteSegmentItem | None") -> RouteSegmentDTO:
+    def to_data_transfer_object(item: "RouteSegmentItem | None") -> RouteSegmentDto:
         if item is None:
-            return RouteSegmentDTO()
+            return RouteSegmentDto()
         # fmt: off
-        return RouteSegmentDTO(
+        return RouteSegmentDto(
             segment_description             = item.segment_description,
             segment_length_km               = item.segment_length_km,
             segment_slope_percent           = item.segment_slope_percent,
@@ -47,13 +47,13 @@ class RouteSegmentItem:
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_objects(items: Sequence["RouteSegmentItem | None"] | None) -> list[RouteSegmentDTO]:
+    def to_data_transfer_objects(items: Sequence["RouteSegmentItem | None"] | None) -> list[RouteSegmentDto]:
         if items is None:
             return []
         return [RouteSegmentItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_data_transfer_objects(dtos: Sequence[RouteSegmentDTO | None] | None) -> list["RouteSegmentItem"]:
+    def from_data_transfer_objects(dtos: Sequence[RouteSegmentDto | None] | None) -> list["RouteSegmentItem"]:
         if dtos is None:
             return []
         return [RouteSegmentItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]

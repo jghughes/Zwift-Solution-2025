@@ -20,7 +20,7 @@ config_dict_v1 = ConfigDict(alias_generator=AliasGenerator(alias=None, validatio
 preferred_config_dict = config_dict_v1
 
 
-class RiderRegressionInputsDTO(BaseModel):
+class RiderRegressionInputsDto(BaseModel):
     model_config = preferred_config_dict
     zwift_id: str = ""
     name: str = ""  # Name of the rider

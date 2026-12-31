@@ -12,11 +12,11 @@ from file_reading_and_writing import read_text_from_path
 from json_logging import log_event, setup_json_logging
 from storage_config import DIRPATH_LOGGING
 from zwift_id_base import HasZwiftId
-from zwift_rider_profile_dto import ZwiftRiderProfileDTO
+from zwift_rider_profile_dto import ZwiftRiderProfileDto
 from zwift_rider_profile_item import ZwiftRiderProfileItem
 from zwiftpower_90_day_best_watts_item import ZwiftPower90DayBestWattsItem
-from zwiftpower_graph_watts_dto import ZwiftPowerGraphWattsDTO
-from zwiftracingapp_dto import ZwiftRacingAppDTO
+from zwiftpower_graph_watts_dto import ZwiftPowerGraphWattsDto
+from zwiftracingapp_dto import ZwiftRacingAppDto
 from zwiftracingapp_item import ZwiftRacingAppItem
 
 setup_json_logging(DIRPATH_LOGGING)
@@ -142,7 +142,7 @@ def read_zwiftdto_files_to_item_dict_sync(
     answer = read_many_files_named_by_zwift_id_to_dict_sync(
         dirpath,
         specified_zwift_ids,
-        ZwiftRiderProfileDTO,
+        ZwiftRiderProfileDto,
         ZwiftRiderProfileItem,
         ZwiftRiderProfileItem.from_data_transfer_object,
     )
@@ -155,7 +155,7 @@ def read_zwiftracingappdto_files_to_item_dict_sync(
     answer = read_many_files_named_by_zwift_id_to_dict_sync(
         dirpath,
         specified_zwift_ids,
-        ZwiftRacingAppDTO,
+        ZwiftRacingAppDto,
         ZwiftRacingAppItem,
         ZwiftRacingAppItem.from_data_transfer_object,
     )
@@ -168,7 +168,7 @@ def read_zwiftpower_90_day_best_watts_dto_files_to_item_dict_sync(
     answer = read_many_files_named_by_zwift_id_to_dict_sync(
         dirpath,
         specified_zwift_ids,
-        ZwiftPowerGraphWattsDTO,
+        ZwiftPowerGraphWattsDto,
         ZwiftPower90DayBestWattsItem,
         ZwiftPower90DayBestWattsItem.from_zwiftpower_graph_watts_dto,
     )

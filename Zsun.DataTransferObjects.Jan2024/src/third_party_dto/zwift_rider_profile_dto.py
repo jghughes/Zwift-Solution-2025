@@ -40,14 +40,14 @@ config_dict_v1 = ConfigDict(
 preferred_config_dict = config_dict_v1
 
 
-class CompetitionMetricsDTO(BaseModel):
+class CompetitionMetricsDto(BaseModel):
     model_config = preferred_config_dict
     zwift_racing_score: float | None = 0.0
     zwift_category_open: str | None = ""
     zwift_category_women: str | None = ""
 
 
-class ZwiftRiderProfileDTO(BaseModel):
+class ZwiftRiderProfileDto(BaseModel):
     model_config = preferred_config_dict
     zwift_id: str = ""  # Zwift ID of the rider
     first_name: str | None = ""  # First name of the rider
@@ -61,7 +61,7 @@ class ZwiftRiderProfileDTO(BaseModel):
     achievement_level: int | None = (
         0  # Zwift achievement level. Note: what we think of as level 100, has two extra places in the Zwift json i.e. 100 == 10_000. so will need to divide by 100 and round down eventually to get the level we are familiar with.
     )
-    competition_metrics: CompetitionMetricsDTO | None = Field(default_factory=CompetitionMetricsDTO)
+    competition_metrics: CompetitionMetricsDto | None = Field(default_factory=CompetitionMetricsDto)
 
     # Validator for zwift_id to convert int to string
     @field_validator("zwift_id", mode="before")

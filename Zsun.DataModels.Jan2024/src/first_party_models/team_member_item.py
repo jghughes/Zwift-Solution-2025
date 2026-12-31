@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from team_member_dto import TeamMemberDTO
+from team_member_dto import TeamMemberDto
 from zwift_id_base import ZwiftIdBase
 
 
@@ -11,11 +11,11 @@ class TeamMemberItem(ZwiftIdBase):
     team_name: str = ""
 
     @staticmethod
-    def to_data_transfer_object(item: "TeamMemberItem | None") -> TeamMemberDTO:
+    def to_data_transfer_object(item: "TeamMemberItem | None") -> TeamMemberDto:
         if item is None:
-            return TeamMemberDTO()
+            return TeamMemberDto()
         # fmt: off
-        return TeamMemberDTO(
+        return TeamMemberDto(
             zwift_id   = item.zwift_id,
             rider_name = item.rider_name,
             team_name  = item.team_name,
@@ -23,13 +23,13 @@ class TeamMemberItem(ZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_objects(items: Sequence["TeamMemberItem | None"] | None) -> list[TeamMemberDTO]:
+    def to_data_transfer_objects(items: Sequence["TeamMemberItem | None"] | None) -> list[TeamMemberDto]:
         if items is None:
             return []
         return [TeamMemberItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_data_transfer_object(dto: "TeamMemberDTO | None") -> "TeamMemberItem":
+    def from_data_transfer_object(dto: "TeamMemberDto | None") -> "TeamMemberItem":
         if dto is None:
             return TeamMemberItem()
         item = TeamMemberItem()
@@ -41,7 +41,7 @@ class TeamMemberItem(ZwiftIdBase):
         return item
 
     @staticmethod
-    def from_data_transfer_objects(dtos: Sequence[TeamMemberDTO | None] | None) -> list["TeamMemberItem"]:
+    def from_data_transfer_objects(dtos: Sequence[TeamMemberDto | None] | None) -> list["TeamMemberItem"]:
         if dtos is None:
             return []
         return [TeamMemberItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]

@@ -59,7 +59,7 @@ config_dict_v1 = ConfigDict(
 preferred_config_dict = config_dict_v1
 
 
-class RiderComputeDTO(BaseModel):
+class RiderComputeDto(BaseModel):
     model_config = preferred_config_dict
     row: int = 0
     zwift_id: str = ""

@@ -21,7 +21,7 @@ config_dict_v1 = ConfigDict(
 preferred_config_dict = config_dict_v1
 
 
-class CpWPrimeCurveDTO(BaseModel):
+class CpWPrimeCurveDto(BaseModel):
     model_config = preferred_config_dict
     zwift_id: str = ""
     rider_name: str = ""

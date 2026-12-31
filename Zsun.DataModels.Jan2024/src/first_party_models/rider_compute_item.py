@@ -12,7 +12,7 @@ from power_curve_fitting_constants import (
     PEAK_WATTS_CLAMP_ZONE_X_ORD,
     SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD,
 )
-from rider_compute_dto import RiderComputeDTO
+from rider_compute_dto import RiderComputeDto
 from rider_speed_power_formulae import calculate_rider_kph_from_watts
 from safe_arithmetic import safe_divide
 from zwift_id_base import FrozenZwiftIdBase
@@ -42,7 +42,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
     Equality and hashing cover every field, not just zwift_id. Two items for the same rider that differ in any
     field are different keys, which is why paceline_repeat_entry_index exists.
 
-    Build new instances with build_rider_compute_item. Convert to and from RiderComputeDTO for persistence with
+    Build new instances with build_rider_compute_item. Convert to and from RiderComputeDto for persistence with
     to_data_transfer_object and from_data_transfer_object.
     """
 
@@ -80,11 +80,11 @@ class RiderComputeItem(FrozenZwiftIdBase):
     )
 
     @staticmethod
-    def to_data_transfer_object(item: "RiderComputeItem | None") -> RiderComputeDTO:
+    def to_data_transfer_object(item: "RiderComputeItem | None") -> RiderComputeDto:
         if item is None:
-            return RiderComputeDTO()
+            return RiderComputeDto()
         # fmt: off
-        return RiderComputeDTO(
+        return RiderComputeDto(
             zwift_id                           = item.zwift_id,
             rider_name                         = item.name,
             zwift_country_code3                = item.zwift_country_code3,
@@ -125,13 +125,13 @@ class RiderComputeItem(FrozenZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_objects(items: Sequence["RiderComputeItem | None"] | None) -> list[RiderComputeDTO]:
+    def to_data_transfer_objects(items: Sequence["RiderComputeItem | None"] | None) -> list[RiderComputeDto]:
         if items is None:
             return []
         return [RiderComputeItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_data_transfer_object(dto: RiderComputeDTO | None) -> "RiderComputeItem":
+    def from_data_transfer_object(dto: RiderComputeDto | None) -> "RiderComputeItem":
         if dto is None:
             return RiderComputeItem()
         # fmt: off
@@ -171,7 +171,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def from_data_transfer_objects(dtos: Sequence[RiderComputeDTO | None] | None) -> list["RiderComputeItem"]:
+    def from_data_transfer_objects(dtos: Sequence[RiderComputeDto | None] | None) -> list["RiderComputeItem"]:
         if dtos is None:
             return []
         return [RiderComputeItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]

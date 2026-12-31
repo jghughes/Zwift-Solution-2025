@@ -55,7 +55,7 @@ from paceline_rotation_planning_formulae import (
     select_n_riders_at_the_top_of_the_list,
 )
 from repository_of_team_rosters import RepositoryOfTeamRosters
-from rider_compute_dto import RiderComputeDTO
+from rider_compute_dto import RiderComputeDto
 from rider_compute_item import RiderComputeItem
 from storage_config import (
     AZURE_ACCOUNTNAME_ZSUN,
@@ -111,7 +111,7 @@ async def generate_team_time_trial_scenarios(team_name: str) -> None:
 
         blob_as_text = blob_as_bytes.decode("utf-8")
         something = json.loads(blob_as_text)
-        list_of_rider_dto: list[RiderComputeDTO] = TypeAdapter(list[RiderComputeDTO]).validate_python(
+        list_of_rider_dto: list[RiderComputeDto] = TypeAdapter(list[RiderComputeDto]).validate_python(
             something, strict=True
         )
         list_of_rider_item: list[RiderComputeItem] = RiderComputeItem.from_data_transfer_objects(list_of_rider_dto)

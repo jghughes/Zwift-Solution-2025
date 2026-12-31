@@ -14,7 +14,7 @@ from number_and_time_formatting import format_byte_count_for_display
 from paceline_plan_search_formulae import show_table_of_30sec_pull_and_one_hour_solo_speeds_for_all_riders
 from paceline_rotation_planning_formulae import order_paceline_by_desired_order_of_riders
 from repository_of_team_rosters import RepositoryOfTeamRosters
-from rider_compute_dto import RiderComputeDTO
+from rider_compute_dto import RiderComputeDto
 from rider_compute_item import RiderComputeItem
 from storage_config import (
     AZURE_ACCOUNTNAME_ZSUN,
@@ -48,7 +48,7 @@ async def generate_team_targets() -> None:
 
     # ===========================
     print(
-        f"\ndownloading riderDTO from Azure Blob Storage\n   Account: {AZURE_ACCOUNTNAME_ZSUN}\n   Container: {AZURE_CONTAINERNAME_ZSUN}\n   Blob: {AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST}"
+        f"\ndownloading riderDto from Azure Blob Storage\n   Account: {AZURE_ACCOUNTNAME_ZSUN}\n   Container: {AZURE_CONTAINERNAME_ZSUN}\n   Blob: {AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST}"
     )
     # ===========================
 
@@ -65,7 +65,7 @@ async def generate_team_targets() -> None:
         blob_as_text = blob_as_bytes.decode("utf-8")
 
         something = json.loads(blob_as_text)
-        list_of_rider_dto: list[RiderComputeDTO] = TypeAdapter(list[RiderComputeDTO]).validate_python(
+        list_of_rider_dto: list[RiderComputeDto] = TypeAdapter(list[RiderComputeDto]).validate_python(
             something, strict=True
         )
         list_of_rider_item: list[RiderComputeItem] = RiderComputeItem.from_data_transfer_objects(list_of_rider_dto)

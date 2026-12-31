@@ -10,7 +10,7 @@ Applies only to the domain-model project. The repository-wide rules in `copilot-
 - Each item that has a DTO exposes two static converters, `to_data_transfer_object` and `from_data_transfer_object`.
   Both accept `None` and return a default-constructed result instead of raising.
   See `first_party_models/team_member_item.py` for the pattern.
-- Items depend on DTOs (import the `*DTO` class); DTOs never import items.
+- Items depend on DTOs (import the `*Dto` class); DTOs never import items.
 - Keep conversion logic in the converters; do not put I/O or Azure calls in models.
 - Models may import only from `Thon.CommonUtilities.Jan2025`, `Zsun.DataTransferObjects.Jan2024` and `Zsun.Foundation.Dec2026`,
   never from `Zsun.RiderDataPreparation.Dec2026` or any `ZsunApp.*` project. Code that assembles several items (for example

@@ -14,7 +14,7 @@ from active_racer_power_data_loading import (
     validate_dirpaths_and_filenames,
 )
 from application_exceptions import AlertMessageError
-from cp_w_prime_curve_dto import CpWPrimeCurveDTO
+from cp_w_prime_curve_dto import CpWPrimeCurveDto
 from file_reading_and_writing import write_dataframe_as_xlsx_file
 from fitted_cp_w_prime_curve_item import FittedCpWPrimeCurveItem
 from json_logging import log_event, setup_json_logging
@@ -204,7 +204,7 @@ def print_all_curve_fits_in_name_order(all_riders: list[FittedCpWPrimeCurveItem]
 def save_results_and_display_plots(all_riders: list[FittedCpWPrimeCurveItem]) -> None:
     """Save the results as excel, then save the plots as a PDF and display them."""
     dtos = FittedCpWPrimeCurveItem.to_data_transfer_objects(all_riders)
-    column_order = [name for name in CpWPrimeCurveDTO.model_fields if name != "actual_and_predicted_watts"]
+    column_order = [name for name in CpWPrimeCurveDto.model_fields if name != "actual_and_predicted_watts"]
     rows = [dto.model_dump(exclude_none=False) for dto in dtos]
     results_dataframe = pd.DataFrame(rows, columns=column_order)
 

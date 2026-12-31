@@ -14,7 +14,7 @@ from active_racer_power_data_loading import (
     validate_dirpaths_and_filenames,
 )
 from application_exceptions import AlertMessageError
-from endurance_curve_dto import EnduranceCurveDTO
+from endurance_curve_dto import EnduranceCurveDto
 from file_reading_and_writing import write_dataframe_as_xlsx_file
 from fitted_endurance_curve_item import FittedEnduranceCurveItem
 from json_logging import log_event, setup_json_logging
@@ -189,7 +189,7 @@ def plot_scatter_of_one_hour_power_versus_rmse_percent(all_riders: list[FittedEn
 def save_results_and_display_plots(all_riders: list[FittedEnduranceCurveItem]) -> None:
     """Save the results as excel, then save the plots as a PDF and display them."""
     dtos = FittedEnduranceCurveItem.to_data_transfer_objects(all_riders)
-    column_order = [name for name in EnduranceCurveDTO.model_fields if name != "actual_and_predicted_watts"]
+    column_order = [name for name in EnduranceCurveDto.model_fields if name != "actual_and_predicted_watts"]
     rows = [dto.model_dump(exclude_none=False) for dto in dtos]
     results_dataframe = pd.DataFrame(rows, columns=column_order)
 

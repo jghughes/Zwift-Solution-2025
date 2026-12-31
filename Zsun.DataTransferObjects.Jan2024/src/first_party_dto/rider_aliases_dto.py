@@ -5,8 +5,13 @@ from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, field_
 validation_alias_choices_map: dict[str, AliasChoices] = {
     "row": AliasChoices("row"),
     "zwift_id": AliasChoices("zwift_id", "zwiftId"),
-    "rider_name": AliasChoices("rider_name"),
-    "team_name": AliasChoices("team_name"),
+    "alias_rider_stats_item": AliasChoices("alias_rider_stats_item"),
+    "alias_rider_compute_item": AliasChoices("alias_rider_compute_item"),
+    "zwift_country_code3": AliasChoices("zwift_country_code3"),
+    "alias_zwift_first_name": AliasChoices("alias_zwift_first_name"),
+    "alias_zwift_last_name": AliasChoices("alias_zwift_last_name"),
+    "alias_zwiftpower": AliasChoices("alias_zwiftpower"),
+    "alias_zwiftracing_app": AliasChoices("alias_zwiftracing_app"),
 }
 
 config_dict_v1 = ConfigDict(
@@ -18,12 +23,17 @@ config_dict_v1 = ConfigDict(
 preferred_config_dict = config_dict_v1
 
 
-class TeamMemberDTO(BaseModel):
+class RiderAliasesDto(BaseModel):
     model_config = preferred_config_dict
     row: int = 0
     zwift_id: str = ""
-    rider_name: str = ""
-    team_name: str = ""
+    alias_rider_stats_item: str = ""
+    alias_rider_compute_item: str = ""
+    zwift_country_code3: str = ""
+    alias_zwift_first_name: str = ""
+    alias_zwift_last_name: str = ""
+    alias_zwiftpower: str = ""
+    alias_zwiftracing_app: str = ""
 
     # Validator for zwift_id to convert int to string
     @field_validator("zwift_id", mode="before")

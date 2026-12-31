@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from sprint_curve_dto import SprintCurveDTO
+from sprint_curve_dto import SprintCurveDto
 from zwiftpower_90_day_best_curve_fitting_formulae import sprint_formula
 
 
@@ -36,11 +36,11 @@ class FittedSprintCurveItem:
         return self.rmse / p_15_seconds_watts * 100.0
 
     @staticmethod
-    def to_data_transfer_object(item: "FittedSprintCurveItem | None") -> SprintCurveDTO:
+    def to_data_transfer_object(item: "FittedSprintCurveItem | None") -> SprintCurveDto:
         if item is None:
-            return SprintCurveDTO()
+            return SprintCurveDto()
         # fmt: off
-        return SprintCurveDTO(
+        return SprintCurveDto(
             zwift_id                           = item.zwift_id,
             rider_name                         = item.rider_name,
             p_max_watts                        = item.p_max_watts,
@@ -57,13 +57,13 @@ class FittedSprintCurveItem:
     @staticmethod
     def to_data_transfer_objects(
         items: Sequence["FittedSprintCurveItem | None"] | None,
-    ) -> list[SprintCurveDTO]:
+    ) -> list[SprintCurveDto]:
         if items is None:
             return []
         return [FittedSprintCurveItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_data_transfer_object(dto: "SprintCurveDTO | None") -> "FittedSprintCurveItem":
+    def from_data_transfer_object(dto: "SprintCurveDto | None") -> "FittedSprintCurveItem":
         if dto is None:
             return FittedSprintCurveItem()
         # fmt: off
@@ -82,7 +82,7 @@ class FittedSprintCurveItem:
 
     @staticmethod
     def from_data_transfer_objects(
-        dtos: Sequence[SprintCurveDTO | None] | None,
+        dtos: Sequence[SprintCurveDto | None] | None,
     ) -> list["FittedSprintCurveItem"]:
         if dtos is None:
             return []

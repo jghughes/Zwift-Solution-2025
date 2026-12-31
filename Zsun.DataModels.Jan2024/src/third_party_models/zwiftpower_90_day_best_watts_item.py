@@ -3,8 +3,8 @@ from dataclasses import dataclass
 
 from power_curve_fitting_constants import MIN_REQUIRED_COORDINATES
 from zwift_id_base import ZwiftIdBase
-from zwiftpower_90_day_best_watts_dto import ZwiftPower90DayBestWattsDTO
-from zwiftpower_graph_watts_dto import EffortDTO, ZwiftPowerGraphWattsDTO
+from zwiftpower_90_day_best_watts_dto import ZwiftPower90DayBestWattsDto
+from zwiftpower_graph_watts_dto import EffortDto, ZwiftPowerGraphWattsDto
 
 # Note: this domain object is very specific to the way we are modeling the 90-day best power data
 # from ZwiftPower. It is not a general-purpose domain object that could be used in other contexts.
@@ -21,7 +21,7 @@ class EffortItem:
     y_watts: float = 0.0  # y-coordinate
 
     @staticmethod
-    def from_data_transfer_object(dto: EffortDTO | None) -> "EffortItem":
+    def from_data_transfer_object(dto: EffortDto | None) -> "EffortItem":
         if dto is None:
             return EffortItem()
         # fmt: off
@@ -32,24 +32,24 @@ class EffortItem:
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_object(item: "EffortItem | None") -> EffortDTO:
+    def to_data_transfer_object(item: "EffortItem | None") -> EffortDto:
         if item is None:
-            return EffortDTO()
+            return EffortDto()
         # fmt: off
-        return EffortDTO(
+        return EffortDto(
             x_seconds = item.x_seconds,
             y_watts   = round(item.y_watts),  # Round y_watts back to int
         )
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_objects(items: Sequence["EffortItem | None"] | None) -> list[EffortDTO]:
+    def to_data_transfer_objects(items: Sequence["EffortItem | None"] | None) -> list[EffortDto]:
         if items is None:
             return []
         return [EffortItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_data_transfer_objects(dtos: Sequence[EffortDTO | None] | None) -> list["EffortItem"]:
+    def from_data_transfer_objects(dtos: Sequence[EffortDto | None] | None) -> list["EffortItem"]:
         if dtos is None:
             return []
         return [EffortItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]
@@ -1059,9 +1059,9 @@ class ZwiftPower90DayBestWattsItem(ZwiftIdBase):
                 setattr(self, mapping[key], value)
 
     @staticmethod
-    def to_data_transfer_object(item: "ZwiftPower90DayBestWattsItem") -> ZwiftPower90DayBestWattsDTO:
+    def to_data_transfer_object(item: "ZwiftPower90DayBestWattsItem") -> ZwiftPower90DayBestWattsDto:
         # fmt: off
-        return ZwiftPower90DayBestWattsDTO(
+        return ZwiftPower90DayBestWattsDto(
             zwift_id               = item.zwift_id,
             best_power_1s_watts    = item.best_power_1s_watts,
             best_power_2s_watts    = item.best_power_2s_watts,
@@ -1168,14 +1168,14 @@ class ZwiftPower90DayBestWattsItem(ZwiftIdBase):
     @staticmethod
     def to_data_transfer_objects(
         items: Sequence["ZwiftPower90DayBestWattsItem | None"] | None,
-    ) -> list[ZwiftPower90DayBestWattsDTO]:
+    ) -> list[ZwiftPower90DayBestWattsDto]:
         if items is None:
             return []
         return [ZwiftPower90DayBestWattsItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
     def from_data_transfer_object(
-        dto: ZwiftPower90DayBestWattsDTO | None,
+        dto: ZwiftPower90DayBestWattsDto | None,
     ) -> "ZwiftPower90DayBestWattsItem":
         if dto is None:
             return ZwiftPower90DayBestWattsItem()
@@ -1286,14 +1286,14 @@ class ZwiftPower90DayBestWattsItem(ZwiftIdBase):
 
     @staticmethod
     def from_data_transfer_objects(
-        dtos: Sequence[ZwiftPower90DayBestWattsDTO | None] | None,
+        dtos: Sequence[ZwiftPower90DayBestWattsDto | None] | None,
     ) -> list["ZwiftPower90DayBestWattsItem"]:
         if dtos is None:
             return []
         return [ZwiftPower90DayBestWattsItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]
 
     @staticmethod
-    def from_zwiftpower_graph_watts_dto(dto: ZwiftPowerGraphWattsDTO | None) -> "ZwiftPower90DayBestWattsItem":
+    def from_zwiftpower_graph_watts_dto(dto: ZwiftPowerGraphWattsDto | None) -> "ZwiftPower90DayBestWattsItem":
         if dto is None:
             return ZwiftPower90DayBestWattsItem()
 

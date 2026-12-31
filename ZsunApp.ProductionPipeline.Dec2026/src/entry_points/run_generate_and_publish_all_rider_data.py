@@ -73,11 +73,11 @@ from number_and_time_formatting import (
 )
 from repository_of_riders import RepositoryOfRiders
 from repository_of_routes import RepositoryOfRoutes
-from rider_aliases_dto import RiderAliasesDTO
+from rider_aliases_dto import RiderAliasesDto
 from rider_aliases_item import RiderAliasesItem
-from rider_compute_dto import RiderComputeDTO
+from rider_compute_dto import RiderComputeDto
 from rider_compute_item import RiderComputeItem
-from rider_stats_dto import RiderStatsDTO
+from rider_stats_dto import RiderStatsDto
 from rider_stats_item import RiderStatsItem
 from route_item import RouteItem
 from storage_config import (
@@ -225,8 +225,8 @@ async def main(route_name: str) -> None:
     await asyncio.gather(
         export_and_upload_dtos(
             dto_by_key          = dto_dict_rb,
-            dict_adapter        = TypeAdapter(dict[str, RiderComputeDTO]),
-            list_adapter        = TypeAdapter(list[RiderComputeDTO]),
+            dict_adapter        = TypeAdapter(dict[str, RiderComputeDto]),
+            list_adapter        = TypeAdapter(list[RiderComputeDto]),
             output_dir          = DIRPATH_RIDER_COMPUTE_DTO,
             json_dict_filename  = FILENAME_RIDER_COMPUTE_DTO_JSON_DICT,
             json_list_filename  = FILENAME_RIDER_COMPUTE_DTO_JSON_LIST,
@@ -239,8 +239,8 @@ async def main(route_name: str) -> None:
         ),
         export_and_upload_dtos(
             dto_by_key          = dto_dict_rs,
-            dict_adapter        = TypeAdapter(dict[str, RiderStatsDTO]),
-            list_adapter        = TypeAdapter(list[RiderStatsDTO]),
+            dict_adapter        = TypeAdapter(dict[str, RiderStatsDto]),
+            list_adapter        = TypeAdapter(list[RiderStatsDto]),
             output_dir          = DIRPATH_RIDER_STATS_DTO,
             json_dict_filename  = FILENAME_RIDER_STATS_DTO_JSON_DICT,
             json_list_filename  = FILENAME_RIDER_STATS_DTO_JSON_LIST,
@@ -253,8 +253,8 @@ async def main(route_name: str) -> None:
         ),
         export_and_upload_dtos(
             dto_by_key          = dto_dict_ra,
-            dict_adapter        = TypeAdapter(dict[str, RiderAliasesDTO]),
-            list_adapter        = TypeAdapter(list[RiderAliasesDTO]),
+            dict_adapter        = TypeAdapter(dict[str, RiderAliasesDto]),
+            list_adapter        = TypeAdapter(list[RiderAliasesDto]),
             output_dir          = DIRPATH_RIDER_ALIASES_DTO,
             json_dict_filename  = FILENAME_RIDER_ALIASES_DTO_JSON_DICT,
             json_list_filename  = FILENAME_RIDER_ALIASES_DTO_JSON_LIST,

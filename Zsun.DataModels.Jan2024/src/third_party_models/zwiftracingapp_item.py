@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from zwift_id_base import ZwiftIdBase
-from zwiftracingapp_dto import MaxRatingsDTO, PowerProfileDTO, RatingWithCategoryDTO, VeloCategoryDTO, ZwiftRacingAppDTO
+from zwiftracingapp_dto import MaxRatingsDto, PowerProfileDto, RatingWithCategoryDto, VeloCategoryDto, ZwiftRacingAppDto
 
 
 @dataclass
@@ -11,7 +11,7 @@ class VeloCategoryItem:
     velo_cat_num: int = 0
 
     @staticmethod
-    def from_data_transfer_object(dto: VeloCategoryDTO | None) -> "VeloCategoryItem":
+    def from_data_transfer_object(dto: VeloCategoryDto | None) -> "VeloCategoryItem":
         if dto is None:
             return VeloCategoryItem()
         # fmt: off
@@ -22,24 +22,24 @@ class VeloCategoryItem:
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_object(item: "VeloCategoryItem | None") -> VeloCategoryDTO:
+    def to_data_transfer_object(item: "VeloCategoryItem | None") -> VeloCategoryDto:
         if item is None:
-            return VeloCategoryDTO()
+            return VeloCategoryDto()
         # fmt: off
-        return VeloCategoryDTO(
+        return VeloCategoryDto(
             velo_cat_name = item.velo_cat_name,
             velo_cat_num  = item.velo_cat_num,
         )
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_objects(items: Sequence["VeloCategoryItem | None"] | None) -> list[VeloCategoryDTO]:
+    def to_data_transfer_objects(items: Sequence["VeloCategoryItem | None"] | None) -> list[VeloCategoryDto]:
         if items is None:
             return []
         return [VeloCategoryItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_data_transfer_objects(dtos: Sequence[VeloCategoryDTO | None] | None) -> list["VeloCategoryItem"]:
+    def from_data_transfer_objects(dtos: Sequence[VeloCategoryDto | None] | None) -> list["VeloCategoryItem"]:
         if dtos is None:
             return []
         return [VeloCategoryItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]
@@ -51,7 +51,7 @@ class RatingWithCategoryItem:
     velo_category: VeloCategoryItem = field(default_factory=VeloCategoryItem)
 
     @staticmethod
-    def from_data_transfer_object(dto: RatingWithCategoryDTO | None) -> "RatingWithCategoryItem":
+    def from_data_transfer_object(dto: RatingWithCategoryDto | None) -> "RatingWithCategoryItem":
         if dto is None:
             return RatingWithCategoryItem()
         # fmt: off
@@ -62,11 +62,11 @@ class RatingWithCategoryItem:
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_object(item: "RatingWithCategoryItem | None") -> RatingWithCategoryDTO:
+    def to_data_transfer_object(item: "RatingWithCategoryItem | None") -> RatingWithCategoryDto:
         if item is None:
-            return RatingWithCategoryDTO()
+            return RatingWithCategoryDto()
         # fmt: off
-        return RatingWithCategoryDTO(
+        return RatingWithCategoryDto(
             velo_rating   = item.velo_rating,
             velo_category = VeloCategoryItem.to_data_transfer_object(item.velo_category),
         )
@@ -75,14 +75,14 @@ class RatingWithCategoryItem:
     @staticmethod
     def to_data_transfer_objects(
         items: Sequence["RatingWithCategoryItem | None"] | None,
-    ) -> list[RatingWithCategoryDTO]:
+    ) -> list[RatingWithCategoryDto]:
         if items is None:
             return []
         return [RatingWithCategoryItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
     def from_data_transfer_objects(
-        dtos: Sequence[RatingWithCategoryDTO | None] | None,
+        dtos: Sequence[RatingWithCategoryDto | None] | None,
     ) -> list["RatingWithCategoryItem"]:
         if dtos is None:
             return []
@@ -95,7 +95,7 @@ class MaxRatingsItem:
     max_rating_90_days: RatingWithCategoryItem = field(default_factory=RatingWithCategoryItem)
 
     @staticmethod
-    def from_data_transfer_object(dto: MaxRatingsDTO | None) -> "MaxRatingsItem":
+    def from_data_transfer_object(dto: MaxRatingsDto | None) -> "MaxRatingsItem":
         if dto is None:
             return MaxRatingsItem()
         # fmt: off
@@ -106,24 +106,24 @@ class MaxRatingsItem:
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_object(item: "MaxRatingsItem | None") -> MaxRatingsDTO:
+    def to_data_transfer_object(item: "MaxRatingsItem | None") -> MaxRatingsDto:
         if item is None:
-            return MaxRatingsDTO()
+            return MaxRatingsDto()
         # fmt: off
-        return MaxRatingsDTO(
+        return MaxRatingsDto(
             max_rating_30_days = RatingWithCategoryItem.to_data_transfer_object(item.max_rating_30_days),
             max_rating_90_days = RatingWithCategoryItem.to_data_transfer_object(item.max_rating_90_days),
         )
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_objects(items: Sequence["MaxRatingsItem | None"] | None) -> list[MaxRatingsDTO]:
+    def to_data_transfer_objects(items: Sequence["MaxRatingsItem | None"] | None) -> list[MaxRatingsDto]:
         if items is None:
             return []
         return [MaxRatingsItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_data_transfer_objects(dtos: Sequence[MaxRatingsDTO | None] | None) -> list["MaxRatingsItem"]:
+    def from_data_transfer_objects(dtos: Sequence[MaxRatingsDto | None] | None) -> list["MaxRatingsItem"]:
         if dtos is None:
             return []
         return [MaxRatingsItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]
@@ -149,7 +149,7 @@ class PowerProfileItem:
     kj_awc: float = 0.0  # Anaerobic Work Capacity
 
     @staticmethod
-    def from_data_transfer_object(dto: PowerProfileDTO | None) -> "PowerProfileItem":
+    def from_data_transfer_object(dto: PowerProfileDto | None) -> "PowerProfileItem":
         if dto is None:
             return PowerProfileItem()
         # fmt: off
@@ -174,11 +174,11 @@ class PowerProfileItem:
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_object(item: "PowerProfileItem | None") -> PowerProfileDTO:
+    def to_data_transfer_object(item: "PowerProfileItem | None") -> PowerProfileDto:
         if item is None:
-            return PowerProfileDTO()
+            return PowerProfileDto()
         # fmt: off
-        return PowerProfileDTO(
+        return PowerProfileDto(
             wkg_5s    = item.wkg_5s,
             wkg_15s   = item.wkg_15s,
             wkg_30s   = item.wkg_30s,
@@ -199,13 +199,13 @@ class PowerProfileItem:
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_objects(items: Sequence["PowerProfileItem | None"] | None) -> list[PowerProfileDTO]:
+    def to_data_transfer_objects(items: Sequence["PowerProfileItem | None"] | None) -> list[PowerProfileDto]:
         if items is None:
             return []
         return [PowerProfileItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_data_transfer_objects(dtos: Sequence[PowerProfileDTO | None] | None) -> list["PowerProfileItem"]:
+    def from_data_transfer_objects(dtos: Sequence[PowerProfileDto | None] | None) -> list["PowerProfileItem"]:
         if dtos is None:
             return []
         return [PowerProfileItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]
@@ -226,7 +226,7 @@ class ZwiftRacingAppItem(ZwiftIdBase):
     velo_max_ratings: MaxRatingsItem = field(default_factory=MaxRatingsItem)  # Velo data
 
     @staticmethod
-    def from_data_transfer_object(dto: ZwiftRacingAppDTO | None) -> "ZwiftRacingAppItem":
+    def from_data_transfer_object(dto: ZwiftRacingAppDto | None) -> "ZwiftRacingAppItem":
         if dto is None:
             return ZwiftRacingAppItem()
         # fmt: off
@@ -247,11 +247,11 @@ class ZwiftRacingAppItem(ZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_object(item: "ZwiftRacingAppItem | None") -> ZwiftRacingAppDTO:
+    def to_data_transfer_object(item: "ZwiftRacingAppItem | None") -> ZwiftRacingAppDto:
         if item is None:
-            return ZwiftRacingAppDTO()
+            return ZwiftRacingAppDto()
         # fmt: off
-        return ZwiftRacingAppDTO(
+        return ZwiftRacingAppDto(
             zwift_id                 = item.zwift_id,
             full_name                = item.full_name,
             gender_code              = item.gender_code,
@@ -268,13 +268,13 @@ class ZwiftRacingAppItem(ZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_objects(items: Sequence["ZwiftRacingAppItem | None"] | None) -> list[ZwiftRacingAppDTO]:
+    def to_data_transfer_objects(items: Sequence["ZwiftRacingAppItem | None"] | None) -> list[ZwiftRacingAppDto]:
         if items is None:
             return []
         return [ZwiftRacingAppItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_data_transfer_objects(dtos: Sequence[ZwiftRacingAppDTO | None] | None) -> list["ZwiftRacingAppItem"]:
+    def from_data_transfer_objects(dtos: Sequence[ZwiftRacingAppDto | None] | None) -> list["ZwiftRacingAppItem"]:
         if dtos is None:
             return []
         return [ZwiftRacingAppItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]

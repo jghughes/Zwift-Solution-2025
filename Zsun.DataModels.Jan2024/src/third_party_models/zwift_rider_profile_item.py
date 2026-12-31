@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from zwift_id_base import ZwiftIdBase
-from zwift_rider_profile_dto import CompetitionMetricsDTO, ZwiftRiderProfileDTO
+from zwift_rider_profile_dto import CompetitionMetricsDto, ZwiftRiderProfileDto
 
 
 @dataclass
@@ -12,7 +12,7 @@ class CompetitionMetricsItem:
     zwift_category_women: str = ""  # Zwift racing category in the women's class
 
     @staticmethod
-    def from_data_transfer_object(dto: CompetitionMetricsDTO | None) -> "CompetitionMetricsItem":
+    def from_data_transfer_object(dto: CompetitionMetricsDto | None) -> "CompetitionMetricsItem":
         if dto is None:
             return CompetitionMetricsItem()
         # fmt: off
@@ -24,11 +24,11 @@ class CompetitionMetricsItem:
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_object(item: "CompetitionMetricsItem | None") -> CompetitionMetricsDTO:
+    def to_data_transfer_object(item: "CompetitionMetricsItem | None") -> CompetitionMetricsDto:
         if item is None:
-            return CompetitionMetricsDTO()
+            return CompetitionMetricsDto()
         # fmt: off
-        return CompetitionMetricsDTO(
+        return CompetitionMetricsDto(
             zwift_racing_score   = item.zwift_racing_score,
             zwift_category_open  = item.zwift_category_open,
             zwift_category_women = item.zwift_category_women,
@@ -38,14 +38,14 @@ class CompetitionMetricsItem:
     @staticmethod
     def to_data_transfer_objects(
         items: Sequence["CompetitionMetricsItem | None"] | None,
-    ) -> list[CompetitionMetricsDTO]:
+    ) -> list[CompetitionMetricsDto]:
         if items is None:
             return []
         return [CompetitionMetricsItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
     def from_data_transfer_objects(
-        dtos: Sequence[CompetitionMetricsDTO | None] | None,
+        dtos: Sequence[CompetitionMetricsDto | None] | None,
     ) -> list["CompetitionMetricsItem"]:
         if dtos is None:
             return []
@@ -66,7 +66,7 @@ class ZwiftRiderProfileItem(ZwiftIdBase):
     competition_metrics: CompetitionMetricsItem = field(default_factory=CompetitionMetricsItem)
 
     @staticmethod
-    def from_data_transfer_object(dto: ZwiftRiderProfileDTO | None) -> "ZwiftRiderProfileItem":
+    def from_data_transfer_object(dto: ZwiftRiderProfileDto | None) -> "ZwiftRiderProfileItem":
         if dto is None:
             return ZwiftRiderProfileItem()
 
@@ -87,11 +87,11 @@ class ZwiftRiderProfileItem(ZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_object(item: "ZwiftRiderProfileItem | None") -> ZwiftRiderProfileDTO:
+    def to_data_transfer_object(item: "ZwiftRiderProfileItem | None") -> ZwiftRiderProfileDto:
         if item is None:
-            return ZwiftRiderProfileDTO()
+            return ZwiftRiderProfileDto()
         # fmt: off
-        return ZwiftRiderProfileDTO(
+        return ZwiftRiderProfileDto(
             zwift_id            = item.zwift_id,
             first_name          = item.first_name,
             last_name           = item.last_name,
@@ -107,13 +107,13 @@ class ZwiftRiderProfileItem(ZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_objects(items: Sequence["ZwiftRiderProfileItem | None"] | None) -> list[ZwiftRiderProfileDTO]:
+    def to_data_transfer_objects(items: Sequence["ZwiftRiderProfileItem | None"] | None) -> list[ZwiftRiderProfileDto]:
         if items is None:
             return []
         return [ZwiftRiderProfileItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_data_transfer_objects(dtos: Sequence[ZwiftRiderProfileDTO | None] | None) -> list["ZwiftRiderProfileItem"]:
+    def from_data_transfer_objects(dtos: Sequence[ZwiftRiderProfileDto | None] | None) -> list["ZwiftRiderProfileItem"]:
         if dtos is None:
             return []
         return [ZwiftRiderProfileItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]

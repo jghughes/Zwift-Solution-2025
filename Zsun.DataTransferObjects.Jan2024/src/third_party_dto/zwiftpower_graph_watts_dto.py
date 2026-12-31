@@ -27,17 +27,17 @@ config_dict_v1 = ConfigDict(
 preferred_config_dict = config_dict_v1
 
 
-class EffortDTO(BaseModel):
+class EffortDto(BaseModel):
     model_config = preferred_config_dict
     x_seconds: int = 0
     y_watts: int = 0
 
 
-class ZwiftPowerGraphWattsDTO(BaseModel):
+class ZwiftPowerGraphWattsDto(BaseModel):
     model_config = preferred_config_dict
     zwift_id: str = ""
-    efforts_by_window_key: dict[str, list[EffortDTO]] | None = Field(
-        default_factory=dict[str, list[EffortDTO]]
+    efforts_by_window_key: dict[str, list[EffortDto]] | None = Field(
+        default_factory=dict[str, list[EffortDto]]
     )  # Efforts dictionary
 
     # Validator for zwift_id to convert int to string

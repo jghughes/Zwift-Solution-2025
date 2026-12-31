@@ -17,7 +17,7 @@ config_dict_v1 = ConfigDict(alias_generator=AliasGenerator(alias=None, validatio
 preferred_config_dict = config_dict_v1
 
 
-class ZwiftPower90DayBestWattsDTO(BaseModel):
+class ZwiftPower90DayBestWattsDto(BaseModel):
     model_config = preferred_config_dict
     zwift_id: str = ""
     best_power_1s_watts: float = 0.0

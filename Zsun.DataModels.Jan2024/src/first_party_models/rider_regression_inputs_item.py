@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from rider_regression_inputs_dto import RiderRegressionInputsDTO
+from rider_regression_inputs_dto import RiderRegressionInputsDto
 from zwift_id_base import ZwiftIdBase
 
 
@@ -37,7 +37,7 @@ class RiderRegressionInputsItem(ZwiftIdBase):
     endurance_curve_exponent: float = 0.0
 
     @staticmethod
-    def from_data_transfer_object(dto: RiderRegressionInputsDTO) -> "RiderRegressionInputsItem":
+    def from_data_transfer_object(dto: RiderRegressionInputsDto) -> "RiderRegressionInputsItem":
         # fmt: off
         return RiderRegressionInputsItem(
             zwift_id                        = dto.zwift_id or "",
@@ -74,16 +74,16 @@ class RiderRegressionInputsItem(ZwiftIdBase):
 
     @staticmethod
     def from_data_transfer_objects(
-        dtos: Sequence[RiderRegressionInputsDTO | None] | None,
+        dtos: Sequence[RiderRegressionInputsDto | None] | None,
     ) -> list["RiderRegressionInputsItem"]:
         if dtos is None:
             return []
         return [RiderRegressionInputsItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]
 
     @staticmethod
-    def to_data_transfer_object(item: "RiderRegressionInputsItem") -> RiderRegressionInputsDTO:
+    def to_data_transfer_object(item: "RiderRegressionInputsItem") -> RiderRegressionInputsDto:
         # fmt: off
-        return RiderRegressionInputsDTO(
+        return RiderRegressionInputsDto(
             zwift_id                        = item.zwift_id,
             name                            = item.name,
             gender                          = item.gender,
@@ -119,7 +119,7 @@ class RiderRegressionInputsItem(ZwiftIdBase):
     @staticmethod
     def to_data_transfer_objects(
         items: Sequence["RiderRegressionInputsItem | None"] | None,
-    ) -> list[RiderRegressionInputsDTO]:
+    ) -> list[RiderRegressionInputsDto]:
         if items is None:
             return []
         return [RiderRegressionInputsItem.to_data_transfer_object(item) for item in items if item is not None]

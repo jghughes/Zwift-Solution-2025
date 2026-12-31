@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from rider_aliases_dto import RiderAliasesDTO
+from rider_aliases_dto import RiderAliasesDto
 from zwift_id_base import ZwiftIdBase
 
 
@@ -16,11 +16,11 @@ class RiderAliasesItem(ZwiftIdBase):
     alias_zwiftracing_app: str = ""
 
     @staticmethod
-    def to_data_transfer_object(item: "RiderAliasesItem | None") -> RiderAliasesDTO:
+    def to_data_transfer_object(item: "RiderAliasesItem | None") -> RiderAliasesDto:
         if item is None:
-            return RiderAliasesDTO()
+            return RiderAliasesDto()
         # fmt: off
-        return RiderAliasesDTO(
+        return RiderAliasesDto(
             zwift_id                 = item.zwift_id,
             alias_rider_stats_item   = item.alias_rider_stats_item,
             alias_rider_compute_item = item.alias_rider_compute_item,
@@ -33,13 +33,13 @@ class RiderAliasesItem(ZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_objects(items: Sequence["RiderAliasesItem | None"] | None) -> list[RiderAliasesDTO]:
+    def to_data_transfer_objects(items: Sequence["RiderAliasesItem | None"] | None) -> list[RiderAliasesDto]:
         if items is None:
             return []
         return [RiderAliasesItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_data_transfer_object(dto: "RiderAliasesDTO | None") -> "RiderAliasesItem":
+    def from_data_transfer_object(dto: "RiderAliasesDto | None") -> "RiderAliasesItem":
         if dto is None:
             return RiderAliasesItem()
         item = RiderAliasesItem()
@@ -56,7 +56,7 @@ class RiderAliasesItem(ZwiftIdBase):
         return item
 
     @staticmethod
-    def from_data_transfer_objects(dtos: Sequence[RiderAliasesDTO | None] | None) -> list["RiderAliasesItem"]:
+    def from_data_transfer_objects(dtos: Sequence[RiderAliasesDto | None] | None) -> list["RiderAliasesItem"]:
         if dtos is None:
             return []
         return [RiderAliasesItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]

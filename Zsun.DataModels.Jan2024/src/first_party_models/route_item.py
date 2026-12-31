@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from route_dto import RouteDTO
+from route_dto import RouteDto
 from route_segment_item import RouteSegmentItem
 
 
@@ -16,7 +16,7 @@ class RouteItem:
     route_segments: list[RouteSegmentItem] = field(default_factory=list)
 
     @staticmethod
-    def from_data_transfer_object(dto: RouteDTO | None) -> "RouteItem":
+    def from_data_transfer_object(dto: RouteDto | None) -> "RouteItem":
         if dto is None:
             return RouteItem()
         # fmt: off
@@ -32,11 +32,11 @@ class RouteItem:
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_object(item: "RouteItem | None") -> RouteDTO:
+    def to_data_transfer_object(item: "RouteItem | None") -> RouteDto:
         if item is None:
-            return RouteDTO()
+            return RouteDto()
         # fmt: off
-        return RouteDTO(
+        return RouteDto(
             route_name        = item.route_name,
             zwift_world_name  = item.zwift_world_name,
             route_description = item.route_description,
@@ -48,13 +48,13 @@ class RouteItem:
         # fmt: on
 
     @staticmethod
-    def to_data_transfer_objects(items: Sequence["RouteItem | None"] | None) -> list[RouteDTO]:
+    def to_data_transfer_objects(items: Sequence["RouteItem | None"] | None) -> list[RouteDto]:
         if items is None:
             return []
         return [RouteItem.to_data_transfer_object(item) for item in items if item is not None]
 
     @staticmethod
-    def from_data_transfer_objects(dtos: Sequence[RouteDTO | None] | None) -> list["RouteItem"]:
+    def from_data_transfer_objects(dtos: Sequence[RouteDto | None] | None) -> list["RouteItem"]:
         if dtos is None:
             return []
         return [RouteItem.from_data_transfer_object(dto) for dto in dtos if dto is not None]
