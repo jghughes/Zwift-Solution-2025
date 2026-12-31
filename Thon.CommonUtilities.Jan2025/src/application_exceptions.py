@@ -7,12 +7,12 @@ from exception_description import flatten_dict
 __all__ = [
     "AlertMessageError",
     "AlreadyExistsError",
-    "AppErrorBase",
+    "AppError",
     "AppSystemError",
     "AppTimeoutError",
     "AppValidationError",
     "AuthenticationError",
-    "HttpAppErrorBase",
+    "HttpAppError",
     "NetworkError",
     "NotFoundError",
 ]
@@ -25,7 +25,7 @@ __all__ = [
 
 # --- Base classes ---
 @dataclass(eq=False)
-class AppErrorBase(Exception):
+class AppError(Exception):
     """
     Base class for all structured application errors.
 
@@ -66,54 +66,54 @@ class AppErrorBase(Exception):
 
 
 @dataclass(eq=False)
-class HttpAppErrorBase(AppErrorBase):
+class HttpAppError(AppError):
     http_status: int = 500
 
 
 # --- AppError group ---
 @dataclass(eq=False)
-class AlertMessageError(AppErrorBase):
+class AlertMessageError(AppError):
     def __str__(self) -> str:
         return self.message
 
 
 @dataclass(eq=False)
-class AppSystemError(AppErrorBase):
+class AppSystemError(AppError):
     pass
 
 
 # --- HttpAppError group ---
 @dataclass(eq=False)
-class AlreadyExistsError(HttpAppErrorBase):
+class AlreadyExistsError(HttpAppError):
     http_status: int = 409
     resource_name: str = ""
 
 
 @dataclass(eq=False)
-class AuthenticationError(HttpAppErrorBase):
+class AuthenticationError(HttpAppError):
     http_status: int = 401
     user_id: str = ""
     action: str = ""
 
 
 @dataclass(eq=False)
-class NetworkError(HttpAppErrorBase):
+class NetworkError(HttpAppError):
     url: str = ""
 
 
 @dataclass(eq=False)
-class NotFoundError(HttpAppErrorBase):
+class NotFoundError(HttpAppError):
     http_status: int = 404
     resource_name: str = ""
 
 
 @dataclass(eq=False)
-class AppTimeoutError(HttpAppErrorBase):
+class AppTimeoutError(HttpAppError):
     operation: str = ""
     timeout_seconds: float | None = None
 
 
 @dataclass(eq=False)
-class AppValidationError(HttpAppErrorBase):
+class AppValidationError(HttpAppError):
     http_status: int = 400
     field_name: str = ""

@@ -38,7 +38,7 @@ class AzureBlobStorageServiceClient:
       - Valid credentials without permission for the operation arrive as NetworkError with
             http_status 403, not AuthenticationError. See AzureBlobStorageAccessor.
       - Everything else raised by the accessor (AuthenticationError, NetworkError, NotFoundError,
-            AlreadyExistsError, AppValidationError, AppErrorBase) propagates unchanged, with its details intact.
+            AlreadyExistsError, AppValidationError, AppError) propagates unchanged, with its details intact.
             See the accessor's docstrings for exactly when each is raised.
 
     Argument rules (stricter than Azure's own):

@@ -61,12 +61,12 @@ from cycling_physics_constants import (
 def calculate_rolling_resistance_and_gravity_force(total_mass_kg: float, slope_percent: float) -> tuple[float, float]:
     """
     Return rolling resistance and gravity forces from total mass (kg)
-    and slope (%); returns (F_roll, F_gravity) in N.
+    and slope (%); returns (rolling_force_newtons, gravity_force_newtons) in N.
     """
     theta: float = math.atan(slope_percent / 100.0)
-    F_roll: float = COEFFICIENT_Crr * total_mass_kg * COEFFICIENT_g * math.cos(theta)  # always >= 0
-    F_gravity: float = total_mass_kg * COEFFICIENT_g * math.sin(theta)  # <0 descent, >0 climb
-    return F_roll, F_gravity
+    rolling_force_newtons: float = COEFFICIENT_Crr * total_mass_kg * COEFFICIENT_g * math.cos(theta)  # always >= 0
+    gravity_force_newtons: float = total_mass_kg * COEFFICIENT_g * math.sin(theta)  # <0 descent, >0 climb
+    return rolling_force_newtons, gravity_force_newtons
 
 
 def calculate_frontal_area(height_cm: float, aero_factor: float = AERO_POSITION_FACTOR_DEFAULT) -> float:
@@ -78,9 +78,9 @@ def calculate_frontal_area(height_cm: float, aero_factor: float = AERO_POSITION_
     return answer
 
 
-def calculate_CdA(height_cm: float, aero_factor: float) -> float:
+def calculate_drag_coefficient_times_frontal_area(height_cm: float, aero_factor: float) -> float:
     """
-    Estimate CdA from rider height (cm) and aero factor (unitless); returns CdA (m^2).
+    Estimate CdA (drag coefficient times frontal area) from rider height (cm) and aero factor (unitless); returns CdA (m^2).
     """
     effective_frontal_area: float = calculate_frontal_area(height_cm, aero_factor)
     return COEFFICIENT_Cd * effective_frontal_area
@@ -97,16 +97,18 @@ def calculate_power_from_velocity(
     Return required watts from speed (km/h), rider weight (kg),
     rider height (cm), and slope (%); returns watts (W).
     """
-    F_roll, F_gravity = calculate_rolling_resistance_and_gravity_force(total_mass_kg, slope_percent)
+    rolling_force_newtons, gravity_force_newtons = calculate_rolling_resistance_and_gravity_force(
+        total_mass_kg, slope_percent
+    )
 
     velocity_mps: float = velocity_kph / 3.6
 
-    CdA: float = calculate_CdA(height_cm, aero_factor)
-    F_aero: float = 0.5 * COEFFICIENT_rho * CdA * velocity_mps**2
+    drag_area_m2: float = calculate_drag_coefficient_times_frontal_area(height_cm, aero_factor)
+    aero_force_newtons: float = 0.5 * COEFFICIENT_rho * drag_area_m2 * velocity_mps**2
 
-    F_total: float = F_aero + F_roll + F_gravity
+    total_force_newtons: float = aero_force_newtons + rolling_force_newtons + gravity_force_newtons
 
-    power_w: float = F_total * velocity_mps
+    power_w: float = total_force_newtons * velocity_mps
 
     if power_w <= 0.0:
         return 0.0
@@ -151,7 +153,7 @@ def solve_for_velocity_from_power_using_binary_search(
 
     Phase 2 - Binary search:
         Bisect [lower_bound_kph, upper_bound_kph] until the interval
-        width is within REQUIRED_PRECISION_OF_SPEED_KPH.
+        width is within required_precision_of_speed_kph.
 
     Args:
         power_watts (float):
@@ -178,7 +180,7 @@ def solve_for_velocity_from_power_using_binary_search(
             derived from height_cm and aero_factor is not a positive finite number
             (no aerodynamic drag means power never rises with speed, so there is
             no solution), or if Phase 1 fails to find an upper bound within
-            SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND steps.
+            sufficient_iterations_to_guarantee_finding_a_safe_upper_bound steps.
     """
 
     if power_watts <= 0.0:
@@ -191,20 +193,20 @@ def solve_for_velocity_from_power_using_binary_search(
             f"\nInputs:  (1) power {power_watts:.1f} W, (2) rider height_cm {height_cm}, (3) total_mass_kg {total_mass_kg}, and (4) slope {slope_percent}%."
         )
 
-    CdA: float = calculate_CdA(height_cm, aero_factor)
-    if not math.isfinite(CdA) or CdA <= 0.0:
+    drag_area_m2: float = calculate_drag_coefficient_times_frontal_area(height_cm, aero_factor)
+    if not math.isfinite(drag_area_m2) or drag_area_m2 <= 0.0:
         raise ValueError(
             f"solve_for_velocity_from_power_using_binary_search in cycling_physics_formulae.py cannot solve for velocity: "
-            f"CdA is {CdA} (from height_cm {height_cm} and aero_factor {aero_factor}) but must be positive. "
+            f"CdA is {drag_area_m2} (from height_cm {height_cm} and aero_factor {aero_factor}) but must be positive. "
             f"With no aerodynamic drag, power never rises with speed, so no steady-state speed exists. "
             f"Check that the rider's height_cm is present and greater than zero."
             f"\nInputs:  (1) power {power_watts:.1f} W, (2) rider height_cm {height_cm}, (3) total_mass_kg {total_mass_kg}, and (4) slope {slope_percent}%."
         )
 
-    CHUNK_OF_KPH_PER_ITERATION = 20.0
-    SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND = 30
-    REQUIRED_PRECISION_OF_SPEED_KPH = 0.001
-    MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION = 100
+    chunk_of_kph_per_iteration = 20.0
+    sufficient_iterations_to_guarantee_finding_a_safe_upper_bound = 30
+    required_precision_of_speed_kph = 0.001
+    max_permitted_iterations_to_achieve_required_precision = 100
 
     def is_too_fast(velocity_kph: float) -> bool:
         return (
@@ -220,26 +222,26 @@ def solve_for_velocity_from_power_using_binary_search(
 
     bounds = find_highest_value_that_is_not_too_high_using_binary_search(
         is_too_fast,
-        CHUNK_OF_KPH_PER_ITERATION,
-        SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND,
-        REQUIRED_PRECISION_OF_SPEED_KPH,
-        MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION,
+        chunk_of_kph_per_iteration,
+        sufficient_iterations_to_guarantee_finding_a_safe_upper_bound,
+        required_precision_of_speed_kph,
+        max_permitted_iterations_to_achieve_required_precision,
     )
 
     if bounds is None:
         raise ValueError(
-            f"solve_for_velocity_from_power_using_binary_search in cycling_physics_formulae.py failed to find an upper bound after {SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND} iterations. "
+            f"solve_for_velocity_from_power_using_binary_search in cycling_physics_formulae.py failed to find an upper bound after {sufficient_iterations_to_guarantee_finding_a_safe_upper_bound} iterations. "
             f"\nInputs:  (1) power {power_watts:.1f} W, (2) rider height_cm {height_cm}, (3) total_mass_kg {total_mass_kg}, and (4) slope {slope_percent}%."
-            f"\nMaximum speed scanned: {CHUNK_OF_KPH_PER_ITERATION * SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND:.1f} kph."
+            f"\nMaximum speed scanned: {chunk_of_kph_per_iteration * sufficient_iterations_to_guarantee_finding_a_safe_upper_bound:.1f} kph."
         )
 
     lower_bound_kph, upper_bound_kph = bounds
 
-    if (upper_bound_kph - lower_bound_kph) > REQUIRED_PRECISION_OF_SPEED_KPH:
+    if (upper_bound_kph - lower_bound_kph) > required_precision_of_speed_kph:
         warnings.warn(
             f"solve_for_velocity_from_power_using_binary_search hit the iteration cap "
-            f"({MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION} iterations) without "
-            f"achieving the required precision of {REQUIRED_PRECISION_OF_SPEED_KPH} kph. "
+            f"({max_permitted_iterations_to_achieve_required_precision} iterations) without "
+            f"achieving the required precision of {required_precision_of_speed_kph} kph. "
             f"Residual interval: {upper_bound_kph - lower_bound_kph:.5f} kph "
             f"at {power_watts:.1f} W, slope {slope_percent:.1f}%.",
             UserWarning,

@@ -298,10 +298,10 @@ def _find_max_sustainable_watts_using_binary_search(
     Returns the lower bound, the highest power known to be sustainable (within 1 W), or None if no
     upper bound is found within 300 steps (6000 W).
     """
-    CHUNK_OF_WATTS_PER_ITERATION = 20.0  # arbitrary
-    SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND = 300  # 6000 W conservative!
-    REQUIRED_PRECISION_OF_WATTS = 1.0
-    MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION = 40  # conservative?
+    chunk_of_watts_per_iteration = 20.0  # arbitrary
+    sufficient_iterations_to_guarantee_finding_a_safe_upper_bound = 300  # 6000 W conservative!
+    required_precision_of_watts = 1.0
+    max_permitted_iterations_to_achieve_required_precision = 40  # conservative?
 
     def is_beyond_rider_capability(power_watts: float) -> bool:
         simulated_duration_seconds = simulate_duration_seconds(power_watts)
@@ -315,10 +315,10 @@ def _find_max_sustainable_watts_using_binary_search(
 
     bounds = find_highest_value_that_is_not_too_high_using_binary_search(
         is_beyond_rider_capability,
-        CHUNK_OF_WATTS_PER_ITERATION,
-        SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND,
-        REQUIRED_PRECISION_OF_WATTS,
-        MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION,
+        chunk_of_watts_per_iteration,
+        sufficient_iterations_to_guarantee_finding_a_safe_upper_bound,
+        required_precision_of_watts,
+        max_permitted_iterations_to_achieve_required_precision,
     )
     if bounds is None:
         return None

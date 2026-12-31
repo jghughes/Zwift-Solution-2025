@@ -61,11 +61,11 @@ class JsonFileHandler(logging.FileHandler):
             self.stream.write(json.dumps(log_entry) + "\n")
             self.flush()
 
-    def formatTime(self, record: logging.LogRecord) -> str:
-        isoUtc = get_current_utc_iso8601_timestamp()
-        return isoUtc
+    def formatTime(self, record: logging.LogRecord) -> str:  # noqa: N802 (overrides logging.Formatter)
+        iso_utc_timestamp = get_current_utc_iso8601_timestamp()
+        return iso_utc_timestamp
 
-    def formatException(
+    def formatException(  # noqa: N802 (overrides logging.Formatter)
         self, exc_info: tuple[type[BaseException] | None, BaseException | None, TracebackType | None]
     ) -> str:
         import traceback

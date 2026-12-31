@@ -8,7 +8,7 @@ from file_path_validation import (
     validate_unix_filename_format,
 )
 
-AZURE_CONTAINER_NAME_PATTERN = r"[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?"
+azure_container_name_pattern = r"[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?"
 AZURE_BLOB_ENDPOINT_PATTERN = r"[a-z0-9\-]+\.blob_name\.core\.windows\.net"
 BLOB_NAME_INVALID_CHARS = ("\\", "?", "#", "%")
 BLOB_NAME_MIN_LENGTH = 1
@@ -48,7 +48,7 @@ def find_container_name_error(container_name: str) -> str | None:
     """
     if not container_name.strip():
         return "Error: Invalid container_name parameter. Parameter is empty."
-    if not re.fullmatch(AZURE_CONTAINER_NAME_PATTERN, container_name):
+    if not re.fullmatch(azure_container_name_pattern, container_name):
         return "Error: container_name is not valid per Azure naming rules."
     return None
 
@@ -60,7 +60,7 @@ def find_account_name_error(account_name: str) -> str | None:
     """
     if not account_name.strip():
         return "Error: Invalid account_name parameter. Parameter is empty."
-    if not re.fullmatch(AZURE_CONTAINER_NAME_PATTERN, account_name):
+    if not re.fullmatch(azure_container_name_pattern, account_name):
         return "Error: account_name is not valid per Azure naming rules."
     return None
 
@@ -99,8 +99,8 @@ def validate_azure_storage_container_name(container_name: str) -> tuple[bool, st
     """
     if not container_name.strip():
         return False, "Error: container_name parameter is empty or whitespace."
-    AZURE_CONTAINER_NAME_PATTERN = r"[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?"
-    if not re.fullmatch(AZURE_CONTAINER_NAME_PATTERN, container_name):
+    azure_container_name_pattern = r"[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?"
+    if not re.fullmatch(azure_container_name_pattern, container_name):
         return False, "Error: container_name is not valid per Azure naming rules."
     return True, None
 
@@ -111,11 +111,11 @@ def validate_azure_storage_account_name(account_name: str) -> tuple[bool, str | 
     Returns (True, None) if valid, or (False, error_message) if invalid.
     Pattern and error reporting matches  validate_ntfs_filename_format().
     """
-    AZURE_ACCOUNT_NAME_PATTERN = r"^[a-z0-9]{3,24}$"
+    azure_account_name_pattern = r"^[a-z0-9]{3,24}$"
     account_name = account_name.strip()
     if not account_name:
         return False, "Error: account_name parameter is empty or whitespace."
-    if not re.fullmatch(AZURE_ACCOUNT_NAME_PATTERN, account_name):
+    if not re.fullmatch(azure_account_name_pattern, account_name):
         return False, (
             "Error: account_name is not valid per Azure storage account naming rules "
             "(3-24 lowercase letters or digits, no dashes or special characters)."

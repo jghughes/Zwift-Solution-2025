@@ -92,7 +92,7 @@ def log_multiline(lines: list[str]) -> None:
 def show_table_of_30sec_pull_and_one_hour_solo_speeds_for_all_riders(riders: list[RiderComputeItem]) -> None:
     print(f"\nILLUSTRATIVE RIDER CAPABILITIES : (gradient = {DEFAULT_ROAD_SLOPE_PERCENT}%) : Intensity Factor = 1.0\n")
     names: list[str] = [rider.name for rider in riders]
-    zFTPs: list[float] = [
+    zwiftpower_ftp_wkg_values: list[float] = [
         round(safe_divide(rider.zwiftpower_ftp_watts, rider.get_effective_weight_kg()), 1) for rider in riders
     ]
     repeatable_30sec_pull_speeds_dict = solve_for_repeatable_30sec_pull_speed_for_all_riders(
@@ -107,7 +107,13 @@ def show_table_of_30sec_pull_and_one_hour_solo_speeds_for_all_riders(riders: lis
     standard_solo_speeds_at_one_hour_values: list[float] = [
         round(standard_solo_speeds_at_one_hour_watts__dict[rider], 1) for rider in riders
     ]
-    table = zip(names, zFTPs, repeatable_30sec_pull_speed_values, standard_solo_speeds_at_one_hour_values, strict=False)
+    table = zip(
+        names,
+        zwiftpower_ftp_wkg_values,
+        repeatable_30sec_pull_speed_values,
+        standard_solo_speeds_at_one_hour_values,
+        strict=False,
+    )
     print(tabulate(table, headers=["Rider", "zFTP (w/kg)", "30sec Pull (kph)", "1 Hour Solo (kph)"]))
 
 
@@ -177,10 +183,10 @@ def solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_b
 
     Phase 1 — Upper-bound scan:
         Starting from pull_speeds_kph[0] (the caller-supplied lower bound, truncated to
-        3 decimal places), the speed is stepped up by CHUNK_OF_KPH_PER_ITERATION (5.0 kph)
+        3 decimal places), the speed is stepped up by chunk_of_kph_per_iteration (5.0 kph)
         on each iteration until at least one rider's effort_constraint_violation_reason is
         non-empty, establishing a safe upper bound.  The loop is capped at
-        SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND (20) iterations.
+        sufficient_iterations_to_guarantee_finding_a_safe_upper_bound (20) iterations.
         If no violation is found within that cap, the function returns immediately with
         algorithm_ran_to_completion=False and sentinel values
         (calculated_average_speed_of_paceline_kph=0,
@@ -190,9 +196,9 @@ def solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_b
         The interval [lower_bound, upper_bound] is halved on each iteration.
         The mid-point is tested: if any rider is in violation the upper bound is moved
         down to mid-point; otherwise the lower bound is moved up.  The loop terminates
-        when the interval width falls below REQUIRED_PRECISION_OF_SPEED_KPH (0.05 kph)
+        when the interval width falls below required_precision_of_speed_kph (0.05 kph)
         or the combined iteration count (Phase 1 + Phase 2) reaches
-        MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION (30).
+        max_permitted_iterations_to_achieve_required_precision (30).
 
     Answer:
         The converged upper bound is the answer — the lowest speed at which at least one
@@ -257,12 +263,12 @@ def solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_b
 
     # 1. Find Safe Upper Bound for binary-search.
 
-    CHUNK_OF_KPH_PER_ITERATION = 5.0
-    SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND = (
+    chunk_of_kph_per_iteration = 5.0
+    sufficient_iterations_to_guarantee_finding_a_safe_upper_bound = (
         200  # arbitrary. we can achieve huge speeds on steep slopes whe CdA is et to zero in testing
     )
 
-    for _ in range(SUFFICIENT_ITERATIONS_TO_GUARANTEE_FINDING_A_SAFE_UPPER_BOUND):
+    for _ in range(sufficient_iterations_to_guarantee_finding_a_safe_upper_bound):
         _, dict_of_rider_contributions = (
             populate_rider_contributions_in_a_single_paceline_plan_complying_with_exertion_constraints(
                 riders,
@@ -278,7 +284,7 @@ def solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_b
         ):
             break  # break out of the loop as soon as we successfuly find a speed that violates at least one rider's ability
 
-        upper_bound_for_next_search_iteration_kph += CHUNK_OF_KPH_PER_ITERATION
+        upper_bound_for_next_search_iteration_kph += chunk_of_kph_per_iteration
 
         upper_bound_scan_iterations += 1
     else:
@@ -297,13 +303,13 @@ def solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_b
 
     # 2. Do binary-search.
 
-    REQUIRED_PRECISION_OF_SPEED_KPH = 0.05
-    MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION = 100  # i have no idea if this is adequate or not
+    required_precision_of_speed_kph = 0.05
+    max_permitted_iterations_to_achieve_required_precision = 100  # i have no idea if this is adequate or not
 
     while (
         (upper_bound_for_next_search_iteration_kph - lower_bound_for_next_search_iteration_kph)
-        > REQUIRED_PRECISION_OF_SPEED_KPH
-        and binary_search_iterations < MAX_PERMITTED_ITERATIONS_TO_ACHIEVE_REQUIRED_PRECISION
+        > required_precision_of_speed_kph
+        and binary_search_iterations < max_permitted_iterations_to_achieve_required_precision
     ):
         mid_point_kph = safe_divide(
             (lower_bound_for_next_search_iteration_kph + upper_bound_for_next_search_iteration_kph), 2

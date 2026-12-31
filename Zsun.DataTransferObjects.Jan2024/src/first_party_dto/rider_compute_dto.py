@@ -99,6 +99,7 @@ class RiderComputeDto(BaseModel):
 
     # Validator for zwift_id to convert int to string
     @field_validator("zwift_id", mode="before")
+    @classmethod
     def convert_int_to_str(cls, value: Any) -> str:
         if isinstance(value, int):
             return str(value)

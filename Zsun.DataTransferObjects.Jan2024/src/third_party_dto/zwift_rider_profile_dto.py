@@ -63,6 +63,7 @@ class ZwiftRiderProfileDto(BaseModel):
 
     # Validator for zwift_id to convert int to string
     @field_validator("zwift_id", mode="before")
+    @classmethod
     def convert_int_to_str(cls, value: Any) -> str:
         if isinstance(value, int):
             return str(value)
@@ -70,6 +71,7 @@ class ZwiftRiderProfileDto(BaseModel):
 
     # Validator for string fields
     @field_validator("first_name", "last_name", mode="before")
+    @classmethod
     def sanitize_string_field(cls, value: Any) -> str:
         if value is None:
             return ""

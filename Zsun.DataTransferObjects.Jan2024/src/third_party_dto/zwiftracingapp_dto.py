@@ -115,6 +115,7 @@ class PowerProfileDto(BaseModel):
     @field_validator(
         *[field for field, field_type in __annotations__.items() if _is_optional_float_annotation(field_type)],
     )
+    @classmethod
     def validate_float_fields(cls, value: Any) -> float | None:
         if value is None:
             return None
@@ -144,6 +145,7 @@ class ZwiftRacingAppDto(BaseModel):
 
     # Validator for zwift_id to convert int to string
     @field_validator("zwift_id", mode="before")
+    @classmethod
     def convert_int_to_str(cls, value: Any) -> str:
         if isinstance(value, int):
             return str(value)
@@ -151,6 +153,7 @@ class ZwiftRacingAppDto(BaseModel):
 
     # Validator for string fields - get rid of
     @field_validator("full_name", mode="before")
+    @classmethod
     def sanitize_string_field(cls, value: Any) -> str:
         if value is None:
             return ""

@@ -13,10 +13,10 @@ def order_paceline_by_desired_order_of_riders(riders: list[RiderComputeItem]) ->
     """
     Reorder the list of riders to match the desired order.
     """
-    return _arrange_riders_by_zwiftracingapp_zpFTP_strength(riders=riders)
+    return _arrange_riders_by_zwiftpower_ftp_strength(riders=riders)
 
 
-def _arrange_riders_by_zwiftracingapp_zpFTP_strength(riders: list[RiderComputeItem]) -> ChainableList[RiderComputeItem]:
+def _arrange_riders_by_zwiftpower_ftp_strength(riders: list[RiderComputeItem]) -> ChainableList[RiderComputeItem]:
     sorted_riders = (
         ChainableList(riders)
         .order_by(lambda rider: rider.get_zwiftpower_ftp_wkg(), descending=True)

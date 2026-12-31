@@ -43,7 +43,7 @@ scripts, which have a `main` function, in `src/entry_points/` and names them `ru
 - All code is fully type-annotated and must pass `mypy --strict` (plus the extra error codes in `pyproject.toml`).
   Never add a bare `# type: ignore`; if unavoidable, use a specific code, e.g. `# type: ignore[attr-defined]`.
 - Models and DTOs use Pydantic v2 (`BaseModel`, `AliasChoices`, `TypeAdapter`); the mypy `pydantic.mypy` plugin is enabled.
-- Lint and format with Ruff (line length 120, rule set in `pyproject.toml`). Imports are sorted by Ruff (`I`).
+- Lint and format with Ruff (line length 120, rule set in `pyproject.toml`). Imports are sorted by Ruff (`I`). Naming follows PEP 8, enforced by Ruff's pep8-naming rules (`N`): `snake_case` modules, functions and variables, `PascalCase` classes, `UPPER_CASE` module-level constants, exception names ending in `Error`, and `@classmethod` on Pydantic validators that take `cls`. Only an override of a third-party API may break this, with a specific `# noqa: N802`.
   `E501` is deliberately ignored; do not hand-wrap long strings just to satisfy it.
 - Use timezone-aware datetimes (`DTZ` rules). Do not shadow builtins. Do not leave unused awaitables.
 - Module layout: there are no `__init__.py` packages. Every source folder is an import root, so modules are imported by

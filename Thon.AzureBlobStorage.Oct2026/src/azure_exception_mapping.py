@@ -2,7 +2,7 @@ from typing import Any, NoReturn
 
 from application_exceptions import (
     AlreadyExistsError,
-    AppErrorBase,
+    AppError,
     AppValidationError,
     AuthenticationError,
     NetworkError,
@@ -38,7 +38,7 @@ def _azure_details(ex: Exception, failure: str) -> dict[str, Any]:
 
 
 def map_azure_resource_error(ex: Exception, failure: str) -> NoReturn:
-    raise AppErrorBase(message=f"AzureMessage: {ex!s}", details=_azure_details(ex, failure), inner_exception=ex) from ex
+    raise AppError(message=f"AzureMessage: {ex!s}", details=_azure_details(ex, failure), inner_exception=ex) from ex
 
 
 def map_azure_value_type_error(ex: Exception, failure: str) -> NoReturn:

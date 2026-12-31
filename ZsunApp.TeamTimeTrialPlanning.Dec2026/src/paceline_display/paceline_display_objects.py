@@ -28,15 +28,15 @@ class RiderContributionDisplayObject:
     zwift_cat_open: str = ""
     zwiftracingapp_pretty_cat_descriptor: str = ""
     velo_zpftp_watts: float = 0.0
-    zwiftracingapp_zpFTP_wkg: float = 0.0
-    pretty_zwiftracingapp_zpFTP_wkg: str = ""
+    zwiftpower_ftp_wkg: float = 0.0
+    pretty_zwiftpower_ftp_wkg: str = ""
     speed_kph: float = 0.0
     p1_duration: float = 0.0
     p1_wkg: float = 0.0
     pretty_pull: str = ""
     pretty_pull_comparison: str = ""
     p1_ratio_to_1hr_w: float = 0.0
-    p1_ratio_to_zwiftracingapp_zpFTP: float = 0.0
+    p1_ratio_to_zwiftpower_ftp: float = 0.0
     p1_w: float = 0.0
     p2_w: float = 0.0
     p3_w: float = 0.0
@@ -71,7 +71,7 @@ class RiderContributionDisplayObject:
         return rider.zwift_cat_open
 
     @staticmethod
-    def calculate_zwiftracingapp_zpFTP_wkg(rider: RiderComputeItem) -> float:
+    def calculate_zwiftpower_ftp_wkg(rider: RiderComputeItem) -> float:
         return safe_divide(rider.zwiftpower_ftp_watts, rider.get_effective_weight_kg())
 
     @staticmethod
@@ -87,8 +87,8 @@ class RiderContributionDisplayObject:
         return answer
 
     @staticmethod
-    def make_pretty_zwiftracingapp_zpFTP_wkg(rider: RiderComputeItem) -> str:
-        xx = RiderContributionDisplayObject.calculate_zwiftracingapp_zpFTP_wkg(rider)
+    def make_pretty_zwiftpower_ftp_wkg(rider: RiderComputeItem) -> str:
+        xx = RiderContributionDisplayObject.calculate_zwiftpower_ftp_wkg(rider)
         return f"{format_number_2dp(xx)}wkg"
 
     @staticmethod
@@ -100,17 +100,17 @@ class RiderContributionDisplayObject:
 
     @staticmethod
     def make_pretty_pull_comparison(rider: RiderComputeItem, plan: RiderContributionItem) -> str:
-        my_ftp_wkg: float = RiderContributionDisplayObject.calculate_zwiftracingapp_zpFTP_wkg(rider)
+        my_ftp_wkg: float = RiderContributionDisplayObject.calculate_zwiftpower_ftp_wkg(rider)
         my_ftp_wkg_rounded_as_str = f"{round(my_ftp_wkg, 1)}wkg"
         if plan.position_1_duration == 0:
             return my_ftp_wkg_rounded_as_str + " " + "-----------"
         p1_wkg = f"{round(rider.get_watts_per_kg(plan.position_1_watts), 1)}wkg"
-        p1_over_zFtp_ratio = (
+        p1_over_zwiftpower_ftp_ratio = (
             f"{round(100 * safe_divide(plan.position_1_watts, rider.zwiftpower_ftp_watts)):>4}%"
             if rider.zwiftpower_ftp_watts != 0
             else "N/A"
         )
-        return f"{my_ftp_wkg_rounded_as_str} {p1_wkg} {p1_over_zFtp_ratio}"
+        return f"{my_ftp_wkg_rounded_as_str} {p1_wkg} {p1_over_zwiftpower_ftp_ratio}"
 
     @staticmethod
     def make_pretty_p1_2_3_4_w(p1_w: float, p2_w: float, p3_w: float, p4_w: float) -> str:
@@ -142,14 +142,14 @@ class RiderContributionDisplayObject:
             zwift_cat_open                            = RiderContributionDisplayObject.get_zwift_cat_open(rider),
             zwiftracingapp_pretty_cat_descriptor      = RiderContributionDisplayObject.make_pretty_zwiftracingapp_cat(rider),
             velo_zpftp_watts                          = rider.zwiftpower_ftp_watts,
-            zwiftracingapp_zpFTP_wkg                  = RiderContributionDisplayObject.calculate_zwiftracingapp_zpFTP_wkg(rider),
-            pretty_zwiftracingapp_zpFTP_wkg           = RiderContributionDisplayObject.make_pretty_zwiftracingapp_zpFTP_wkg(rider),
+            zwiftpower_ftp_wkg                  = RiderContributionDisplayObject.calculate_zwiftpower_ftp_wkg(rider),
+            pretty_zwiftpower_ftp_wkg           = RiderContributionDisplayObject.make_pretty_zwiftpower_ftp_wkg(rider),
             p1_duration                               = contribution.position_1_duration,
             p1_wkg                                    = safe_divide(contribution.position_1_watts, rider.get_effective_weight_kg()),
             pretty_pull                               = RiderContributionDisplayObject.make_pretty_pull(rider, contribution),
             pretty_pull_comparison                    = RiderContributionDisplayObject.make_pretty_pull_comparison(rider, contribution),
             p1_ratio_to_1hr_w                         = safe_divide(contribution.position_1_watts, rider.get_1_hour_curvefit_watts()),
-            p1_ratio_to_zwiftracingapp_zpFTP          = safe_divide(contribution.position_1_watts, rider.zwiftpower_ftp_watts),
+            p1_ratio_to_zwiftpower_ftp          = safe_divide(contribution.position_1_watts, rider.zwiftpower_ftp_watts),
             p1_w                                      = contribution.position_1_watts,
             p2_w                                      = contribution.position_2_watts,
             p3_w                                      = contribution.position_3_watts,

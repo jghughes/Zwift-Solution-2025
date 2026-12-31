@@ -34,7 +34,7 @@ async def _execute_async[T](failure_msg: str, operation: Callable[[], Awaitable[
     inside the operation so that it is caught here.
     Clause order matters: ClientAuthenticationError, ResourceNotFoundError and ResourceExistsError are
     subclasses of HttpResponseError and must be matched first. Any other AzureError is mapped to the
-    generic AppErrorBase as a catch-all, so no Azure exception type ever escapes.
+    generic AppError as a catch-all, so no Azure exception type ever escapes.
     """
     try:
         return await operation()
@@ -113,7 +113,7 @@ class AzureBlobStorageAccessor:
         error code.
       - Other HTTP failures (for example a 400 for an invalid name) also arrive as NetworkError, with the
         status in http_status. Unreachable or non-responding services arrive as NetworkError with no HTTP
-        status. Failures that fit none of the above arrive as the generic AppErrorBase.
+        status. Failures that fit none of the above arrive as the generic AppError.
       - A missing blob or container is a normal answer for the get_if_*, delete_*_if_exists and
         get_absolute_uri methods, and is an error (NotFoundError) for the list and download methods.
     """
@@ -126,7 +126,7 @@ class AzureBlobStorageAccessor:
         Raises (translated by _execute_async to the application's own exceptions) AppValidationError if the
         connection string or container name is malformed or empty, AuthenticationError if the credentials are
         rejected, and NetworkError if the service is unreachable, times out or returns an unexpected HTTP error.
-        Any other Azure failure is raised as the generic AppErrorBase.
+        Any other Azure failure is raised as the generic AppError.
         """
 
         async def operation() -> bool:
@@ -151,7 +151,7 @@ class AzureBlobStorageAccessor:
         unexpected HTTP error (for example 400 for a container name that breaks Azure's naming rules).
         AlreadyExistsError is raised only for a conflict other than "container already exists", such as a
         container that is still being deleted. In that case the caller should wait and retry.
-        Any other Azure failure is raised as the generic AppErrorBase.
+        Any other Azure failure is raised as the generic AppError.
         """
 
         async def operation() -> bool:
@@ -201,7 +201,7 @@ class AzureBlobStorageAccessor:
         Raises (translated by _execute_async to the application's own exceptions) NotFoundError if the container
         does not exist, AppValidationError if the connection string or container name is malformed or empty,
         AuthenticationError if the credentials are rejected, and NetworkError if the service is unreachable,
-        times out or returns an unexpected HTTP error. Any other Azure failure is raised as the generic AppErrorBase.
+        times out or returns an unexpected HTTP error. Any other Azure failure is raised as the generic AppError.
         """
 
         async def operation() -> list[BlobProperties]:
@@ -235,7 +235,7 @@ class AzureBlobStorageAccessor:
         Raises (translated by _execute_async to the application's own exceptions) AppValidationError if the
         connection string, container name or blob name is malformed or empty, AuthenticationError if the
         credentials are rejected, and NetworkError if the service is unreachable, times out or returns an
-        unexpected HTTP error. Any other Azure failure is raised as the generic AppErrorBase.
+        unexpected HTTP error. Any other Azure failure is raised as the generic AppError.
         """
 
         async def operation() -> bool:
@@ -260,7 +260,7 @@ class AzureBlobStorageAccessor:
         Raises (translated by _execute_async to the application's own exceptions) AppValidationError if the
         connection string, container name or blob name is malformed or empty, AuthenticationError if the
         credentials are rejected, and NetworkError if the service is unreachable, times out or returns an
-        unexpected HTTP error. Any other Azure failure is raised as the generic AppErrorBase. See the class
+        unexpected HTTP error. Any other Azure failure is raised as the generic AppError. See the class
         docstring for how permission failures (HTTP 403) are reported.
         """
 
@@ -301,7 +301,7 @@ class AzureBlobStorageAccessor:
         Raises (translated by _execute_async to the application's own exceptions) AppValidationError if the
         connection string, container name or blob name is malformed or empty, AuthenticationError if the
         credentials are rejected, and NetworkError if the service is unreachable, times out or returns an
-        unexpected HTTP error. Any other Azure failure is raised as the generic AppErrorBase.
+        unexpected HTTP error. Any other Azure failure is raised as the generic AppError.
         """
 
         async def operation() -> str | None:
@@ -343,7 +343,7 @@ class AzureBlobStorageAccessor:
         unreachable, times out or returns an unexpected HTTP error. AlreadyExistsError is raised only if the
         container must be created but a conflicting operation blocks it, such as the container still being
         deleted. In that case the caller should wait and retry. Any other Azure failure is raised as the generic
-        AppErrorBase. If an error is raised, the caller should not
+        AppError. If an error is raised, the caller should not
         assume that the blob was left unchanged.
         """
 
@@ -388,7 +388,7 @@ class AzureBlobStorageAccessor:
         and NetworkError if the service is unreachable, times out or returns an unexpected HTTP error.
         AlreadyExistsError is raised only if the container must be created but a conflicting operation blocks it,
         such as the container still being deleted. In that case the caller should wait and retry. Any other Azure
-        failure is raised as the generic AppErrorBase. If an error is raised, the caller should not assume that
+        failure is raised as the generic AppError. If an error is raised, the caller should not assume that
         the blob was left unchanged.
         """
 
@@ -427,7 +427,7 @@ class AzureBlobStorageAccessor:
         cannot distinguish them. AppValidationError is raised if the connection string, container name or blob
         name is malformed or empty. AuthenticationError is raised if the credentials are rejected, and
         NetworkError if the service is unreachable, times out or returns an unexpected HTTP error. Any other
-        Azure failure is raised as the generic AppErrorBase. A failure part-way through the transfer is also
+        Azure failure is raised as the generic AppError. A failure part-way through the transfer is also
         raised, never returned as truncated data.
         """
 
