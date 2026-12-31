@@ -31,7 +31,6 @@
     <Compile Include="src\fitted_curve_dto\cp_w_prime_curve_dto.py" />
     <Compile Include="src\fitted_curve_dto\endurance_curve_dto.py" />
     <Compile Include="src\fitted_curve_dto\sprint_curve_dto.py" />
-    <Compile Include="src\first_party_dto\rider_regression_inputs_dto.py" />
     <Compile Include="src\first_party_dto\rider_aliases_dto.py" />
     <Compile Include="src\first_party_dto\team_member_dto.py" />
     <Compile Include="src\first_party_dto\rider_stats_dto.py" />

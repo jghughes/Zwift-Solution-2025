@@ -19,8 +19,6 @@ from file_reading_and_writing import (
 from multimap import Multimap
 from rider_compute_dto import RiderComputeDto
 from rider_compute_item import RiderComputeItem
-from rider_regression_inputs_dto import RiderRegressionInputsDto
-from rider_regression_inputs_item import RiderRegressionInputsItem
 from rider_stats_dto import RiderStatsDto
 from rider_stats_item import RiderStatsItem
 from team_member_dto import TeamMemberDto
@@ -36,9 +34,6 @@ _RIDER_STATS_DTO_LIST_ADAPTER: TypeAdapter[list[RiderStatsDto]] = TypeAdapter(li
 _TEAM_MEMBER_DTO_LIST_ADAPTER: TypeAdapter[list[TeamMemberDto]] = TypeAdapter(list[TeamMemberDto])
 _ZWIFTPOWER_90_DAY_BEST_WATTS_DTO_DICT_ADAPTER: TypeAdapter[dict[str, ZwiftPower90DayBestWattsDto]] = TypeAdapter(
     dict[str, ZwiftPower90DayBestWattsDto]
-)
-_RIDER_REGRESSION_INPUTS_DTO_DICT_ADAPTER: TypeAdapter[dict[str, RiderRegressionInputsDto]] = TypeAdapter(
-    dict[str, RiderRegressionInputsDto]
 )
 
 
@@ -150,34 +145,6 @@ def read_zwiftpower_90_day_best_watts_dict_from_json(
     )
 
 
-def read_rider_regression_inputs_dict_from_json(dirpath: Path, filename: str) -> dict[str, RiderRegressionInputsItem]:
-    """
-    Reads a JSON file and deserializes its contents into a dictionary of RiderRegressionInputsItem domain objects.
-
-    Args:
-        dirpath: Directory path containing the target file.
-        filename: Name of the JSON file (without extension).
-
-    Returns:
-        A defaultdict of RiderRegressionInputsItem instances keyed by rider ID string,
-        defaulting to an empty RiderRegressionInputsItem for missing keys.
-
-    Raises:
-        ValueError: If the directory or file path is invalid or the file does not exist.
-    """
-
-    throw_if_file_path_ingredients_invalid_or_not_exists(
-        dirpath, filename, ".json", require_file_exists_for_read=True, validate_dir_and_extension_only=False
-    )
-    text = read_text(dirpath, filename)
-    something = json.loads(text)
-    answer = _RIDER_REGRESSION_INPUTS_DTO_DICT_ADAPTER.validate_python(something, strict=True)
-    return defaultdict(
-        RiderRegressionInputsItem,
-        ChainableDictionary(answer).map_values(RiderRegressionInputsItem.from_data_transfer_object),
-    )
-
-
 def write_zwiftpower_90_day_best_watts_dict_to_json(
     dirpath: Path, filename: str, data: dict[str, ZwiftPower90DayBestWattsItem]
 ) -> None:
@@ -203,34 +170,6 @@ def write_zwiftpower_90_day_best_watts_dict_to_json(
         ZwiftPower90DayBestWattsItem.to_data_transfer_object
     )
     text = _ZWIFTPOWER_90_DAY_BEST_WATTS_DTO_DICT_ADAPTER.dump_json(data_as_dict_dto, exclude_none=False).decode()
-    write_text_with_json_file_extension(dirpath, filename, text)
-
-
-def write_rider_regression_inputs_dict_to_json(
-    dirpath: Path, filename: str, data: dict[str, RiderRegressionInputsItem]
-) -> None:
-    """
-    Serializes and writes a dictionary of RiderRegressionInputsItem domain objects to a JSON file.
-
-    Args:
-        dirpath: Directory path where the output file will be written.
-        filename: Name of the JSON file (without extension).
-        data: Dictionary of RiderRegressionInputsItem instances keyed by rider ID string.
-
-    Returns:
-        None.
-
-    Raises:
-        ValueError: If the directory or file path is invalid.
-    """
-
-    throw_if_file_path_ingredients_invalid_or_not_exists(
-        dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
-    )
-    data_as_dict_dto: ChainableDictionary[str, RiderRegressionInputsDto] = ChainableDictionary(data).map_values(
-        RiderRegressionInputsItem.to_data_transfer_object
-    )
-    text = _RIDER_REGRESSION_INPUTS_DTO_DICT_ADAPTER.dump_json(data_as_dict_dto, exclude_none=False).decode()
     write_text_with_json_file_extension(dirpath, filename, text)
 
 
