@@ -1,12 +1,12 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from regression_modelling_dto import RegressionModellingDTO
+from rider_regression_inputs_dto import RiderRegressionInputsDTO
 from zwift_id_base import ZwiftIdBase
 
 
 @dataclass
-class RegressionModellingItem(ZwiftIdBase):
+class RiderRegressionInputsItem(ZwiftIdBase):
     name: str = ""  # Name of the rider
     gender: str = ""  # Gender of the rider
     weight_kg: float = 0.0
@@ -37,9 +37,9 @@ class RegressionModellingItem(ZwiftIdBase):
     endurance_curve_exponent: float = 0.0
 
     @staticmethod
-    def from_dataTransferObject(dto: RegressionModellingDTO) -> "RegressionModellingItem":
+    def from_dataTransferObject(dto: RiderRegressionInputsDTO) -> "RiderRegressionInputsItem":
         # fmt: off
-        return RegressionModellingItem(
+        return RiderRegressionInputsItem(
             zwift_id                        = dto.zwift_id or "",
             name                            = dto.name or "",
             gender                          = dto.gender or "",
@@ -74,16 +74,16 @@ class RegressionModellingItem(ZwiftIdBase):
 
     @staticmethod
     def from_dataTransferObjects(
-        dtos: Sequence[RegressionModellingDTO | None] | None,
-    ) -> list["RegressionModellingItem"]:
+        dtos: Sequence[RiderRegressionInputsDTO | None] | None,
+    ) -> list["RiderRegressionInputsItem"]:
         if dtos is None:
             return []
-        return [RegressionModellingItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [RiderRegressionInputsItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
 
     @staticmethod
-    def to_dataTransferObject(item: "RegressionModellingItem") -> RegressionModellingDTO:
+    def to_dataTransferObject(item: "RiderRegressionInputsItem") -> RiderRegressionInputsDTO:
         # fmt: off
-        return RegressionModellingDTO(
+        return RiderRegressionInputsDTO(
             zwift_id                        = item.zwift_id,
             name                            = item.name,
             gender                          = item.gender,
@@ -118,8 +118,8 @@ class RegressionModellingItem(ZwiftIdBase):
 
     @staticmethod
     def to_dataTransferObjects(
-        items: Sequence["RegressionModellingItem | None"] | None,
-    ) -> list[RegressionModellingDTO]:
+        items: Sequence["RiderRegressionInputsItem | None"] | None,
+    ) -> list[RiderRegressionInputsDTO]:
         if items is None:
             return []
-        return [RegressionModellingItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [RiderRegressionInputsItem.to_dataTransferObject(item) for item in items if item is not None]

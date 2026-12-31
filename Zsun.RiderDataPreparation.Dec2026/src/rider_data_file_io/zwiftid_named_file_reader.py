@@ -11,9 +11,9 @@ from file_path_validation import find_all_file_paths_in_folder, throw_if_dirpath
 from file_reading_and_writing import read_text_from_path
 from json_logging import log_event, setup_json_logging
 from storage_config import DIRPATH_LOGGING
-from zwift_dto import ZwiftDTO
 from zwift_id_base import HasZwiftId
-from zwift_item import ZwiftItem
+from zwift_rider_profile_dto import ZwiftRiderProfileDTO
+from zwift_rider_profile_item import ZwiftRiderProfileItem
 from zwiftpower_90_day_best_watts_item import ZwiftPower90DayBestWattsItem
 from zwiftpower_graph_watts_dto import ZwiftPowerGraphWattsDTO
 from zwiftracingapp_dto import ZwiftRacingAppDTO
@@ -136,9 +136,15 @@ def read_many_files_named_by_zwift_id_to_dict_sync[T: HasZwiftId, DTO: BaseModel
     return answer
 
 
-def read_zwiftdto_files_to_item_dict_sync(dirpath: Path, specified_zwift_ids: list[str] | None) -> dict[str, ZwiftItem]:
+def read_zwiftdto_files_to_item_dict_sync(
+    dirpath: Path, specified_zwift_ids: list[str] | None
+) -> dict[str, ZwiftRiderProfileItem]:
     answer = read_many_files_named_by_zwift_id_to_dict_sync(
-        dirpath, specified_zwift_ids, ZwiftDTO, ZwiftItem, ZwiftItem.from_dataTransferObject
+        dirpath,
+        specified_zwift_ids,
+        ZwiftRiderProfileDTO,
+        ZwiftRiderProfileItem,
+        ZwiftRiderProfileItem.from_dataTransferObject,
     )
     return answer
 

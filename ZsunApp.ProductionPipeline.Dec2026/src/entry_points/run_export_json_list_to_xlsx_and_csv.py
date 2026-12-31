@@ -3,8 +3,8 @@ import time
 from pathlib import Path
 
 from application_exceptions import AlertMessageError
-from custom_file_read_write import read_json_list_and_export_tabular
 from json_logging import log_event, setup_json_logging
+from rider_data_file_reading_and_writing import read_json_list_and_export_tabular
 from rider_stats_dto import RiderStatsDtoListModel
 from storage_config import DIRPATH_LOGGING
 

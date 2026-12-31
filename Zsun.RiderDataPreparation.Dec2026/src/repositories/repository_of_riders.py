@@ -6,18 +6,18 @@ from pathlib import Path
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
 from chainable_dictionary import ChainableDictionary
 from chainable_list import ChainableList
-from custom_file_read_write import (
-    read_team_member_dict_from_json,
-)
 from power_curve_fitting import compute_bundle_of_fitted_curves
 from rider_aliases_item import RiderAliasesItem
 from rider_compute_item import RiderComputeItem, build_rider_compute_item
+from rider_data_file_reading_and_writing import (
+    read_team_member_dict_from_json,
+)
 from rider_stats_builder import build_rider_stats_item
 from rider_stats_item import RiderStatsItem
 from route_item import RouteItem
 from route_segment_item import RouteSegmentItem
 from team_member_item import TeamMemberItem
-from zwift_item import ZwiftItem
+from zwift_rider_profile_item import ZwiftRiderProfileItem
 from zwiftid_named_file_reader import (
     read_zwiftdto_files_to_item_dict_sync,
     read_zwiftpower_90_day_best_watts_dto_files_to_item_dict_sync,
@@ -29,7 +29,7 @@ from zwiftracingapp_item import ZwiftRacingAppItem
 
 @dataclass
 class RepositoryOfRiders:
-    _zwift_items_by_zwift_id: dict[str, ZwiftItem] = field(default_factory=dict)
+    _zwift_items_by_zwift_id: dict[str, ZwiftRiderProfileItem] = field(default_factory=dict)
     _zwift_racing_app_items_by_zwift_id: dict[str, ZwiftRacingAppItem] = field(default_factory=dict)
     _zwiftpower_90_day_best_watts_items_by_zwift_id: dict[str, ZwiftPower90DayBestWattsItem] = field(
         default_factory=dict
@@ -101,7 +101,7 @@ class RepositoryOfRiders:
         print("Repository to read raw data is populating itself. This will take up to a minute.")
         print("\n1. Reading Zwift, ZwiftPower 90-day, ZwiftRacingApp and team member files in parallel.")
 
-        def _read_zwift() -> dict[str, ZwiftItem]:
+        def _read_zwift() -> dict[str, ZwiftRiderProfileItem]:
             return read_zwiftdto_files_to_item_dict_sync(Path(zwift_dir_path), file_names)
 
         def _read_zwiftpower() -> dict[str, ZwiftPower90DayBestWattsItem]:
@@ -213,7 +213,7 @@ class RepositoryOfRiders:
 
         Returns:
             dict[str, RiderComputeItem]: Dictionary of RiderComputeItems keyed by zwift_id.
-            Only riders with both a ZwiftItem and a BundleOfFittedCurvesItem are included.
+            Only riders with both a ZwiftRiderProfileItem and a BundleOfFittedCurvesItem are included.
         """
 
         answer: dict[str, RiderComputeItem] = {}
@@ -224,8 +224,8 @@ class RepositoryOfRiders:
         print(f"    computing rider brute items for {len(zwift_ids)} candidates.")
 
         for key in zwift_ids:
-            zwift_item = self._zwift_items_by_zwift_id.get(key)
-            if zwift_item is None:
+            zwift_rider_profile_item = self._zwift_items_by_zwift_id.get(key)
+            if zwift_rider_profile_item is None:
                 continue  # skip this rider if no Zwift data
 
             bundle_of_fitted_curves_item = self._bundle_of_fitted_curves_items_by_zwift_id.get(key)
@@ -233,7 +233,7 @@ class RepositoryOfRiders:
                 continue  # skip this rider if no curve fit data. by definition a Compute rider is someone with curve fit data
 
             answer[key] = build_rider_compute_item(
-                zwift_item,
+                zwift_rider_profile_item,
                 self._zwift_racing_app_items_by_zwift_id.get(key),
                 bundle_of_fitted_curves_item,
             )
@@ -263,7 +263,7 @@ class RepositoryOfRiders:
 
         Returns:
             dict[str, RiderStatsItem]: Dictionary of RiderStatsItems keyed by zwift_id.
-            Only riders with a ZwiftItem are included.
+            Only riders with a ZwiftRiderProfileItem are included.
         """
 
         answer: dict[str, RiderStatsItem] = {}
@@ -274,12 +274,12 @@ class RepositoryOfRiders:
         print(f"    computing rider stats items for {len(zwift_ids)} riders.")
 
         for key in zwift_ids:
-            zwift_item = self._zwift_items_by_zwift_id.get(key)
-            if zwift_item is None:
+            zwift_rider_profile_item = self._zwift_items_by_zwift_id.get(key)
+            if zwift_rider_profile_item is None:
                 continue  # skip this key/rider if no Zwift data
 
             answer[key] = build_rider_stats_item(
-                zwift_item,
+                zwift_rider_profile_item,
                 self._zwift_racing_app_items_by_zwift_id.get(key),
                 self._rider_compute_items_by_zwift_id.get(key),
                 self._zwiftpower_90_day_best_watts_items_by_zwift_id.get(key),
@@ -307,7 +307,7 @@ class RepositoryOfRiders:
 
         Returns:
             dict[str, RiderAliasesItem]: Dictionary of RiderAliasesItems keyed by zwift_id.
-            Only riders with a ZwiftItem are included.
+            Only riders with a ZwiftRiderProfileItem are included.
         """
 
         answer: dict[str, RiderAliasesItem] = {}
@@ -318,8 +318,8 @@ class RepositoryOfRiders:
         print(f"    computing rider aliases items for {len(zwift_ids)} riders.")
 
         for key in zwift_ids:
-            zwift_item = self._zwift_items_by_zwift_id.get(key)
-            if zwift_item is None:
+            zwift_rider_profile_item = self._zwift_items_by_zwift_id.get(key)
+            if zwift_rider_profile_item is None:
                 continue  # skip this key/rider if no Zwift data
 
             rider_stats_item = self._rider_stats_items_by_zwift_id.get(key)
@@ -331,9 +331,9 @@ class RepositoryOfRiders:
                 zwift_id                 = key,
                 alias_rider_stats_item   = rider_stats_item.name if rider_stats_item is not None else "",
                 alias_rider_compute_item = rider_compute_item.name if rider_compute_item is not None else "",
-                zwift_country_code3      = zwift_item.country_code3,
-                alias_zwift_first_name   = zwift_item.first_name,
-                alias_zwift_last_name    = zwift_item.last_name,
+                zwift_country_code3      = zwift_rider_profile_item.country_code3,
+                alias_zwift_first_name   = zwift_rider_profile_item.first_name,
+                alias_zwift_last_name    = zwift_rider_profile_item.last_name,
                 alias_zwiftracing_app    = zwift_racing_app_item.full_name if zwift_racing_app_item is not None else "",
             )
             # fmt: on
@@ -348,7 +348,7 @@ class RepositoryOfRiders:
         entries = ChainableDictionary(source)
         return entries.intersect_keys(zwift_ids) if zwift_ids else entries
 
-    def get_zwift_items_by_zwift_id(self, zwift_ids: list[str] | None) -> dict[str, ZwiftItem]:
+    def get_zwift_items_by_zwift_id(self, zwift_ids: list[str] | None) -> dict[str, ZwiftRiderProfileItem]:
         return deepcopy(self._select_by_ids(self._zwift_items_by_zwift_id, zwift_ids))
 
     def get_zwift_racing_app_items_by_zwift_id(self, zwift_ids: list[str] | None) -> dict[str, ZwiftRacingAppItem]:

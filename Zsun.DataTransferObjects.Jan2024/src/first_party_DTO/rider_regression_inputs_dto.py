@@ -20,7 +20,7 @@ config_dict_v1 = ConfigDict(alias_generator=AliasGenerator(alias=None, validatio
 preferred_config_dict = config_dict_v1
 
 
-class RegressionModellingDTO(BaseModel):
+class RiderRegressionInputsDTO(BaseModel):
     model_config = preferred_config_dict
     zwift_id: str = ""
     name: str = ""  # Name of the rider
@@ -53,9 +53,9 @@ class RegressionModellingDTO(BaseModel):
     endurance_curve_exponent: float = 0.0
 
 
-class RegressionModellingDtoDictModel(RootModel[dict[str, RegressionModellingDTO]]):
+class RiderRegressionInputsDtoDictModel(RootModel[dict[str, RiderRegressionInputsDTO]]):
     pass
 
 
-class RegressionModellingDtoListModel(RootModel[list[RegressionModellingDTO]]):
+class RiderRegressionInputsDtoListModel(RootModel[list[RiderRegressionInputsDTO]]):
     pass

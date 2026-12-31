@@ -16,10 +16,10 @@ from file_reading_and_writing import (
     write_text_with_json_file_extension,
 )
 from multimap import Multimap
-from regression_modelling_dto import RegressionModellingDTO, RegressionModellingDtoDictModel
-from regression_modelling_item import RegressionModellingItem
 from rider_compute_dto import RiderComputeDtoDictModel, RiderComputeDtoListModel
 from rider_compute_item import RiderComputeItem
+from rider_regression_inputs_dto import RiderRegressionInputsDTO, RiderRegressionInputsDtoDictModel
+from rider_regression_inputs_item import RiderRegressionInputsItem
 from rider_stats_dto import RiderStatsDtoListModel
 from rider_stats_item import RiderStatsItem
 from team_member_dto import TeamMemberDtoListModel
@@ -136,17 +136,17 @@ def read_zwiftpower_90_day_best_watts_dict_from_json(
     )
 
 
-def read_regression_modelling_dict_from_json(dirpath: Path, filename: str) -> dict[str, RegressionModellingItem]:
+def read_rider_regression_inputs_dict_from_json(dirpath: Path, filename: str) -> dict[str, RiderRegressionInputsItem]:
     """
-    Reads a JSON file and deserializes its contents into a dictionary of RegressionModellingItem domain objects.
+    Reads a JSON file and deserializes its contents into a dictionary of RiderRegressionInputsItem domain objects.
 
     Args:
         dirpath: Directory path containing the target file.
         filename: Name of the JSON file (without extension).
 
     Returns:
-        A defaultdict of RegressionModellingItem instances keyed by rider ID string,
-        defaulting to an empty RegressionModellingItem for missing keys.
+        A defaultdict of RiderRegressionInputsItem instances keyed by rider ID string,
+        defaulting to an empty RiderRegressionInputsItem for missing keys.
 
     Raises:
         ValueError: If the directory or file path is invalid or the file does not exist.
@@ -157,10 +157,10 @@ def read_regression_modelling_dict_from_json(dirpath: Path, filename: str) -> di
     )
     text = read_text(dirpath, filename)
     something = json.loads(text)
-    answer = RegressionModellingDtoDictModel.model_validate(something, strict=True).root
+    answer = RiderRegressionInputsDtoDictModel.model_validate(something, strict=True).root
     return defaultdict(
-        RegressionModellingItem,
-        ChainableDictionary(answer).map_values(RegressionModellingItem.from_dataTransferObject),
+        RiderRegressionInputsItem,
+        ChainableDictionary(answer).map_values(RiderRegressionInputsItem.from_dataTransferObject),
     )
 
 
@@ -193,16 +193,16 @@ def write_zwiftpower_90_day_best_watts_dict_to_json(
     write_text_with_json_file_extension(dirpath, filename, text)
 
 
-def write_regression_modelling_dict_to_json(
-    dirpath: Path, filename: str, data: dict[str, RegressionModellingItem]
+def write_rider_regression_inputs_dict_to_json(
+    dirpath: Path, filename: str, data: dict[str, RiderRegressionInputsItem]
 ) -> None:
     """
-    Serializes and writes a dictionary of RegressionModellingItem domain objects to a JSON file.
+    Serializes and writes a dictionary of RiderRegressionInputsItem domain objects to a JSON file.
 
     Args:
         dirpath: Directory path where the output file will be written.
         filename: Name of the JSON file (without extension).
-        data: Dictionary of RegressionModellingItem instances keyed by rider ID string.
+        data: Dictionary of RiderRegressionInputsItem instances keyed by rider ID string.
 
     Returns:
         None.
@@ -214,10 +214,10 @@ def write_regression_modelling_dict_to_json(
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
-    data_as_dict_dto: ChainableDictionary[str, RegressionModellingDTO] = ChainableDictionary(data).map_values(
-        RegressionModellingItem.to_dataTransferObject
+    data_as_dict_dto: ChainableDictionary[str, RiderRegressionInputsDTO] = ChainableDictionary(data).map_values(
+        RiderRegressionInputsItem.to_dataTransferObject
     )
-    model = RegressionModellingDtoDictModel(data_as_dict_dto)
+    model = RiderRegressionInputsDtoDictModel(data_as_dict_dto)
     text = model.model_dump_json(exclude_none=False)
     write_text_with_json_file_extension(dirpath, filename, text)
 

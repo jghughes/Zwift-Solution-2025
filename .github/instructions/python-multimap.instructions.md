@@ -13,7 +13,7 @@ convenience, not a replacement for the built-ins. The repository-wide rules in `
 `ChainableList` rules in `python-chainable-list.instructions.md` still apply.
 
 Evidence for these rules comes from the two production consumers:
-`Zsun.RiderDataPreparation.Dec2026/src/custom_file_io/custom_file_read_write.py` (`read_universe_of_riders_from_multiple_events_by_zwift_id` and
+`Zsun.RiderDataPreparation.Dec2026/src/rider_data_file_io/rider_data_file_reading_and_writing.py` (`read_universe_of_riders_from_multiple_events_by_zwift_id` and
 `..._by_rider_name`) and `ZsunApp.ProductionPipeline.Dec2026/src/entry_points/run_make_team_member_lookup_lists.py`
 (`match_team_member_items_to_rider_compute_items`, the `build_*` functions and `main01`/`main02`).
 

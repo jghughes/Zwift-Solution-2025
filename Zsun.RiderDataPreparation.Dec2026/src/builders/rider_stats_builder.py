@@ -18,8 +18,8 @@ from rider_stats_item import RiderStatsItem
 from route_item import RouteItem
 from safe_arithmetic import safe_divide
 from team_member_item import TeamMemberItem
-from zwift_item import ZwiftItem
 from zwift_rider_name_cleaning import cleanup_name_string
+from zwift_rider_profile_item import ZwiftRiderProfileItem
 from zwiftpower_90_day_best_watts_item import ZwiftPower90DayBestWattsItem
 from zwiftracingapp_item import ZwiftRacingAppItem
 
@@ -106,7 +106,7 @@ def populate_rider_stats_item_with_zwiftpower_90_day_best_watts_item(
 
 
 def build_rider_stats_item(
-    zwift_item: ZwiftItem,
+    zwift_rider_profile_item: ZwiftRiderProfileItem,
     zwift_racing_app_item: ZwiftRacingAppItem | None,
     rider_compute_item: RiderComputeItem | None,
     zwiftpower_90_day_best_watts_item: ZwiftPower90DayBestWattsItem | None,
@@ -124,7 +124,7 @@ def build_rider_stats_item(
 
     The function performs the following steps in order:
         1. Resolves None inputs to safe defaults.
-        2. Instantiates RiderStatsItem from zwift_item, zwift_racing_app_item, and rider_compute_item.
+        2. Instantiates RiderStatsItem from zwift_rider_profile_item, zwift_racing_app_item, and rider_compute_item.
         3. Computes derived fields: zwift_zftp_wkg, zwift_cat_label, and velo_cat_label.
         4. Populates all wkg/w power fields from zwiftpower_90_day_best_watts_item.
 
@@ -145,24 +145,26 @@ def build_rider_stats_item(
             ZwiftPower90DayBestWattsItem()
         )  # proceed with default values, not deemed critical. many riders will not have zwiftpower 90-day watts data
 
-    name = zwift_racing_app_item.full_name or f"{zwift_item.first_name} {zwift_item.last_name}"
-    weight_kg = round((zwift_item.weight_grams or 0.0) / 1_000.0, 1)
+    name = (
+        zwift_racing_app_item.full_name or f"{zwift_rider_profile_item.first_name} {zwift_rider_profile_item.last_name}"
+    )
+    weight_kg = round((zwift_rider_profile_item.weight_grams or 0.0) / 1_000.0, 1)
 
     # fmt: off
     answer = RiderStatsItem(
-        zwift_id              = zwift_item.zwift_id,
+        zwift_id              = zwift_rider_profile_item.zwift_id,
         name                  = cleanup_name_string(name),
-        zwift_country_code3   = zwift_item.country_code3,
-        age                   = zwift_item.age_years,
-        height_cm             = round((zwift_item.height_mm or 0.0) / 10.0, 0),
+        zwift_country_code3   = zwift_rider_profile_item.country_code3,
+        age                   = zwift_rider_profile_item.age_years,
+        height_cm             = round((zwift_rider_profile_item.height_mm or 0.0) / 10.0, 0),
         weight_kg             = weight_kg,
-        gender_code           = "m" if zwift_item.is_male else "f",
-        cat_open              = zwift_item.competition_metrics.zwift_category_open,
-        cat_women             = zwift_item.competition_metrics.zwift_category_women,
-        achievement_level     = int(zwift_item.achievement_level / 100.0),
+        gender_code           = "m" if zwift_rider_profile_item.is_male else "f",
+        cat_open              = zwift_rider_profile_item.competition_metrics.zwift_category_open,
+        cat_women             = zwift_rider_profile_item.competition_metrics.zwift_category_women,
+        achievement_level     = int(zwift_rider_profile_item.achievement_level / 100.0),
         team_names            = team_member_item.team_name if team_member_item is not None else "",
-        zwift_racing_score    = round(zwift_item.competition_metrics.zwift_racing_score, 0),
-        zwift_ftp_w           = round(zwift_item.ftp_on_zwift, 0),
+        zwift_racing_score    = round(zwift_rider_profile_item.competition_metrics.zwift_racing_score, 0),
+        zwift_ftp_w           = round(zwift_rider_profile_item.ftp_on_zwift, 0),
         zwift_zftp_w          = round(zwift_racing_app_item.zwiftpower_ftp_watts, 0),
         velo_age_group        = zwift_racing_app_item.age_group,
         velo_cat_num_30_days  = zwift_racing_app_item.velo_max_ratings.max_rating_30_days.velo_category.velo_cat_num,

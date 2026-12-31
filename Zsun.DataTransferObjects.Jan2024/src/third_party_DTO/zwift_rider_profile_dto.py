@@ -47,7 +47,7 @@ class CompetitionMetricsDTO(BaseModel):
     zwift_category_women: str | None = ""
 
 
-class ZwiftDTO(BaseModel):
+class ZwiftRiderProfileDTO(BaseModel):
     model_config = preferred_config_dict
     zwift_id: str = ""  # Zwift ID of the rider
     first_name: str | None = ""  # First name of the rider

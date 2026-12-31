@@ -6,7 +6,7 @@
     <ProjectHome>.</ProjectHome>
     <StartupFile>
     </StartupFile>
-    <SearchPath>src;src\builders;src\curve_fitting;src\custom_file_io;src\formulae;src\repositories;tests;..\Thon.AzureBlobStorage.Oct2026\src;..\Thon.CommonUtilities.Jan2025\src;..\Thon.CommonUtilities.Jan2025\tests;..\Thon.SolutionTools.Nov2026\src;..\Thon.SolutionTools.Nov2026\tests;..\Zsun.DataModels.Jan2024\src\first_party_models;..\Zsun.DataModels.Jan2024\src\fitted_curve_models;..\Zsun.DataModels.Jan2024\src\third_party_models;..\Zsun.DataModels.Jan2024\tests;..\Zsun.DataTransferObjects.Jan2024\src\first_party_DTO;..\Zsun.DataTransferObjects.Jan2024\src\fitted_curve_DTO;..\Zsun.DataTransferObjects.Jan2024\src\third_party_DTO;..\Zsun.Foundation.Dec2026\src;..\Zsun.Foundation.Dec2026\tests;..\ZsunApp.PowerCurveAnalysis.Dec2026\src;..\ZsunApp.PowerCurveAnalysis.Dec2026\src\entry_points;..\ZsunApp.ProductionPipeline.Dec2026\src;..\ZsunApp.ProductionPipeline.Dec2026\src\entry_points;..\ZsunApp.TeamTimeTrialPlanning.Dec2026\src;..\ZsunApp.TeamTimeTrialPlanning.Dec2026\src\entry_points;..\ZsunApp.TeamTimeTrialPlanning.Dec2026\src\formulae;..\ZsunApp.TeamTimeTrialPlanning.Dec2026\src\paceline_display;..\ZsunApp.TeamTimeTrialPlanning.Dec2026\tests</SearchPath>
+    <SearchPath>src;src\builders;src\curve_fitting;src\rider_data_file_io;src\formulae;src\repositories;tests;..\Thon.AzureBlobStorage.Oct2026\src;..\Thon.CommonUtilities.Jan2025\src;..\Thon.CommonUtilities.Jan2025\tests;..\Thon.SolutionTools.Nov2026\src;..\Thon.SolutionTools.Nov2026\tests;..\Zsun.DataModels.Jan2024\src\first_party_models;..\Zsun.DataModels.Jan2024\src\fitted_curve_models;..\Zsun.DataModels.Jan2024\src\third_party_models;..\Zsun.DataModels.Jan2024\tests;..\Zsun.DataTransferObjects.Jan2024\src\first_party_DTO;..\Zsun.DataTransferObjects.Jan2024\src\fitted_curve_DTO;..\Zsun.DataTransferObjects.Jan2024\src\third_party_DTO;..\Zsun.Foundation.Dec2026\src;..\Zsun.Foundation.Dec2026\tests;..\ZsunApp.PowerCurveAnalysis.Dec2026\src;..\ZsunApp.PowerCurveAnalysis.Dec2026\src\entry_points;..\ZsunApp.ProductionPipeline.Dec2026\src;..\ZsunApp.ProductionPipeline.Dec2026\src\entry_points;..\ZsunApp.TeamTimeTrialPlanning.Dec2026\src;..\ZsunApp.TeamTimeTrialPlanning.Dec2026\src\entry_points;..\ZsunApp.TeamTimeTrialPlanning.Dec2026\src\formulae;..\ZsunApp.TeamTimeTrialPlanning.Dec2026\src\paceline_display;..\ZsunApp.TeamTimeTrialPlanning.Dec2026\tests</SearchPath>
     <InterpreterId>MSBuild|.venv|$(MSBuildProjectFullPath)</InterpreterId>
     <WorkingDirectory>.</WorkingDirectory>
     <OutputPath>.</OutputPath>
@@ -27,8 +27,8 @@
     <Compile Include="src\azure_blob_text_publishing.py" />
     <Compile Include="src\builders\rider_stats_builder.py" />
     <Compile Include="src\curve_fitting\power_curve_fitting.py" />
-    <Compile Include="src\custom_file_io\custom_file_read_write.py" />
-    <Compile Include="src\custom_file_io\zwiftid_named_file_reader.py" />
+    <Compile Include="src\rider_data_file_io\rider_data_file_reading_and_writing.py" />
+    <Compile Include="src\rider_data_file_io\zwiftid_named_file_reader.py" />
     <Compile Include="src\formulae\rider_solo_effort_formulae.py" />
     <Compile Include="src\repositories\repository_of_riders.py" />
     <Compile Include="src\repositories\repository_of_team_rosters.py" />
@@ -38,7 +38,7 @@
     <Folder Include="src\" />
     <Folder Include="src\builders\" />
     <Folder Include="src\curve_fitting\" />
-    <Folder Include="src\custom_file_io\" />
+    <Folder Include="src\rider_data_file_io\" />
     <Folder Include="src\formulae\" />
     <Folder Include="src\repositories\" />
     <Folder Include="tests\" />

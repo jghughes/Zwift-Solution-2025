@@ -1,8 +1,8 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from zwift_dto import CompetitionMetricsDTO, ZwiftDTO
 from zwift_id_base import ZwiftIdBase
+from zwift_rider_profile_dto import CompetitionMetricsDTO, ZwiftRiderProfileDTO
 
 
 @dataclass
@@ -49,7 +49,7 @@ class CompetitionMetricsItem:
 
 
 @dataclass
-class ZwiftItem(ZwiftIdBase):
+class ZwiftRiderProfileItem(ZwiftIdBase):
     first_name: str = ""
     last_name: str = ""
     country_code3: str = ""
@@ -62,12 +62,12 @@ class ZwiftItem(ZwiftIdBase):
     competition_metrics: CompetitionMetricsItem = field(default_factory=CompetitionMetricsItem)
 
     @staticmethod
-    def from_dataTransferObject(dto: ZwiftDTO | None) -> "ZwiftItem":
+    def from_dataTransferObject(dto: ZwiftRiderProfileDTO | None) -> "ZwiftRiderProfileItem":
         if dto is None:
-            return ZwiftItem()
+            return ZwiftRiderProfileItem()
 
         # fmt: off
-        return ZwiftItem(
+        return ZwiftRiderProfileItem(
             zwift_id            = dto.zwift_id or "",
             first_name          = dto.first_name or "",
             last_name           = dto.last_name or "",
@@ -83,11 +83,11 @@ class ZwiftItem(ZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObject(item: "ZwiftItem | None") -> ZwiftDTO:
+    def to_dataTransferObject(item: "ZwiftRiderProfileItem | None") -> ZwiftRiderProfileDTO:
         if item is None:
-            return ZwiftDTO()
+            return ZwiftRiderProfileDTO()
         # fmt: off
-        return ZwiftDTO(
+        return ZwiftRiderProfileDTO(
             zwift_id            = item.zwift_id,
             first_name          = item.first_name,
             last_name           = item.last_name,
@@ -103,13 +103,13 @@ class ZwiftItem(ZwiftIdBase):
         # fmt: on
 
     @staticmethod
-    def to_dataTransferObjects(items: Sequence["ZwiftItem | None"] | None) -> list[ZwiftDTO]:
+    def to_dataTransferObjects(items: Sequence["ZwiftRiderProfileItem | None"] | None) -> list[ZwiftRiderProfileDTO]:
         if items is None:
             return []
-        return [ZwiftItem.to_dataTransferObject(item) for item in items if item is not None]
+        return [ZwiftRiderProfileItem.to_dataTransferObject(item) for item in items if item is not None]
 
     @staticmethod
-    def from_dataTransferObjects(dtos: Sequence[ZwiftDTO | None] | None) -> list["ZwiftItem"]:
+    def from_dataTransferObjects(dtos: Sequence[ZwiftRiderProfileDTO | None] | None) -> list["ZwiftRiderProfileItem"]:
         if dtos is None:
             return []
-        return [ZwiftItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]
+        return [ZwiftRiderProfileItem.from_dataTransferObject(dto) for dto in dtos if dto is not None]

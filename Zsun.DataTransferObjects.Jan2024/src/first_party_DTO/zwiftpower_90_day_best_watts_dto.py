@@ -1,6 +1,6 @@
 from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, RootModel
 
-# this class belongs to me. It is read from and written to JSON files (see custom_file_read_write.py).
+# this class belongs to me. It is read from and written to JSON files (see rider_data_file_reading_and_writing.py).
 # The fields are named best_power_<N>s_watts. Files written before the rename use bp_<N>, so each
 # field also accepts that old name on input; the alias generator below supplies it for all fields.
 

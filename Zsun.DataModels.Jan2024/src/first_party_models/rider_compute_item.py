@@ -16,8 +16,8 @@ from rider_compute_dto import RiderComputeDTO
 from rider_speed_power_formulae import calculate_rider_kph_from_watts
 from safe_arithmetic import safe_divide
 from zwift_id_base import FrozenZwiftIdBase
-from zwift_item import ZwiftItem
 from zwift_rider_name_cleaning import cleanup_name_string
+from zwift_rider_profile_item import ZwiftRiderProfileItem
 from zwiftpower_90_day_best_curve_fitting_formulae import cp_w_prime_formula, endurance_formula, sprint_formula
 from zwiftracingapp_item import ZwiftRacingAppItem
 
@@ -324,7 +324,7 @@ class RiderComputeItem(FrozenZwiftIdBase):
 
 
 def build_rider_compute_item(
-    zwift_item: ZwiftItem,
+    zwift_rider_profile_item: ZwiftRiderProfileItem,
     zwift_racing_app_item: ZwiftRacingAppItem | None,
     bundle: BundleOfFittedCurvesItem,
 ) -> RiderComputeItem:
@@ -332,13 +332,13 @@ def build_rider_compute_item(
     Constructs and returns a fully populated RiderComputeItem for a single rider.
 
     This is the sole place in the codebase where a RiderComputeItem is instantiated.
-    zwift_item and bundle are required -- callers must not pass None for either.
+    zwift_rider_profile_item and bundle are required -- callers must not pass None for either.
     By definition, a RiderComputeItem only exists for riders who have curve fit data.
     zwift_racing_app_item may be None, in which case it is replaced with a default
     empty instance so that the rest of the function can operate unconditionally.
 
     Args:
-        zwift_item (ZwiftItem):
+        zwift_rider_profile_item (ZwiftRiderProfileItem):
             Core Zwift profile data. Required -- callers must not pass None.
         zwift_racing_app_item (ZwiftRacingAppItem | None):
             ZwiftRacingApp profile data. If None, a default ZwiftRacingAppItem() is used.
@@ -355,23 +355,25 @@ def build_rider_compute_item(
             ZwiftRacingAppItem()
         )  # proceed with default values, not deemed critical. some racers will not have zwiftracingapp data
 
-    name = zwift_racing_app_item.full_name or f"{zwift_item.first_name} {zwift_item.last_name}"
+    name = (
+        zwift_racing_app_item.full_name or f"{zwift_rider_profile_item.first_name} {zwift_rider_profile_item.last_name}"
+    )
 
     # fmt: off
     return RiderComputeItem(
-        zwift_id                           = zwift_item.zwift_id,
+        zwift_id                           = zwift_rider_profile_item.zwift_id,
         name                               = cleanup_name_string(name),
-        weight_kg                          = round((zwift_item.weight_grams or 0.0) / 1_000.0, 1),
-        zwift_country_code3                = zwift_item.country_code3,
-        height_cm                          = round((zwift_item.height_mm or 0.0) / 10.0, 0),
-        gender                             = "m" if zwift_item.is_male else "f",
-        age_years                          = zwift_item.age_years,
+        weight_kg                          = round((zwift_rider_profile_item.weight_grams or 0.0) / 1_000.0, 1),
+        zwift_country_code3                = zwift_rider_profile_item.country_code3,
+        height_cm                          = round((zwift_rider_profile_item.height_mm or 0.0) / 10.0, 0),
+        gender                             = "m" if zwift_rider_profile_item.is_male else "f",
+        age_years                          = zwift_rider_profile_item.age_years,
         age_group                          = zwift_racing_app_item.age_group,
-        zwift_ftp_watts                    = round(zwift_item.ftp_on_zwift, 0),
+        zwift_ftp_watts                    = round(zwift_rider_profile_item.ftp_on_zwift, 0),
         zwiftpower_ftp_watts               = round(zwift_racing_app_item.zwiftpower_ftp_watts, 0),
-        zwift_racing_score                 = round(zwift_item.competition_metrics.zwift_racing_score, 0),
-        zwift_cat_open                     = zwift_item.competition_metrics.zwift_category_open,
-        zwift_cat_women                    = zwift_item.competition_metrics.zwift_category_women,
+        zwift_racing_score                 = round(zwift_rider_profile_item.competition_metrics.zwift_racing_score, 0),
+        zwift_cat_open                     = zwift_rider_profile_item.competition_metrics.zwift_category_open,
+        zwift_cat_women                    = zwift_rider_profile_item.competition_metrics.zwift_category_women,
         velo_rating_30_days                = round(zwift_racing_app_item.velo_max_ratings.max_rating_30_days.velo_rating, 0),
         velo_cat_num_30_days               = zwift_racing_app_item.velo_max_ratings.max_rating_30_days.velo_category.velo_cat_num,
         velo_cat_name_30_days              = zwift_racing_app_item.velo_max_ratings.max_rating_30_days.velo_category.velo_cat_name,
