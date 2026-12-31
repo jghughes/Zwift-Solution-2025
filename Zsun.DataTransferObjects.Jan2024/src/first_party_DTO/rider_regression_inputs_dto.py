@@ -1,4 +1,4 @@
-from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, RootModel
+from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict
 
 validation_alias_choices_map: dict[str, AliasChoices] = {
     "curvefit_60_min_watts": AliasChoices("curvefit_60_min_watts", "jgh_60_min_watts"),
@@ -51,11 +51,3 @@ class RiderRegressionInputsDTO(BaseModel):
     best_power_2400s_watts: float = 0.0
     endurance_curve_coefficient: float = 0.0
     endurance_curve_exponent: float = 0.0
-
-
-class RiderRegressionInputsDtoDictModel(RootModel[dict[str, RiderRegressionInputsDTO]]):
-    pass
-
-
-class RiderRegressionInputsDtoListModel(RootModel[list[RiderRegressionInputsDTO]]):
-    pass

@@ -1,4 +1,4 @@
-from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, RootModel
+from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict
 
 validation_alias_choices_map: dict[str, AliasChoices] = {
     "segment_slope_percent": AliasChoices("segment_slope_percent", "segment_slope_pc"),
@@ -22,11 +22,3 @@ class RouteSegmentDTO(BaseModel):
     calculated_segment_watts: float = 0.0
     calculated_segment_speed_kph: float = 0.0
     calculated_segment_duration_sec: float = 0.0
-
-
-class RouteSegmentDtoDictModel(RootModel[dict[str, RouteSegmentDTO]]):
-    pass
-
-
-class RouteSegmentDtoListModel(RootModel[list[RouteSegmentDTO]]):
-    pass

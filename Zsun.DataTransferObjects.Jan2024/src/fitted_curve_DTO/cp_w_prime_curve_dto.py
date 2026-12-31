@@ -1,4 +1,4 @@
-from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field, RootModel
+from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field
 
 validation_alias_choices_map: dict[str, AliasChoices] = {
     "zwift_id": AliasChoices("zwift_id"),
@@ -32,11 +32,3 @@ class CpWPrimeCurveDTO(BaseModel):
     is_recommended: bool = False
     rmse_percent_of_p_5_minute_watts: float = 0.0
     actual_and_predicted_watts: dict[int, tuple[float, float]] = Field(default_factory=dict)
-
-
-class CpWPrimeCurveDtoDictModel(RootModel[dict[str, CpWPrimeCurveDTO]]):
-    pass
-
-
-class CpWPrimeCurveDtoListModel(RootModel[list[CpWPrimeCurveDTO]]):
-    pass

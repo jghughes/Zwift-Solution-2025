@@ -36,8 +36,8 @@ Important note about ordering and responsibilities:
 - Sorting of domain items and mapping to DTOs is performed by the caller
   (`main`). `export_and_upload_dtos` expects an
   insertion-ordered dict whose values are DTO instances (pydantic models).
-- `export_and_upload_dtos` is responsible only for building root models
-  (dict-root and list-root), writing the JSON/XLSX files and uploading the
+- `export_and_upload_dtos` is responsible only for serializing the DTOs as a JSON dictionary and a JSON list
+  (using the supplied Pydantic TypeAdapters), writing the JSON/XLSX files and uploading the
   JSON blobs (including dated archive copies) to Azure. It intentionally does
   not perform sorting or domain->DTO mapping; those responsibilities belong
   to the caller so ordering semantics are explicit and under caller control.
@@ -53,6 +53,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+from pydantic import TypeAdapter
 
 from application_exceptions import AlertMessageError
 from azure_blob_text_publishing import upload_text_to_blob_storage_in_azure
@@ -72,11 +73,11 @@ from number_and_time_formatting import (
 )
 from repository_of_riders import RepositoryOfRiders
 from repository_of_routes import RepositoryOfRoutes
-from rider_aliases_dto import RiderAliasesDtoDictModel, RiderAliasesDtoListModel
+from rider_aliases_dto import RiderAliasesDTO
 from rider_aliases_item import RiderAliasesItem
-from rider_compute_dto import RiderComputeDtoDictModel, RiderComputeDtoListModel
+from rider_compute_dto import RiderComputeDTO
 from rider_compute_item import RiderComputeItem
-from rider_stats_dto import RiderStatsDtoDictModel, RiderStatsDtoListModel
+from rider_stats_dto import RiderStatsDTO
 from rider_stats_item import RiderStatsItem
 from route_item import RouteItem
 from storage_config import (
@@ -224,8 +225,8 @@ async def main(route_name: str) -> None:
     await asyncio.gather(
         export_and_upload_dtos(
             dto_by_key          = dto_dict_rb,
-            dict_model_cls      = RiderComputeDtoDictModel,
-            list_model_cls      = RiderComputeDtoListModel,
+            dict_adapter        = TypeAdapter(dict[str, RiderComputeDTO]),
+            list_adapter        = TypeAdapter(list[RiderComputeDTO]),
             output_dir          = DIRPATH_RIDER_COMPUTE_DTO,
             json_dict_filename  = FILENAME_RIDER_COMPUTE_DTO_JSON_DICT,
             json_list_filename  = FILENAME_RIDER_COMPUTE_DTO_JSON_LIST,
@@ -238,8 +239,8 @@ async def main(route_name: str) -> None:
         ),
         export_and_upload_dtos(
             dto_by_key          = dto_dict_rs,
-            dict_model_cls      = RiderStatsDtoDictModel,
-            list_model_cls      = RiderStatsDtoListModel,
+            dict_adapter        = TypeAdapter(dict[str, RiderStatsDTO]),
+            list_adapter        = TypeAdapter(list[RiderStatsDTO]),
             output_dir          = DIRPATH_RIDER_STATS_DTO,
             json_dict_filename  = FILENAME_RIDER_STATS_DTO_JSON_DICT,
             json_list_filename  = FILENAME_RIDER_STATS_DTO_JSON_LIST,
@@ -252,8 +253,8 @@ async def main(route_name: str) -> None:
         ),
         export_and_upload_dtos(
             dto_by_key          = dto_dict_ra,
-            dict_model_cls      = RiderAliasesDtoDictModel,
-            list_model_cls      = RiderAliasesDtoListModel,
+            dict_adapter        = TypeAdapter(dict[str, RiderAliasesDTO]),
+            list_adapter        = TypeAdapter(list[RiderAliasesDTO]),
             output_dir          = DIRPATH_RIDER_ALIASES_DTO,
             json_dict_filename  = FILENAME_RIDER_ALIASES_DTO_JSON_DICT,
             json_list_filename  = FILENAME_RIDER_ALIASES_DTO_JSON_LIST,
@@ -272,8 +273,8 @@ async def main(route_name: str) -> None:
 
 async def export_and_upload_dtos(
     dto_by_key: dict[str, Any],
-    dict_model_cls: type[Any],
-    list_model_cls: type[Any],
+    dict_adapter: TypeAdapter[Any],
+    list_adapter: TypeAdapter[Any],
     output_dir: str,
     json_dict_filename: str,
     json_list_filename: str,
@@ -299,14 +300,12 @@ async def export_and_upload_dtos(
             if not hasattr(dto, "model_dump") or not hasattr(dto, "model_fields"):
                 raise TypeError(f"Value for key '{key}' is not a compatible DTO (missing model_dump/model_fields)")
 
-        # Serialize dict-root model (preserves ordering)
-        dict_model_instance = dict_model_cls(dto_by_key)
-        dto_dict_json = dict_model_instance.model_dump_json(exclude_none=False)
+        # Serialize as a JSON dictionary (preserves ordering)
+        dto_dict_json = dict_adapter.dump_json(dto_by_key, exclude_none=False).decode()
 
-        # Serialize list-root model
+        # Serialize as a JSON list
         dto_list = list(dto_by_key.values())
-        list_model_instance = list_model_cls(dto_list)
-        dto_list_json = list_model_instance.model_dump_json(exclude_none=False)
+        dto_list_json = list_adapter.dump_json(dto_list, exclude_none=False).decode()
 
         logger.info(f"Serialized {len(dto_by_key)} DTOs.")
     except Exception as e:

@@ -1,6 +1,6 @@
 from typing import Any, cast
 
-from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, RootModel, field_validator
+from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, field_validator
 
 validation_alias_choices_map: dict[str, AliasChoices] = {
     "row": AliasChoices("row"),
@@ -149,11 +149,3 @@ class RiderStatsDTO(BaseModel):
         if isinstance(value, int):
             return str(value)
         return cast(str, value)
-
-
-class RiderStatsDtoDictModel(RootModel[dict[str, RiderStatsDTO]]):
-    pass
-
-
-class RiderStatsDtoListModel(RootModel[list[RiderStatsDTO]]):
-    pass

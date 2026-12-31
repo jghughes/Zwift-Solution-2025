@@ -19,6 +19,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from pydantic import TypeAdapter
+
 from application_exceptions import AlertMessageError
 from azure_blob_storage_service_client import AzureBlobStorageServiceClient
 from azure_blob_text_publishing import upload_text_to_blob_storage_in_azure
@@ -53,7 +55,7 @@ from paceline_rotation_planning_formulae import (
     select_n_riders_at_the_top_of_the_list,
 )
 from repository_of_team_rosters import RepositoryOfTeamRosters
-from rider_compute_dto import RiderComputeDTO, RiderComputeDtoListModel
+from rider_compute_dto import RiderComputeDTO
 from rider_compute_item import RiderComputeItem
 from storage_config import (
     AZURE_ACCOUNTNAME_ZSUN,
@@ -109,7 +111,9 @@ async def generate_team_time_trial_scenarios(team_name: str) -> None:
 
         blob_as_text = blob_as_bytes.decode("utf-8")
         something = json.loads(blob_as_text)
-        list_of_rider_dto: list[RiderComputeDTO] = RiderComputeDtoListModel.model_validate(something, strict=True).root
+        list_of_rider_dto: list[RiderComputeDTO] = TypeAdapter(list[RiderComputeDTO]).validate_python(
+            something, strict=True
+        )
         list_of_rider_item: list[RiderComputeItem] = RiderComputeItem.from_data_transfer_objects(list_of_rider_dto)
 
         dict_of_rider_item: dict[str, RiderComputeItem] = {

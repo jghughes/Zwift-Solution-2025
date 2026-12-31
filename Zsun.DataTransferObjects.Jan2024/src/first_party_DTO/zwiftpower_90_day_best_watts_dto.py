@@ -1,4 +1,4 @@
-from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, RootModel
+from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict
 
 # this class belongs to me. It is read from and written to JSON files (see rider_data_file_reading_and_writing.py).
 # The fields are named best_power_<N>s_watts. Files written before the rename use bp_<N>, so each
@@ -119,11 +119,3 @@ class ZwiftPower90DayBestWattsDTO(BaseModel):
     best_power_6300s_watts: float = 0.0
     best_power_6600s_watts: float = 0.0
     best_power_7200s_watts: float = 0.0
-
-
-class ZwiftPower90DayBestWattsDtoDictModel(RootModel[dict[str, ZwiftPower90DayBestWattsDTO]]):
-    pass
-
-
-class ZwiftPower90DayBestWattsDtoListModel(RootModel[list[ZwiftPower90DayBestWattsDTO]]):
-    pass

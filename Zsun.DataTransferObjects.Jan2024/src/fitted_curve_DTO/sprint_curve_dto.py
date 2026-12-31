@@ -1,6 +1,6 @@
 from typing import Any, cast
 
-from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field, RootModel, field_validator
+from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field, field_validator
 
 validation_alias_choices_map: dict[str, AliasChoices] = {
     "zwift_id": AliasChoices("zwift_id", "zwiftID", "zwiftId"),
@@ -43,11 +43,3 @@ class SprintCurveDTO(BaseModel):
         if isinstance(value, int):
             return str(value)
         return cast(str, value)
-
-
-class SprintCurveDtoDictModel(RootModel[dict[str, SprintCurveDTO]]):
-    pass
-
-
-class SprintCurveDtoListModel(RootModel[list[SprintCurveDTO]]):
-    pass

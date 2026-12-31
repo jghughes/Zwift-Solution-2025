@@ -42,7 +42,7 @@ scripts, which have a `main` function, in `src/entry_points/` and names them `ru
 - Target Python 3.12. Use modern syntax (`X | None`, `list[str]`, `match`, f-strings); do not use `typing.List`/`Optional`.
 - All code is fully type-annotated and must pass `mypy --strict` (plus the extra error codes in `pyproject.toml`).
   Never add a bare `# type: ignore`; if unavoidable, use a specific code, e.g. `# type: ignore[attr-defined]`.
-- Models and DTOs use Pydantic v2 (`BaseModel`, `RootModel`, `AliasChoices`); the mypy `pydantic.mypy` plugin is enabled.
+- Models and DTOs use Pydantic v2 (`BaseModel`, `AliasChoices`, `TypeAdapter`); the mypy `pydantic.mypy` plugin is enabled.
 - Lint and format with Ruff (line length 120, rule set in `pyproject.toml`). Imports are sorted by Ruff (`I`).
   `E501` is deliberately ignored; do not hand-wrap long strings just to satisfy it.
 - Use timezone-aware datetimes (`DTZ` rules). Do not shadow builtins. Do not leave unused awaitables.

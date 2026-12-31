@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, RootModel
+from pydantic import BaseModel, Field
 
 from route_segment_dto import RouteSegmentDTO
 
@@ -15,11 +15,3 @@ class RouteDTO(BaseModel):
     route_lead_in_km: float = 0.0
     # imposed_intensity_factor : float = 0.0
     route_segments: list[RouteSegmentDTO] = Field(default_factory=list)
-
-
-class RouteDtoDictModel(RootModel[dict[str, RouteDTO]]):
-    pass
-
-
-class RouteDtoListModel(RootModel[list[RouteDTO]]):
-    pass

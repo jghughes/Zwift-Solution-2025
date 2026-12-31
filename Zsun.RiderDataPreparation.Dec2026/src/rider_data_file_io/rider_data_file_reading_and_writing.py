@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+from pydantic import TypeAdapter
 
 from chainable_dictionary import ChainableDictionary
 from chainable_list import ChainableList
@@ -16,16 +17,29 @@ from file_reading_and_writing import (
     write_text_with_json_file_extension,
 )
 from multimap import Multimap
-from rider_compute_dto import RiderComputeDtoDictModel, RiderComputeDtoListModel
+from rider_compute_dto import RiderComputeDTO
 from rider_compute_item import RiderComputeItem
-from rider_regression_inputs_dto import RiderRegressionInputsDTO, RiderRegressionInputsDtoDictModel
+from rider_regression_inputs_dto import RiderRegressionInputsDTO
 from rider_regression_inputs_item import RiderRegressionInputsItem
-from rider_stats_dto import RiderStatsDtoListModel
+from rider_stats_dto import RiderStatsDTO
 from rider_stats_item import RiderStatsItem
-from team_member_dto import TeamMemberDtoListModel
+from team_member_dto import TeamMemberDTO
 from team_member_item import TeamMemberItem
-from zwiftpower_90_day_best_watts_dto import ZwiftPower90DayBestWattsDTO, ZwiftPower90DayBestWattsDtoDictModel
+from zwiftpower_90_day_best_watts_dto import ZwiftPower90DayBestWattsDTO
 from zwiftpower_90_day_best_watts_item import ZwiftPower90DayBestWattsItem
+
+# A JSON file holds either a list of DTOs or a dictionary of DTOs keyed by id. These adapters validate and serialize those
+# top-level shapes.
+_RIDER_COMPUTE_DTO_DICT_ADAPTER: TypeAdapter[dict[str, RiderComputeDTO]] = TypeAdapter(dict[str, RiderComputeDTO])
+_RIDER_COMPUTE_DTO_LIST_ADAPTER: TypeAdapter[list[RiderComputeDTO]] = TypeAdapter(list[RiderComputeDTO])
+_RIDER_STATS_DTO_LIST_ADAPTER: TypeAdapter[list[RiderStatsDTO]] = TypeAdapter(list[RiderStatsDTO])
+_TEAM_MEMBER_DTO_LIST_ADAPTER: TypeAdapter[list[TeamMemberDTO]] = TypeAdapter(list[TeamMemberDTO])
+_ZWIFTPOWER_90_DAY_BEST_WATTS_DTO_DICT_ADAPTER: TypeAdapter[dict[str, ZwiftPower90DayBestWattsDTO]] = TypeAdapter(
+    dict[str, ZwiftPower90DayBestWattsDTO]
+)
+_RIDER_REGRESSION_INPUTS_DTO_DICT_ADAPTER: TypeAdapter[dict[str, RiderRegressionInputsDTO]] = TypeAdapter(
+    dict[str, RiderRegressionInputsDTO]
+)
 
 
 def read_rider_compute_dict_from_json(dirpath: Path, filename: str) -> dict[str, RiderComputeItem]:
@@ -49,7 +63,7 @@ def read_rider_compute_dict_from_json(dirpath: Path, filename: str) -> dict[str,
     )
     text = read_text(dirpath, filename)
     something = json.loads(text)
-    answer = RiderComputeDtoDictModel.model_validate(something, strict=True).root
+    answer = _RIDER_COMPUTE_DTO_DICT_ADAPTER.validate_python(something, strict=True)
     return defaultdict(
         RiderComputeItem, ChainableDictionary(answer).map_values(RiderComputeItem.from_data_transfer_object)
     )
@@ -61,7 +75,7 @@ def read_rider_compute_list_from_json(dirpath: Path, filename: str) -> list[Ride
     )
     text = read_text(dirpath, filename)
     something = json.loads(text)
-    answer = RiderComputeDtoListModel.model_validate(something, strict=True).root
+    answer = _RIDER_COMPUTE_DTO_LIST_ADAPTER.validate_python(something, strict=True)
     return RiderComputeItem.from_data_transfer_objects(answer)
 
 
@@ -84,7 +98,7 @@ def read_rider_stats_list_from_json(dirpath: Path, filename: str) -> list[RiderS
     )
     text = read_text(dirpath, filename)
     something = json.loads(text)
-    answer = RiderStatsDtoListModel.model_validate(something, strict=True).root
+    answer = _RIDER_STATS_DTO_LIST_ADAPTER.validate_python(something, strict=True)
     return RiderStatsItem.from_data_transfer_objects(answer)
 
 
@@ -94,7 +108,7 @@ def read_team_member_list_from_json(dirpath: Path, filename: str) -> list[TeamMe
     )
     text = read_text(dirpath, filename)
     something = json.loads(text)
-    answer = TeamMemberDtoListModel.model_validate(something, strict=True).root
+    answer = _TEAM_MEMBER_DTO_LIST_ADAPTER.validate_python(something, strict=True)
     return TeamMemberItem.from_data_transfer_objects(answer)
 
 
@@ -129,7 +143,7 @@ def read_zwiftpower_90_day_best_watts_dict_from_json(
     )
     text = read_text(dirpath, filename)
     something = json.loads(text)
-    answer = ZwiftPower90DayBestWattsDtoDictModel.model_validate(something, strict=True).root
+    answer = _ZWIFTPOWER_90_DAY_BEST_WATTS_DTO_DICT_ADAPTER.validate_python(something, strict=True)
     return defaultdict(
         ZwiftPower90DayBestWattsItem,
         ChainableDictionary(answer).map_values(ZwiftPower90DayBestWattsItem.from_data_transfer_object),
@@ -157,7 +171,7 @@ def read_rider_regression_inputs_dict_from_json(dirpath: Path, filename: str) ->
     )
     text = read_text(dirpath, filename)
     something = json.loads(text)
-    answer = RiderRegressionInputsDtoDictModel.model_validate(something, strict=True).root
+    answer = _RIDER_REGRESSION_INPUTS_DTO_DICT_ADAPTER.validate_python(something, strict=True)
     return defaultdict(
         RiderRegressionInputsItem,
         ChainableDictionary(answer).map_values(RiderRegressionInputsItem.from_data_transfer_object),
@@ -188,8 +202,7 @@ def write_zwiftpower_90_day_best_watts_dict_to_json(
     data_as_dict_dto: ChainableDictionary[str, ZwiftPower90DayBestWattsDTO] = ChainableDictionary(data).map_values(
         ZwiftPower90DayBestWattsItem.to_data_transfer_object
     )
-    model = ZwiftPower90DayBestWattsDtoDictModel(data_as_dict_dto)
-    text = model.model_dump_json(exclude_none=False)
+    text = _ZWIFTPOWER_90_DAY_BEST_WATTS_DTO_DICT_ADAPTER.dump_json(data_as_dict_dto, exclude_none=False).decode()
     write_text_with_json_file_extension(dirpath, filename, text)
 
 
@@ -217,8 +230,7 @@ def write_rider_regression_inputs_dict_to_json(
     data_as_dict_dto: ChainableDictionary[str, RiderRegressionInputsDTO] = ChainableDictionary(data).map_values(
         RiderRegressionInputsItem.to_data_transfer_object
     )
-    model = RiderRegressionInputsDtoDictModel(data_as_dict_dto)
-    text = model.model_dump_json(exclude_none=False)
+    text = _RIDER_REGRESSION_INPUTS_DTO_DICT_ADAPTER.dump_json(data_as_dict_dto, exclude_none=False).decode()
     write_text_with_json_file_extension(dirpath, filename, text)
 
 
@@ -241,8 +253,7 @@ def write_rider_stats_list_to_json(dirpath: Path, filename: str, data: list[Ride
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
     data_as_list_dto = RiderStatsItem.to_data_transfer_objects(data)
-    model = RiderStatsDtoListModel(data_as_list_dto)
-    text = model.model_dump_json(exclude_none=False)
+    text = _RIDER_STATS_DTO_LIST_ADAPTER.dump_json(data_as_list_dto, exclude_none=False).decode()
     write_text_with_json_file_extension(dirpath, filename, text)
 
 
@@ -265,8 +276,7 @@ def write_team_member_list_to_json(dirpath: Path, filename: str, data: list[Team
         dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
     )
     data_as_list_dto = TeamMemberItem.to_data_transfer_objects(data)
-    model = TeamMemberDtoListModel(data_as_list_dto)
-    text = model.model_dump_json(exclude_none=False)
+    text = _TEAM_MEMBER_DTO_LIST_ADAPTER.dump_json(data_as_list_dto, exclude_none=False).decode()
     write_text_with_json_file_extension(dirpath, filename, text)
 
 
@@ -289,7 +299,7 @@ def read_rider_list_from_single_event(dirpath: Path, filename: str) -> list[Team
     )
     text = read_text(dirpath, filename)
     something = json.loads(text)
-    answer_as_dto = TeamMemberDtoListModel.model_validate(something, strict=True).root
+    answer_as_dto = _TEAM_MEMBER_DTO_LIST_ADAPTER.validate_python(something, strict=True)
     return TeamMemberItem.from_data_transfer_objects(answer_as_dto)
 
 
@@ -356,11 +366,11 @@ def read_universe_of_riders_from_multiple_events_by_rider_name(dirpath: Path) ->
 def read_json_list_and_export_tabular(
     input_dirpath: Path,
     input_filename: str,
-    list_model_class: type[Any],
+    list_adapter: TypeAdapter[list[Any]],
     output_dirpath: Path,
 ) -> pd.DataFrame:
     """
-    Reads a JSON list file, validates it with a Pydantic list-root model,
+    Reads a JSON list file, validates it with a Pydantic TypeAdapter for a list of DTOs,
     and writes the validated DTOs to both a CSV and an XLSX file.
     Output files are written to output_dirpath using the same stem as
     input_filename, with .csv and .xlsx extensions respectively.
@@ -368,7 +378,7 @@ def read_json_list_and_export_tabular(
     Args:
         input_dirpath:   Directory containing the source JSON file.
         input_filename:  Filename of the JSON list file (with extension).
-        list_model_class:  A Pydantic list-root model class whose .root is list[DTO].
+        list_adapter:    A Pydantic TypeAdapter that validates a list of DTOs.
         output_dirpath:  Directory where the CSV and XLSX files will be written.
 
     Returns:
@@ -378,7 +388,7 @@ def read_json_list_and_export_tabular(
     Raises:
         ValueError:      If any path or filename argument is invalid, or the
                          JSON list is empty after validation.
-        ValidationError: If the JSON does not conform to the list model schema.
+        ValidationError: If the JSON does not conform to the DTO list schema.
         IOError:         If reading or writing any file fails.
     """
     stem = Path(input_filename).stem
@@ -386,7 +396,7 @@ def read_json_list_and_export_tabular(
     raw_text = read_text(input_dirpath, input_filename)
     raw_data = json.loads(raw_text)
 
-    validated_list = list_model_class.model_validate(raw_data, strict=True).root
+    validated_list = list_adapter.validate_python(raw_data, strict=True)
 
     if not validated_list:
         raise ValueError(f"No DTOs found after validating '{input_filename}'.")
