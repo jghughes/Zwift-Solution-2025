@@ -2,8 +2,8 @@ import numpy as np
 from numpy.typing import NDArray
 
 from jgh_list import JghList
+from paceline_constants import ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL
 from paceline_modelling_items import PacelineIngredientsItem
-from physics_and_modelling_constants import ROTATION_SEQUENCE_UNIVERSE_SIZE_PRUNING_GOAL
 from rider_compute_item import RiderComputeItem
 
 # All of these functions are called during parallel processing. Logging forbidden

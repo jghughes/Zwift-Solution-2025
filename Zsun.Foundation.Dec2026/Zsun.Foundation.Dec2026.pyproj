@@ -23,7 +23,9 @@
     <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="src\physics_and_modelling_constants.py" />
+    <Compile Include="src\cycling_physics_constants.py" />
+    <Compile Include="src\paceline_constants.py" />
+    <Compile Include="src\power_curve_fitting_constants.py" />
     <Compile Include="src\paceline_plan_type_enum.py" />
     <Compile Include="src\cycling_physics_formulae.py" />
     <Compile Include="src\rider_speed_power_formulae.py" />

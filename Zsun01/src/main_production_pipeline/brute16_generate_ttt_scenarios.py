@@ -19,12 +19,14 @@ import time
 from pathlib import Path
 from typing import Any
 
+from cycling_physics_constants import DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT
 from jgh_azure_storage_service_client import AzureStorageServiceClient
 from jgh_exceptions import AlertMessageError
 from jgh_internet_helpers import throw_if_no_internet_connection
 from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from jgh_read_write import write_text_with_html_file_extension
 from jgh_string import capitalize_first_letter, make_pretty_count_of_bytes
+from paceline_constants import ALLOWED_PULL_DURATIONS_SECONDS
 from paceline_display_objects import (
     PacelinePlanCollectionDisplayObject,
     PacelinePlanDisplayObject,
@@ -47,10 +49,6 @@ from paceline_plan_type_enum import PacelinePlanTypeEnum
 from paceline_rotation_planning_formulae import (
     order_paceline_by_desired_order_of_riders,
     select_n_riders_at_the_top_of_the_list,
-)
-from physics_and_modelling_constants import (
-    ALLOWED_PULL_DURATIONS_SECONDS,
-    DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
 )
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from rider_compute_dto import RiderComputeDTO, RiderComputeDtoListModel

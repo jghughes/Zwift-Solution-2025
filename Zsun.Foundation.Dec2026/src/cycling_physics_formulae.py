@@ -48,7 +48,7 @@ import math
 import warnings
 from collections.abc import Callable
 
-from physics_and_modelling_constants import (
+from cycling_physics_constants import (
     AERO_POSITION_FACTOR_DEFAULT,
     DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
     COEFFICIENT_Cd,

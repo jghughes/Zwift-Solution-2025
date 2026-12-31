@@ -1,8 +1,8 @@
 from collections.abc import Callable
 
+from cycling_physics_constants import AERO_POSITION_FACTOR_DEFAULT
 from cycling_physics_formulae import find_highest_value_that_is_not_too_high_using_binary_search
 from jgh_list import JghList
-from physics_and_modelling_constants import AERO_POSITION_FACTOR_DEFAULT
 from rider_compute_item import RiderComputeItem
 from rider_speed_power_formulae import calculate_rider_kph_from_watts
 from route_item import RouteItem

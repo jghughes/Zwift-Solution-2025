@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from physics_and_modelling_constants import DEFAULT_RIDER_HEIGHT_CM, DEFAULT_RIDER_MASS_KG
+from cycling_physics_constants import DEFAULT_RIDER_HEIGHT_CM, DEFAULT_RIDER_MASS_KG
 from rider_compute_item import RiderComputeItem
 from rider_speed_power_formulae import calculate_rider_kph_from_watts
 

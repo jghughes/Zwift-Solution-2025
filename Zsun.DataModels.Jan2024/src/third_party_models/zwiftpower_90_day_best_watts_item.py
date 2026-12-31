@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from physics_and_modelling_constants import MIN_REQUIRED_COORDINATES
+from power_curve_fitting_constants import MIN_REQUIRED_COORDINATES
 from zwift_id_base import ZwiftIdBase
 from zwiftpower_90_day_best_watts_dto import ZwiftPower90DayBestWattsDTO
 from zwiftpower_graph_watts_dto import EffortDTO, ZwiftPowerGraphWattsDTO

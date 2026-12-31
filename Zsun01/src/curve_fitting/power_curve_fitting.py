@@ -9,7 +9,7 @@ from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem, build_bundle_
 from fitted_cp_w_prime_curve_item import FittedCpWPrimeCurveItem
 from fitted_endurance_curve_item import FittedEnduranceCurveItem
 from fitted_sprint_curve_item import FittedSprintCurveItem
-from physics_and_modelling_constants import (
+from power_curve_fitting_constants import (
     DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
     LONG_RANGE_X_ORD,
     MAX_ACCEPTABLE_RMSE_PERCENT,

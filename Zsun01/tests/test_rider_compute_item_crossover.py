@@ -3,7 +3,7 @@ from dataclasses import replace
 
 import pytest
 
-from physics_and_modelling_constants import PEAK_WATTS_CLAMP_ZONE_X_ORD, SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD
+from power_curve_fitting_constants import PEAK_WATTS_CLAMP_ZONE_X_ORD, SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD
 from rider_compute_item import RiderComputeItem
 
 

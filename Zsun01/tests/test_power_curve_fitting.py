@@ -5,7 +5,6 @@ from numpy.typing import NDArray
 from fitted_cp_w_prime_curve_item import FittedCpWPrimeCurveItem
 from fitted_endurance_curve_item import FittedEnduranceCurveItem
 from fitted_sprint_curve_item import FittedSprintCurveItem
-from physics_and_modelling_constants import DEFAULT_RANGE_OF_TAU_TO_EXPLORE
 from power_curve_fitting import (
     _cp_w_prime_curve_is_ok,
     _endurance_curve_is_ok,
@@ -16,6 +15,7 @@ from power_curve_fitting import (
     do_curve_fit_using_endurance_formula,
     do_curve_fit_using_sprint_formula,
 )
+from power_curve_fitting_constants import DEFAULT_RANGE_OF_TAU_TO_EXPLORE
 from zwiftpower_90_day_best_curve_fitting_formulae import cp_w_prime_formula, endurance_formula, sprint_formula
 from zwiftpower_90_day_best_watts_item import ZwiftPower90DayBestWattsItem
 

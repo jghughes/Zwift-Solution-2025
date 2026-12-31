@@ -1,8 +1,9 @@
 import numpy as np
 
+from cycling_physics_constants import AERO_POSITION_FACTOR_DEFAULT
 from jgh_number import safe_divide
+from paceline_constants import POWER_CURVE_IN_PACELINE
 from paceline_modelling_items import RiderContributionItem, RiderExertionItem
-from physics_and_modelling_constants import AERO_POSITION_FACTOR_DEFAULT, POWER_CURVE_IN_PACELINE
 from rider_compute_item import RiderComputeItem
 from rider_solo_effort_formulae import (
     solve_for_speed_at_one_hour_watts,

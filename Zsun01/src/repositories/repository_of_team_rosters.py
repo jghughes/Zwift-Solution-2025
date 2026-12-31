@@ -3,7 +3,7 @@ from copy import deepcopy
 from typing import ClassVar
 
 from jgh_list import JghList
-from physics_and_modelling_constants import DEFAULT_EXERTION_INTENSITY_FACTOR_LIMIT
+from paceline_constants import DEFAULT_EXERTION_INTENSITY_FACTOR_LIMIT
 
 
 class RepositoryOfTeamRosters:

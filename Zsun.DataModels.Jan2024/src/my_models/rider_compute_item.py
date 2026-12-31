@@ -6,13 +6,11 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from bundle_of_fitted_curves_item import BundleOfFittedCurvesItem
+from cycling_physics_constants import AERO_POSITION_FACTOR_DEFAULT, DEFAULT_RIDER_HEIGHT_CM, DEFAULT_RIDER_MASS_KG
 from jgh_number import safe_divide
-from physics_and_modelling_constants import (
-    AERO_POSITION_FACTOR_DEFAULT,
-    ALLOWED_PULL_DURATIONS_SECONDS,
+from paceline_constants import ALLOWED_PULL_DURATIONS_SECONDS
+from power_curve_fitting_constants import (
     CP_W_PRIME_TO_ENDURANCE_HANDOVER_X_ORD,
-    DEFAULT_RIDER_HEIGHT_CM,
-    DEFAULT_RIDER_MASS_KG,
     PEAK_WATTS_CLAMP_ZONE_X_ORD,
     SPRINT_TO_CP_W_PRIME_HANDOVER_X_ORD,
 )
