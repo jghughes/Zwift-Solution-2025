@@ -7,14 +7,18 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # Each project may import only from the projects listed against it, so the dependency graph stays acyclic.
 _ALLOWED_PROJECT_DEPENDENCIES: dict[str, set[str]] = {
-    "Thon.Goodies.Jan2025": set(),
-    "Thon.Azure.Oct2026": {"Thon.Goodies.Jan2025"},
-    "Zsun.Foundation.Dec2026": {"Thon.Goodies.Jan2025"},
-    "Zsun.DataTransferObjects.Jan2024": {"Thon.Goodies.Jan2025"},
-    "Zsun.DataModels.Jan2024": {"Thon.Goodies.Jan2025", "Zsun.DataTransferObjects.Jan2024", "Zsun.Foundation.Dec2026"},
+    "Thon.CommonUtilities.Jan2025": set(),
+    "Thon.AzureBlobStorage.Oct2026": {"Thon.CommonUtilities.Jan2025"},
+    "Zsun.Foundation.Dec2026": {"Thon.CommonUtilities.Jan2025"},
+    "Zsun.DataTransferObjects.Jan2024": {"Thon.CommonUtilities.Jan2025"},
+    "Zsun.DataModels.Jan2024": {
+        "Thon.CommonUtilities.Jan2025",
+        "Zsun.DataTransferObjects.Jan2024",
+        "Zsun.Foundation.Dec2026",
+    },
     "Zsun01": {
-        "Thon.Goodies.Jan2025",
-        "Thon.Azure.Oct2026",
+        "Thon.CommonUtilities.Jan2025",
+        "Thon.AzureBlobStorage.Oct2026",
         "Zsun.Foundation.Dec2026",
         "Zsun.DataTransferObjects.Jan2024",
         "Zsun.DataModels.Jan2024",

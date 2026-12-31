@@ -5,7 +5,7 @@
     <ProjectGuid>3f670ad8-602c-4e11-aebe-3d1b70b55de2</ProjectGuid>
     <ProjectHome>.</ProjectHome>
     <StartupFile>src\main_production_pipeline\brute11_generate_and_distribute_everything.py</StartupFile>
-    <SearchPath>src;src\builders;src\curve_fitting;src\custom_file_io;src\formulae;src\main_little_utilities;src\main_production_pipeline;src\main_tools;src\matplotlib_plotting;src\paceline_display;src\repositories;tests;..\Thon.Azure.Oct2026\src;..\Thon.Goodies.Jan2025\src;..\Thon.Goodies.Jan2025\tests;..\Thon.SolutionTools.Nov2026\src;..\Zsun.DataModels.Jan2024\src\curve_plotting;..\Zsun.DataModels.Jan2024\src\fitted_curve_models;..\Zsun.DataModels.Jan2024\src\my_models;..\Zsun.DataModels.Jan2024\src\third_party_models;..\Zsun.DataTransferObjects.Jan2024\src\curve_DTO;..\Zsun.DataTransferObjects.Jan2024\src\my_DTO;..\Zsun.DataTransferObjects.Jan2024\src\third_party_DTO;..\Zsun.Foundation.Dec2026\src;..\Zsun.Foundation.Dec2026\tests</SearchPath>
+    <SearchPath>src;src\builders;src\curve_fitting;src\custom_file_io;src\formulae;src\main_little_utilities;src\main_production_pipeline;src\main_tools;src\matplotlib_plotting;src\paceline_display;src\repositories;tests;..\Thon.AzureBlobStorage.Oct2026\src;..\Thon.CommonUtilities.Jan2025\src;..\Thon.CommonUtilities.Jan2025\tests;..\Thon.SolutionTools.Nov2026\src;..\Zsun.DataModels.Jan2024\src\curve_plotting;..\Zsun.DataModels.Jan2024\src\fitted_curve_models;..\Zsun.DataModels.Jan2024\src\my_models;..\Zsun.DataModels.Jan2024\src\third_party_models;..\Zsun.DataTransferObjects.Jan2024\src\curve_DTO;..\Zsun.DataTransferObjects.Jan2024\src\my_DTO;..\Zsun.DataTransferObjects.Jan2024\src\third_party_DTO;..\Zsun.Foundation.Dec2026\src;..\Zsun.Foundation.Dec2026\tests</SearchPath>
     <InterpreterId>MSBuild|.venv|$(MSBuildProjectFullPath)</InterpreterId>
     <WorkingDirectory>.</WorkingDirectory>
     <OutputPath>.</OutputPath>
@@ -60,8 +60,8 @@
     <Compile Include="src\main_little_utilities\make_team_member_lookup_lists.py" />
     <Compile Include="src\main_production_pipeline\brute10_fetch_files_from_dk.py" />
     <Compile Include="src\main_tools\brute03_export_subset_of_RiderStatsItems.py" />
-    <Compile Include="src\main_tools\brute11_analyse_endurance_curve_fit.py" />
-    <Compile Include="src\main_tools\brute13_analyse_composite_curve_fit.py" />
+    <Compile Include="src\main_tools\brute14_analyse_endurance_curve_fit.py" />
+    <Compile Include="src\main_tools\brute15_analyse_composite_curve_fit.py" />
     <Compile Include="src\matplotlib_plotting\rider_curve_plotting.py" />
     <Compile Include="src\repositories\team_rider_lookups.py" />
     <Compile Include="src\paceline_display\paceline_display_objects.py" />

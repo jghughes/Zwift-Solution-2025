@@ -1,9 +1,9 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
 VisualStudioVersion = 18.9.12105.275
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "Thon.Goodies.Jan2025", "Thon.Goodies.Jan2025\Thon.Goodies.Jan2025.pyproj", "{D0848817-1D16-405C-B494-03D14E9036FE}"
+Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "Thon.CommonUtilities.Jan2025", "Thon.CommonUtilities.Jan2025\Thon.CommonUtilities.Jan2025.pyproj", "{D0848817-1D16-405C-B494-03D14E9036FE}"
 EndProject
 Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "Zsun.DataTransferObjects.Jan2024", "Zsun.DataTransferObjects.Jan2024\Zsun.DataTransferObjects.Jan2024.pyproj", "{2768F708-E588-48E0-BA0C-C8950AB7E52B}"
 EndProject
@@ -11,7 +11,7 @@ Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "Zsun01", "Zsun01\Zsun01.pyp
 EndProject
 Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "Zsun.DataModels.Jan2024", "Zsun.DataModels.Jan2024\Zsun.DataModels.Jan2024.pyproj", "{988382E8-F8BC-46B3-A768-F7C382A8C147}"
 EndProject
-Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "Thon.Azure.Oct2026", "Thon.Azure.Oct2026\Thon.Azure.Oct2026.pyproj", "{9728580D-3A94-48A4-BF3C-20CF83300A45}"
+Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "Thon.AzureBlobStorage.Oct2026", "Thon.AzureBlobStorage.Oct2026\Thon.AzureBlobStorage.Oct2026.pyproj", "{9728580D-3A94-48A4-BF3C-20CF83300A45}"
 EndProject
 Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "Thon.SolutionTools.Nov2026", "Thon.SolutionTools.Nov2026\Thon.SolutionTools.Nov2026.pyproj", "{230175E9-11B7-4A5F-85F6-54B0AD684906}"
 EndProject

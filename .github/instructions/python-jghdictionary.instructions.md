@@ -4,7 +4,7 @@ applyTo: "**/*.py"
 
 # When to use `JghDictionary` (Python)
 
-`JghDictionary[TKey, TValue]` (`Thon.Goodies.Jan2025/src/jgh_dictionary.py`) is a `dict` with C# `Dictionary` and
+`JghDictionary[TKey, TValue]` (`Thon.CommonUtilities.Jan2025/src/jgh_dictionary.py`) is a `dict` with C# `Dictionary` and
 LINQ-style methods, so developers who know C# can chain familiar operations. It is an enhanced `dict` only: it is not a
 `JghList` and not a `JghMultimap` (one key to many values; see `python-jghmultimap.instructions.md`). It is a
 convenience, not a replacement for the built-ins. The repository-wide rules in `copilot-instructions.md` still apply.
@@ -52,5 +52,5 @@ convenience, not a replacement for the built-ins. The repository-wide rules in `
 - `None` keys and values are accepted, as in a plain dict.
 - Independence: `jgh_dictionary`, `jgh_list` and `jgh_multimap` must never import one another. The test
   `test_modules_are_independent` enforces this. Application code may of course use all three together.
-- Any new method needs tests in `Thon.Goodies.Jan2025/tests/test_jgh_dictionary.py` and must pass `mypy --strict` and
+- Any new method needs tests in `Thon.CommonUtilities.Jan2025/tests/test_jgh_dictionary.py` and must pass `mypy --strict` and
   pyright.

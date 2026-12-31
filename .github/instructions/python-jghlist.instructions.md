@@ -4,7 +4,7 @@ applyTo: "**/*.py"
 
 # When to use `JghList` (Python)
 
-`JghList[T]` (`Thon.Goodies.Jan2025/src/jgh_list.py`) is a `list` with LINQ-style methods, so developers who know C#
+`JghList[T]` (`Thon.CommonUtilities.Jan2025/src/jgh_list.py`) is a `list` with LINQ-style methods, so developers who know C#
 can chain familiar operations. It is an enhanced `list` only; it has no relationship to `JghMultimap` (a separate
 multi-map class) or to `JghDictionary` (the enhanced `dict`). It is a convenience, not a replacement for the built-ins. The repository-wide rules in
 `copilot-instructions.md` still apply.
@@ -58,4 +58,4 @@ multi-map class) or to `JghDictionary` (the enhanced `dict`). It is a convenienc
 - Do not import `jgh_multimap` from `jgh_list`, or `jgh_list` from `jgh_multimap`. To get the multi-map,
   use `JghMultimap.from_items(items, key)` (or `from_dict(items.group_by(key))`), remembering that it raises
   `ValueError` on `None` keys and values, so filter them out first. See `python-jghmultimap.instructions.md`.
-- Any new method needs tests in `Thon.Goodies.Jan2025/tests/test_jgh_list.py` and must pass `mypy --strict` and pyright.
+- Any new method needs tests in `Thon.CommonUtilities.Jan2025/tests/test_jgh_list.py` and must pass `mypy --strict` and pyright.

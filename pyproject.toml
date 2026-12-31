@@ -7,9 +7,9 @@
 target-version = "py312"
 line-length = 120
 src = [
-    "Thon.Azure.Oct2026/src",
-    "Thon.Goodies.Jan2025/src",
-    "Thon.Goodies.Jan2025/tests",
+    "Thon.AzureBlobStorage.Oct2026/src",
+    "Thon.CommonUtilities.Jan2025/src",
+    "Thon.CommonUtilities.Jan2025/tests",
     "Thon.SolutionTools.Nov2026/src",
     "Zsun.DataModels.Jan2024/src/curve_plotting",
     "Zsun.DataModels.Jan2024/src/fitted_curve_models",
@@ -50,8 +50,8 @@ ignore = [
 # These helpers validate and split filename *strings* (blob names, user input); they never touch the filesystem.
 # pathlib's suffix/stem differ from os.path.splitext on edge cases such as "a." and "CON.", which would silently
 # change validation results, so os.path is kept on purpose.
-"Thon.Goodies.Jan2025/src/jgh_path_helpers.py" = ["PTH119", "PTH122"]
-"Thon.Goodies.Jan2025/src/jgh_mime_type_map.py" = ["PTH122"]
+"Thon.CommonUtilities.Jan2025/src/jgh_path_helpers.py" = ["PTH119", "PTH122"]
+"Thon.CommonUtilities.Jan2025/src/jgh_mime_type_map.py" = ["PTH122"]
 # pytest tests are plain `assert` statements.
 "**/tests/**/*.py" = ["S101"]
 
@@ -63,9 +63,9 @@ strict = true
 plugins = ["pydantic.mypy"]
 # $MYPY_CONFIG_FILE_DIR keeps the paths valid when mypy is launched from any working directory.
 mypy_path = [
-    "$MYPY_CONFIG_FILE_DIR/Thon.Azure.Oct2026/src",
-    "$MYPY_CONFIG_FILE_DIR/Thon.Goodies.Jan2025/src",
-    "$MYPY_CONFIG_FILE_DIR/Thon.Goodies.Jan2025/tests",
+    "$MYPY_CONFIG_FILE_DIR/Thon.AzureBlobStorage.Oct2026/src",
+    "$MYPY_CONFIG_FILE_DIR/Thon.CommonUtilities.Jan2025/src",
+    "$MYPY_CONFIG_FILE_DIR/Thon.CommonUtilities.Jan2025/tests",
     "$MYPY_CONFIG_FILE_DIR/Thon.SolutionTools.Nov2026/src",
     "$MYPY_CONFIG_FILE_DIR/Zsun.DataModels.Jan2024/src/curve_plotting",
     "$MYPY_CONFIG_FILE_DIR/Zsun.DataModels.Jan2024/src/fitted_curve_models",
@@ -121,12 +121,12 @@ disallow_any_unimported = false
 # Tests live in a tests/ folder next to each project's src/ folder.
 [tool.pytest.ini_options]
 minversion = "9.0"
-testpaths = ["Thon.Goodies.Jan2025/tests", "Zsun.Foundation.Dec2026/tests", "Zsun01/tests"]
+testpaths = ["Thon.CommonUtilities.Jan2025/tests", "Zsun.Foundation.Dec2026/tests", "Zsun01/tests"]
 addopts = "-ra --strict-markers --strict-config"
 pythonpath = [
-    "Thon.Azure.Oct2026/src",
-    "Thon.Goodies.Jan2025/src",
-    "Thon.Goodies.Jan2025/tests",
+    "Thon.AzureBlobStorage.Oct2026/src",
+    "Thon.CommonUtilities.Jan2025/src",
+    "Thon.CommonUtilities.Jan2025/tests",
     "Thon.SolutionTools.Nov2026/src",
     "Zsun.DataModels.Jan2024/src/curve_plotting",
     "Zsun.DataModels.Jan2024/src/fitted_curve_models",
@@ -161,9 +161,9 @@ venv = ".venv"
 typeCheckingMode = "standard"
 exclude = ["**/__pycache__", "**/.*"]
 extraPaths = [
-    "Thon.Azure.Oct2026/src",
-    "Thon.Goodies.Jan2025/src",
-    "Thon.Goodies.Jan2025/tests",
+    "Thon.AzureBlobStorage.Oct2026/src",
+    "Thon.CommonUtilities.Jan2025/src",
+    "Thon.CommonUtilities.Jan2025/tests",
     "Thon.SolutionTools.Nov2026/src",
     "Zsun.DataModels.Jan2024/src/curve_plotting",
     "Zsun.DataModels.Jan2024/src/fitted_curve_models",

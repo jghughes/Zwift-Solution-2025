@@ -4,7 +4,7 @@ applyTo: "**/*.py"
 
 # When to use `JghMultimap` (Python)
 
-`JghMultimap[TKey, TValue]` (`Thon.Goodies.Jan2025/src/jgh_multimap.py`) is a multi-map: each key maps to an
+`JghMultimap[TKey, TValue]` (`Thon.CommonUtilities.Jan2025/src/jgh_multimap.py`) is a multi-map: each key maps to an
 ordered list of values. It is a standalone class for a niche job (grouping lists of values and processing them). It is
 not a `JghList`, does not subclass or wrap one, and is not an enhanced `dict`; use `JghDictionary`
 (`python-jghdictionary.instructions.md`) for that. The earlier name `JghListDictionary` is retired; do not reintroduce it. It is the Python counterpart of a C# `Dictionary<TKey, List<TValue>>` that never needs the
@@ -70,7 +70,7 @@ Evidence for these rules comes from the two production consumers:
 - Do not import `jgh_list` from `jgh_multimap`, or `jgh_multimap` from `jgh_list`. The test
   `test_jgh_list_and_jgh_multimap_do_not_import_each_other` enforces this. Discuss a third shared module before
   adding one.
-- Any new method needs tests in `Thon.Goodies.Jan2025/tests/test_jgh_multimap.py` and must pass `mypy --strict`
+- Any new method needs tests in `Thon.CommonUtilities.Jan2025/tests/test_jgh_multimap.py` and must pass `mypy --strict`
   and pyright.
 
 ## `JghMultimap` versus `JghList.group_by`
