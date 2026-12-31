@@ -49,7 +49,7 @@ import numpy as np
 from numpy.typing import NDArray
 from tabulate import tabulate
 
-from cycling_physics_constants import DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT
+from cycling_physics_constants import DEFAULT_ROAD_SLOPE_PERCENT
 from jgh_formatting import (
     format_number_with_comma_separators,
     truncate,
@@ -90,21 +90,19 @@ def log_multiline(lines: list[str]) -> None:
 
 
 def show_table_of_30sec_pull_and_one_hour_solo_speeds_for_all_riders(riders: list[RiderComputeItem]) -> None:
-    print(
-        f"\nILLUSTRATIVE RIDER CAPABILITIES : (gradient = {DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT}%) : Intensity Factor = 1.0\n"
-    )
+    print(f"\nILLUSTRATIVE RIDER CAPABILITIES : (gradient = {DEFAULT_ROAD_SLOPE_PERCENT}%) : Intensity Factor = 1.0\n")
     names: list[str] = [rider.name for rider in riders]
     zFTPs: list[float] = [
         round(safe_divide(rider.zwiftpower_ftp_watts, rider.get_effective_weight_kg()), 1) for rider in riders
     ]
     repeatable_30sec_pull_speeds_dict = solve_for_repeatable_30sec_pull_speed_for_all_riders(
-        riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT
+        riders, DEFAULT_ROAD_SLOPE_PERCENT
     )
     repeatable_30sec_pull_speed_values: list[float] = [
         round(repeatable_30sec_pull_speeds_dict[rider], 1) for rider in riders
     ]
     standard_solo_speeds_at_one_hour_watts__dict = solve_for_speed_at_one_hour_watts_for_all_riders(
-        riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT
+        riders, DEFAULT_ROAD_SLOPE_PERCENT
     )
     standard_solo_speeds_at_one_hour_values: list[float] = [
         round(standard_solo_speeds_at_one_hour_watts__dict[rider], 1) for rider in riders

@@ -31,7 +31,15 @@ _ALLOWED_PROJECT_DEPENDENCIES: dict[str, set[str]] = {
         "Zsun.DataModels.Jan2024",
         "Zsun.RiderDataPreparation.Dec2026",
     },
-    "Zsun01": {
+    "ZsunApp.ProductionPipeline.Dec2026": {
+        "Thon.CommonUtilities.Jan2025",
+        "Thon.AzureBlobStorage.Oct2026",
+        "Zsun.Foundation.Dec2026",
+        "Zsun.DataTransferObjects.Jan2024",
+        "Zsun.DataModels.Jan2024",
+        "Zsun.RiderDataPreparation.Dec2026",
+    },
+    "ZsunApp.PowerCurveAnalysis.Dec2026": {
         "Thon.CommonUtilities.Jan2025",
         "Thon.AzureBlobStorage.Oct2026",
         "Zsun.Foundation.Dec2026",

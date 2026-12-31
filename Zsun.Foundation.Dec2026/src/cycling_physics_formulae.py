@@ -50,7 +50,7 @@ from collections.abc import Callable
 
 from cycling_physics_constants import (
     AERO_POSITION_FACTOR_DEFAULT,
-    DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
+    DEFAULT_ROAD_SLOPE_PERCENT,
     COEFFICIENT_Cd,
     COEFFICIENT_Crr,
     COEFFICIENT_g,
@@ -90,7 +90,7 @@ def calculate_power_from_velocity(
     velocity_kph: float,
     height_cm: float,
     total_mass_kg: float,
-    slope_percent: float = DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
+    slope_percent: float = DEFAULT_ROAD_SLOPE_PERCENT,
     aero_factor: float = AERO_POSITION_FACTOR_DEFAULT,
 ) -> float:
     """
@@ -118,7 +118,7 @@ def calculate_velocity_from_power(
     power_watts: float,
     height_cm: float,
     total_mass_kg: float,
-    slope_percent: float = DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
+    slope_percent: float = DEFAULT_ROAD_SLOPE_PERCENT,
     aero_factor: float = AERO_POSITION_FACTOR_DEFAULT,
 ) -> float:
     return solve_for_velocity_from_power_using_binary_search(
@@ -130,7 +130,7 @@ def solve_for_velocity_from_power_using_binary_search(
     power_watts: float,
     height_cm: float,
     total_mass_kg: float,
-    slope_percent: float = DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
+    slope_percent: float = DEFAULT_ROAD_SLOPE_PERCENT,
     aero_factor: float = AERO_POSITION_FACTOR_DEFAULT,
 ) -> float:
     """

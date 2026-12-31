@@ -1,0 +1,63 @@
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>18482f03-0f08-4fa1-a773-68c3f90fcdda</ProjectGuid>
+    <ProjectHome>.</ProjectHome>
+    <StartupFile>src\entry_points\run_generate_and_publish_all_rider_data.py</StartupFile>
+    <SearchPath>src;src\entry_points;..\Thon.AzureBlobStorage.Oct2026\src;..\Thon.CommonUtilities.Jan2025\src;..\Thon.CommonUtilities.Jan2025\tests;..\Thon.SolutionTools.Nov2026\src;..\Thon.SolutionTools.Nov2026\tests;..\Zsun.DataModels.Jan2024\src\fitted_curve_models;..\Zsun.DataModels.Jan2024\src\my_models;..\Zsun.DataModels.Jan2024\src\third_party_models;..\Zsun.DataModels.Jan2024\tests;..\Zsun.DataTransferObjects.Jan2024\src\curve_DTO;..\Zsun.DataTransferObjects.Jan2024\src\my_DTO;..\Zsun.DataTransferObjects.Jan2024\src\third_party_DTO;..\Zsun.Foundation.Dec2026\src;..\Zsun.Foundation.Dec2026\tests;..\Zsun.RiderDataPreparation.Dec2026\src;..\Zsun.RiderDataPreparation.Dec2026\src\builders;..\Zsun.RiderDataPreparation.Dec2026\src\curve_fitting;..\Zsun.RiderDataPreparation.Dec2026\src\custom_file_io;..\Zsun.RiderDataPreparation.Dec2026\src\formulae;..\Zsun.RiderDataPreparation.Dec2026\src\repositories;..\Zsun.RiderDataPreparation.Dec2026\tests;..\ZsunApp.PowerCurveAnalysis.Dec2026\src;..\ZsunApp.PowerCurveAnalysis.Dec2026\src\entry_points;..\ZsunApp.TeamTimeTrialPlanning.Dec2026\src;..\ZsunApp.TeamTimeTrialPlanning.Dec2026\src\entry_points;..\ZsunApp.TeamTimeTrialPlanning.Dec2026\src\formulae;..\ZsunApp.TeamTimeTrialPlanning.Dec2026\src\paceline_display;..\ZsunApp.TeamTimeTrialPlanning.Dec2026\tests</SearchPath>
+    <InterpreterId>MSBuild|.venv|$(MSBuildProjectFullPath)</InterpreterId>
+    <WorkingDirectory>.</WorkingDirectory>
+    <OutputPath>.</OutputPath>
+    <Name>ZsunApp.ProductionPipeline.Dec2026</Name>
+    <RootNamespace>ZsunApp.ProductionPipeline.Dec2026</RootNamespace>
+    <TestFramework>Pytest</TestFramework>
+    <LaunchProvider>Standard Python launcher</LaunchProvider>
+    <EnableNativeCodeDebugging>False</EnableNativeCodeDebugging>
+    <IsWindowsApplication>False</IsWindowsApplication>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <DebugSymbols>true</DebugSymbols>
+    <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <DebugSymbols>true</DebugSymbols>
+    <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src\repository_of_routes.py" />
+    <Compile Include="src\zwiftid_named_file_fetcher.py" />
+    <Compile Include="src\entry_points\run_export_json_list_to_xlsx_and_csv.py" />
+    <Compile Include="src\entry_points\run_export_rider_stats_subset.py" />
+    <Compile Include="src\entry_points\run_fetch_club_data_files.py" />
+    <Compile Include="src\entry_points\run_generate_and_publish_all_rider_data.py" />
+    <Compile Include="src\entry_points\run_make_team_member_lookup_lists.py" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="src\" />
+    <Folder Include="src\entry_points\" />
+  </ItemGroup>
+  <ItemGroup>
+    <Interpreter Include="..\.venv\">
+      <Id>.venv</Id>
+      <Version>3.12</Version>
+      <Description>.venv (Python 3.12 (64-bit))</Description>
+      <InterpreterPath>Scripts\python.exe</InterpreterPath>
+      <WindowsInterpreterPath>Scripts\pythonw.exe</WindowsInterpreterPath>
+      <PathEnvironmentVariable>PYTHONPATH</PathEnvironmentVariable>
+      <Architecture>X64</Architecture>
+    </Interpreter>
+  </ItemGroup>
+  <ItemGroup>
+    <InterpreterReference Include="MSBuild|.venv|$(MSBuildProjectFullPath)" />
+  </ItemGroup>
+  <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Python Tools\Microsoft.PythonTools.targets" />
+  <!-- Uncomment the CoreCompile target to enable the Build command in
+       Visual Studio and specify your pre- and post-build commands in
+       the BeforeBuild and AfterBuild targets below. -->
+  <!--<Target Name="CoreCompile" />-->
+  <Target Name="BeforeBuild">
+  </Target>
+  <Target Name="AfterBuild">
+  </Target>
+</Project>

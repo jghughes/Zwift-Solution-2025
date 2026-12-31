@@ -3,9 +3,7 @@ import time
 
 from tabulate import tabulate
 
-from brute07_analyse_sprint_curve_fit import (
-    validate_dirpaths_and_filenames,
-)
+from active_racer_power_data_loading import validate_dirpaths_and_filenames
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
 from jgh_string import format_elapsed_seconds_for_display

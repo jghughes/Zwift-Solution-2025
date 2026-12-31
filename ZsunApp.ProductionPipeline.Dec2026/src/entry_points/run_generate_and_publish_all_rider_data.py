@@ -8,7 +8,7 @@ members, with all relevant data aggregated in a RiderComputeItem for each
 rider. A batch of raw data consists of several thousand files.
 The master JSON dictionary file for July 2025 data contains 431 riders.
 
-Copy the JSON file manually into the data folder in Zsun01,
+Copy the JSON file manually into the data folder,
 carefully following the naming convention there and updating
 storage_config.py accordingly. Older JSON files remain in the data folder
 for posterity.
@@ -54,7 +54,7 @@ from typing import Any
 
 import pandas as pd
 
-from jgh_azure_storage_service_client import AzureStorageServiceClient
+from azure_blob_text_publishing import upload_text_to_blob_storage_in_azure
 from jgh_dictionary import JghDictionary
 from jgh_exceptions import AlertMessageError
 from jgh_formatting import format_timestamp_as_yyyy_mm_dd
@@ -110,21 +110,7 @@ from storage_config import (
     FILENAME_RIDER_STATS_DTO_JSON_LIST,
     FILENAME_RIDER_STATS_DTO_XLSX_LIST,
     FILENAME_TEAM_MEMBER_DTO_JSON_LIST,
-    FILEPATH_AZURE_CONNECTION_STRINGS,
 )
-
-
-async def upload_text_to_blob_storage_in_azure(
-    storage_account_name: str,
-    container_name: str,
-    blob_name: str,
-    text: str,
-) -> str:
-    azure_client = AzureStorageServiceClient(Path(FILEPATH_AZURE_CONNECTION_STRINGS))
-    url_of_uploaded_blob = await azure_client.upload_string_to_block_blob_async(
-        storage_account_name, container_name, blob_name, text, True, False
-    )
-    return url_of_uploaded_blob
 
 
 # HEAP POWERFUL TOOL

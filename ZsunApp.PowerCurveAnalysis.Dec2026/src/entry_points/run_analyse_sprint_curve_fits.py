@@ -5,28 +5,24 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 from tabulate import tabulate
 
+from active_racer_power_data_loading import (
+    load_zwiftpower_90_day_best_watts_and_names_of_active_racers,
+    validate_dirpaths_and_filenames,
+)
 from fitted_sprint_curve_item import FittedSprintCurveItem
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
-from jgh_path_helpers import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from jgh_read_write import write_dataframe_as_xlsx_file
-from jgh_string import format_elapsed_seconds_for_display
+from matplotlib_figure_output import save_figures_as_pdf_and_show
 from power_curve_fitting import compute_bundle_of_fitted_curves
-from repository_of_riders import RepositoryOfRiders
 from sprint_curve_dto import SprintCurveDTO
 from storage_config import (
     DIRPATH_LOGGING,
     DIRPATH_RUBBISH_SCRATCHPAD,
-    DIRPATH_TEAM_MEMBER_DTO,
-    DIRPATH_ZWIFT_FILES,
-    DIRPATH_ZWIFTPOWER_90_DAY_BEST_FILES,
-    DIRPATH_ZWIFTRACINGAPP_FILES,
-    FILENAME_TEAM_MEMBER_DTO_JSON_LIST,
 )
 from zwiftpower_90_day_best_watts_item import (
     ZwiftPower90DayBestWattsItem,
@@ -39,55 +35,6 @@ SAVE_FILENAME_STEM = "sprint_curve_fit_tau_analysis"
 RANGE_OF_TAU_TO_EXPLORE: list[float] = [float(tau) for tau in range(10, 305, 5)]
 
 FIT_TABLE_HEADERS = ["Rider", "Pmax (w)", "Pvo2max (w)", "Tau (s)", "RMSE (w)", "RMSE (% P15)"]
-
-
-def validate_dirpaths_and_filenames() -> None:
-    """
-    Check that the directories and filename needed to populate the rider repository are valid.
-    Raises:
-        Exception: If any required directory or filename is invalid or does not exist.
-    """
-    throw_if_any_dirpath_invalid_or_not_exists(
-        [
-            Path(DIRPATH_ZWIFT_FILES),
-            Path(DIRPATH_ZWIFTRACINGAPP_FILES),
-            Path(DIRPATH_ZWIFTPOWER_90_DAY_BEST_FILES),
-            Path(DIRPATH_TEAM_MEMBER_DTO),
-        ]
-    )
-    throw_if_any_filename_invalid([FILENAME_TEAM_MEMBER_DTO_JSON_LIST])
-
-
-def load_zwiftpower_90_day_best_watts_and_names_of_active_racers() -> tuple[
-    dict[str, ZwiftPower90DayBestWattsItem], dict[str, str]
-]:
-    start_time = time.time()
-    rider_repository: RepositoryOfRiders = RepositoryOfRiders()
-    rider_repository.populate_repository(
-        None,
-        DIRPATH_ZWIFT_FILES,
-        DIRPATH_ZWIFTRACINGAPP_FILES,
-        DIRPATH_ZWIFTPOWER_90_DAY_BEST_FILES,
-        DIRPATH_TEAM_MEMBER_DTO,
-        FILENAME_TEAM_MEMBER_DTO_JSON_LIST,
-        None,
-    )
-    elapsed = time.time() - start_time
-    print(f"\nrider_repository populated in: {format_elapsed_seconds_for_display(elapsed)}")
-    print(f"ended up with {rider_repository.get_count_of_rider_compute_items()} active racers.")
-
-    active_racers = rider_repository.get_rider_compute_items_by_zwift_id(None)
-    zwift_ids_of_active_racers: list[str] = list(active_racers.keys())
-    names_by_zwift_id: dict[str, str] = {zwift_id: item.name for zwift_id, item in active_racers.items()}
-
-    # An empty ID list would make the repository return every rider, not none
-    if not zwift_ids_of_active_racers:
-        return {}, names_by_zwift_id
-
-    return (
-        rider_repository.get_zwiftpower_90_day_best_watts_items_by_zwift_id(zwift_ids_of_active_racers),
-        names_by_zwift_id,
-    )
 
 
 def find_poorest_fit_riders(all_riders: list[FittedSprintCurveItem]) -> list[FittedSprintCurveItem]:
@@ -367,15 +314,6 @@ def plot_scatter_of_p_max_versus_rmse_percent(all_riders: list[FittedSprintCurve
     ax.grid(alpha=0.5)
     ax.legend()
     return fig
-
-
-def save_figures_as_pdf_and_show(figures: list[Figure], pdf_filepath: Path) -> None:
-    """Save the figures as the pages of one PDF, then show them."""
-    # Save before show(): a blocking show() destroys the figure when its window is closed
-    with PdfPages(pdf_filepath) as pdf:
-        for fig in figures:
-            pdf.savefig(fig, bbox_inches="tight")
-    plt.show()
 
 
 def save_results_and_display_plots(all_riders: list[FittedSprintCurveItem]) -> None:

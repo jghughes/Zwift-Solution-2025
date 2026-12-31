@@ -9,9 +9,8 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 from tabulate import tabulate
 
-from brute07_analyse_sprint_curve_fit import (
+from active_racer_power_data_loading import (
     load_zwiftpower_90_day_best_watts_and_names_of_active_racers,
-    save_figures_as_pdf_and_show,
     validate_dirpaths_and_filenames,
 )
 from cp_w_prime_curve_dto import CpWPrimeCurveDTO
@@ -19,6 +18,7 @@ from fitted_cp_w_prime_curve_item import FittedCpWPrimeCurveItem
 from jgh_exceptions import AlertMessageError
 from jgh_logging import log_event, setup_json_logging
 from jgh_read_write import write_dataframe_as_xlsx_file
+from matplotlib_figure_output import save_figures_as_pdf_and_show
 from power_curve_fitting import compute_bundle_of_fitted_curves
 from storage_config import (
     DIRPATH_LOGGING,

@@ -19,7 +19,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from cycling_physics_constants import DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT
+from azure_blob_text_publishing import upload_text_to_blob_storage_in_azure
+from cycling_physics_constants import DEFAULT_ROAD_SLOPE_PERCENT
 from jgh_azure_storage_service_client import AzureStorageServiceClient
 from jgh_exceptions import AlertMessageError
 from jgh_internet_helpers import throw_if_no_internet_connection
@@ -78,24 +79,6 @@ def _save_html_document_to_hard_drive(
     write_text_with_html_file_extension(dir_path, filename, hml_doc)
     file_path = Path(dir_path) / Path(filename)
     return file_path
-
-
-async def _upload_text_to_blob_storage_in_azure(
-    storage_account_name: str,
-    container_name: str,
-    blob_name: str,
-    text: str,
-) -> str:
-    azure_client = AzureStorageServiceClient(Path(FILEPATH_AZURE_CONNECTION_STRINGS))
-    url_of_uploaded_blob = await azure_client.upload_string_to_block_blob_async(
-        storage_account_name,
-        container_name,
-        blob_name,
-        text,
-        True,
-        False,
-    )
-    return url_of_uploaded_blob
 
 
 # HEAP POWERFUL
@@ -158,14 +141,12 @@ async def generate_team_time_trial_scenarios(team_name: str) -> None:
     paceline_ingredients = PacelineIngredientsItem(
         riders_list=riders,
         pull_speeds_kph=[
-            solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph(
-                riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT
-            )
+            solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph(riders, DEFAULT_ROAD_SLOPE_PERCENT)
         ]
         * len(riders),
         max_exertion_intensity_factor=_intensity_factor,
         pull_durations_seconds=pull_durations_seconds,
-        slope_percent=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
+        slope_percent=DEFAULT_ROAD_SLOPE_PERCENT,
     )
     plan_30sec: PacelinePlanItem = (
         solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_binary_search(paceline_ingredients)
@@ -183,14 +164,12 @@ async def generate_team_time_trial_scenarios(team_name: str) -> None:
     paceline_ingredients = PacelineIngredientsItem(
         riders_list=riders,
         pull_speeds_kph=[
-            solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph(
-                riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT
-            )
+            solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph(riders, DEFAULT_ROAD_SLOPE_PERCENT)
         ]
         * len(riders),
         max_exertion_intensity_factor=_intensity_factor,
         pull_durations_seconds=pull_durations_seconds,
-        slope_percent=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
+        slope_percent=DEFAULT_ROAD_SLOPE_PERCENT,
     )
     plan_60sec: PacelinePlanItem = (
         solve_for_a_single_paceline_plan_complying_with_exertion_constraints_using_binary_search(paceline_ingredients)
@@ -207,14 +186,12 @@ async def generate_team_time_trial_scenarios(team_name: str) -> None:
     ingredients: PacelineIngredientsItem = PacelineIngredientsItem(
         riders_list=riders,
         pull_speeds_kph=[
-            solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph(
-                riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT
-            )
+            solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph(riders, DEFAULT_ROAD_SLOPE_PERCENT)
         ]
         * len(riders),
         pull_durations_seconds=pull_durations_seconds,
         max_exertion_intensity_factor=_intensity_factor,
-        slope_percent=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
+        slope_percent=DEFAULT_ROAD_SLOPE_PERCENT,
     )
     plan_collection: Any = generate_paceline_plan_collection(ingredients)
 
@@ -251,14 +228,12 @@ async def generate_team_time_trial_scenarios(team_name: str) -> None:
     ingredients = PacelineIngredientsItem(
         riders_list=riders,
         pull_speeds_kph=[
-            solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph(
-                riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT
-            )
+            solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph(riders, DEFAULT_ROAD_SLOPE_PERCENT)
         ]
         * len(riders),
         pull_durations_seconds=pull_durations_seconds,
         max_exertion_intensity_factor=_intensity_factor,
-        slope_percent=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
+        slope_percent=DEFAULT_ROAD_SLOPE_PERCENT,
     )
 
     plan_collection = generate_paceline_plan_collection(ingredients)
@@ -283,14 +258,12 @@ async def generate_team_time_trial_scenarios(team_name: str) -> None:
     ingredients = PacelineIngredientsItem(
         riders_list=riders,
         pull_speeds_kph=[
-            solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph(
-                riders, DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT
-            )
+            solve_for_safe_lower_bound_speed_to_kick_off_binary_search_algorithm_kph(riders, DEFAULT_ROAD_SLOPE_PERCENT)
         ]
         * len(riders),
         pull_durations_seconds=pull_durations_seconds,
         max_exertion_intensity_factor=_intensity_factor,
-        slope_percent=DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT,
+        slope_percent=DEFAULT_ROAD_SLOPE_PERCENT,
     )
     plan_collection = generate_paceline_plan_collection(ingredients)
     plan_fastest_strongest_four = plan_collection.dict_of_plans[PacelinePlanTypeEnum.FASTEST]
@@ -327,7 +300,7 @@ async def generate_team_time_trial_scenarios(team_name: str) -> None:
         plan_fastest_strongest_four_display_object
     )
 
-    plan_collection_display_object.caption = f"TTT scenarios for {capitalize_first_letter(team_name)} : Constant gradient = {DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT}% : Intensity factor limit = {_intensity_factor}"
+    plan_collection_display_object.caption = f"TTT scenarios for {capitalize_first_letter(team_name)} : Constant gradient = {DEFAULT_ROAD_SLOPE_PERCENT}% : Intensity factor limit = {_intensity_factor}"
     plan_collection_display_object.total_rotation_sequences_examined = 999  # dummy value. not currently used
     plan_collection_display_object.total_compute_iterations_performed = 99999  # dummy value. not currently used
 
@@ -339,7 +312,7 @@ async def generate_team_time_trial_scenarios(team_name: str) -> None:
     )
 
     print(f"\nDistributing paceline scenarios HTML document:\n Name : {html_file_and_blob_name}")
-    url_of_uploaded_blob = await _upload_text_to_blob_storage_in_azure(
+    url_of_uploaded_blob = await upload_text_to_blob_storage_in_azure(
         AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_TEAM_TIME_TRIAL_PLANS, html_file_and_blob_name, summary_html_doc
     )
     print(f" URL : {url_of_uploaded_blob}")

@@ -19,4 +19,4 @@ AERO_POSITION_FACTOR_DEFAULT: float = AERO_POSITION_FACTOR_HOODS  # for ZSUN rid
 
 DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS: float = 1.0  # This is the default intensity factor used for single-rider routes when no specific factor is defined. 1.0 means a 90-day best. 0.9 is practically achievable.
 
-DEFAULT_SLOPE_FOR_ALL_PACELINE_CALCULATIONS_PERCENT: float = 0.0
+DEFAULT_ROAD_SLOPE_PERCENT: float = 0.0

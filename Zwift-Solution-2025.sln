@@ -7,7 +7,9 @@ Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "Thon.CommonUtilities.Jan202
 EndProject
 Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "Zsun.DataTransferObjects.Jan2024", "Zsun.DataTransferObjects.Jan2024\Zsun.DataTransferObjects.Jan2024.pyproj", "{2768F708-E588-48E0-BA0C-C8950AB7E52B}"
 EndProject
-Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "Zsun01", "Zsun01\Zsun01.pyproj", "{3F670AD8-602C-4E11-AEBE-3D1B70B55DE2}"
+Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "ZsunApp.PowerCurveAnalysis.Dec2026", "ZsunApp.PowerCurveAnalysis.Dec2026\ZsunApp.PowerCurveAnalysis.Dec2026.pyproj", "{08743A4F-C55E-42D7-A53B-223BED9DEBD9}"
+EndProject
+Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "ZsunApp.ProductionPipeline.Dec2026", "ZsunApp.ProductionPipeline.Dec2026\ZsunApp.ProductionPipeline.Dec2026.pyproj", "{18482F03-0F08-4FA1-A773-68C3F90FCDDA}"
 EndProject
 Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "Zsun.DataModels.Jan2024", "Zsun.DataModels.Jan2024\Zsun.DataModels.Jan2024.pyproj", "{988382E8-F8BC-46B3-A768-F7C382A8C147}"
 EndProject
@@ -44,8 +46,10 @@ Global
 		{D0848817-1D16-405C-B494-03D14E9036FE}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2768F708-E588-48E0-BA0C-C8950AB7E52B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{2768F708-E588-48E0-BA0C-C8950AB7E52B}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{3F670AD8-602C-4E11-AEBE-3D1B70B55DE2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{3F670AD8-602C-4E11-AEBE-3D1B70B55DE2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{08743A4F-C55E-42D7-A53B-223BED9DEBD9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{08743A4F-C55E-42D7-A53B-223BED9DEBD9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{18482F03-0F08-4FA1-A773-68C3F90FCDDA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{18482F03-0F08-4FA1-A773-68C3F90FCDDA}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{988382E8-F8BC-46B3-A768-F7C382A8C147}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{988382E8-F8BC-46B3-A768-F7C382A8C147}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9728580D-3A94-48A4-BF3C-20CF83300A45}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
