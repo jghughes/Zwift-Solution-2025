@@ -7,7 +7,7 @@ applyTo: "**/*.py"
 `ChainableDictionary[TKey, TValue]` (`Thon.CommonUtilities.Jan2025/src/chainable_dictionary.py`) is a `dict` with C# `Dictionary` and
 LINQ-style methods, so developers who know C# can chain familiar operations. It is an enhanced `dict` only: it is not a
 `ChainableList` and not a `Multimap` (one key to many values; see `python-multimap.instructions.md`). It is a
-convenience, not a replacement for the built-ins. The repository-wide rules in `copilot-instructions.md` still apply.
+convenience, not a replacement for the built-ins. `python.instructions.md` applies.
 
 ## Prefer `ChainableDictionary` when
 
@@ -50,7 +50,5 @@ convenience, not a replacement for the built-ins. The repository-wide rules in `
   `None` selection. `order_by` rejects `None` keys unless `na_position` is given. There is no `then_by`; for several
   sort keys, build the dictionary from a sorted list of items.
 - `None` keys and values are accepted, as in a plain dict.
-- Independence: `chainable_dictionary`, `chainable_list` and `multimap` must never import one another. The test
-  `test_modules_are_independent` enforces this. Application code may of course use all three together.
-- Any new method needs tests in `Thon.CommonUtilities.Jan2025/tests/test_chainable_dictionary.py` and must pass `mypy --strict` and
-  pyright.
+- Any new method needs tests in `Thon.CommonUtilities.Jan2025/tests/test_chainable_dictionary.py`. The three
+  collection modules must never import one another (see `python.instructions.md`).

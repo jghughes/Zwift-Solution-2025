@@ -65,7 +65,8 @@ Warnings:
   does not update the solution's libraries and is usually unnecessary.
 - If your enterprise manages Anaconda centrally, request the update from whoever owns the installation.
 - Changing to a new minor version (for example 3.13) is a project decision: update `RequiredVersion` in
-  `Rebuild-Venv.ps1`, the `.pyproj` files, `pyproject.toml`, CI and the docs together, and test everything.
+  `Rebuild-Venv.ps1`, the `.pyproj` files, `pyproject.toml`, CI (`python-ci.yml`, `copilot-setup-steps.yml`) and the docs
+  together, and test everything.
 
 ## 3. pip
 
@@ -155,6 +156,7 @@ The individual tools (these report only; the ruff hooks also rewrite files):
 .venv\Scripts\python -m pytest
 .venv\Scripts\python -m pytest -k name_fragment     # run only matching tests
 .venv\Scripts\python Thon.SolutionTools.Nov2026\src\check_import_roots.py
+.venv\Scripts\python Thon.SolutionTools.Nov2026\src\check_function_layout.py   # add --report to list every problem
 ```
 
 ## 10. Conda extras

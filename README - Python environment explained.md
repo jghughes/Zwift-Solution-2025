@@ -46,7 +46,7 @@ version = 3.12.7
 - `include-system-site-packages = false` hides everything Anaconda has installed. Only packages installed into the
   `.venv` are importable. That is what makes the environment reproducible from the requirements files.
   It is also why numpy, scipy and pandas exist twice on disk (once in Anaconda, once in the `.venv`).
-- Python 3.12 is the required minor version. Visual Studio, the `.pyproj` files, CI and `Rebuild-Venv.ps1` all assume it.
+- Python 3.12 is the required minor version. Visual Studio, the `.pyproj` files, CI (`python-ci.yml`, `copilot-setup-steps.yml`) and `Rebuild-Venv.ps1` all assume it.
 
 ## 3. What is inside `.venv`
 
@@ -120,6 +120,9 @@ The rebuild script copes by checking `PATH` and well-known Anaconda paths.
 - `.pre-commit-config.yaml`: the single definition of the checks. Fast hooks run on every commit and the slow
   whole-project ones (mypy, pyright, pytest) on every push, using the repo's `.venv`.
 - `.github\workflows\python-ci.yml`: CI builds a `.venv` from the same requirements files and runs that same hook file.
+- `.github\workflows\copilot-setup-steps.yml`: builds the same `.venv` and installs the pre-commit hooks for the Copilot
+  cloud agent.
+- `.github\copilot-instructions.md` and `.github\instructions\*.instructions.md`: the rules Copilot follows.
 - `.github\dependabot.yml`: proposes version bumps for the requirements files.
 - `.editorconfig`: CRLF line endings, UTF-8, 4-space indent, 120-column Python.
 

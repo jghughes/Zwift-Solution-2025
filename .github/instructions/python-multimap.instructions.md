@@ -9,13 +9,13 @@ ordered list of values. It is a standalone class for a niche job (grouping lists
 not a `ChainableList`, does not subclass or wrap one, and is not an enhanced `dict`; use `ChainableDictionary`
 (`python-chainable-dictionary.instructions.md`) for that. It is the Python counterpart of a C# `Dictionary<TKey, List<TValue>>` that never needs the
 "if the key is missing, create the list" step, and like a C# `Lookup` it gives an empty list for a missing key. It is a
-convenience, not a replacement for the built-ins. The repository-wide rules in `copilot-instructions.md` and the
-`ChainableList` rules in `python-chainable-list.instructions.md` still apply.
+convenience, not a replacement for the built-ins. `python.instructions.md` (including the rule that the three
+collection modules never import one another) applies.
 
 Evidence for these rules comes from the two production consumers:
 `Zsun.RiderDataPreparation.Dec2026/src/rider_data_file_io/rider_data_file_reading_and_writing.py` (`read_universe_of_riders_from_multiple_events_by_zwift_id` and
 `..._by_rider_name`) and `ZsunApp.ProductionPipeline.Dec2026/src/entry_points/run_make_team_member_lookup_lists.py`
-(`match_team_member_items_to_rider_compute_items`, the `build_*` functions and `main01`/`main02`).
+(`match_team_member_items_to_rider_compute_items`, the private `_build_*` helpers and `main01`/`main02`).
 
 ## Prefer `Multimap` when
 
@@ -27,7 +27,7 @@ Evidence for these rules comes from the two production consumers:
   reading them; here reads never add a key (`match_team_member_items_to_rider_compute_items`).
 - **The code needs the counts or the flattened values.** `count_of_keys`, `count_of_values` and `all_values()` replace
   `len(d)`, `sum(len(v) for v in d.values())` and a nested comprehension (`main01`, `main02`,
-  `build_lookup_rows_*`).
+  `_build_lookup_rows_*`).
 - **A multi-map is built in one function and consumed in others.** The annotated type
   `Multimap[str, TeamMemberItem]` documents the shape and keeps callers from depending on a `defaultdict`.
   Lists go in and come out as copies, so no caller can corrupt another's data.
@@ -67,11 +67,9 @@ Evidence for these rules comes from the two production consumers:
 - Values are compared with `==`, never hashed; only keys must be hashable.
 - Type-annotate every instance, for example `Multimap[str, TeamMemberItem]()`; mypy `--strict` and pyright
   both reject `None` for a plain `TKey` or `TValue`.
-- Do not import `chainable_list` from `multimap`, or `multimap` from `chainable_list`. The test
-  `test_chainable_list_and_multimap_do_not_import_each_other` enforces this. Discuss a third shared module before
-  adding one.
-- Any new method needs tests in `Thon.CommonUtilities.Jan2025/tests/test_multimap.py` and must pass `mypy --strict`
-  and pyright.
+- Do not import `chainable_list` from `multimap`, or `multimap` from `chainable_list` (see `python.instructions.md`).
+  Discuss a third shared module before adding one.
+- Any new method needs tests in `Thon.CommonUtilities.Jan2025/tests/test_multimap.py`.
 
 ## `Multimap` versus `ChainableList.group_by`
 

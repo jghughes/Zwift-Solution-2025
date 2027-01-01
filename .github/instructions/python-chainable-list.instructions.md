@@ -6,8 +6,8 @@ applyTo: "**/*.py"
 
 `ChainableList[T]` (`Thon.CommonUtilities.Jan2025/src/chainable_list.py`) is a `list` with LINQ-style methods, so developers who know C#
 can chain familiar operations. It is an enhanced `list` only; it has no relationship to `Multimap` (a separate
-multi-map class) or to `ChainableDictionary` (the enhanced `dict`). It is a convenience, not a replacement for the built-ins. The repository-wide rules in
-`copilot-instructions.md` still apply.
+multi-map class) or to `ChainableDictionary` (the enhanced `dict`). It is a convenience, not a replacement for the
+built-ins. `python.instructions.md` applies.
 
 ## Prefer `ChainableList` when
 
@@ -24,8 +24,9 @@ multi-map class) or to `ChainableDictionary` (the enhanced `dict`). It is a conv
 - **Grouping**: `group_by(key)` returns a plain `dict[K, ChainableList[T]]`, so each group can be chained on.
 - **Returning or exposing a list** that callers will chain on: annotate the return type `ChainableList[T]`. It is still a
   `list`, so existing callers keep working.
-- **Converting a list of objects, as a single mapping step with a named function**:
-  `ChainableList(dtos).map(Item.from_data_transfer_object)`.
+- **Converting a list of DTOs to items, or the reverse, as the last step of a chain**: the item classes already have
+  plural converters, `Item.from_data_transfer_objects(dtos)` and `Item.to_data_transfer_objects(items)`. Use those for a
+  plain conversion; use `.map(Item.from_data_transfer_object)` only in the middle of a longer chain.
 
 ## Keep the built-ins when
 
@@ -55,7 +56,7 @@ multi-map class) or to `ChainableDictionary` (the enhanced `dict`). It is a conv
 - `order_by` rejects `None` keys unless `na_position` is given.
 - Never add a method that mutates the list or returns the list itself. Added methods return a new `ChainableList` or a
   plain value.
-- Do not import `multimap` from `chainable_list`, or `chainable_list` from `multimap`. To get the multi-map,
+- Do not import `multimap` from `chainable_list` (see `python.instructions.md`). To get the multi-map,
   use `Multimap.from_items(items, key)` (or `from_dict(items.group_by(key))`), remembering that it raises
   `ValueError` on `None` keys and values, so filter them out first. See `python-multimap.instructions.md`.
-- Any new method needs tests in `Thon.CommonUtilities.Jan2025/tests/test_chainable_list.py` and must pass `mypy --strict` and pyright.
+- Any new method needs tests in `Thon.CommonUtilities.Jan2025/tests/test_chainable_list.py`.

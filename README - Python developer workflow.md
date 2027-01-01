@@ -43,7 +43,7 @@ definition of "the checks". To run them by hand:
 
 | Stage | When it runs | Hooks |
 |---|---|---|
-| `pre-commit` | every `git commit`, staged files only | private-key, merge-marker and large-file (over 1000 KB) guards, line-ending, final-newline and trailing-whitespace checks (`.py`, `.yml`, `.toml`, `.md`), YAML and TOML syntax, import roots, `ruff check --fix`, `ruff format` |
+| `pre-commit` | every `git commit`, staged files only | private-key, merge-marker and large-file (over 1000 KB) guards, line-ending, final-newline and trailing-whitespace checks (`.py`, `.yml`, `.toml`, `.md`), YAML and TOML syntax, import roots, function layout, `ruff check --fix`, `ruff format` |
 | `pre-push` | every `git push`, whole project | `mypy`, `pyright`, `pytest` |
 | `commit-msg` | every `git commit`, after you write the message | first line must start with a capitalised word and a space (for example `Update ...`); CI does not run this one |
 
@@ -57,7 +57,12 @@ individual tools directly, using the `.venv` tools so versions match the pins:
 .venv\Scripts\python -m pyright
 .venv\Scripts\python -m pytest
 .venv\Scripts\python Thon.SolutionTools.Nov2026\src\check_import_roots.py
+.venv\Scripts\python Thon.SolutionTools.Nov2026\src\check_function_layout.py
 ```
+
+`check_import_roots.py` keeps the import-root lists in sync; `check_function_layout.py` enforces the bottom-up
+function order within a module (`python.instructions.md`, "Function layout"). Add `--report` to the latter to list every
+problem.
 
 ## 3. Commit and push sequence
 
@@ -72,8 +77,9 @@ instead; CI runs on pull requests too.
    - If ruff, the final-newline fixer or the trailing-whitespace fixer rewrote files, the commit is rejected on purpose. Stage the rewritten files and commit again.
    - If the commit-message check failed, reword the first line to start with a capitalised imperative verb and commit
      again.
-   - If a guard or the import-roots check failed, fix the cause (for example
-     `python Thon.SolutionTools.Nov2026\src\check_import_roots.py --fix`) and commit again.
+   - If a guard, the import-roots check or the function-layout check failed, fix the cause (for example
+     `python Thon.SolutionTools.Nov2026\src\check_import_roots.py --fix`, or move a helper function above its caller)
+     and commit again.
 3. **Pull, then push.** Git > Pull so you build on the latest `master` (Dependabot and the Copilot cloud agent can also
    push changes). This repo's `pull.rebase` is `false`, so a plain Pull creates a merge commit when `master` has moved;
    use `git pull --rebase` for a linear history. The commit hook does not see a merge commit, only the push hook does,
@@ -152,7 +158,8 @@ Rebuild after: Anaconda or Python upgrades, a missing or broken `.venv`, or to p
 
 See the "Check and update the interpreter" section of the cheat sheet. The rule is: **after any change to the base
 Python, run `.\Rebuild-Venv.ps1`**. Changing the minor version (3.12 to 3.13) also requires updating `RequiredVersion`
-in the script, the `.pyproj` files, `pyproject.toml`, CI and the instructions that say "Python 3.12".
+in the script, the `.pyproj` files, `pyproject.toml`, CI (`python-ci.yml` and `copilot-setup-steps.yml`) and the
+instructions that say "Python 3.12".
 
 ## 9. Troubleshooting
 
