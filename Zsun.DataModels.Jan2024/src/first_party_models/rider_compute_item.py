@@ -40,7 +40,8 @@ class RiderComputeItem(FrozenZwiftIdBase):
 
     Instances are frozen and hashable, so they can be used as dictionary keys, cache keys and set members.
     Equality and hashing cover every field, not just zwift_id. Two items for the same rider that differ in any
-    field are different keys, which is why paceline_repeat_entry_index exists.
+    field are different keys, which is why paceline_repeat_entry_index exists (this enables a strong rider
+    to double or triple-up in a team time trial paceline).
 
     Build new instances with build_rider_compute_item. Convert to and from RiderComputeDto for persistence with
     to_data_transfer_object and from_data_transfer_object.

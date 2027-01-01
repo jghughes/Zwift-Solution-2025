@@ -4,7 +4,7 @@ from cycling_physics_constants import AERO_POSITION_FACTOR_DEFAULT
 from paceline_constants import POWER_CURVE_IN_PACELINE
 from paceline_modeling_items import RiderContributionItem, RiderExertionItem
 from rider_compute_item import RiderComputeItem
-from rider_solo_effort_formulae import (
+from rider_solo_speed_formulae import (
     solve_for_speed_at_one_hour_watts,
     solve_for_speed_at_repeatable_30sec_pull_watts,
 )

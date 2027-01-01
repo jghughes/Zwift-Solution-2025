@@ -55,7 +55,9 @@ class ZwiftRiderProfileDto(BaseModel):
     age_years: float | None = 0  # Age of the rider
     height_mm: float | None = 0  # Height in millimeters
     weight_grams: float | None = 0  # Weight in grams
-    ftp_on_zwift: float | None = 0  # This is not zFTP, it is FTP
+    ftp_on_zwift: float | None = (
+        0  # This is not zFTP, it is FTP which is a meaningless number because it's whatever the account holder types manually into his account settings. It is not used in any calculations, but is included here for completeness.
+    )
     achievement_level: int | None = (
         0  # Zwift achievement level. Note: what we think of as level 100, has two extra places in the Zwift json i.e. 100 == 10_000. so will need to divide by 100 and round down eventually to get the level we are familiar with.
     )

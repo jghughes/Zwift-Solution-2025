@@ -68,7 +68,7 @@ class RiderStatsItem(ZwiftIdBase):
     route_wkg: float = 0.0
     route_kph: float = 0.0
     timestamp: str = (
-        ""  # Timestamp indicating when the models were fitted, must be ISO 8601 format YYYY-MM-DDTHH:mm:ss.sssZ
+        ""  # Timestamp indicating when the item was instantiated, must be ISO 8601 format YYYY-MM-DDTHH:mm:ss.sssZ
     )
 
     @staticmethod

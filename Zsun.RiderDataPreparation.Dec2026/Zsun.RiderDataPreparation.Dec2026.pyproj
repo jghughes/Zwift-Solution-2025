@@ -29,7 +29,8 @@
     <Compile Include="src\curve_fitting\power_curve_fitting.py" />
     <Compile Include="src\rider_data_file_io\rider_data_file_reading_and_writing.py" />
     <Compile Include="src\rider_data_file_io\zwiftid_named_file_reader.py" />
-    <Compile Include="src\formulae\rider_solo_effort_formulae.py" />
+    <Compile Include="src\formulae\rider_solo_duration_formulae.py" />
+    <Compile Include="src\formulae\rider_solo_speed_formulae.py" />
     <Compile Include="src\repositories\repository_of_riders.py" />
     <Compile Include="src\repositories\repository_of_team_rosters.py" />
     <Compile Include="tests\test_power_curve_fitting.py" />

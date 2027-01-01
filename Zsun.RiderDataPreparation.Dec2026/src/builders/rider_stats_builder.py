@@ -11,7 +11,7 @@ from number_and_time_formatting import (
     get_current_utc_iso8601_timestamp,
 )
 from rider_compute_item import RiderComputeItem
-from rider_solo_effort_formulae import (
+from rider_solo_duration_formulae import (
     solve_for_route_duration_as_aggregate_of_segment_durations_at_max_individual_power,
 )
 from rider_stats_item import RiderStatsItem
