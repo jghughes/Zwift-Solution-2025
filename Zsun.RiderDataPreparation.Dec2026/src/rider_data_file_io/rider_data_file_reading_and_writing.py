@@ -1,12 +1,10 @@
 import json
-from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 from pydantic import TypeAdapter
 
-from chainable_dictionary import ChainableDictionary
 from chainable_list import ChainableList
 from file_path_validation import throw_if_file_path_ingredients_invalid_or_not_exists
 from file_reading_and_writing import (
@@ -23,45 +21,11 @@ from rider_stats_dto import RiderStatsDto
 from rider_stats_item import RiderStatsItem
 from team_member_dto import TeamMemberDto
 from team_member_item import TeamMemberItem
-from zwiftpower_90_day_best_watts_dto import ZwiftPower90DayBestWattsDto
-from zwiftpower_90_day_best_watts_item import ZwiftPower90DayBestWattsItem
 
-# A JSON file holds either a list of DTOs or a dictionary of DTOs keyed by id. These adapters validate and serialize those
-# top-level shapes.
-_RIDER_COMPUTE_DTO_DICT_ADAPTER: TypeAdapter[dict[str, RiderComputeDto]] = TypeAdapter(dict[str, RiderComputeDto])
+# A JSON file holds a list of DTOs. These adapters validate and serialize that top-level shape.
 _RIDER_COMPUTE_DTO_LIST_ADAPTER: TypeAdapter[list[RiderComputeDto]] = TypeAdapter(list[RiderComputeDto])
 _RIDER_STATS_DTO_LIST_ADAPTER: TypeAdapter[list[RiderStatsDto]] = TypeAdapter(list[RiderStatsDto])
 _TEAM_MEMBER_DTO_LIST_ADAPTER: TypeAdapter[list[TeamMemberDto]] = TypeAdapter(list[TeamMemberDto])
-_ZWIFTPOWER_90_DAY_BEST_WATTS_DTO_DICT_ADAPTER: TypeAdapter[dict[str, ZwiftPower90DayBestWattsDto]] = TypeAdapter(
-    dict[str, ZwiftPower90DayBestWattsDto]
-)
-
-
-def read_rider_compute_dict_from_json(dirpath: Path, filename: str) -> dict[str, RiderComputeItem]:
-    """
-    Reads a JSON file and deserializes its contents into a dictionary of RiderComputeItem domain objects.
-
-    Args:
-        dirpath: Directory path containing the target file.
-        filename: Name of the JSON file (without extension).
-
-    Returns:
-        A defaultdict of RiderComputeItem instances keyed by rider ID string,
-        defaulting to an empty RiderComputeItem for missing keys.
-
-    Raises:
-        ValueError: If the directory or file path is invalid or the file does not exist.
-    """
-
-    throw_if_file_path_ingredients_invalid_or_not_exists(
-        dirpath, filename, ".json", require_file_exists_for_read=True, validate_dir_and_extension_only=False
-    )
-    text = read_text(dirpath, filename)
-    something = json.loads(text)
-    answer = _RIDER_COMPUTE_DTO_DICT_ADAPTER.validate_python(something, strict=True)
-    return defaultdict(
-        RiderComputeItem, ChainableDictionary(answer).map_values(RiderComputeItem.from_data_transfer_object)
-    )
 
 
 def read_rider_compute_list_from_json(dirpath: Path, filename: str) -> list[RiderComputeItem]:
@@ -105,72 +69,6 @@ def read_team_member_list_from_json(dirpath: Path, filename: str) -> list[TeamMe
     something = json.loads(text)
     answer = _TEAM_MEMBER_DTO_LIST_ADAPTER.validate_python(something, strict=True)
     return TeamMemberItem.from_data_transfer_objects(answer)
-
-
-def read_team_member_dict_from_json(dirpath: Path, filename: str) -> dict[str, TeamMemberItem]:
-    throw_if_file_path_ingredients_invalid_or_not_exists(
-        dirpath, filename, ".json", require_file_exists_for_read=True, validate_dir_and_extension_only=False
-    )
-    answer_as_list = read_team_member_list_from_json(dirpath, filename)
-    return {z.zwift_id: z for z in answer_as_list}
-
-
-def read_zwiftpower_90_day_best_watts_dict_from_json(
-    dirpath: Path, filename: str
-) -> dict[str, ZwiftPower90DayBestWattsItem]:
-    """
-    Reads a JSON file and deserializes its contents into a dictionary of ZwiftPower90DayBestWattsItem domain objects.
-
-    Args:
-        dirpath: Directory path containing the target file.
-        filename: Name of the JSON file (without extension).
-
-    Returns:
-        A defaultdict of ZwiftPower90DayBestWattsItem instances keyed by rider ID string,
-        defaulting to an empty ZwiftPower90DayBestWattsItem for missing keys.
-
-    Raises:
-        ValueError: If the directory or file path is invalid or the file does not exist.
-    """
-
-    throw_if_file_path_ingredients_invalid_or_not_exists(
-        dirpath, filename, ".json", require_file_exists_for_read=True, validate_dir_and_extension_only=False
-    )
-    text = read_text(dirpath, filename)
-    something = json.loads(text)
-    answer = _ZWIFTPOWER_90_DAY_BEST_WATTS_DTO_DICT_ADAPTER.validate_python(something, strict=True)
-    return defaultdict(
-        ZwiftPower90DayBestWattsItem,
-        ChainableDictionary(answer).map_values(ZwiftPower90DayBestWattsItem.from_data_transfer_object),
-    )
-
-
-def write_zwiftpower_90_day_best_watts_dict_to_json(
-    dirpath: Path, filename: str, data: dict[str, ZwiftPower90DayBestWattsItem]
-) -> None:
-    """
-    Serializes and writes a dictionary of ZwiftPower90DayBestWattsItem domain objects to a JSON file.
-
-    Args:
-        dirpath: Directory path where the output file will be written.
-        filename: Name of the JSON file (without extension).
-        data: Dictionary of ZwiftPower90DayBestWattsItem instances keyed by rider ID string.
-
-    Returns:
-        None.
-
-    Raises:
-        ValueError: If the directory or file path is invalid.
-    """
-
-    throw_if_file_path_ingredients_invalid_or_not_exists(
-        dirpath, filename, ".json", require_file_exists_for_read=False, validate_dir_and_extension_only=False
-    )
-    data_as_dict_dto: ChainableDictionary[str, ZwiftPower90DayBestWattsDto] = ChainableDictionary(data).map_values(
-        ZwiftPower90DayBestWattsItem.to_data_transfer_object
-    )
-    text = _ZWIFTPOWER_90_DAY_BEST_WATTS_DTO_DICT_ADAPTER.dump_json(data_as_dict_dto, exclude_none=False).decode()
-    write_text_with_json_file_extension(dirpath, filename, text)
 
 
 def write_rider_stats_list_to_json(dirpath: Path, filename: str, data: list[RiderStatsItem]) -> None:

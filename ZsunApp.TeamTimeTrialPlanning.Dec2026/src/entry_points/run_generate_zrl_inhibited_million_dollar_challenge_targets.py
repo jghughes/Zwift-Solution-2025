@@ -21,7 +21,7 @@ from storage_config import (
     AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST,
     AZURE_CONTAINERNAME_ZSUN,
     DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT,
-    FILENAME_RIDER_COMPUTE_DTO_JSON_DICT,
+    FILENAME_RIDER_COMPUTE_DTO_JSON_LIST,
     FILEPATH_AZURE_CONNECTION_STRINGS,
 )
 from team_time_trial_storage_config import DIRPATH_TEAM_TIME_TRIAL_PUBLIC_DOCUMENTS
@@ -41,7 +41,7 @@ async def generate_team_targets() -> None:
         return
 
     try:
-        throw_if_any_filename_invalid([FILENAME_RIDER_COMPUTE_DTO_JSON_DICT])
+        throw_if_any_filename_invalid([FILENAME_RIDER_COMPUTE_DTO_JSON_LIST])
     except Exception as err:
         print(err)
         return

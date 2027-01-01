@@ -35,13 +35,11 @@ DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT = DIRPATH_RIDER_COMPUTE_DTO
 DIRPATH_RUBBISH_SCRATCHPAD = f"{_stuff_by_jgh_dir_path_stem}rubbish/"  # scratchpad for temporary files during development and everything else temporary
 
 _rider_dto_file_name_prefix = "rider_compute_dto"
-FILENAME_RIDER_COMPUTE_DTO_JSON_DICT = f"{_rider_dto_file_name_prefix}_as_dict.json"
 FILENAME_RIDER_COMPUTE_DTO_JSON_LIST = f"{_rider_dto_file_name_prefix}_as_list.json"
 FILENAME_RIDER_COMPUTE_DTO_XLSX_LIST = f"{_rider_dto_file_name_prefix}_as_list.xlsx"
 FILENAME_RIDER_COMPUTE_DTO_CSV_LIST = f"{_rider_dto_file_name_prefix}_as_list.csv"
 
 _rider_stats_dto_file_name_prefix = "rider_stats_dto"
-FILENAME_RIDER_STATS_DTO_JSON_DICT = f"{_rider_stats_dto_file_name_prefix}_as_dict.json"
 FILENAME_RIDER_STATS_DTO_JSON_LIST = f"{_rider_stats_dto_file_name_prefix}_as_list.json"
 FILENAME_RIDER_STATS_DTO_XLSX_LIST = f"{_rider_stats_dto_file_name_prefix}_as_list.xlsx"
 FILENAME_RIDER_STATS_DTO_CSV_LIST = f"{_rider_stats_dto_file_name_prefix}_as_list.csv"
@@ -50,13 +48,11 @@ FILENAME_ABRIDGED_RIDER_STATS_DTO_JSON_LIST = f"abridged_{FILENAME_RIDER_STATS_D
 FILENAME_ABRIDGED_RIDER_STATS_DTO_XLSX_LIST = f"abridged_{FILENAME_RIDER_STATS_DTO_XLSX_LIST}"
 
 _team_member_dto_file_name_prefix = "team_member_in_drs"
-FILENAME_TEAM_MEMBER_DTO_JSON_DICT = f"{_team_member_dto_file_name_prefix}_as_dict.json"
 FILENAME_TEAM_MEMBER_DTO_JSON_LIST = f"{_team_member_dto_file_name_prefix}_as_list.json"
 FILENAME_TEAM_MEMBER_DTO_XLSX_LIST = f"{_team_member_dto_file_name_prefix}_as_list.xlsx"
 FILENAME_TEAM_MEMBER_DTO_CSV_LIST = f"{_team_member_dto_file_name_prefix}_as_list.csv"
 
 _rider_aliases_dto_file_name_prefix = "rider_aliases_dto"
-FILENAME_RIDER_ALIASES_DTO_JSON_DICT = f"{_rider_aliases_dto_file_name_prefix}_as_dict.json"
 FILENAME_RIDER_ALIASES_DTO_JSON_LIST = f"{_rider_aliases_dto_file_name_prefix}_as_list.json"
 FILENAME_RIDER_ALIASES_DTO_XLSX_LIST = f"{_rider_aliases_dto_file_name_prefix}_as_list.xlsx"
 FILENAME_RIDER_ALIASES_DTO_CSV_LIST = f"{_rider_aliases_dto_file_name_prefix}_as_list.csv"
@@ -65,14 +61,11 @@ AZURE_ACCOUNTNAME_ZSUN = "customerzsun"
 AZURE_CONTAINERNAME_ZSUN = "zsun"
 AZURE_CONTAINERNAME_ZSUN_BACK = "zsun-back"
 
-AZURE_BLOBNAME_RIDER_COMPUTE_DTO_DICT = FILENAME_RIDER_COMPUTE_DTO_JSON_DICT
 AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST = FILENAME_RIDER_COMPUTE_DTO_JSON_LIST
 AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST_AS_CSV = FILENAME_RIDER_COMPUTE_DTO_CSV_LIST
 
-AZURE_BLOBNAME_RIDER_STATS_DTO_DICT = FILENAME_RIDER_STATS_DTO_JSON_DICT
 AZURE_BLOBNAME_RIDER_STATS_DTO_LIST = FILENAME_RIDER_STATS_DTO_JSON_LIST
 AZURE_BLOBNAME_RIDER_STATS_DTO_LIST_AS_CSV = FILENAME_RIDER_STATS_DTO_CSV_LIST
 
-AZURE_BLOBNAME_RIDER_ALIASES_DTO_DICT = FILENAME_RIDER_ALIASES_DTO_JSON_DICT
 AZURE_BLOBNAME_RIDER_ALIASES_DTO_LIST = FILENAME_RIDER_ALIASES_DTO_JSON_LIST
 AZURE_BLOBNAME_RIDER_ALIASES_DTO_LIST_AS_CSV = FILENAME_RIDER_ALIASES_DTO_CSV_LIST

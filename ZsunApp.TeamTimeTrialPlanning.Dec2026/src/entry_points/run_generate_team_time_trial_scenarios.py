@@ -62,7 +62,7 @@ from storage_config import (
     AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST,
     AZURE_CONTAINERNAME_ZSUN,
     DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT,
-    FILENAME_RIDER_COMPUTE_DTO_JSON_DICT,
+    FILENAME_RIDER_COMPUTE_DTO_JSON_LIST,
     FILEPATH_AZURE_CONNECTION_STRINGS,
 )
 from team_exertion_intensity_factors import get_exertion_intensity_factor_for_team
@@ -91,7 +91,7 @@ async def generate_team_time_trial_scenarios(team_name: str) -> None:
         throw_if_any_dirpath_invalid_or_not_exists(
             [Path(DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT), Path(DIRPATH_TEAM_TIME_TRIAL_PUBLIC_DOCUMENTS)]
         )
-        throw_if_any_filename_invalid([FILENAME_RIDER_COMPUTE_DTO_JSON_DICT])
+        throw_if_any_filename_invalid([FILENAME_RIDER_COMPUTE_DTO_JSON_LIST])
 
         _rider_zwift_ids: list[str] = RepositoryOfTeamRosters.get_zwift_ids_of_riders_on_a_team(team_name)
         _intensity_factor = get_exertion_intensity_factor_for_team(team_name)

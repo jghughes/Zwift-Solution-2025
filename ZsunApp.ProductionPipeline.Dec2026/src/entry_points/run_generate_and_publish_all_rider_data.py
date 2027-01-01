@@ -3,10 +3,10 @@ N.B. THIS CONCISE TOOL IS USED DIRECTLY IN THE BRUTE PRODUCTION
 PIPELINE. It builds on all the previous tools.
 
 Each time a batch of raw data is received from DaveK, run this script (main)
-to generate a master JSON dictionary file of all actively racing club
+to generate a master JSON list file of all actively racing club
 members, with all relevant data aggregated in a RiderComputeItem for each
 rider. A batch of raw data consists of several thousand files.
-The master JSON dictionary file for July 2025 data contains 431 riders.
+The master JSON list file for July 2025 data contains 431 riders.
 
 Copy the JSON file manually into the data folder,
 carefully following the naming convention there and updating
@@ -34,11 +34,10 @@ The script performs the following steps:
 
 Important note about ordering and responsibilities:
 - Sorting of domain items and mapping to DTOs is performed by the caller
-  (`main`). `export_and_upload_dtos` expects an
-  insertion-ordered dict whose values are DTO instances (pydantic models).
-- `export_and_upload_dtos` is responsible only for serializing the DTOs as a JSON dictionary and a JSON list
-  (using the supplied Pydantic TypeAdapters), writing the JSON/XLSX files and uploading the
-  JSON blobs (including dated archive copies) to Azure. It intentionally does
+  (`main`). `export_and_upload_dtos` expects an ordered list of DTO instances (pydantic models).
+- `export_and_upload_dtos` is responsible only for serializing the DTOs as a JSON list
+  (using the supplied Pydantic TypeAdapter), writing the JSON/XLSX/CSV files and uploading the
+  JSON and CSV blobs (including dated archive copies) to Azure. It intentionally does
   not perform sorting or domain->DTO mapping; those responsibilities belong
   to the caller so ordering semantics are explicit and under caller control.
 
@@ -57,7 +56,6 @@ from pydantic import TypeAdapter
 
 from application_exceptions import AlertMessageError
 from azure_blob_text_publishing import upload_text_to_blob_storage_in_azure
-from chainable_dictionary import ChainableDictionary
 from chainable_list import ChainableList
 from file_path_validation import throw_if_any_dirpath_invalid_or_not_exists, throw_if_any_filename_invalid
 from file_reading_and_writing import (
@@ -82,13 +80,10 @@ from rider_stats_item import RiderStatsItem
 from route_item import RouteItem
 from storage_config import (
     AZURE_ACCOUNTNAME_ZSUN,
-    AZURE_BLOBNAME_RIDER_ALIASES_DTO_DICT,
     AZURE_BLOBNAME_RIDER_ALIASES_DTO_LIST,
     AZURE_BLOBNAME_RIDER_ALIASES_DTO_LIST_AS_CSV,
-    AZURE_BLOBNAME_RIDER_COMPUTE_DTO_DICT,
     AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST,
     AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST_AS_CSV,
-    AZURE_BLOBNAME_RIDER_STATS_DTO_DICT,
     AZURE_BLOBNAME_RIDER_STATS_DTO_LIST,
     AZURE_BLOBNAME_RIDER_STATS_DTO_LIST_AS_CSV,
     AZURE_CONTAINERNAME_ZSUN,
@@ -102,15 +97,12 @@ from storage_config import (
     DIRPATH_ZWIFTPOWER_90_DAY_BEST_FILES,
     DIRPATH_ZWIFTRACINGAPP_FILES,
     FILENAME_RIDER_ALIASES_DTO_CSV_LIST,
-    FILENAME_RIDER_ALIASES_DTO_JSON_DICT,
     FILENAME_RIDER_ALIASES_DTO_JSON_LIST,
     FILENAME_RIDER_ALIASES_DTO_XLSX_LIST,
     FILENAME_RIDER_COMPUTE_DTO_CSV_LIST,
-    FILENAME_RIDER_COMPUTE_DTO_JSON_DICT,
     FILENAME_RIDER_COMPUTE_DTO_JSON_LIST,
     FILENAME_RIDER_COMPUTE_DTO_XLSX_LIST,
     FILENAME_RIDER_STATS_DTO_CSV_LIST,
-    FILENAME_RIDER_STATS_DTO_JSON_DICT,
     FILENAME_RIDER_STATS_DTO_JSON_LIST,
     FILENAME_RIDER_STATS_DTO_XLSX_LIST,
     FILENAME_TEAM_MEMBER_DTO_JSON_LIST,
@@ -127,7 +119,6 @@ async def main(route_name: str) -> None:
             [
                 Path(DIRPATH_ZWIFT_FILES),
                 Path(DIRPATH_ZWIFTRACINGAPP_FILES),
-                # Path(DIRPATH_ZWIFTPOWER_PROFILE_PAGE),
                 Path(DIRPATH_ZWIFTPOWER_90_DAY_BEST_FILES),
                 Path(DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT),
                 Path(DIRPATH_RIDER_ALIASES_DTO),
@@ -140,9 +131,9 @@ async def main(route_name: str) -> None:
     try:
         throw_if_any_filename_invalid(
             [
-                FILENAME_RIDER_COMPUTE_DTO_JSON_DICT,
+                FILENAME_RIDER_COMPUTE_DTO_JSON_LIST,
                 FILENAME_RIDER_COMPUTE_DTO_XLSX_LIST,
-                FILENAME_RIDER_ALIASES_DTO_JSON_DICT,
+                FILENAME_RIDER_ALIASES_DTO_JSON_LIST,
                 FILENAME_RIDER_ALIASES_DTO_XLSX_LIST,
             ]
         )
@@ -171,20 +162,20 @@ async def main(route_name: str) -> None:
     print(f"ended up with {rider_repository.get_count_of_rider_compute_items()} curve fitted computed riders.")
 
     print(
-        "\nBuilding DTO dicts for Task #1 (RiderComputeItem), Task #2 (RiderStatsItem) and Task #3 (RiderAliasesItem)..."
+        "\nBuilding DTO lists for Task #1 (RiderComputeItem), Task #2 (RiderStatsItem) and Task #3 (RiderAliasesItem)..."
     )
 
     items_rb = rider_repository.get_rider_compute_items_by_zwift_id(None)
     sorted_items_rb = (
-        ChainableList(items_rb.items())
+        ChainableList(items_rb.values())
         .order_by(
-            lambda kv: kv[1].get_zwiftpower_ftp_wkg() if hasattr(kv[1], "get_zwiftpower_ftp_wkg") else 0.0,
+            lambda item: item.get_zwiftpower_ftp_wkg() if hasattr(item, "get_zwiftpower_ftp_wkg") else 0.0,
             descending=True,  # highest w/kg first
         )
-        .then_by(lambda kv: kv[1].name.casefold())  # ties: alphabetical by name
+        .then_by(lambda item: item.name.casefold())  # ties: alphabetical by name
     )
-    dto_dict_rb = ChainableDictionary(sorted_items_rb).map_values(RiderComputeItem.to_data_transfer_object)
-    for row_num, (_, item) in enumerate(dto_dict_rb.items(), start=1):
+    dto_list_rb = RiderComputeItem.to_data_transfer_objects(sorted_items_rb)
+    for row_num, item in enumerate(dto_list_rb, start=1):
         item.row = row_num
 
     def _safe_zwift_zftp_wkg(value_obj: RiderStatsItem) -> float:
@@ -198,23 +189,23 @@ async def main(route_name: str) -> None:
 
     items_rs = rider_repository.get_rider_stats_items_by_zwift_id(None)
     sorted_items_rs = (
-        ChainableList(items_rs.items())
-        .order_by(lambda kv: _safe_zwift_zftp_wkg(kv[1]), descending=True)  # highest w/kg first
-        .then_by(lambda kv: kv[1].name.casefold())  # ties: alphabetical by name
+        ChainableList(items_rs.values())
+        .order_by(_safe_zwift_zftp_wkg, descending=True)  # highest w/kg first
+        .then_by(lambda item: item.name.casefold())  # ties: alphabetical by name
     )
 
-    dto_dict_rs = ChainableDictionary(sorted_items_rs).map_values(RiderStatsItem.to_data_transfer_object)
-    for row_num, (_, rs_item) in enumerate(dto_dict_rs.items(), start=1):
+    dto_list_rs = RiderStatsItem.to_data_transfer_objects(sorted_items_rs)
+    for row_num, rs_item in enumerate(dto_list_rs, start=1):
         rs_item.row = row_num
 
     items_ra = rider_repository.get_rider_aliases_items_by_zwift_id(None)
     sorted_items_ra = (
-        ChainableList(items_ra.items())
-        .order_by(lambda kv: kv[1].alias_rider_stats_item.casefold())  # alphabetical by name
-        .then_by(lambda kv: kv[0])  # ties: by zwift id
+        ChainableList(items_ra.values())
+        .order_by(lambda item: item.alias_rider_stats_item.casefold())  # alphabetical by name
+        .then_by(lambda item: item.zwift_id)  # ties: by zwift id
     )
-    dto_dict_ra = ChainableDictionary(sorted_items_ra).map_values(RiderAliasesItem.to_data_transfer_object)
-    for row_num, (_, ra_item) in enumerate(dto_dict_ra.items(), start=1):
+    dto_list_ra = RiderAliasesItem.to_data_transfer_objects(sorted_items_ra)
+    for row_num, ra_item in enumerate(dto_list_ra, start=1):
         ra_item.row = row_num
 
     # Tasks #1, #2 and #3 write to independent directories and blobs — run concurrently.
@@ -224,43 +215,34 @@ async def main(route_name: str) -> None:
     # fmt: off
     await asyncio.gather(
         export_and_upload_dtos(
-            dto_by_key          = dto_dict_rb,
-            dict_adapter        = TypeAdapter(dict[str, RiderComputeDto]),
+            dto_list            = dto_list_rb,
             list_adapter        = TypeAdapter(list[RiderComputeDto]),
             output_dir          = DIRPATH_RIDER_COMPUTE_DTO,
-            json_dict_filename  = FILENAME_RIDER_COMPUTE_DTO_JSON_DICT,
             json_list_filename  = FILENAME_RIDER_COMPUTE_DTO_JSON_LIST,
             excel_list_filename = FILENAME_RIDER_COMPUTE_DTO_XLSX_LIST,
             csv_list_filename   = FILENAME_RIDER_COMPUTE_DTO_CSV_LIST,
-            json_dict_blobname  = AZURE_BLOBNAME_RIDER_COMPUTE_DTO_DICT,
             json_list_blobname  = AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST,
             csv_list_blobname   = AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST_AS_CSV,
             logger              = logger,
         ),
         export_and_upload_dtos(
-            dto_by_key          = dto_dict_rs,
-            dict_adapter        = TypeAdapter(dict[str, RiderStatsDto]),
+            dto_list            = dto_list_rs,
             list_adapter        = TypeAdapter(list[RiderStatsDto]),
             output_dir          = DIRPATH_RIDER_STATS_DTO,
-            json_dict_filename  = FILENAME_RIDER_STATS_DTO_JSON_DICT,
             json_list_filename  = FILENAME_RIDER_STATS_DTO_JSON_LIST,
             excel_list_filename = FILENAME_RIDER_STATS_DTO_XLSX_LIST,
             csv_list_filename   = FILENAME_RIDER_STATS_DTO_CSV_LIST,
-            json_dict_blobname  = AZURE_BLOBNAME_RIDER_STATS_DTO_DICT,
             json_list_blobname  = AZURE_BLOBNAME_RIDER_STATS_DTO_LIST,
             csv_list_blobname   = AZURE_BLOBNAME_RIDER_STATS_DTO_LIST_AS_CSV,
             logger              = logger,
         ),
         export_and_upload_dtos(
-            dto_by_key          = dto_dict_ra,
-            dict_adapter        = TypeAdapter(dict[str, RiderAliasesDto]),
+            dto_list            = dto_list_ra,
             list_adapter        = TypeAdapter(list[RiderAliasesDto]),
             output_dir          = DIRPATH_RIDER_ALIASES_DTO,
-            json_dict_filename  = FILENAME_RIDER_ALIASES_DTO_JSON_DICT,
             json_list_filename  = FILENAME_RIDER_ALIASES_DTO_JSON_LIST,
             excel_list_filename = FILENAME_RIDER_ALIASES_DTO_XLSX_LIST,
             csv_list_filename   = FILENAME_RIDER_ALIASES_DTO_CSV_LIST,
-            json_dict_blobname  = AZURE_BLOBNAME_RIDER_ALIASES_DTO_DICT,
             json_list_blobname  = AZURE_BLOBNAME_RIDER_ALIASES_DTO_LIST,
             csv_list_blobname   = AZURE_BLOBNAME_RIDER_ALIASES_DTO_LIST_AS_CSV,
             logger              = logger,
@@ -272,55 +254,44 @@ async def main(route_name: str) -> None:
 
 
 async def export_and_upload_dtos(
-    dto_by_key: dict[str, Any],
-    dict_adapter: TypeAdapter[Any],
+    dto_list: list[Any],
     list_adapter: TypeAdapter[Any],
     output_dir: str,
-    json_dict_filename: str,
     json_list_filename: str,
     excel_list_filename: str,
     csv_list_filename: str,
-    json_dict_blobname: str,
     json_list_blobname: str,
     csv_list_blobname: str,
     logger: logging.Logger,
 ) -> None:
     """
-    Expects `dto_by_key` to be an insertion-ordered dict mapping id -> DTO (pydantic model).
-    Serializes DTOs to two JSON formats (dict & list), writes an Excel file, and uploads
-    both JSON blobs (and dated archive copies) to Azure.
+    Expects `dto_list` to be an ordered list of DTOs (pydantic models).
+    Serializes the DTOs to JSON, writes JSON, Excel and CSV files, and uploads
+    the JSON and CSV blobs (and dated archive copies) to Azure.
     """
     try:
         # Basic validation
-        if not isinstance(dto_by_key, dict):
-            raise TypeError("dto_by_key must be a dict[str, DTO]")
+        if not isinstance(dto_list, list):
+            raise TypeError("dto_list must be a list[DTO]")
 
         # Defensive: ensure DTOs provide the pydantic API used below
-        for key, dto in dto_by_key.items():
+        for index, dto in enumerate(dto_list):
             if not hasattr(dto, "model_dump") or not hasattr(dto, "model_fields"):
-                raise TypeError(f"Value for key '{key}' is not a compatible DTO (missing model_dump/model_fields)")
+                raise TypeError(f"Item at index {index} is not a compatible DTO (missing model_dump/model_fields)")
 
-        # Serialize as a JSON dictionary (preserves ordering)
-        dto_dict_json = dict_adapter.dump_json(dto_by_key, exclude_none=False).decode()
-
-        # Serialize as a JSON list
-        dto_list = list(dto_by_key.values())
         dto_list_json = list_adapter.dump_json(dto_list, exclude_none=False).decode()
 
-        logger.info(f"Serialized {len(dto_by_key)} DTOs.")
+        logger.info(f"Serialized {len(dto_list)} DTOs.")
     except Exception as e:
         logger.error(f"Error during serialization: {e}", exc_info=True)
         raise
 
     try:
-        # Write JSON files for dict and list formats
-        write_text_with_json_file_extension(Path(output_dir), json_dict_filename, dto_dict_json)
         write_text_with_json_file_extension(Path(output_dir), json_list_filename, dto_list_json)
-        print(f"Saved JSON file: {json_dict_filename}")
         print(f"Saved JSON file: {json_list_filename}")
-        logger.info("JSON files written successfully.")
+        logger.info("JSON file written successfully.")
     except Exception as e:
-        logger.error(f"Error writing JSON files: {e}", exc_info=True)
+        logger.error(f"Error writing JSON file: {e}", exc_info=True)
         raise
 
     dto_list_dataframe_column_order = list(dto_list[0].model_fields.keys())
@@ -329,7 +300,7 @@ async def export_and_upload_dtos(
     dto_list_as_csv = dto_list_as_dataframe.to_csv(index=False)
 
     try:
-        # Write Excel file for list format (dict-root doesn't lend itself to tabular format)
+        # Write Excel file
         write_dataframe_as_xlsx_file(Path(output_dir), excel_list_filename, dto_list_as_dataframe)
         print(f"Saved .xlsx file: {excel_list_filename}")
         logger.info("Excel file written successfully.")
@@ -338,7 +309,7 @@ async def export_and_upload_dtos(
         raise
 
     try:
-        # Write csv file for list format (dict-root doesn't lend itself to tabular format)
+        # Write csv file
         write_dataframe_as_csv_file(Path(output_dir), csv_list_filename, dto_list_as_dataframe)
         print(f"Saved CSV file: {csv_list_filename}")
         logger.info("CSV file written successfully.")
@@ -351,20 +322,13 @@ async def export_and_upload_dtos(
 
         # Upload dated archive copies to Azure (separate container for archival storage, not used by live apps)
         date: str = format_timestamp_as_yyyy_mm_dd()
-        archived_dict_blob_name = f"{date}_{json_dict_blobname}"
         archived_list_blob_name = f"{date}_{json_list_blobname}"
         archived_list_blob_as_csv_name = f"{date}_{csv_list_blobname}"
 
-        # All five uploads are independent — fire them concurrently.
+        # All three uploads are independent — fire them concurrently.
         upload_results = await asyncio.gather(
             upload_text_to_blob_storage_in_azure(
-                AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_ZSUN, json_dict_blobname, dto_dict_json
-            ),
-            upload_text_to_blob_storage_in_azure(
                 AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_ZSUN, json_list_blobname, dto_list_json
-            ),
-            upload_text_to_blob_storage_in_azure(
-                AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_ZSUN_BACK, archived_dict_blob_name, dto_dict_json
             ),
             upload_text_to_blob_storage_in_azure(
                 AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_ZSUN_BACK, archived_list_blob_name, dto_list_json
@@ -375,11 +339,9 @@ async def export_and_upload_dtos(
         )
 
         upload_log = [
-            (upload_results[0], len(dto_dict_json.encode("utf-8"))),
+            (upload_results[0], len(dto_list_json.encode("utf-8"))),
             (upload_results[1], len(dto_list_json.encode("utf-8"))),
-            (upload_results[2], len(dto_dict_json.encode("utf-8"))),
-            (upload_results[3], len(dto_list_json.encode("utf-8"))),
-            (upload_results[4], len(dto_list_as_csv.encode("utf-8"))),
+            (upload_results[2], len(dto_list_as_csv.encode("utf-8"))),
         ]
         for url, size in upload_log:
             msg = f"Uploaded blob: {url} ({format_byte_count_for_display(size)})"

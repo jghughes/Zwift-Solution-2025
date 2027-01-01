@@ -31,7 +31,7 @@ from storage_config import (
     DIRPATH_RUBBISH_SCRATCHPAD,
     DIRPATH_VISUAL_STUDIO_PYTHON_PROJECT,
     DIRPATH_ZWIFTPOWER_90_DAY_BEST_FILES,
-    FILENAME_RIDER_COMPUTE_DTO_JSON_DICT,
+    FILENAME_RIDER_COMPUTE_DTO_JSON_LIST,
 )
 from team_rider_lookups import (
     get_rider_nick_name_from_zwift_id,
@@ -58,7 +58,7 @@ def validate_dirpaths_and_filenames() -> None:
             Path(DIRPATH_RUBBISH_SCRATCHPAD),
         ]
     )
-    throw_if_any_filename_invalid([FILENAME_RIDER_COMPUTE_DTO_JSON_DICT])
+    throw_if_any_filename_invalid([FILENAME_RIDER_COMPUTE_DTO_JSON_LIST])
 
 
 def plot_chart_for_single_rider(
@@ -386,15 +386,15 @@ if __name__ == "__main__":
             dayton_danielson,
             # brent_huser,
             curtis_repen,
-            david_evanetich,
+            # david_evanetich,
             # kent_johnson,
             # bill_henson,
             # mark_b,
             # tony_chang,
             deesh_bhattal,
-            john_hughes,
+            # john_hughes,
         ]
-        _zwift_id_of_rider_to_plot_individually: str = kent_johnson
+        _zwift_id_of_rider_to_plot_individually: str = curtis_repen
         start_time = time.time()
         main(_team_name, _zwift_ids_of_riders_to_compare, _zwift_id_of_rider_to_plot_individually)
         end_time = time.time()
