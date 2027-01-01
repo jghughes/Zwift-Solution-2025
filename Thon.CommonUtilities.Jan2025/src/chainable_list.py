@@ -13,6 +13,49 @@ type _NaPosition = Literal["first", "last"]
 type _Ordering[T] = tuple[Callable[[T], SupportsRichComparison | None], bool, _NaPosition | None]
 
 
+def _sorted_by_orderings[T](items: Iterable[T], orderings: tuple[_Ordering[T], ...]) -> list[T]:
+    """
+    Stable multi-key sort: sorting by the last key first lets each earlier key take precedence.
+    Used by ChainableList.order_by and ChainableOrderedList.then_by.
+    """
+    result = list(items)
+    for key, descending, na_position in reversed(orderings):
+
+        def sort_key(
+            item: T,
+            key: Callable[[T], SupportsRichComparison | None] = key,
+            descending: bool = descending,
+            na_position: _NaPosition | None = na_position,
+        ) -> tuple[int, SupportsRichComparison]:
+            value = key(item)
+            if na_position is None:
+                if value is None:
+                    raise ValueError("order_by and then_by do not accept a None key unless na_position is given")
+                return 0, value
+            # A reversed sort flips the rank, so the Nones still land where na_position says.
+            nones_rank_high = (na_position == "last") != descending
+            if value is None:
+                return (1 if nones_rank_high else 0), 0
+            return (0 if nones_rank_high else 1), value
+
+        result.sort(key=sort_key, reverse=descending)
+    return result
+
+
+def _checked_key[T](
+    key: Callable[[T], SupportsRichComparison], operation: str
+) -> Callable[[T], SupportsRichComparison]:
+    """Wraps a key selector so that a None result raises ValueError. Used by the min/max and numeric aggregates."""
+
+    def checked(item: T) -> SupportsRichComparison:
+        value = key(item)
+        if value is None:
+            raise ValueError(f"{operation} does not accept a None key")
+        return value
+
+    return checked
+
+
 class ChainableList[T](list[T]):
     """
     A regular list with LINQ-style conveniences added. Every ChainableList is a list: all inherited
@@ -278,7 +321,7 @@ class ChainableList[T](list[T]):
             TypeError: If two keys cannot be compared with each other.
         """
         orderings: tuple[_Ordering[T], ...] = ((key, descending, na_position),)
-        return ChainableOrderedList(_sorted(self, orderings), orderings)
+        return ChainableOrderedList(_sorted_by_orderings(self, orderings), orderings)
 
     def group_by[K](self, key: Callable[[T], K]) -> dict[K, ChainableList[T]]:
         """
@@ -313,44 +356,6 @@ class ChainableList[T](list[T]):
                 raise ValueError(f"to_dictionary found a duplicate key: {item_key!r}")
             result[item_key] = item if value is None else value(item)
         return cast("dict[K, V] | dict[K, T]", result)
-
-
-def _checked_key[T](
-    key: Callable[[T], SupportsRichComparison], operation: str
-) -> Callable[[T], SupportsRichComparison]:
-    def checked(item: T) -> SupportsRichComparison:
-        value = key(item)
-        if value is None:
-            raise ValueError(f"{operation} does not accept a None key")
-        return value
-
-    return checked
-
-
-def _sorted[T](items: Iterable[T], orderings: tuple[_Ordering[T], ...]) -> list[T]:
-    """Stable multi-key sort: sorting by the last key first lets each earlier key take precedence."""
-    result = list(items)
-    for key, descending, na_position in reversed(orderings):
-
-        def sort_key(
-            item: T,
-            key: Callable[[T], SupportsRichComparison | None] = key,
-            descending: bool = descending,
-            na_position: _NaPosition | None = na_position,
-        ) -> tuple[int, SupportsRichComparison]:
-            value = key(item)
-            if na_position is None:
-                if value is None:
-                    raise ValueError("order_by and then_by do not accept a None key unless na_position is given")
-                return 0, value
-            # A reversed sort flips the rank, so the Nones still land where na_position says.
-            nones_rank_high = (na_position == "last") != descending
-            if value is None:
-                return (1 if nones_rank_high else 0), 0
-            return (0 if nones_rank_high else 1), value
-
-        result.sort(key=sort_key, reverse=descending)
-    return result
 
 
 class ChainableOrderedList[T](ChainableList[T]):
@@ -400,4 +405,4 @@ class ChainableOrderedList[T](ChainableList[T]):
         if not self._orderings:
             raise ValueError("then_by must follow order_by or then_by directly")
         orderings: tuple[_Ordering[T], ...] = (*self._orderings, (key, descending, na_position))
-        return ChainableOrderedList(_sorted(self, orderings), orderings)
+        return ChainableOrderedList(_sorted_by_orderings(self, orderings), orderings)

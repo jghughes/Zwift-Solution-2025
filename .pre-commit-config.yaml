@@ -68,6 +68,15 @@ repos:
         language: system
         files: \.(py|pyproj|toml)$
         pass_filenames: false
+      # Bottom-up function layout (shared helpers on top, single-use helpers above their caller, main last). Modules that
+      # predate the rule are listed in Thon.SolutionTools.Nov2026/function_layout_baseline.txt; the list may only shrink.
+      # To see the full to-do list: .venv\Scripts\python Thon.SolutionTools.Nov2026\src\check_function_layout.py --report
+      - id: function-layout
+        name: function layout
+        entry: .venv\\Scripts\\python.exe Thon.SolutionTools.Nov2026/src/check_function_layout.py
+        language: system
+        files: \.py$
+        pass_filenames: false
       - id: ruff-check
         name: ruff check
         entry: .venv\\Scripts\\python.exe -m ruff check --fix

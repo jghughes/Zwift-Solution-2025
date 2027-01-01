@@ -1,3 +1,15 @@
+"""Enforce the solution's layering: a project may import only from itself and the layers below it.
+
+WHY: the layers (see "Solution layout and naming" in .github/copilot-instructions.md) keep generic libraries free of
+ZSUN code and stop the apps depending on each other. Because every source folder is a bare-name import root, nothing in
+Python itself stops an upward import, so this test reads the imports with ``ast`` and fails on one. It also rejects
+circular imports between modules, which bare-name imports would otherwise turn into confusing runtime errors.
+
+WHERE IT RUNS: as an ordinary pytest test. Locally in the ``pytest`` pre-push hook, and in CI in the "Pre-push stage
+hooks" step of .github/workflows/python-ci.yml. A new project must be added to the table below or the layering
+is not checked for it.
+"""
+
 import ast
 from pathlib import Path
 

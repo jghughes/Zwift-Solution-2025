@@ -21,12 +21,8 @@ __all__ = [
 ]
 
 
-def _status_or_default(ex: Exception, default: int) -> int:
-    status_code = getattr(ex, "status_code", None)
-    return status_code if isinstance(status_code, int) else default
-
-
 def _azure_details(ex: Exception, failure: str) -> dict[str, Any]:
+    """The `details` for a translated exception: the failure message plus the Azure error and status codes, if any."""
     details: dict[str, Any] = {"failure": str(failure)}
     error_code = getattr(ex, "error_code", None)
     status_code = getattr(ex, "status_code", None)
@@ -49,6 +45,12 @@ def map_azure_client_authentication_error(ex: Exception, failure: str) -> NoRetu
     raise AuthenticationError(
         message=f"AzureMessage: {ex!s}", details={"failure": str(failure)}, inner_exception=ex, http_status=401
     ) from ex
+
+
+def _status_or_default(ex: Exception, default: int) -> int:
+    """The HTTP status code carried by the Azure exception, or `default` if it has none; for map_azure_http_response_error."""
+    status_code = getattr(ex, "status_code", None)
+    return status_code if isinstance(status_code, int) else default
 
 
 def map_azure_http_response_error(ex: Exception, failure: str) -> NoReturn:

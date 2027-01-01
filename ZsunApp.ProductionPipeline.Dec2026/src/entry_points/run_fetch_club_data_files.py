@@ -22,6 +22,43 @@ from storage_config import (
 from zwiftid_named_file_fetcher import download_and_save_many_files_to_hard_drive_async
 
 
+async def _fetch_and_save_files(
+    list_of_fetch_urls: list[str],
+    save_dirpath: str,
+    concurrency: int = 20,
+    http_client: httpx.AsyncClient | None = None,
+) -> list[Path]:
+    """
+    Fetches files from the given URLs and saves them to the specified directory.
+    Prints summary information and returns the list of discovered files.
+    Used by _go_fetch_thousands_of_files_from_dk_v2 for the membership list and each kind of file.
+
+    Args:
+        list_of_fetch_urls (list[str]): List of file URLs to download.
+        save_dirpath (str): Directory path to save the files.
+        concurrency (int, optional): Number of concurrent downloads. Defaults to 20.
+        http_client (httpx.AsyncClient | None, optional): Shared client to reuse across fetches.
+
+    Returns:
+        list[Path]: List of Path objects for the discovered files.
+    """
+    start_time = time.time()
+
+    throw_if_no_internet_connection()
+
+    await download_and_save_many_files_to_hard_drive_async(
+        list_of_fetch_urls, save_dirpath, None, concurrency, http_client
+    )
+    elapsed = time.time() - start_time
+
+    files_in_save_destination = list_file_paths_recursive(Path(save_dirpath), "*.json")
+    print(f"I/O duration        : {format_elapsed_seconds_for_display(elapsed)}")
+    print(f"files in save folder: {len(files_in_save_destination)}")
+    print(f"save dirpath        : {save_dirpath}")
+
+    return files_in_save_destination
+
+
 # HEAP POWERFUL TOOL
 async def _go_fetch_thousands_of_files_from_dk_v2() -> None:
     print(
@@ -60,42 +97,6 @@ async def _go_fetch_thousands_of_files_from_dk_v2() -> None:
                 urls_for_racing_app_files, DIRPATH_ZWIFTRACINGAPP_FILES, concurrency=20, http_client=shared_client
             ),
         )
-
-
-async def _fetch_and_save_files(
-    list_of_fetch_urls: list[str],
-    save_dirpath: str,
-    concurrency: int = 20,
-    http_client: httpx.AsyncClient | None = None,
-) -> list[Path]:
-    """
-    Fetches files from the given URLs and saves them to the specified directory.
-    Prints summary information and returns the list of discovered files.
-
-    Args:
-        list_of_fetch_urls (list[str]): List of file URLs to download.
-        save_dirpath (str): Directory path to save the files.
-        concurrency (int, optional): Number of concurrent downloads. Defaults to 20.
-        http_client (httpx.AsyncClient | None, optional): Shared client to reuse across fetches.
-
-    Returns:
-        list[Path]: List of Path objects for the discovered files.
-    """
-    start_time = time.time()
-
-    throw_if_no_internet_connection()
-
-    await download_and_save_many_files_to_hard_drive_async(
-        list_of_fetch_urls, save_dirpath, None, concurrency, http_client
-    )
-    elapsed = time.time() - start_time
-
-    files_in_save_destination = list_file_paths_recursive(Path(save_dirpath), "*.json")
-    print(f"I/O duration        : {format_elapsed_seconds_for_display(elapsed)}")
-    print(f"files in save folder: {len(files_in_save_destination)}")
-    print(f"save dirpath        : {save_dirpath}")
-
-    return files_in_save_destination
 
 
 # main runner

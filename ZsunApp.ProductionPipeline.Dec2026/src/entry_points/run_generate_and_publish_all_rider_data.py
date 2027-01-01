@@ -109,6 +109,107 @@ from storage_config import (
 )
 
 
+async def _export_and_upload_dtos(
+    dto_list: list[Any],
+    list_adapter: TypeAdapter[Any],
+    output_dir: str,
+    json_list_filename: str,
+    excel_list_filename: str,
+    csv_list_filename: str,
+    json_list_blobname: str,
+    csv_list_blobname: str,
+    logger: logging.Logger,
+) -> None:
+    """
+    Used by main once for each of the three DTO lists (compute, stats and aliases).
+    Expects `dto_list` to be an ordered list of DTOs (pydantic models).
+    Serializes the DTOs to JSON, writes JSON, Excel and CSV files, and uploads
+    the JSON and CSV blobs (and dated archive copies) to Azure.
+    """
+    try:
+        # Basic validation
+        if not isinstance(dto_list, list):
+            raise TypeError("dto_list must be a list[DTO]")
+
+        # Defensive: ensure DTOs provide the pydantic API used below
+        for index, dto in enumerate(dto_list):
+            if not hasattr(dto, "model_dump") or not hasattr(dto, "model_fields"):
+                raise TypeError(f"Item at index {index} is not a compatible DTO (missing model_dump/model_fields)")
+
+        dto_list_json = list_adapter.dump_json(dto_list, exclude_none=False).decode()
+
+        logger.info(f"Serialized {len(dto_list)} DTOs.")
+    except Exception as e:
+        logger.error(f"Error during serialization: {e}", exc_info=True)
+        raise
+
+    try:
+        write_text_with_json_file_extension(Path(output_dir), json_list_filename, dto_list_json)
+        print(f"Saved JSON file: {json_list_filename}")
+        logger.info("JSON file written successfully.")
+    except Exception as e:
+        logger.error(f"Error writing JSON file: {e}", exc_info=True)
+        raise
+
+    dto_list_dataframe_column_order = list(dto_list[0].model_fields.keys())
+    dto_list_dataframe_rows = [dto.model_dump(exclude_none=False) for dto in dto_list]
+    dto_list_as_dataframe = pd.DataFrame(dto_list_dataframe_rows, columns=dto_list_dataframe_column_order)
+    dto_list_as_csv = dto_list_as_dataframe.to_csv(index=False)
+
+    try:
+        # Write Excel file
+        write_dataframe_as_xlsx_file(Path(output_dir), excel_list_filename, dto_list_as_dataframe)
+        print(f"Saved .xlsx file: {excel_list_filename}")
+        logger.info("Excel file written successfully.")
+    except Exception as e:
+        logger.error(f"Error writing .xlsx file: {e}", exc_info=True)
+        raise
+
+    try:
+        # Write csv file
+        write_dataframe_as_csv_file(Path(output_dir), csv_list_filename, dto_list_as_dataframe)
+        print(f"Saved CSV file: {csv_list_filename}")
+        logger.info("CSV file written successfully.")
+    except Exception as e:
+        logger.error(f"Error writing CSV file: {e}", exc_info=True)
+        raise
+
+    try:
+        throw_if_no_internet_connection()
+
+        # Upload dated archive copies to Azure (separate container for archival storage, not used by live apps)
+        date: str = format_timestamp_as_yyyy_mm_dd()
+        archived_list_blob_name = f"{date}_{json_list_blobname}"
+        archived_list_blob_as_csv_name = f"{date}_{csv_list_blobname}"
+
+        # All three uploads are independent — fire them concurrently.
+        upload_results = await asyncio.gather(
+            upload_text_to_blob_storage_in_azure(
+                AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_ZSUN, json_list_blobname, dto_list_json
+            ),
+            upload_text_to_blob_storage_in_azure(
+                AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_ZSUN_BACK, archived_list_blob_name, dto_list_json
+            ),
+            upload_text_to_blob_storage_in_azure(
+                AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_ZSUN_BACK, archived_list_blob_as_csv_name, dto_list_as_csv
+            ),
+        )
+
+        upload_log = [
+            (upload_results[0], len(dto_list_json.encode("utf-8"))),
+            (upload_results[1], len(dto_list_json.encode("utf-8"))),
+            (upload_results[2], len(dto_list_as_csv.encode("utf-8"))),
+        ]
+        for url, size in upload_log:
+            msg = f"Uploaded blob: {url} ({format_byte_count_for_display(size)})"
+            print(msg)
+            logger.info(msg)
+
+    except Exception as e:
+        logger.error(f"Error uploading to Azure: {e}", exc_info=True)
+        raise
+
+
 # HEAP POWERFUL TOOL
 async def main(route_name: str) -> None:
     print("starting script\n")
@@ -251,106 +352,6 @@ async def main(route_name: str) -> None:
     # fmt: on
 
     print("\nwork complete. consult the log files for details.\nyou may close the app. thank you.")
-
-
-async def _export_and_upload_dtos(
-    dto_list: list[Any],
-    list_adapter: TypeAdapter[Any],
-    output_dir: str,
-    json_list_filename: str,
-    excel_list_filename: str,
-    csv_list_filename: str,
-    json_list_blobname: str,
-    csv_list_blobname: str,
-    logger: logging.Logger,
-) -> None:
-    """
-    Expects `dto_list` to be an ordered list of DTOs (pydantic models).
-    Serializes the DTOs to JSON, writes JSON, Excel and CSV files, and uploads
-    the JSON and CSV blobs (and dated archive copies) to Azure.
-    """
-    try:
-        # Basic validation
-        if not isinstance(dto_list, list):
-            raise TypeError("dto_list must be a list[DTO]")
-
-        # Defensive: ensure DTOs provide the pydantic API used below
-        for index, dto in enumerate(dto_list):
-            if not hasattr(dto, "model_dump") or not hasattr(dto, "model_fields"):
-                raise TypeError(f"Item at index {index} is not a compatible DTO (missing model_dump/model_fields)")
-
-        dto_list_json = list_adapter.dump_json(dto_list, exclude_none=False).decode()
-
-        logger.info(f"Serialized {len(dto_list)} DTOs.")
-    except Exception as e:
-        logger.error(f"Error during serialization: {e}", exc_info=True)
-        raise
-
-    try:
-        write_text_with_json_file_extension(Path(output_dir), json_list_filename, dto_list_json)
-        print(f"Saved JSON file: {json_list_filename}")
-        logger.info("JSON file written successfully.")
-    except Exception as e:
-        logger.error(f"Error writing JSON file: {e}", exc_info=True)
-        raise
-
-    dto_list_dataframe_column_order = list(dto_list[0].model_fields.keys())
-    dto_list_dataframe_rows = [dto.model_dump(exclude_none=False) for dto in dto_list]
-    dto_list_as_dataframe = pd.DataFrame(dto_list_dataframe_rows, columns=dto_list_dataframe_column_order)
-    dto_list_as_csv = dto_list_as_dataframe.to_csv(index=False)
-
-    try:
-        # Write Excel file
-        write_dataframe_as_xlsx_file(Path(output_dir), excel_list_filename, dto_list_as_dataframe)
-        print(f"Saved .xlsx file: {excel_list_filename}")
-        logger.info("Excel file written successfully.")
-    except Exception as e:
-        logger.error(f"Error writing .xlsx file: {e}", exc_info=True)
-        raise
-
-    try:
-        # Write csv file
-        write_dataframe_as_csv_file(Path(output_dir), csv_list_filename, dto_list_as_dataframe)
-        print(f"Saved CSV file: {csv_list_filename}")
-        logger.info("CSV file written successfully.")
-    except Exception as e:
-        logger.error(f"Error writing CSV file: {e}", exc_info=True)
-        raise
-
-    try:
-        throw_if_no_internet_connection()
-
-        # Upload dated archive copies to Azure (separate container for archival storage, not used by live apps)
-        date: str = format_timestamp_as_yyyy_mm_dd()
-        archived_list_blob_name = f"{date}_{json_list_blobname}"
-        archived_list_blob_as_csv_name = f"{date}_{csv_list_blobname}"
-
-        # All three uploads are independent — fire them concurrently.
-        upload_results = await asyncio.gather(
-            upload_text_to_blob_storage_in_azure(
-                AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_ZSUN, json_list_blobname, dto_list_json
-            ),
-            upload_text_to_blob_storage_in_azure(
-                AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_ZSUN_BACK, archived_list_blob_name, dto_list_json
-            ),
-            upload_text_to_blob_storage_in_azure(
-                AZURE_ACCOUNTNAME_ZSUN, AZURE_CONTAINERNAME_ZSUN_BACK, archived_list_blob_as_csv_name, dto_list_as_csv
-            ),
-        )
-
-        upload_log = [
-            (upload_results[0], len(dto_list_json.encode("utf-8"))),
-            (upload_results[1], len(dto_list_json.encode("utf-8"))),
-            (upload_results[2], len(dto_list_as_csv.encode("utf-8"))),
-        ]
-        for url, size in upload_log:
-            msg = f"Uploaded blob: {url} ({format_byte_count_for_display(size)})"
-            print(msg)
-            logger.info(msg)
-
-    except Exception as e:
-        logger.error(f"Error uploading to Azure: {e}", exc_info=True)
-        raise
 
 
 # runner

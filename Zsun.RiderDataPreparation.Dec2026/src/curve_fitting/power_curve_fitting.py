@@ -24,6 +24,82 @@ from zwiftpower_90_day_best_curve_fitting_formulae import (
 from zwiftpower_90_day_best_watts_item import ZwiftPower90DayBestWattsItem
 
 
+def _cp_w_prime_curve_is_ok(cp_w_prime_curve: FittedCpWPrimeCurveItem) -> bool:
+    """Is this CP/W' fit good quality and physiologically plausible? Also the gate for the sprint and endurance checks."""
+    # The CP/W' fit is unbounded, so it can return a negative CP or W', which are physiologically meaningless.
+    # rmse_percent_of_p_5_minute_watts reports 0 when P(5 min) is not positive, which must not be mistaken for a perfect fit.
+    cp_w_prime_fit_is_acceptable_quality = (
+        cp_w_prime_curve.rmse_percent_of_p_5_minute_watts <= MAX_ACCEPTABLE_RMSE_PERCENT
+    )
+    if cp_w_prime_fit_is_acceptable_quality is False:
+        return False
+
+    cp_w_prime_fit_is_physiologically_plausible = (
+        cp_w_prime_curve.critical_power_watts > 0.0 and cp_w_prime_curve.w_prime_joules > 0.0
+    )
+
+    return cp_w_prime_fit_is_physiologically_plausible
+
+
+def _use_specific_tau_to_fit_sprint_curve(
+    raw_xy_data: dict[int, float],
+    tau_seconds: float,
+) -> FittedSprintCurveItem:
+    """
+    Fit only P_max and P_vo2max of the exponential fatigue model.
+    Used by do_curve_fit_using_sprint_formula once for each candidate tau.
+    The data must already be free of zero durations and zero powers and hold at least 3 points.
+    """
+    duration_seconds: NDArray[np.float64] = np.array(list(raw_xy_data.keys()), dtype=float)
+    power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()), dtype=float)
+
+    def pinned_tau_model(t: NDArray[np.float64], p_max: float, p_vo2max: float) -> NDArray[np.float64]:
+        return sprint_formula(t, p_max, p_vo2max, tau_seconds)
+
+    # Starting guesses: P_max above the best power, P_vo2max below the weakest
+    initial_guess = [float(np.max(power_watts)) * 1.1, float(np.min(power_watts)) * 0.8]
+
+    # Bounds keep the parameters physically meaningful: powers >= 0
+    popt, _ = curve_fit(
+        pinned_tau_model,
+        duration_seconds,
+        power_watts,
+        p0=initial_guess,
+        bounds=([0.0, 0.0], [np.inf, np.inf]),
+        maxfev=10_000,
+    )
+
+    p_max_watts: float = float(popt[0])
+    p_vo2max_watts: float = float(popt[1])
+
+    predicted_power_watts: NDArray[np.float64] = sprint_formula(
+        duration_seconds,
+        p_max_watts,
+        p_vo2max_watts,
+        tau_seconds,
+    )
+
+    r2: float = float(r2_score(power_watts, predicted_power_watts))
+
+    rmse: float = float(np.sqrt(mean_squared_error(power_watts, predicted_power_watts)))
+
+    # Recombine the original data and predicted values into a dictionary
+    answer: dict[int, tuple[float, float]] = {
+        int(duration_seconds[i]): (power_watts[i], predicted_power_watts[i]) for i in range(len(duration_seconds))
+    }
+
+    # fmt: off
+    return FittedSprintCurveItem(
+        p_max_watts                = p_max_watts,
+        p_vo2max_watts             = p_vo2max_watts,
+        tau_seconds                = tau_seconds,
+        r2                         = r2,
+        rmse                       = rmse,
+        actual_and_predicted_watts = answer,
+    )
+    # fmt: on
+
+
 def do_curve_fit_using_sprint_formula(
     raw_xy_data: dict[int, float],
     taus_to_explore: Sequence[float] = DEFAULT_RANGE_OF_TAU_TO_EXPLORE,
@@ -210,6 +286,66 @@ def do_curve_fit_using_endurance_formula(
     # fmt: on
 
 
+def _sprint_curve_is_ok(sprint_curve: FittedSprintCurveItem) -> bool:
+    """Quality gate used by compute_bundle_of_fitted_curves: is this sprint fit good, fitted and declining?"""
+    # The quality gate is relative to P(15 s), so this is where we check if the RME fit is good quality
+    if sprint_curve.rmse_percent_of_p_15_seconds_watts > MAX_ACCEPTABLE_RMSE_PERCENT:
+        return False
+    # A default (unfitted) sprint curve is all zeros
+    if (
+        sprint_curve.p_max_watts <= 0.0
+        or sprint_curve.get_predicted_watts(15.0) <= 0.0
+        or sprint_curve.p_vo2max_watts <= 0.0
+        or sprint_curve.tau_seconds <= 0.0
+    ):
+        return False
+    # Sprint curve must be a declining curve, it's rejected if not. highly unlikely eventuality. belt and braces
+    return sprint_curve.p_max_watts > sprint_curve.p_vo2max_watts
+
+
+def _endurance_curve_is_ok(endurance_curve: FittedEnduranceCurveItem) -> bool:
+    """Quality gate used by compute_bundle_of_fitted_curves: is this endurance fit good, fitted and declining?"""
+    # ditch if poor quality fit relative to governing power (40 minutes)
+    if endurance_curve.rmse_percent_of_40_minute_power > MAX_ACCEPTABLE_RMSE_PERCENT:
+        return False
+
+    # A default (unfitted) endurance curve is all zeros
+    if endurance_curve.coefficient <= 0.0 or endurance_curve.one_hour_power_watts <= 0.0:
+        return False
+
+    # Must be a declining curve, so ditch if exponent <= 0
+    return endurance_curve.exponent > 0.0
+
+
+def _sprint_curve_is_compatible_with_cp_w_prime(
+    sprint_curve: FittedSprintCurveItem, cp_w_prime_curve: FittedCpWPrimeCurveItem
+) -> bool:
+    """Used by compute_bundle_of_fitted_curves: the sprint curve must not exceed the CP/W' curve at the shortest duration."""
+    # the checks following this are meaningless if the CP/W' curve is not physiologically plausible
+    if _cp_w_prime_curve_is_ok(cp_w_prime_curve) is False:
+        return False
+
+    # cp_w_prime watts go through the roof, so if the sprint watts curve is above CP/W' at the shortest duration, somethig is wrong.
+    return sprint_curve.get_predicted_watts(PEAK_WATTS_CLAMP_ZONE_X_ORD) <= cp_w_prime_curve.get_predicted_watts(
+        PEAK_WATTS_CLAMP_ZONE_X_ORD
+    )
+
+
+def _endurance_curve_is_compatible_with_cp_w_prime(
+    endurance_curve: FittedEnduranceCurveItem, cp_w_prime_curve: FittedCpWPrimeCurveItem
+) -> bool:
+    """Used by compute_bundle_of_fitted_curves: the endurance curve must end up beneath the CP/W' curve at long durations."""
+    # the checks following this are meaningless if the CP/W' curve is not physiologically plausible
+    if _cp_w_prime_curve_is_ok(cp_w_prime_curve) is False:
+        return False
+
+    endurance_curve_is_beneath_cp_w_prime_eventually = endurance_curve.get_predicted_watts(
+        LONG_RANGE_X_ORD
+    ) < cp_w_prime_curve.get_predicted_watts(LONG_RANGE_X_ORD)
+
+    return endurance_curve_is_beneath_cp_w_prime_eventually
+
+
 def compute_bundle_of_fitted_curves(
     zwift_id: str,
     item: ZwiftPower90DayBestWattsItem,
@@ -282,133 +418,3 @@ def compute_bundle_of_fitted_curves(
     )
     # fmt: on
     return answer
-
-
-def _use_specific_tau_to_fit_sprint_curve(
-    raw_xy_data: dict[int, float],
-    tau_seconds: float,
-) -> FittedSprintCurveItem:
-    """
-    Fit only P_max and P_vo2max of the exponential fatigue model.
-    The data must already be free of zero durations and zero powers and hold at least 3 points.
-    """
-    duration_seconds: NDArray[np.float64] = np.array(list(raw_xy_data.keys()), dtype=float)
-    power_watts: NDArray[np.float64] = np.array(list(raw_xy_data.values()), dtype=float)
-
-    def pinned_tau_model(t: NDArray[np.float64], p_max: float, p_vo2max: float) -> NDArray[np.float64]:
-        return sprint_formula(t, p_max, p_vo2max, tau_seconds)
-
-    # Starting guesses: P_max above the best power, P_vo2max below the weakest
-    initial_guess = [float(np.max(power_watts)) * 1.1, float(np.min(power_watts)) * 0.8]
-
-    # Bounds keep the parameters physically meaningful: powers >= 0
-    popt, _ = curve_fit(
-        pinned_tau_model,
-        duration_seconds,
-        power_watts,
-        p0=initial_guess,
-        bounds=([0.0, 0.0], [np.inf, np.inf]),
-        maxfev=10_000,
-    )
-
-    p_max_watts: float = float(popt[0])
-    p_vo2max_watts: float = float(popt[1])
-
-    predicted_power_watts: NDArray[np.float64] = sprint_formula(
-        duration_seconds,
-        p_max_watts,
-        p_vo2max_watts,
-        tau_seconds,
-    )
-
-    r2: float = float(r2_score(power_watts, predicted_power_watts))
-
-    rmse: float = float(np.sqrt(mean_squared_error(power_watts, predicted_power_watts)))
-
-    # Recombine the original data and predicted values into a dictionary
-    answer: dict[int, tuple[float, float]] = {
-        int(duration_seconds[i]): (power_watts[i], predicted_power_watts[i]) for i in range(len(duration_seconds))
-    }
-
-    # fmt: off
-    return FittedSprintCurveItem(
-        p_max_watts                = p_max_watts,
-        p_vo2max_watts             = p_vo2max_watts,
-        tau_seconds                = tau_seconds,
-        r2                         = r2,
-        rmse                       = rmse,
-        actual_and_predicted_watts = answer,
-    )
-    # fmt: on
-
-
-def _cp_w_prime_curve_is_ok(cp_w_prime_curve: FittedCpWPrimeCurveItem) -> bool:
-    # The CP/W' fit is unbounded, so it can return a negative CP or W', which are physiologically meaningless.
-    # rmse_percent_of_p_5_minute_watts reports 0 when P(5 min) is not positive, which must not be mistaken for a perfect fit.
-    cp_w_prime_fit_is_acceptable_quality = (
-        cp_w_prime_curve.rmse_percent_of_p_5_minute_watts <= MAX_ACCEPTABLE_RMSE_PERCENT
-    )
-    if cp_w_prime_fit_is_acceptable_quality is False:
-        return False
-
-    cp_w_prime_fit_is_physiologically_plausible = (
-        cp_w_prime_curve.critical_power_watts > 0.0 and cp_w_prime_curve.w_prime_joules > 0.0
-    )
-
-    return cp_w_prime_fit_is_physiologically_plausible
-
-
-def _sprint_curve_is_ok(sprint_curve: FittedSprintCurveItem) -> bool:
-    # The quality gate is relative to P(15 s), so this is where we check if the RME fit is good quality
-    if sprint_curve.rmse_percent_of_p_15_seconds_watts > MAX_ACCEPTABLE_RMSE_PERCENT:
-        return False
-    # A default (unfitted) sprint curve is all zeros
-    if (
-        sprint_curve.p_max_watts <= 0.0
-        or sprint_curve.get_predicted_watts(15.0) <= 0.0
-        or sprint_curve.p_vo2max_watts <= 0.0
-        or sprint_curve.tau_seconds <= 0.0
-    ):
-        return False
-    # Sprint curve must be a declining curve, it's rejected if not. highly unlikely eventuality. belt and braces
-    return sprint_curve.p_max_watts > sprint_curve.p_vo2max_watts
-
-
-def _endurance_curve_is_ok(endurance_curve: FittedEnduranceCurveItem) -> bool:
-    # ditch if poor quality fit relative to governing power (40 minutes)
-    if endurance_curve.rmse_percent_of_40_minute_power > MAX_ACCEPTABLE_RMSE_PERCENT:
-        return False
-
-    # A default (unfitted) endurance curve is all zeros
-    if endurance_curve.coefficient <= 0.0 or endurance_curve.one_hour_power_watts <= 0.0:
-        return False
-
-    # Must be a declining curve, so ditch if exponent <= 0
-    return endurance_curve.exponent > 0.0
-
-
-def _sprint_curve_is_compatible_with_cp_w_prime(
-    sprint_curve: FittedSprintCurveItem, cp_w_prime_curve: FittedCpWPrimeCurveItem
-) -> bool:
-    # the checks following this are meaningless if the CP/W' curve is not physiologically plausible
-    if _cp_w_prime_curve_is_ok(cp_w_prime_curve) is False:
-        return False
-
-    # cp_w_prime watts go through the roof, so if the sprint watts curve is above CP/W' at the shortest duration, somethig is wrong.
-    return sprint_curve.get_predicted_watts(PEAK_WATTS_CLAMP_ZONE_X_ORD) <= cp_w_prime_curve.get_predicted_watts(
-        PEAK_WATTS_CLAMP_ZONE_X_ORD
-    )
-
-
-def _endurance_curve_is_compatible_with_cp_w_prime(
-    endurance_curve: FittedEnduranceCurveItem, cp_w_prime_curve: FittedCpWPrimeCurveItem
-) -> bool:
-    # the checks following this are meaningless if the CP/W' curve is not physiologically plausible
-    if _cp_w_prime_curve_is_ok(cp_w_prime_curve) is False:
-        return False
-
-    endurance_curve_is_beneath_cp_w_prime_eventually = endurance_curve.get_predicted_watts(
-        LONG_RANGE_X_ORD
-    ) < cp_w_prime_curve.get_predicted_watts(LONG_RANGE_X_ORD)
-
-    return endurance_curve_is_beneath_cp_w_prime_eventually

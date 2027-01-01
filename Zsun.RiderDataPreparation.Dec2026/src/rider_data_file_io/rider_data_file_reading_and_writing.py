@@ -28,6 +28,30 @@ _RIDER_STATS_DTO_LIST_ADAPTER: TypeAdapter[list[RiderStatsDto]] = TypeAdapter(li
 _TEAM_MEMBER_DTO_LIST_ADAPTER: TypeAdapter[list[TeamMemberDto]] = TypeAdapter(list[TeamMemberDto])
 
 
+def _read_rider_list_from_single_event(dirpath: Path, filename: str) -> list[TeamMemberItem]:
+    """
+    Reads one event-result JSON file and deserializes its contents into a list of TeamMemberItem domain objects.
+    Shared by the two read_universe_of_riders_from_multiple_events_by_* functions, which call it once per event file.
+
+    Args:
+        dirpath: Directory path containing the target file.
+        filename: Name of the JSON file (without extension).
+
+    Returns:
+        A list of TeamMemberItem instances populated from the JSON data.
+
+    Raises:
+        ValueError: If the directory or file path is invalid or the file does not exist.
+    """
+    throw_if_file_path_ingredients_invalid_or_not_exists(
+        dirpath, filename, ".json", require_file_exists_for_read=True, validate_dir_and_extension_only=False
+    )
+    text = read_text(dirpath, filename)
+    something = json.loads(text)
+    answer_as_dto = _TEAM_MEMBER_DTO_LIST_ADAPTER.validate_python(something, strict=True)
+    return TeamMemberItem.from_data_transfer_objects(answer_as_dto)
+
+
 def read_rider_compute_list_from_json(dirpath: Path, filename: str) -> list[RiderComputeItem]:
     throw_if_file_path_ingredients_invalid_or_not_exists(
         dirpath, filename, ".json", require_file_exists_for_read=True, validate_dir_and_extension_only=False
@@ -115,29 +139,6 @@ def write_team_member_list_to_json(dirpath: Path, filename: str, data: list[Team
     data_as_list_dto = TeamMemberItem.to_data_transfer_objects(data)
     text = _TEAM_MEMBER_DTO_LIST_ADAPTER.dump_json(data_as_list_dto, exclude_none=False).decode()
     write_text_with_json_file_extension(dirpath, filename, text)
-
-
-def _read_rider_list_from_single_event(dirpath: Path, filename: str) -> list[TeamMemberItem]:
-    """
-    Reads a JSON file and deserializes its contents into a list of TeamMemberItem domain objects.
-
-    Args:
-        dirpath: Directory path containing the target file.
-        filename: Name of the JSON file (without extension).
-
-    Returns:
-        A list of TeamMemberItem instances populated from the JSON data.
-
-    Raises:
-        ValueError: If the directory or file path is invalid or the file does not exist.
-    """
-    throw_if_file_path_ingredients_invalid_or_not_exists(
-        dirpath, filename, ".json", require_file_exists_for_read=True, validate_dir_and_extension_only=False
-    )
-    text = read_text(dirpath, filename)
-    something = json.loads(text)
-    answer_as_dto = _TEAM_MEMBER_DTO_LIST_ADAPTER.validate_python(something, strict=True)
-    return TeamMemberItem.from_data_transfer_objects(answer_as_dto)
 
 
 def read_universe_of_riders_from_multiple_events_by_zwift_id(dirpath: Path) -> Multimap[str, TeamMemberItem]:

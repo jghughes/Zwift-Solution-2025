@@ -23,6 +23,19 @@ SAVE_FILENAME_STEM = "monotonicity_of_composite_curve_fit_analysis"
 TRANSITION_TABLE_HEADERS = ["Rider", "Delta Sprint -> CP-W' (w)", "Delta CP-W' -> Endurance (w)"]
 
 
+def _format_transitions_table(riders: list[RiderComputeItem]) -> str:
+    """Tabulate the riders in the order given; shared by both _print_all_transitions_from_* functions."""
+    table: list[list[object]] = [
+        [
+            rider.name,
+            f"{round(rider.get_delta_watts_at_sprint_to_cp_w_prime_boundary(), 1)}",
+            f"{round(rider.get_delta_watts_at_cp_w_prime_to_endurance_boundary(), 1)}",
+        ]
+        for rider in riders
+    ]
+    return tabulate(table, headers=TRANSITION_TABLE_HEADERS, tablefmt="plain", disable_numparse=True)
+
+
 def _load_rider_compute_items_and_names_of_active_racers() -> tuple[dict[str, RiderComputeItem], dict[str, str]]:
     start_time = time.time()
     rider_repository: RepositoryOfRiders = RepositoryOfRiders()
@@ -68,19 +81,6 @@ def _find_transition_from_cp_w_prime_to_endurance_watts(all_riders: list[RiderCo
         key=lambda r: r.get_delta_watts_at_cp_w_prime_to_endurance_boundary(),
         reverse=False,
     )
-
-
-def _format_transitions_table(riders: list[RiderComputeItem]) -> str:
-    """Tabulate the riders in the order given."""
-    table: list[list[object]] = [
-        [
-            rider.name,
-            f"{round(rider.get_delta_watts_at_sprint_to_cp_w_prime_boundary(), 1)}",
-            f"{round(rider.get_delta_watts_at_cp_w_prime_to_endurance_boundary(), 1)}",
-        ]
-        for rider in riders
-    ]
-    return tabulate(table, headers=TRANSITION_TABLE_HEADERS, tablefmt="plain", disable_numparse=True)
 
 
 def _print_all_transitions_from_sprint_to_cp_w_prime(riders: list[RiderComputeItem]) -> None:

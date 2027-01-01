@@ -22,8 +22,13 @@
     <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="src\check_function_layout.py" />
     <Compile Include="src\check_import_roots.py" />
+    <Compile Include="tests\test_function_layout.py" />
     <Compile Include="tests\test_project_layering.py" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="function_layout_baseline.txt" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="src\" />

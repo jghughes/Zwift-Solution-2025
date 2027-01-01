@@ -45,28 +45,21 @@ def _build_distinct_team_member_items_by_team_name(
     return ChainableList(team_member_items).distinct(key=lambda team_member_item: team_member_item.team_name)
 
 
-def _build_distinct_team_member_items_dict_by_zwift_id(
-    team_member_items_dict_by_zwift_id: Multimap[str, TeamMemberItem],
-) -> Multimap[str, TeamMemberItem]:
-    """Return a new dictionary in which each Zwift id's team member items have unique team names. The input is not modified."""
-    distinct_team_member_items_dict_by_zwift_id: Multimap[str, TeamMemberItem] = Multimap[str, TeamMemberItem]()
-    for zwift_id in team_member_items_dict_by_zwift_id:
-        distinct_team_member_items_dict_by_zwift_id[zwift_id] = _build_distinct_team_member_items_by_team_name(
-            team_member_items_dict_by_zwift_id[zwift_id]
-        )
-    return distinct_team_member_items_dict_by_zwift_id
+def _join_team_names_alphabetically(team_member_items: list[TeamMemberItem]) -> str:
+    """Return the team names joined as 'team A | team B', alphabetically; shared by both lookup-row builders."""
+    return " | ".join(
+        ChainableList(team_member_items).order_by(lambda z: z.team_name.casefold()).map(lambda z: z.team_name)
+    )
 
 
-def _build_distinct_team_member_items_dict_by_rider_name(
-    team_member_items_dict_by_rider_name: Multimap[str, TeamMemberItem],
-) -> Multimap[str, TeamMemberItem]:
-    """Return a new dictionary in which each rider name's team member items have unique team names. The input is not modified."""
-    distinct_team_member_items_dict_by_rider_name: Multimap[str, TeamMemberItem] = Multimap[str, TeamMemberItem]()
-    for rider_name in team_member_items_dict_by_rider_name:
-        distinct_team_member_items_dict_by_rider_name[rider_name] = _build_distinct_team_member_items_by_team_name(
-            team_member_items_dict_by_rider_name[rider_name]
-        )
-    return distinct_team_member_items_dict_by_rider_name
+def _find_configuration_error(dirpaths: list[Path], filenames: list[str]) -> Exception | None:
+    """Return the first problem found with the directories and filenames, or None if all are valid; shared by main01 and main02."""
+    try:
+        throw_if_any_dirpath_invalid_or_not_exists(dirpaths)
+        throw_if_any_filename_invalid(filenames)
+    except Exception as err:
+        return err
+    return None
 
 
 def _build_rider_compute_items_dict_by_zwift_id(
@@ -100,10 +93,37 @@ def match_team_member_items_to_rider_compute_items(
     return team_member_items_dict_by_rider_compute_item
 
 
-def _join_team_names_alphabetically(team_member_items: list[TeamMemberItem]) -> str:
-    return " | ".join(
-        ChainableList(team_member_items).order_by(lambda z: z.team_name.casefold()).map(lambda z: z.team_name)
-    )
+def save_as_excel_file(
+    output_dirpath: Path,
+    output_filename: str,
+    team_member_items: list[TeamMemberItem],
+) -> None:
+    """
+    Serialize team_member_items to DTO and save as an Excel file.
+    Args:
+        team_member_items: List of TeamMemberItems to be saved.
+        output_dirpath: Directory where the Excel file will be saved.
+        output_filename: Name of the Excel file to be saved.
+    """
+    dto_list = TeamMemberItem.to_data_transfer_objects(team_member_items)
+    dto_list_dataframe_column_order = list(
+        dto_list[0].model_fields.keys()
+    )  # print all columns in the order they are defined in the DTO
+    dto_list_dataframe_rows = [dto.model_dump(exclude_none=False) for dto in dto_list]
+    df = pd.DataFrame(dto_list_dataframe_rows, columns=dto_list_dataframe_column_order)
+    write_dataframe_as_xlsx_file(output_dirpath, output_filename, df)
+
+
+def _build_distinct_team_member_items_dict_by_zwift_id(
+    team_member_items_dict_by_zwift_id: Multimap[str, TeamMemberItem],
+) -> Multimap[str, TeamMemberItem]:
+    """Return a new dictionary in which each Zwift id's team member items have unique team names. The input is not modified."""
+    distinct_team_member_items_dict_by_zwift_id: Multimap[str, TeamMemberItem] = Multimap[str, TeamMemberItem]()
+    for zwift_id in team_member_items_dict_by_zwift_id:
+        distinct_team_member_items_dict_by_zwift_id[zwift_id] = _build_distinct_team_member_items_by_team_name(
+            team_member_items_dict_by_zwift_id[zwift_id]
+        )
+    return distinct_team_member_items_dict_by_zwift_id
 
 
 def _build_lookup_rows_per_rider_compute_item(
@@ -124,65 +144,11 @@ def _build_lookup_rows_per_rider_compute_item(
     )
 
 
-def _build_lookup_rows_per_rider_name(
-    team_member_items_dict_by_rider_name: Multimap[str, TeamMemberItem],
-) -> ChainableList[tuple[str, str]]:
-    """Return (rider name, 'team A | team B') rows for riders with team names, sorted by team names then name."""
-    return (
-        ChainableList(team_member_items_dict_by_rider_name.keys())
-        .filter(lambda rider_name: len(team_member_items_dict_by_rider_name[rider_name]) > 0)
-        .map(
-            lambda rider_name: (
-                rider_name,
-                _join_team_names_alphabetically(team_member_items_dict_by_rider_name[rider_name]),
-            )
-        )
-        .order_by(lambda row: row[1].casefold())
-        .then_by(lambda row: row[0].casefold())
-    )
-
-
-def _format_lookup_row_per_rider_name(rider_name: str, concatenated_team_names: str) -> str:
-    """Return one fixed-width line: rider name, then the concatenated team names."""
-    return f"{'[zwift_id]'!s:<10} {rider_name!s:<25} {concatenated_team_names}"
-
-
 def _format_lookup_row_per_rider_compute_item(
     rider_compute_item: RiderComputeItem, concatenated_team_names: str
 ) -> str:
     """Return one fixed-width line: Zwift id, name, then the concatenated team names."""
     return f"{rider_compute_item.zwift_id!s:<10} {rider_compute_item.name!s:<25} {concatenated_team_names}"
-
-
-def _find_configuration_error(dirpaths: list[Path], filenames: list[str]) -> Exception | None:
-    """Return the first problem found with the directories and filenames, or None if all are valid."""
-    try:
-        throw_if_any_dirpath_invalid_or_not_exists(dirpaths)
-        throw_if_any_filename_invalid(filenames)
-    except Exception as err:
-        return err
-    return None
-
-
-def save_as_excel_file(
-    output_dirpath: Path,
-    output_filename: str,
-    team_member_items: list[TeamMemberItem],
-) -> None:
-    """
-    Serialize team_member_items to DTO and save as an Excel file.
-    Args:
-        team_member_items: List of TeamMemberItems to be saved.
-        output_dirpath: Directory where the Excel file will be saved.
-        output_filename: Name of the Excel file to be saved.
-    """
-    dto_list = TeamMemberItem.to_data_transfer_objects(team_member_items)
-    dto_list_dataframe_column_order = list(
-        dto_list[0].model_fields.keys()
-    )  # print all columns in the order they are defined in the DTO
-    dto_list_dataframe_rows = [dto.model_dump(exclude_none=False) for dto in dto_list]
-    df = pd.DataFrame(dto_list_dataframe_rows, columns=dto_list_dataframe_column_order)
-    write_dataframe_as_xlsx_file(output_dirpath, output_filename, df)
 
 
 def main01() -> None:
@@ -252,6 +218,41 @@ def main01() -> None:
     print(
         f"\nSaved team member items list to JSON file\n   Dirpath: {generated_team_member_lists_dirpath}\n   Filename: {drs_team_member_filename_as_json}"
     )
+
+
+def _build_distinct_team_member_items_dict_by_rider_name(
+    team_member_items_dict_by_rider_name: Multimap[str, TeamMemberItem],
+) -> Multimap[str, TeamMemberItem]:
+    """Return a new dictionary in which each rider name's team member items have unique team names. The input is not modified."""
+    distinct_team_member_items_dict_by_rider_name: Multimap[str, TeamMemberItem] = Multimap[str, TeamMemberItem]()
+    for rider_name in team_member_items_dict_by_rider_name:
+        distinct_team_member_items_dict_by_rider_name[rider_name] = _build_distinct_team_member_items_by_team_name(
+            team_member_items_dict_by_rider_name[rider_name]
+        )
+    return distinct_team_member_items_dict_by_rider_name
+
+
+def _build_lookup_rows_per_rider_name(
+    team_member_items_dict_by_rider_name: Multimap[str, TeamMemberItem],
+) -> ChainableList[tuple[str, str]]:
+    """Return (rider name, 'team A | team B') rows for riders with team names, sorted by team names then name."""
+    return (
+        ChainableList(team_member_items_dict_by_rider_name.keys())
+        .filter(lambda rider_name: len(team_member_items_dict_by_rider_name[rider_name]) > 0)
+        .map(
+            lambda rider_name: (
+                rider_name,
+                _join_team_names_alphabetically(team_member_items_dict_by_rider_name[rider_name]),
+            )
+        )
+        .order_by(lambda row: row[1].casefold())
+        .then_by(lambda row: row[0].casefold())
+    )
+
+
+def _format_lookup_row_per_rider_name(rider_name: str, concatenated_team_names: str) -> str:
+    """Return one fixed-width line: rider name, then the concatenated team names."""
+    return f"{'[zwift_id]'!s:<10} {rider_name!s:<25} {concatenated_team_names}"
 
 
 def main02() -> None:

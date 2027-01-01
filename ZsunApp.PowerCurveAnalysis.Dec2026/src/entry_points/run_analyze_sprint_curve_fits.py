@@ -68,27 +68,6 @@ def print_all_curve_fits_in_name_order(all_riders: list[FittedSprintCurveItem]) 
     print(f"{table_description}:\n" + format_fit_table(sorted(all_riders, key=lambda r: r.rider_name)))
 
 
-def _print_tau_summary(all_riders: list[FittedSprintCurveItem]) -> None:
-    mean_tau_seconds = float(np.mean([fit.tau_seconds for fit in all_riders]))
-    rider_with_smallest_tau = min(all_riders, key=lambda fit: fit.tau_seconds)
-    rider_with_median_tau = sorted(all_riders, key=lambda fit: fit.tau_seconds)[len(all_riders) // 2]
-    rider_with_mean_tau = min(all_riders, key=lambda fit: abs(fit.tau_seconds - mean_tau_seconds))
-    rider_with_largest_tau = max(all_riders, key=lambda fit: fit.tau_seconds)
-    table: list[list[object]] = [
-        [label, f"{fit.tau_seconds:.2f}", fit.rider_name]
-        for label, fit in (
-            ("Smallest", rider_with_smallest_tau),
-            ("Median", rider_with_median_tau),
-            ("Mean", rider_with_mean_tau),
-            ("Largest", rider_with_largest_tau),
-        )
-    ]
-
-    print("\nSummary: the larger the tau the longer the rider can sustain their sprint power:")
-    headers = ["Tau statistic", "Tau (s)", "Rider"]
-    print(tabulate(table, headers=headers, tablefmt="plain", disable_numparse=True, colalign=("left", "right", "left")))
-
-
 def print_poorest_fit_riders(poor_fit_riders: list[FittedSprintCurveItem]) -> None:
     if not poor_fit_riders:
         print("\nNo riders have a poor fit.")
@@ -146,6 +125,23 @@ def print_rmse_summary(all_riders: list[FittedSprintCurveItem]) -> None:
     )
 
 
+def plot_histogram_of_rmse(all_riders: list[FittedSprintCurveItem]) -> Figure:
+    """Plot a histogram of the RMSE in watts for all riders, marking the median and the 90th percentile."""
+    rmse_watts = [rider.rmse for rider in all_riders]
+
+    fig, ax = plt.subplots(figsize=(10, 6))
+    ax.hist(rmse_watts, bins="auto", edgecolor="black")
+    ax.axvline(float(np.median(rmse_watts)), color="green", linestyle="--", label="Median")
+    ax.axvline(float(np.percentile(rmse_watts, 90)), color="red", linestyle="--", label="90th percentile")
+    ax.set_title("Histogram of Curve fit Error (RMSE) at each rider's optimal Fatigue Time Constant (Tau)")
+    ax.set_xlabel("RMSE (watts)")
+    ax.set_ylabel("Number of Riders")
+    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+    ax.grid(axis="y", alpha=0.75)
+    ax.legend()
+    return fig
+
+
 def _plot_histogram_of_tau(all_riders: list[FittedSprintCurveItem]) -> Figure:
     """
     Plot a histogram of the fatigue time constants for all riders.
@@ -166,23 +162,6 @@ def _plot_histogram_of_tau(all_riders: list[FittedSprintCurveItem]) -> Figure:
     ax.set_xticks(explored_taus[::5])
     ax.yaxis.set_major_locator(MaxNLocator(integer=True))
     ax.grid(axis="y", alpha=0.75)
-    return fig
-
-
-def plot_histogram_of_rmse(all_riders: list[FittedSprintCurveItem]) -> Figure:
-    """Plot a histogram of the RMSE in watts for all riders, marking the median and the 90th percentile."""
-    rmse_watts = [rider.rmse for rider in all_riders]
-
-    fig, ax = plt.subplots(figsize=(10, 6))
-    ax.hist(rmse_watts, bins="auto", edgecolor="black")
-    ax.axvline(float(np.median(rmse_watts)), color="green", linestyle="--", label="Median")
-    ax.axvline(float(np.percentile(rmse_watts, 90)), color="red", linestyle="--", label="90th percentile")
-    ax.set_title("Histogram of Curve fit Error (RMSE) at each rider's optimal Fatigue Time Constant (Tau)")
-    ax.set_xlabel("RMSE (watts)")
-    ax.set_ylabel("Number of Riders")
-    ax.yaxis.set_major_locator(MaxNLocator(integer=True))
-    ax.grid(axis="y", alpha=0.75)
-    ax.legend()
     return fig
 
 
@@ -390,6 +369,28 @@ def _run_sprint_zone_curve_fit_analysis_for_all_riders(
             f"{upper_limit:.0f} s, so their true value is {upper_limit:.0f} s or more."
         )
     return successful_fits
+
+
+def _print_tau_summary(all_riders: list[FittedSprintCurveItem]) -> None:
+    """Print the smallest, median, mean and largest fatigue time constant (tau), each with its rider; used by main."""
+    mean_tau_seconds = float(np.mean([fit.tau_seconds for fit in all_riders]))
+    rider_with_smallest_tau = min(all_riders, key=lambda fit: fit.tau_seconds)
+    rider_with_median_tau = sorted(all_riders, key=lambda fit: fit.tau_seconds)[len(all_riders) // 2]
+    rider_with_mean_tau = min(all_riders, key=lambda fit: abs(fit.tau_seconds - mean_tau_seconds))
+    rider_with_largest_tau = max(all_riders, key=lambda fit: fit.tau_seconds)
+    table: list[list[object]] = [
+        [label, f"{fit.tau_seconds:.2f}", fit.rider_name]
+        for label, fit in (
+            ("Smallest", rider_with_smallest_tau),
+            ("Median", rider_with_median_tau),
+            ("Mean", rider_with_mean_tau),
+            ("Largest", rider_with_largest_tau),
+        )
+    ]
+
+    print("\nSummary: the larger the tau the longer the rider can sustain their sprint power:")
+    headers = ["Tau statistic", "Tau (s)", "Rider"]
+    print(tabulate(table, headers=headers, tablefmt="plain", disable_numparse=True, colalign=("left", "right", "left")))
 
 
 def main() -> None:

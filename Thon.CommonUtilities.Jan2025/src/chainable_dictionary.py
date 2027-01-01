@@ -10,6 +10,43 @@ if TYPE_CHECKING:
 type _NaPosition = Literal["first", "last"]
 
 
+def _sorted_entries[K, V](
+    entries: Iterable[tuple[K, V]],
+    key: Callable[[K, V], SupportsRichComparison | None],
+    descending: bool,
+    na_position: _NaPosition | None,
+) -> list[tuple[K, V]]:
+    """Sorts (key, value) entries by the key selector, placing None sort keys per na_position. Used by order_by."""
+
+    def sort_key(entry: tuple[K, V]) -> tuple[int, SupportsRichComparison]:
+        value = key(entry[0], entry[1])
+        if na_position is None:
+            if value is None:
+                raise ValueError("order_by does not accept a None key unless na_position is given")
+            return 0, value
+        # A reversed sort flips the rank, so the Nones still land where na_position says.
+        nones_rank_high = (na_position == "last") != descending
+        if value is None:
+            return (1 if nones_rank_high else 0), 0
+        return (0 if nones_rank_high else 1), value
+
+    return sorted(entries, key=sort_key, reverse=descending)
+
+
+def _checked_selector[K, V](
+    selector: Callable[[K, V], SupportsRichComparison], operation: str
+) -> Callable[[tuple[K, V]], SupportsRichComparison]:
+    """Wraps an entry selector so that a None result raises ValueError. Used by min_by and max_by."""
+
+    def checked(entry: tuple[K, V]) -> SupportsRichComparison:
+        selected = selector(entry[0], entry[1])
+        if selected is None:
+            raise ValueError(f"{operation} does not accept a None key")
+        return selected
+
+    return checked
+
+
 class ChainableDictionary[TKey, TValue](dict[TKey, TValue]):
     """
     A regular dict with LINQ-style and C# Dictionary-style conveniences added. Every ChainableDictionary is a dict: all
@@ -313,36 +350,3 @@ class ChainableDictionary[TKey, TValue](dict[TKey, TValue]):
         value = add_value if key not in self else update(key, self[key])
         self[key] = value
         return value
-
-
-def _sorted_entries[K, V](
-    entries: Iterable[tuple[K, V]],
-    key: Callable[[K, V], SupportsRichComparison | None],
-    descending: bool,
-    na_position: _NaPosition | None,
-) -> list[tuple[K, V]]:
-    def sort_key(entry: tuple[K, V]) -> tuple[int, SupportsRichComparison]:
-        value = key(entry[0], entry[1])
-        if na_position is None:
-            if value is None:
-                raise ValueError("order_by does not accept a None key unless na_position is given")
-            return 0, value
-        # A reversed sort flips the rank, so the Nones still land where na_position says.
-        nones_rank_high = (na_position == "last") != descending
-        if value is None:
-            return (1 if nones_rank_high else 0), 0
-        return (0 if nones_rank_high else 1), value
-
-    return sorted(entries, key=sort_key, reverse=descending)
-
-
-def _checked_selector[K, V](
-    selector: Callable[[K, V], SupportsRichComparison], operation: str
-) -> Callable[[tuple[K, V]], SupportsRichComparison]:
-    def checked(entry: tuple[K, V]) -> SupportsRichComparison:
-        selected = selector(entry[0], entry[1])
-        if selected is None:
-            raise ValueError(f"{operation} does not accept a None key")
-        return selected
-
-    return checked

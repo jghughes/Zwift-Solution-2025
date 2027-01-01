@@ -15,56 +15,6 @@ BLOB_NAME_MIN_LENGTH = 1
 BLOB_NAME_MAX_LENGTH = 1024
 
 
-def _find_blob_name_error(blob_name: str) -> str | None:
-    """
-    Validates the blob_name name for Azure Blob Storage.
-    Ensures it is a valid NTFS and Unix filename, includes an extension,
-    is within allowed length, and does not contain reserved URL characters.
-    Returns an error message string if invalid, or None if the name is valid.
-    """
-    if not blob_name.strip():
-        return "Error: Invalid blob_name parameter."
-    if not (BLOB_NAME_MIN_LENGTH <= len(blob_name) <= BLOB_NAME_MAX_LENGTH):
-        return f"Error: blob_name must be between {BLOB_NAME_MIN_LENGTH} and {BLOB_NAME_MAX_LENGTH} characters."
-    if any(c in blob_name for c in BLOB_NAME_INVALID_CHARS):
-        return "Error: blob_name contains invalid characters."
-    filename = os.path.basename(blob_name)
-    valid_ntfs, _ = validate_ntfs_filename_format(filename)
-    if not valid_ntfs:
-        return "Error: blob_name is not a valid NTFS filename."
-    valid_unix, _ = validate_unix_filename_format(filename)
-    if not valid_unix:
-        return "Error: blob_name is not a valid Unix filename."
-    has_extension, _ = validate_file_extension_present(filename)
-    if not has_extension:
-        return "Error: blob_name must include a file extension."
-    return None
-
-
-def _find_container_name_error(container_name: str) -> str | None:
-    """
-    Validates the Azure Blob Storage container_name name.
-    Returns an error message string if invalid, or None if the name is valid.
-    """
-    if not container_name.strip():
-        return "Error: Invalid container_name parameter. Parameter is empty."
-    if not re.fullmatch(azure_container_name_pattern, container_name):
-        return "Error: container_name is not valid per Azure naming rules."
-    return None
-
-
-def _find_account_name_error(account_name: str) -> str | None:
-    """
-    Validates the Azure Blob Storage storage_account_name.
-    Returns an error message string if invalid, or None if the name is valid.
-    """
-    if not account_name.strip():
-        return "Error: Invalid account_name parameter. Parameter is empty."
-    if not re.fullmatch(azure_container_name_pattern, account_name):
-        return "Error: account_name is not valid per Azure naming rules."
-    return None
-
-
 def validate_azure_storage_blob_name(blob_name: str) -> tuple[bool, str | None]:
     """
     Validates the blob_name for Azure Blob Storage.
@@ -123,6 +73,32 @@ def validate_azure_storage_account_name(account_name: str) -> tuple[bool, str | 
     return True, None
 
 
+def _find_blob_name_error(blob_name: str) -> str | None:
+    """
+    Validates the blob_name name for Azure Blob Storage, for throw_if_blob_name_is_invalid.
+    Ensures it is a valid NTFS and Unix filename, includes an extension,
+    is within allowed length, and does not contain reserved URL characters.
+    Returns an error message string if invalid, or None if the name is valid.
+    """
+    if not blob_name.strip():
+        return "Error: Invalid blob_name parameter."
+    if not (BLOB_NAME_MIN_LENGTH <= len(blob_name) <= BLOB_NAME_MAX_LENGTH):
+        return f"Error: blob_name must be between {BLOB_NAME_MIN_LENGTH} and {BLOB_NAME_MAX_LENGTH} characters."
+    if any(c in blob_name for c in BLOB_NAME_INVALID_CHARS):
+        return "Error: blob_name contains invalid characters."
+    filename = os.path.basename(blob_name)
+    valid_ntfs, _ = validate_ntfs_filename_format(filename)
+    if not valid_ntfs:
+        return "Error: blob_name is not a valid NTFS filename."
+    valid_unix, _ = validate_unix_filename_format(filename)
+    if not valid_unix:
+        return "Error: blob_name is not a valid Unix filename."
+    has_extension, _ = validate_file_extension_present(filename)
+    if not has_extension:
+        return "Error: blob_name must include a file extension."
+    return None
+
+
 def throw_if_blob_name_is_invalid(blob_name: str) -> None:
     """
     Validates the blob_name name and raises an exception if invalid.
@@ -134,6 +110,18 @@ def throw_if_blob_name_is_invalid(blob_name: str) -> None:
         raise AlertMessageError(message=error_message)
 
 
+def _find_container_name_error(container_name: str) -> str | None:
+    """
+    Validates the Azure Blob Storage container_name name, for throw_if_container_name_is_invalid.
+    Returns an error message string if invalid, or None if the name is valid.
+    """
+    if not container_name.strip():
+        return "Error: Invalid container_name parameter. Parameter is empty."
+    if not re.fullmatch(azure_container_name_pattern, container_name):
+        return "Error: container_name is not valid per Azure naming rules."
+    return None
+
+
 def throw_if_container_name_is_invalid(container_name: str) -> None:
     """
     Validates the container_name name and raises an exception if invalid.
@@ -143,6 +131,18 @@ def throw_if_container_name_is_invalid(container_name: str) -> None:
     error_message = _find_container_name_error(container_name)
     if error_message:
         raise AlertMessageError(message=error_message)
+
+
+def _find_account_name_error(account_name: str) -> str | None:
+    """
+    Validates the Azure Blob Storage storage_account_name, for throw_if_account_name_is_invalid.
+    Returns an error message string if invalid, or None if the name is valid.
+    """
+    if not account_name.strip():
+        return "Error: Invalid account_name parameter. Parameter is empty."
+    if not re.fullmatch(azure_container_name_pattern, account_name):
+        return "Error: account_name is not valid per Azure naming rules."
+    return None
 
 
 def throw_if_account_name_is_invalid(account_name: str) -> None:

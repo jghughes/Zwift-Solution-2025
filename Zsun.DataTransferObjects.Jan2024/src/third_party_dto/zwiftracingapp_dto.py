@@ -5,12 +5,6 @@ from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field,
 
 from text_helpers import sanitize_string
 
-
-def _is_optional_float_annotation(field_type: Any) -> bool:
-    origin: object = get_origin(field_type)
-    return origin in (Union, UnionType) and float in get_args(field_type) and type(None) in get_args(field_type)
-
-
 VALIDATION_ALIAS_CHOICES_MAP_ZWIFT_RACING_APP_DTO: dict[str, AliasChoices] = {
     "zwift_id": AliasChoices("zwift_id", "riderId"),
     "full_name": AliasChoices("full_name", "name"),
@@ -91,6 +85,12 @@ class MaxRatingsDto(BaseModel):
     model_config = DTO_MODEL_CONFIG
     max_rating_30_days: RatingWithCategoryDto | None = Field(default_factory=RatingWithCategoryDto)
     max_rating_90_days: RatingWithCategoryDto | None = Field(default_factory=RatingWithCategoryDto)
+
+
+def _is_optional_float_annotation(field_type: Any) -> bool:
+    """True if the annotation is `float | None`. PowerProfileDto uses it to pick the fields its validator coerces."""
+    origin: object = get_origin(field_type)
+    return origin in (Union, UnionType) and float in get_args(field_type) and type(None) in get_args(field_type)
 
 
 class PowerProfileDto(BaseModel):

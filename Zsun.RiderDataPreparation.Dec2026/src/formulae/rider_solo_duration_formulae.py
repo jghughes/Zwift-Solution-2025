@@ -11,6 +11,139 @@ from route_segment_item import RouteSegmentItem
 # All of the following functions are called during parallel processing. Logging forbidden
 
 
+def _find_max_sustainable_watts_using_binary_search(
+    rider: RiderComputeItem, simulate_duration_seconds: Callable[[float], float], intensity_factor: float
+) -> float | None:
+    """
+    Shared by the constant-power route solver and the per-segment solver: the binary search at the heart of both.
+
+    Finds the highest constant power the rider can just barely sustain for the duration that power
+    produces, where simulate_duration_seconds(power_watts) returns the duration (sec) of the effort at that
+    power, or inf if the rider stalls (power too low to overcome gravity).
+
+    The duration falls as power rises, while the power the rider can sustain
+    (rider.get_n_second_curvefit_watts, scaled by intensity_factor) falls as duration rises,
+    so a binary search on power converges on the crossover where the two are equal.
+
+    Returns the lower bound, the highest power known to be sustainable (within 1 W), or None if no
+    upper bound is found within 300 steps (6000 W).
+    """
+    chunk_of_watts_per_iteration = 20.0  # arbitrary
+    sufficient_iterations_to_guarantee_finding_a_safe_upper_bound = 300  # 6000 W conservative!
+    required_precision_of_watts = 1.0
+    max_permitted_iterations_to_achieve_required_precision = 40  # conservative?
+
+    def is_beyond_rider_capability(power_watts: float) -> bool:
+        simulated_duration_seconds = simulate_duration_seconds(power_watts)
+
+        # A stalled rider means the test power is simply too low, not too high.
+        if simulated_duration_seconds == float("inf"):
+            return False
+
+        best_90_day_power_for_duration = float(rider.get_n_second_curvefit_watts(simulated_duration_seconds))
+        return power_watts > best_90_day_power_for_duration * intensity_factor
+
+    bounds = find_highest_value_that_is_not_too_high_using_binary_search(
+        is_beyond_rider_capability,
+        chunk_of_watts_per_iteration,
+        sufficient_iterations_to_guarantee_finding_a_safe_upper_bound,
+        required_precision_of_watts,
+        max_permitted_iterations_to_achieve_required_precision,
+    )
+    if bounds is None:
+        return None
+
+    # We must return the LOWER bound, representing a power output the rider can actually achieve.
+    lower_bound_watts, _ = bounds
+    return lower_bound_watts
+
+
+def _populate_segment_at_watts(rider: RiderComputeItem, segment: RouteSegmentItem, power_watts: float) -> None:
+    """
+    Shared by both route solvers: rides the segment at the given power and writes the rounded results into it:
+        calculated_segment_watts         rounded to 1 decimal place (W)
+        calculated_segment_speed_kph     rounded to 2 decimal places (kph)
+        calculated_segment_duration_sec  rounded to 1 decimal place (sec)
+    If the computed speed is zero or negative, speed is set to 0.0 and duration to inf.
+    """
+    speed_kph: float = calculate_rider_kph_from_watts(
+        power_watts,
+        rider.get_effective_weight_kg(),
+        rider.get_effective_height_cm(),
+        segment.segment_slope_percent,
+        AERO_POSITION_FACTOR_DEFAULT,
+    )
+    segment.calculated_segment_watts = round(power_watts, 1)
+    if speed_kph <= 0:
+        segment.calculated_segment_speed_kph = 0.0
+        segment.calculated_segment_duration_sec = float("inf")
+    else:
+        duration_seconds: float = (segment.segment_length_km * 1000.0) / (speed_kph / 3.6)
+        segment.calculated_segment_duration_sec = round(duration_seconds, 1)
+        segment.calculated_segment_speed_kph = round(speed_kph, 2)
+
+
+def _add_residual_distance_to_route_segments(route: RouteItem) -> None:
+    """
+    Shared by both route solvers: makes the segments cover the whole route before solving.
+    If the segments cover less than the route (lead-in plus length), add the residual distance to the
+    first 0% slope segment, creating a 0% segment if there isn't one. Mutates the route in place.
+    """
+    candidate_distance_km: float = sum(segment.segment_length_km for segment in route.route_segments)
+    residual_distance: float = route.route_lead_in_km + route.route_length_km - candidate_distance_km
+
+    # tolerance avoids appending ever-smaller segments because of floating point rounding
+    if residual_distance > 1e-9:
+        zero_slope_segment = ChainableList(route.route_segments).first(
+            lambda segment: segment.segment_slope_percent == 0.0
+        )
+        if zero_slope_segment:
+            zero_slope_segment.segment_length_km += residual_distance
+        else:
+            route.route_segments.append(
+                RouteSegmentItem(
+                    segment_description="residual 0% segment",
+                    segment_length_km=residual_distance,
+                    segment_slope_percent=0.0,
+                )
+            )
+
+
+def _calculate_route_duration_at_constant_watts(rider: RiderComputeItem, route: RouteItem, power: float) -> RouteItem:
+    """
+    Used by solve_for_route_duration_at_constant_tt_power_throughout for each trial power of its search.
+    Rides every segment at the same power, writing watts, speed and duration into each segment
+    unrounded. If any segment stalls (speed <= 0) its duration is set to inf and the function returns
+    early, leaving later segments untouched; the caller treats inf as 'power too low'.
+    """
+    for segment in route.route_segments:
+        speed_kph: float = calculate_rider_kph_from_watts(
+            power,
+            rider.get_effective_weight_kg(),
+            rider.get_effective_height_cm(),
+            segment.segment_slope_percent,
+            AERO_POSITION_FACTOR_DEFAULT,
+        )
+
+        # Guard against zero or negative speeds breaking the duration math
+        if speed_kph <= 0:
+            segment.calculated_segment_watts = power
+            segment.calculated_segment_speed_kph = 0.0
+            segment.calculated_segment_duration_sec = float("inf")
+            return route  # early-out: inf duration flags this route as infeasible to the caller
+
+        speed_meters_per_second: float = speed_kph / 3.6
+        distance_meters: float = segment.segment_length_km * 1000.0
+
+        segment_duration_seconds: float = distance_meters / speed_meters_per_second
+
+        segment.calculated_segment_watts = power
+        segment.calculated_segment_speed_kph = speed_kph
+        segment.calculated_segment_duration_sec = segment_duration_seconds
+
+    return route
+
+
 def solve_for_route_duration_at_constant_tt_power_throughout(
     rider: RiderComputeItem, route_item: RouteItem, intensity_factor: float = 1.0
 ) -> RouteItem:
@@ -84,51 +217,12 @@ def solve_for_route_duration_at_constant_tt_power_throughout(
     return route_item
 
 
-def solve_for_route_duration_as_aggregate_of_segment_durations_at_max_individual_power(
-    rider: RiderComputeItem, route_item: RouteItem, intensity_factor: float = 1.0
-) -> RouteItem:
-    """
-    Solves every segment of the route independently, each at the highest power the rider could just
-    barely sustain for that segment alone, and returns the mutated RouteItem. The route duration is
-    the sum of the segment durations.
-
-    Contrast with solve_for_route_duration_at_constant_tt_power_throughout, which
-    holds one constant power across the whole route and so respects the rider's endurance over the
-    full route duration. Here each segment is treated as if the rider were fresh, so the wattage
-    differs from segment to segment (short, steep segments get high watts) and no limit is applied to
-    total endurance. The result is therefore an optimistic lower bound on the true route duration.
-
-    As in the constant-power solver, any distance of the route (lead-in plus length) not covered by
-    the segments is first added to the first 0% segment, or to a new "residual 0%" segment.
-    This mutates the segment list, so pass a private copy of a shared RouteItem.
-
-    Each segment is populated in-place; see _solve_for_single_segment_duration_based_on_n_second_power_using_binary_search
-    for the details of the per-segment solution, rounding and stall handling.
-
-    Args:
-        rider (RiderComputeItem): The rider, supplying weight_kg, height_cm and the fitted power curve.
-        route_item (RouteItem): The route, supplying route_lead_in_km, route_length_km and its segments.
-        intensity_factor (float): The factor to apply to the rider's best 90-day power
-            for the duration of each segment.
-
-    Returns:
-        RouteItem: The same instance, mutated.
-    """
-    if not route_item.route_segments:
-        return route_item
-
-    _add_residual_distance_to_route_segments(route_item)
-
-    for segment in route_item.route_segments:
-        _solve_for_single_segment_duration_based_on_n_second_power_using_binary_search(rider, segment, intensity_factor)
-
-    return route_item
-
-
 def _solve_for_single_segment_duration_based_on_n_second_power_using_binary_search(
     rider: RiderComputeItem, segment_item: RouteSegmentItem, intensity_factor: float = 1.0
 ) -> RouteSegmentItem:
     """
+    Used by solve_for_route_duration_as_aggregate_of_segment_durations_at_max_individual_power, once per segment.
+
     Finds the highest constant power output the rider can just barely sustain over a
     single segment, populates the segment with the resulting watts, speed, and
     duration, and returns the mutated RouteSegmentItem.
@@ -184,130 +278,42 @@ def _solve_for_single_segment_duration_based_on_n_second_power_using_binary_sear
     return segment_item
 
 
-def _find_max_sustainable_watts_using_binary_search(
-    rider: RiderComputeItem, simulate_duration_seconds: Callable[[float], float], intensity_factor: float
-) -> float | None:
+def solve_for_route_duration_as_aggregate_of_segment_durations_at_max_individual_power(
+    rider: RiderComputeItem, route_item: RouteItem, intensity_factor: float = 1.0
+) -> RouteItem:
     """
-    Finds the highest constant power the rider can just barely sustain for the duration that power
-    produces, where simulate_duration_seconds(power_watts) returns the duration (sec) of the effort at that
-    power, or inf if the rider stalls (power too low to overcome gravity).
+    Solves every segment of the route independently, each at the highest power the rider could just
+    barely sustain for that segment alone, and returns the mutated RouteItem. The route duration is
+    the sum of the segment durations.
 
-    The duration falls as power rises, while the power the rider can sustain
-    (rider.get_n_second_curvefit_watts, scaled by intensity_factor) falls as duration rises,
-    so a binary search on power converges on the crossover where the two are equal.
+    Contrast with solve_for_route_duration_at_constant_tt_power_throughout, which
+    holds one constant power across the whole route and so respects the rider's endurance over the
+    full route duration. Here each segment is treated as if the rider were fresh, so the wattage
+    differs from segment to segment (short, steep segments get high watts) and no limit is applied to
+    total endurance. The result is therefore an optimistic lower bound on the true route duration.
 
-    Returns the lower bound, the highest power known to be sustainable (within 1 W), or None if no
-    upper bound is found within 300 steps (6000 W).
+    As in the constant-power solver, any distance of the route (lead-in plus length) not covered by
+    the segments is first added to the first 0% segment, or to a new "residual 0%" segment.
+    This mutates the segment list, so pass a private copy of a shared RouteItem.
+
+    Each segment is populated in-place; see _solve_for_single_segment_duration_based_on_n_second_power_using_binary_search
+    for the details of the per-segment solution, rounding and stall handling.
+
+    Args:
+        rider (RiderComputeItem): The rider, supplying weight_kg, height_cm and the fitted power curve.
+        route_item (RouteItem): The route, supplying route_lead_in_km, route_length_km and its segments.
+        intensity_factor (float): The factor to apply to the rider's best 90-day power
+            for the duration of each segment.
+
+    Returns:
+        RouteItem: The same instance, mutated.
     """
-    chunk_of_watts_per_iteration = 20.0  # arbitrary
-    sufficient_iterations_to_guarantee_finding_a_safe_upper_bound = 300  # 6000 W conservative!
-    required_precision_of_watts = 1.0
-    max_permitted_iterations_to_achieve_required_precision = 40  # conservative?
+    if not route_item.route_segments:
+        return route_item
 
-    def is_beyond_rider_capability(power_watts: float) -> bool:
-        simulated_duration_seconds = simulate_duration_seconds(power_watts)
+    _add_residual_distance_to_route_segments(route_item)
 
-        # A stalled rider means the test power is simply too low, not too high.
-        if simulated_duration_seconds == float("inf"):
-            return False
+    for segment in route_item.route_segments:
+        _solve_for_single_segment_duration_based_on_n_second_power_using_binary_search(rider, segment, intensity_factor)
 
-        best_90_day_power_for_duration = float(rider.get_n_second_curvefit_watts(simulated_duration_seconds))
-        return power_watts > best_90_day_power_for_duration * intensity_factor
-
-    bounds = find_highest_value_that_is_not_too_high_using_binary_search(
-        is_beyond_rider_capability,
-        chunk_of_watts_per_iteration,
-        sufficient_iterations_to_guarantee_finding_a_safe_upper_bound,
-        required_precision_of_watts,
-        max_permitted_iterations_to_achieve_required_precision,
-    )
-    if bounds is None:
-        return None
-
-    # We must return the LOWER bound, representing a power output the rider can actually achieve.
-    lower_bound_watts, _ = bounds
-    return lower_bound_watts
-
-
-def _populate_segment_at_watts(rider: RiderComputeItem, segment: RouteSegmentItem, power_watts: float) -> None:
-    """
-    Rides the segment at the given power and writes the rounded results into it:
-        calculated_segment_watts         rounded to 1 decimal place (W)
-        calculated_segment_speed_kph     rounded to 2 decimal places (kph)
-        calculated_segment_duration_sec  rounded to 1 decimal place (sec)
-    If the computed speed is zero or negative, speed is set to 0.0 and duration to inf.
-    """
-    speed_kph: float = calculate_rider_kph_from_watts(
-        power_watts,
-        rider.get_effective_weight_kg(),
-        rider.get_effective_height_cm(),
-        segment.segment_slope_percent,
-        AERO_POSITION_FACTOR_DEFAULT,
-    )
-    segment.calculated_segment_watts = round(power_watts, 1)
-    if speed_kph <= 0:
-        segment.calculated_segment_speed_kph = 0.0
-        segment.calculated_segment_duration_sec = float("inf")
-    else:
-        duration_seconds: float = (segment.segment_length_km * 1000.0) / (speed_kph / 3.6)
-        segment.calculated_segment_duration_sec = round(duration_seconds, 1)
-        segment.calculated_segment_speed_kph = round(speed_kph, 2)
-
-
-def _add_residual_distance_to_route_segments(route: RouteItem) -> None:
-    """
-    If the segments cover less than the route (lead-in plus length), add the residual distance to the
-    first 0% slope segment, creating a 0% segment if there isn't one. Mutates the route in place.
-    """
-    candidate_distance_km: float = sum(segment.segment_length_km for segment in route.route_segments)
-    residual_distance: float = route.route_lead_in_km + route.route_length_km - candidate_distance_km
-
-    # tolerance avoids appending ever-smaller segments because of floating point rounding
-    if residual_distance > 1e-9:
-        zero_slope_segment = ChainableList(route.route_segments).first(
-            lambda segment: segment.segment_slope_percent == 0.0
-        )
-        if zero_slope_segment:
-            zero_slope_segment.segment_length_km += residual_distance
-        else:
-            route.route_segments.append(
-                RouteSegmentItem(
-                    segment_description="residual 0% segment",
-                    segment_length_km=residual_distance,
-                    segment_slope_percent=0.0,
-                )
-            )
-
-
-def _calculate_route_duration_at_constant_watts(rider: RiderComputeItem, route: RouteItem, power: float) -> RouteItem:
-    """
-    Rides every segment at the same power, writing watts, speed and duration into each segment
-    unrounded. If any segment stalls (speed <= 0) its duration is set to inf and the function returns
-    early, leaving later segments untouched; the caller treats inf as 'power too low'.
-    """
-    for segment in route.route_segments:
-        speed_kph: float = calculate_rider_kph_from_watts(
-            power,
-            rider.get_effective_weight_kg(),
-            rider.get_effective_height_cm(),
-            segment.segment_slope_percent,
-            AERO_POSITION_FACTOR_DEFAULT,
-        )
-
-        # Guard against zero or negative speeds breaking the duration math
-        if speed_kph <= 0:
-            segment.calculated_segment_watts = power
-            segment.calculated_segment_speed_kph = 0.0
-            segment.calculated_segment_duration_sec = float("inf")
-            return route  # early-out: inf duration flags this route as infeasible to the caller
-
-        speed_meters_per_second: float = speed_kph / 3.6
-        distance_meters: float = segment.segment_length_km * 1000.0
-
-        segment_duration_seconds: float = distance_meters / speed_meters_per_second
-
-        segment.calculated_segment_watts = power
-        segment.calculated_segment_speed_kph = speed_kph
-        segment.calculated_segment_duration_sec = segment_duration_seconds
-
-    return route
+    return route_item

@@ -24,6 +24,17 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoes
 from file_path_validation import throw_if_dirpath_invalid_or_not_exists
 
 
+def _model_to_context(model: Any) -> Mapping[str, Any]:
+    """Turns a template model (mapping or dataclass instance) into the variables dict for HtmlTemplateRenderer.render."""
+    # Shallow conversion: dataclasses.asdict() would deep-copy every field,
+    # which is wasteful for models holding large pre-rendered HTML strings.
+    if isinstance(model, Mapping):
+        return model
+    if is_dataclass(model) and not isinstance(model, type):
+        return {f.name: getattr(model, f.name) for f in fields(model)}
+    raise TypeError(f"Template model must be a dataclass instance or a mapping, not {type(model).__name__}.")
+
+
 class HtmlTemplateRenderer:
     """
     Renders named HTML templates from a single template directory.
@@ -57,13 +68,3 @@ class HtmlTemplateRenderer:
         and jinja2.TemplateNotFound if the template does not exist in the template directory.
         """
         return self._environment.get_template(template_name).render(**_model_to_context(model))
-
-
-def _model_to_context(model: Any) -> Mapping[str, Any]:
-    # Shallow conversion: dataclasses.asdict() would deep-copy every field,
-    # which is wasteful for models holding large pre-rendered HTML strings.
-    if isinstance(model, Mapping):
-        return model
-    if is_dataclass(model) and not isinstance(model, type):
-        return {f.name: getattr(model, f.name) for f in fields(model)}
-    raise TypeError(f"Template model must be a dataclass instance or a mapping, not {type(model).__name__}.")

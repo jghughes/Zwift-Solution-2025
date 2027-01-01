@@ -85,8 +85,23 @@ from safe_arithmetic import safe_divide
 # THE SAME TIME. USE LOGGING ONLY IN THE MAIN THREAD. EVEN WHEN DEBUGGING, THE PROBLEM IS INSURMOUNTABLE.
 
 
-def _log_multiline(lines: list[str]) -> None:
-    print("\n".join(lines))
+def _is_zero_dispersion_permissible_for_simple_plan(this_plan: PacelinePlanItem) -> bool:
+    """
+    Returns True if a dispersion of 0.0 is permissible for a 'simple plan' candidate. Shared by the balanced,
+    everybody-pulls-hard and race-with-possible-drop candidate tests, which each reject a suspicious zero dispersion.
+    Rules:
+      - If there are no riders or only one rider, zero dispersion is allowed.
+      - If there are multiple riders, zero dispersion is only allowed if all pull durations
+        and all pull watts are identical.
+    """
+    rider_contributions: list[RiderContributionItem] = list(this_plan.rider_contributions.values())
+    num_riders = len(rider_contributions)
+    if num_riders <= 1:
+        return True
+    # Check if all pull durations are the same
+    durations: set[float] = {r.position_1_duration for r in rider_contributions}
+    watts: set[object] = {getattr(r, "position_1_watts", None) for r in rider_contributions}
+    return len(durations) == 1 and len(watts) == 1
 
 
 def show_table_of_30sec_pull_and_one_hour_solo_speeds_for_all_riders(riders: list[RiderComputeItem]) -> None:
@@ -115,6 +130,11 @@ def show_table_of_30sec_pull_and_one_hour_solo_speeds_for_all_riders(riders: lis
         strict=False,
     )
     print(tabulate(table, headers=["Rider", "zFTP (w/kg)", "30sec Pull (kph)", "1 Hour Solo (kph)"]))
+
+
+def _log_multiline(lines: list[str]) -> None:
+    """Print the lines as one block of text; used by show_workload_suffix_message."""
+    print("\n".join(lines))
 
 
 def show_workload_suffix_message() -> None:
@@ -600,24 +620,6 @@ def _raise_error_if_any_plans_missing(
         raise RuntimeError("No valid balanced-intensity plan found")
     if race_candidate.plan is None:
         raise RuntimeError("No valid race plan found")
-
-
-def _is_zero_dispersion_permissible_for_simple_plan(this_plan: PacelinePlanItem) -> bool:
-    """
-    Returns True if a dispersion of 0.0 is permissible for a 'simple plan' candidate.
-    Rules:
-      - If there are no riders or only one rider, zero dispersion is allowed.
-      - If there are multiple riders, zero dispersion is only allowed if all pull durations
-        and all pull watts are identical.
-    """
-    rider_contributions: list[RiderContributionItem] = list(this_plan.rider_contributions.values())
-    num_riders = len(rider_contributions)
-    if num_riders <= 1:
-        return True
-    # Check if all pull durations are the same
-    durations: set[float] = {r.position_1_duration for r in rider_contributions}
-    watts: set[object] = {getattr(r, "position_1_watts", None) for r in rider_contributions}
-    return len(durations) == 1 and len(watts) == 1
 
 
 def _is_balanced_intensity_plan_candidate(this_plan: PacelinePlanItem, candidate: WorthyCandidatePlanItem) -> bool:

@@ -53,6 +53,14 @@ scripts, which have a `main` function, in `src/entry_points/` and names them `ru
   `python Thon.SolutionTools.Nov2026\src\check_import_roots.py --fix` (it rewrites all of those lists; plain run =
   check only, also run by
   pre-commit and CI) rather than editing them by hand. New `.py` files must also be added to the `.pyproj`.
+- Function layout within a module is bottom-up, as in a script and as taught in schools: imports, constants, then (1)
+  the shared-helper block at the top (private `_` functions used by two or more top-level definitions), (2) each
+  public function with its single-use private helpers directly above it, (3) `main` last, then the
+  `if __name__ == "__main__":` guard. A class counts as one caller. Public functions may be in any logical order.
+  Enforced by `Thon.SolutionTools.Nov2026/src/check_function_layout.py` (pre-commit hook `function-layout`). All
+  modules comply; `Thon.SolutionTools.Nov2026/function_layout_baseline.txt` is empty and exists only for a deliberate,
+  temporary exemption (the list may only shrink; delete a line when its module is fixed). When a helper moves above its
+  caller, make its name or docstring say what it is for and who uses it, because the reader meets it first.
 - Libraries: pandas, numpy, scipy, scikit-learn, matplotlib, httpx, Jinja2, tabulate, aiofiles, Azure SDK. scipy and
   scikit-learn are untyped (treated as `Any` by a mypy override).
 - Collections: `ChainableList[T]` gives C# developers LINQ-style chaining, but it is not a blanket replacement for the

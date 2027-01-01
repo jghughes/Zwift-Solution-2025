@@ -96,11 +96,6 @@ def _get_renderer() -> HtmlTemplateRenderer:
     return HtmlTemplateRenderer(TEMPLATE_DIRPATH)
 
 
-@cache
-def _read_asset_text(filepath: str) -> str:
-    return read_text_from_path(Path(filepath))
-
-
 def format_save_filename_for_document_of_single_paceline_plan(team_name: str, plan_type: PacelinePlanTypeEnum) -> str:
     created: str = format_timestamp_as_yyyy_mm_dd()
     suffix = DICT_OF_SAVE_FILE_NAMES_FOR_PACELINE_PLANS.get(plan_type, "unknown_paceline_plan_type.html")
@@ -161,6 +156,12 @@ def _format_single_paceline_plan_as_html_fragment(
     )
     # fmt: on
     return _get_renderer().render(TEMPLATE_NAME_PLAN_FRAGMENT, model)
+
+
+@cache
+def _read_asset_text(filepath: str) -> str:
+    """Read a css or footnotes asset file once and cache it; used by format_paceline_plans_as_one_page_html_doc."""
+    return read_text_from_path(Path(filepath))
 
 
 def format_paceline_plans_as_one_page_html_doc(

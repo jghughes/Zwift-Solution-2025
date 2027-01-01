@@ -76,6 +76,11 @@ def print_best_fit_riders(best_fit_riders: list[FittedCpWPrimeCurveItem]) -> Non
     print(f"\n{table_description}:\n" + format_fit_table(ordered))
 
 
+def print_all_curve_fits_in_name_order(all_riders: list[FittedCpWPrimeCurveItem]) -> None:
+    table_description = "Critical power (CP) and work capacity (W') for all riders"
+    print(f"{table_description}:\n" + format_fit_table(sorted(all_riders, key=lambda r: r.rider_name)))
+
+
 def print_rmse_summary(all_riders: list[FittedCpWPrimeCurveItem]) -> None:
     """Print the distribution of the RMSE in watts."""
     if not all_riders:
@@ -194,11 +199,6 @@ def _plot_scatter_of_cp_versus_w_prime(all_riders: list[FittedCpWPrimeCurveItem]
     ax.set_ylim(bottom=0)
     ax.grid(alpha=0.5)
     return fig
-
-
-def print_all_curve_fits_in_name_order(all_riders: list[FittedCpWPrimeCurveItem]) -> None:
-    table_description = "Critical power (CP) and work capacity (W') for all riders"
-    print(f"{table_description}:\n" + format_fit_table(sorted(all_riders, key=lambda r: r.rider_name)))
 
 
 def save_results_and_display_plots(all_riders: list[FittedCpWPrimeCurveItem]) -> None:

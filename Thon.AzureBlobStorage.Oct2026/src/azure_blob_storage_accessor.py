@@ -25,6 +25,14 @@ from azure_exception_mapping import (
 from mime_type_map import get_extension_from_name, get_mime_type
 
 
+def _normalize_filter(value: str | None) -> str | None:
+    """
+    Maps the 'no filter' sentinels (None, "" and "*") to None. Any other value is returned unchanged.
+    Used by the blob listing filters (name_starts_with, and each item of name_contains).
+    """
+    return None if value in (None, "", "*") else value
+
+
 async def _execute_async[T](failure_msg: str, operation: Callable[[], Awaitable[T]]) -> T:
     """
     Runs the operation and translates Azure SDK exceptions into the application's own exceptions
@@ -68,13 +76,6 @@ async def _create_container_if_not_exists_async(container_client: ContainerClien
         if getattr(ex, "error_code", None) == StorageErrorCode.CONTAINER_ALREADY_EXISTS:
             return False
         raise
-
-
-def _normalize_filter(value: str | None) -> str | None:
-    """
-    Maps the 'no filter' sentinels (None, "" and "*") to None. Any other value is returned unchanged.
-    """
-    return None if value in (None, "", "*") else value
 
 
 def _normalize_filter_list(values: list[str] | str | None) -> list[str] | None:

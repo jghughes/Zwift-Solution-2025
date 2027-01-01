@@ -13,6 +13,17 @@ It also fails if any module name matches a Python standard library module (for e
 string.py). Every source folder is an import root, so such a module would silently shadow the standard library.
 This cannot be fixed automatically: rename the module.
 
+WHY: the repo has no packages; every source folder is an import root, and ruff, mypy, pyright, pytest and Visual Studio
+each need the full list in their own config format. Editing five lists by hand is error-prone, and a missing root
+makes one tool fail while the others pass. This script derives the list from the folders and keeps the copies equal.
+The stdlib-shadowing check exists because bare-name imports plus many roots make a file called (say) logging.py win
+over the real module without any error.
+
+WHERE IT RUNS: the ``import-roots`` hook in ``.pre-commit-config.yaml`` (pre-commit stage, triggered by a change to
+a .py, .pyproj or .toml file). CI runs that same hook in the "Pre-commit stage hooks" step of
+``.github/workflows/python-ci.yml``. The hook only checks; a person runs ``--fix`` and reviews the diff (``--fix`` also
+exits 1, so a rewrite is never silent).
+
 Usage (from anywhere): python Thon.SolutionTools.Nov2026/src/check_import_roots.py [--fix]
 Exit code 0 = all copies match, 1 = drift found (or fixed, with --fix).
 """
@@ -25,19 +36,11 @@ from pathlib import Path
 
 REPO_ROOT = next(p for p in Path(__file__).resolve().parents if (p / "pyproject.toml").is_file())
 PYPROJECT = REPO_ROOT / "pyproject.toml"
+# mypy_path entries are written relative to pyproject.toml with this prefix; the other tools use plain relative paths.
 MYPY_PREFIX = "$MYPY_CONFIG_FILE_DIR/"
 SEARCH_PATH_RE = re.compile(r"(<SearchPath>)(.*?)(</SearchPath>)", re.DOTALL)
+# Dot-folders (.venv, .git) are skipped too, so third-party code in the virtual environment is never an import root.
 EXCLUDED_DIRS = {"node_modules", "__pycache__"}
-
-
-def _discover_roots() -> list[str]:
-    roots: list[str] = []
-    for current, dirs, files in os.walk(REPO_ROOT):
-        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in EXCLUDED_DIRS]
-        folder = Path(current)
-        if folder != REPO_ROOT and any(f.endswith(".py") for f in files):
-            roots.append(folder.relative_to(REPO_ROOT).as_posix())
-    return sorted(roots)
 
 
 def _read_toml_lists() -> dict[str, list[str]]:
@@ -54,19 +57,8 @@ def _read_toml_lists() -> dict[str, list[str]]:
     return found
 
 
-def _read_pyproj_lists() -> dict[str, list[str]]:
-    found: dict[str, list[str]] = {}
-    for pyproj in sorted(REPO_ROOT.glob("*/*.pyproj")):
-        match = SEARCH_PATH_RE.search(pyproj.read_text(encoding="utf-8-sig"))
-        entries = match.group(2).split(";") if match else []
-        resolved = [
-            (pyproj.parent / e.strip()).resolve().relative_to(REPO_ROOT).as_posix() for e in entries if e.strip()
-        ]
-        found[f"{pyproj.name} SearchPath"] = resolved
-    return found
-
-
 def _pyproj_search_path(pyproj: Path, roots: list[str]) -> str:
+    # A project lists its own roots first, then everyone else's.
     own = [r for r in roots if (REPO_ROOT / r).is_relative_to(pyproj.parent)]
     others = [r for r in roots if r not in own]
     return ";".join(os.path.relpath(REPO_ROOT / r, pyproj.parent) for r in own + others)
@@ -104,6 +96,18 @@ def fix(roots: list[str], toml_lists: dict[str, list[str]]) -> None:
             pyproj.write_bytes(bom + updated.encode("utf-8"))
 
 
+def _read_pyproj_lists() -> dict[str, list[str]]:
+    found: dict[str, list[str]] = {}
+    for pyproj in sorted(REPO_ROOT.glob("*/*.pyproj")):
+        match = SEARCH_PATH_RE.search(pyproj.read_text(encoding="utf-8-sig"))
+        entries = match.group(2).split(";") if match else []
+        resolved = [
+            (pyproj.parent / e.strip()).resolve().relative_to(REPO_ROOT).as_posix() for e in entries if e.strip()
+        ]
+        found[f"{pyproj.name} SearchPath"] = resolved
+    return found
+
+
 def _find_drift(roots: list[str]) -> list[str]:
     problems: list[str] = []
     expected = set(roots)
@@ -125,6 +129,16 @@ def _find_stdlib_shadowing(roots: list[str]) -> list[str]:
         for module in sorted((REPO_ROOT / root).glob("*.py"))
         if module.stem in sys.stdlib_module_names
     ]
+
+
+def _discover_roots() -> list[str]:
+    roots: list[str] = []
+    for current, dirs, files in os.walk(REPO_ROOT):
+        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in EXCLUDED_DIRS]
+        folder = Path(current)
+        if folder != REPO_ROOT and any(f.endswith(".py") for f in files):
+            roots.append(folder.relative_to(REPO_ROOT).as_posix())
+    return sorted(roots)
 
 
 def main(argv: list[str]) -> int:

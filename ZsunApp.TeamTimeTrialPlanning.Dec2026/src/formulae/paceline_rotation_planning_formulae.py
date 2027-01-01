@@ -9,14 +9,8 @@ from rider_compute_item import RiderComputeItem
 # All of these functions are called during parallel processing. Logging forbidden
 
 
-def order_paceline_by_desired_order_of_riders(riders: list[RiderComputeItem]) -> ChainableList[RiderComputeItem]:
-    """
-    Reorder the list of riders to match the desired order.
-    """
-    return _arrange_riders_by_zwiftpower_ftp_strength(riders=riders)
-
-
 def _arrange_riders_by_zwiftpower_ftp_strength(riders: list[RiderComputeItem]) -> ChainableList[RiderComputeItem]:
+    """Order riders strongest first by ZwiftPower FTP w/kg, used by order_paceline_by_desired_order_of_riders."""
     sorted_riders = (
         ChainableList(riders)
         .order_by(lambda rider: rider.get_zwiftpower_ftp_wkg(), descending=True)
@@ -24,6 +18,13 @@ def _arrange_riders_by_zwiftpower_ftp_strength(riders: list[RiderComputeItem]) -
         .then_by(lambda rider: rider.name.casefold())
     )
     return sorted_riders
+
+
+def order_paceline_by_desired_order_of_riders(riders: list[RiderComputeItem]) -> ChainableList[RiderComputeItem]:
+    """
+    Reorder the list of riders to match the desired order.
+    """
+    return _arrange_riders_by_zwiftpower_ftp_strength(riders=riders)
 
 
 def _arrange_riders_by_1_minute_strength(

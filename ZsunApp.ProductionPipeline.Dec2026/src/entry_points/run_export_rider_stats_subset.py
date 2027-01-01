@@ -47,19 +47,6 @@ def validate_dirpaths_and_filenames() -> None:
     throw_if_any_filename_invalid([FILENAME_ABRIDGED_RIDER_STATS_DTO_JSON_LIST])
 
 
-def _validate_that_teams_are_in_repository(team_names: list[str]) -> None:
-    """
-    Check that every requested team exists in RepositoryOfTeamRosters.
-
-    Raises:
-        AlertMessageError: If any team is not in the repository.
-    """
-    dict_of_teams = RepositoryOfTeamRosters.get_dict_of_teams_and_their_riders()
-    for team_name in team_names:
-        if team_name not in dict_of_teams:
-            raise AlertMessageError(message=f"Team '{team_name}' is not in the repository.")
-
-
 def save_as_excel_file(
     output_dirpath: Path,
     output_filename: str,
@@ -93,6 +80,19 @@ def save_as_excel_file(
     dto_list_dataframe_rows = [dto.model_dump(exclude_none=False) for dto in dto_list]
     df = pd.DataFrame(dto_list_dataframe_rows, columns=dto_list_dataframe_column_order)
     write_dataframe_as_xlsx_file(output_dirpath, output_filename, df)
+
+
+def _validate_that_teams_are_in_repository(team_names: list[str]) -> None:
+    """
+    Check that every team requested by main exists in RepositoryOfTeamRosters.
+
+    Raises:
+        AlertMessageError: If any team is not in the repository.
+    """
+    dict_of_teams = RepositoryOfTeamRosters.get_dict_of_teams_and_their_riders()
+    for team_name in team_names:
+        if team_name not in dict_of_teams:
+            raise AlertMessageError(message=f"Team '{team_name}' is not in the repository.")
 
 
 def main(team_names: list[str]) -> None:

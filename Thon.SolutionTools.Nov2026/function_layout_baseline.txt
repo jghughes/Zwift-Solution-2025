@@ -1,0 +1,2 @@
+# Modules whose function layout predates the rule (see Thon.SolutionTools.Nov2026/src/check_function_layout.py).
+# Fix a module, then delete its line. The check fails on a fixed module that is still listed.
