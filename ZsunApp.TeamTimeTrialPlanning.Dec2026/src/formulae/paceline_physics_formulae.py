@@ -14,7 +14,7 @@ from safe_arithmetic import safe_divide
 # All of these functions are called during parallel processing. Logging forbidden
 
 
-def calculate_drag_ratio_in_paceline(position_in_paceline: int) -> float:
+def _calculate_drag_ratio_in_paceline(position_in_paceline: int) -> float:
     """
     Calculate the power factor based on the rider's position
     in the paceline. The leader's factor is 1.0. Followers in
@@ -48,7 +48,7 @@ def calculate_power_riding_in_the_paceline(
         slope_percent,
         AERO_POSITION_FACTOR_DEFAULT,
     )
-    power_factor = calculate_drag_ratio_in_paceline(position)
+    power_factor = _calculate_drag_ratio_in_paceline(position)
     adjusted_power = base_power * power_factor
 
     return adjusted_power
@@ -61,7 +61,7 @@ def solve_for_speed_riding_in_the_paceline(
     Calculate speed (km/h) for a rider at given power (watts),
     position, slope (%), weight (kg), and height (cm) in the paceline.
     """
-    power_factor = calculate_drag_ratio_in_paceline(position)
+    power_factor = _calculate_drag_ratio_in_paceline(position)
     adjusted_watts = safe_divide(power, power_factor)
     speed_kph = calculate_rider_kph_from_watts(
         adjusted_watts,
@@ -88,7 +88,7 @@ def calculate_overall_average_watts(efforts: list[RiderExertionItem]) -> float:
     return average_watts
 
 
-def calculate_rolling_averages(numbers: list[float], window_size: int) -> list[float]:
+def _calculate_rolling_averages(numbers: list[float], window_size: int) -> list[float]:
     """
     Calculate the rolling average of the given numbers with the specified window size.
 
@@ -114,7 +114,7 @@ def calculate_rolling_averages(numbers: list[float], window_size: int) -> list[f
     Example:
         >>> numbers = [1, 2, 3, 4, 5]
         >>> window_size = 3
-        >>> calculate_rolling_averages(numbers, window_size)
+        >>> _calculate_rolling_averages(numbers, window_size)
         [2.0, 3.0, 4.0]
 
     In this example, the rolling average is calculated for a window size of 3.
@@ -156,7 +156,7 @@ def calculate_overall_normalized_watts(efforts: list[RiderExertionItem]) -> floa
 
     # Calculate rolling average power - TrainingPeaks uses a 30-second rolling average
     # Our pulls are 30, 60, and 120 seconds long, so we'll use a (arbitrary) 5-second rolling average
-    rolling_avg_power: list[float] = calculate_rolling_averages(instantaneous_wattages, 5)
+    rolling_avg_power: list[float] = _calculate_rolling_averages(instantaneous_wattages, 5)
 
     # Raise the smoothed power values to the fourth power
     rolling_avg_power_4: list[float] = [p**4 for p in rolling_avg_power]

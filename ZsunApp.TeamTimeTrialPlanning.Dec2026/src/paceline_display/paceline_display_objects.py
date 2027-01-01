@@ -54,7 +54,7 @@ class RiderContributionDisplayObject:
     pretty_effort_constraint_violation_reason: str = ""
 
     @staticmethod
-    def calculate_zwift_racing_score_cat(rider: RiderComputeItem) -> str:
+    def _calculate_zwift_racing_score_cat(rider: RiderComputeItem) -> str:
         if rider.zwift_racing_score < 180:
             return "E"
         elif rider.zwift_racing_score < 350:
@@ -67,40 +67,40 @@ class RiderContributionDisplayObject:
             return "A"
 
     @staticmethod
-    def get_zwift_cat_open(rider: RiderComputeItem) -> str:
+    def _get_zwift_cat_open(rider: RiderComputeItem) -> str:
         return rider.zwift_cat_open
 
     @staticmethod
-    def calculate_zwiftpower_ftp_wkg(rider: RiderComputeItem) -> float:
+    def _calculate_zwiftpower_ftp_wkg(rider: RiderComputeItem) -> float:
         return safe_divide(rider.zwiftpower_ftp_watts, rider.get_effective_weight_kg())
 
     @staticmethod
-    def make_pretty_zwiftracingapp_cat(rider: RiderComputeItem) -> str:
+    def _make_pretty_zwiftracingapp_cat(rider: RiderComputeItem) -> str:
         return f"{rider.velo_cat_num_30_days}-{rider.velo_cat_name_30_days}"
 
     @staticmethod
-    def make_pretty_consolidated_racing_cat_descriptor(rider: RiderComputeItem) -> str:
+    def _make_pretty_consolidated_racing_cat_descriptor(rider: RiderComputeItem) -> str:
         if rider.zwift_cat_open:
-            answer = f"{rider.zwift_cat_open} {RiderContributionDisplayObject.make_pretty_zwiftracingapp_cat(rider)}"
+            answer = f"{rider.zwift_cat_open} {RiderContributionDisplayObject._make_pretty_zwiftracingapp_cat(rider)}"
         else:
-            answer = f"{' '} {RiderContributionDisplayObject.make_pretty_zwiftracingapp_cat(rider)}"
+            answer = f"{' '} {RiderContributionDisplayObject._make_pretty_zwiftracingapp_cat(rider)}"
         return answer
 
     @staticmethod
-    def make_pretty_zwiftpower_ftp_wkg(rider: RiderComputeItem) -> str:
-        xx = RiderContributionDisplayObject.calculate_zwiftpower_ftp_wkg(rider)
+    def _make_pretty_zwiftpower_ftp_wkg(rider: RiderComputeItem) -> str:
+        xx = RiderContributionDisplayObject._calculate_zwiftpower_ftp_wkg(rider)
         return f"{format_number_2dp(xx)}wkg"
 
     @staticmethod
-    def make_pretty_pull(rider: RiderComputeItem, plan: RiderContributionItem) -> str:
+    def _make_pretty_pull(rider: RiderComputeItem, plan: RiderContributionItem) -> str:
         if plan.position_1_duration == 0:
             return "------"
         duration_str = f"{round(plan.position_1_duration):3d}sec"
         return duration_str
 
     @staticmethod
-    def make_pretty_pull_comparison(rider: RiderComputeItem, plan: RiderContributionItem) -> str:
-        my_ftp_wkg: float = RiderContributionDisplayObject.calculate_zwiftpower_ftp_wkg(rider)
+    def _make_pretty_pull_comparison(rider: RiderComputeItem, plan: RiderContributionItem) -> str:
+        my_ftp_wkg: float = RiderContributionDisplayObject._calculate_zwiftpower_ftp_wkg(rider)
         my_ftp_wkg_rounded_as_str = f"{round(my_ftp_wkg, 1)}wkg"
         if plan.position_1_duration == 0:
             return my_ftp_wkg_rounded_as_str + " " + "-----------"
@@ -113,14 +113,14 @@ class RiderContributionDisplayObject:
         return f"{my_ftp_wkg_rounded_as_str} {p1_wkg} {p1_over_zwiftpower_ftp_ratio}"
 
     @staticmethod
-    def make_pretty_p1_2_3_4_w(p1_w: float, p2_w: float, p3_w: float, p4_w: float) -> str:
+    def _make_pretty_p1_2_3_4_w(p1_w: float, p2_w: float, p3_w: float, p4_w: float) -> str:
         def pretty(val: float) -> str:
             return "---" if round_to_nearest_10(val) == 0 else str(round_to_nearest_10(val))
 
         return f"{pretty(p1_w)} {pretty(p2_w)} {pretty(p3_w)} {pretty(p4_w)}"
 
     @staticmethod
-    def make_pretty_average_watts(rider: RiderComputeItem, contribution: RiderContributionItem) -> str:
+    def _make_pretty_average_watts(rider: RiderComputeItem, contribution: RiderContributionItem) -> str:
         av_wkg = rider.get_watts_per_kg(contribution.average_watts)
 
         return f"{round(av_wkg, 1)}wkg {round(contribution.average_watts)}w"
@@ -134,27 +134,27 @@ class RiderContributionDisplayObject:
         # fmt: off
         return RiderContributionDisplayObject(
             name                                      = rider.name,
-            pretty_concatenated_racing_cat_descriptor = RiderContributionDisplayObject.make_pretty_consolidated_racing_cat_descriptor(
+            pretty_concatenated_racing_cat_descriptor = RiderContributionDisplayObject._make_pretty_consolidated_racing_cat_descriptor(
                 rider
             ),
             zwift_racing_score                        = rider.zwift_racing_score,
-            zwift_zrs_cat                             = RiderContributionDisplayObject.calculate_zwift_racing_score_cat(rider),
-            zwift_cat_open                            = RiderContributionDisplayObject.get_zwift_cat_open(rider),
-            zwiftracingapp_pretty_cat_descriptor      = RiderContributionDisplayObject.make_pretty_zwiftracingapp_cat(rider),
+            zwift_zrs_cat                             = RiderContributionDisplayObject._calculate_zwift_racing_score_cat(rider),
+            zwift_cat_open                            = RiderContributionDisplayObject._get_zwift_cat_open(rider),
+            zwiftracingapp_pretty_cat_descriptor      = RiderContributionDisplayObject._make_pretty_zwiftracingapp_cat(rider),
             velo_zpftp_watts                          = rider.zwiftpower_ftp_watts,
-            zwiftpower_ftp_wkg                  = RiderContributionDisplayObject.calculate_zwiftpower_ftp_wkg(rider),
-            pretty_zwiftpower_ftp_wkg           = RiderContributionDisplayObject.make_pretty_zwiftpower_ftp_wkg(rider),
+            zwiftpower_ftp_wkg                  = RiderContributionDisplayObject._calculate_zwiftpower_ftp_wkg(rider),
+            pretty_zwiftpower_ftp_wkg           = RiderContributionDisplayObject._make_pretty_zwiftpower_ftp_wkg(rider),
             p1_duration                               = contribution.position_1_duration,
             p1_wkg                                    = safe_divide(contribution.position_1_watts, rider.get_effective_weight_kg()),
-            pretty_pull                               = RiderContributionDisplayObject.make_pretty_pull(rider, contribution),
-            pretty_pull_comparison                    = RiderContributionDisplayObject.make_pretty_pull_comparison(rider, contribution),
+            pretty_pull                               = RiderContributionDisplayObject._make_pretty_pull(rider, contribution),
+            pretty_pull_comparison                    = RiderContributionDisplayObject._make_pretty_pull_comparison(rider, contribution),
             p1_ratio_to_1hr_w                         = safe_divide(contribution.position_1_watts, rider.get_1_hour_curvefit_watts()),
             p1_ratio_to_zwiftpower_ftp          = safe_divide(contribution.position_1_watts, rider.zwiftpower_ftp_watts),
             p1_w                                      = contribution.position_1_watts,
             p2_w                                      = contribution.position_2_watts,
             p3_w                                      = contribution.position_3_watts,
             p4_w                                      = contribution.position_4_watts,
-            pretty_p1_2_3_4_w                         = RiderContributionDisplayObject.make_pretty_p1_2_3_4_w(
+            pretty_p1_2_3_4_w                         = RiderContributionDisplayObject._make_pretty_p1_2_3_4_w(
                 contribution.position_1_watts,
                 contribution.position_2_watts,
                 contribution.position_3_watts,
@@ -163,7 +163,7 @@ class RiderContributionDisplayObject:
             curvefit_60_min_watts                     = rider.get_1_hour_curvefit_watts(),
             average_watts                             = contribution.average_watts,
             average_wkg                               = safe_divide(contribution.average_watts, rider.get_effective_weight_kg()),
-            pretty_average_watts                      = RiderContributionDisplayObject.make_pretty_average_watts(rider, contribution),
+            pretty_average_watts                      = RiderContributionDisplayObject._make_pretty_average_watts(rider, contribution),
             normalized_power_watts                    = contribution.normalized_watts,
             pretty_normalized_power_watts             = f"{round(contribution.normalized_watts)}w",
             intensity_factor                          = contribution.intensity_factor,

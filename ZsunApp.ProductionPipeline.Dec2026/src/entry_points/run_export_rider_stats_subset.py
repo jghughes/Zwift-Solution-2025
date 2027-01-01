@@ -47,7 +47,7 @@ def validate_dirpaths_and_filenames() -> None:
     throw_if_any_filename_invalid([FILENAME_ABRIDGED_RIDER_STATS_DTO_JSON_LIST])
 
 
-def validate_that_teams_are_in_repository(team_names: list[str]) -> None:
+def _validate_that_teams_are_in_repository(team_names: list[str]) -> None:
     """
     Check that every requested team exists in RepositoryOfTeamRosters.
 
@@ -110,7 +110,7 @@ def main(team_names: list[str]) -> None:
         Exception: If a required path or filename is invalid.
     """
     validate_dirpaths_and_filenames()
-    validate_that_teams_are_in_repository(team_names)
+    _validate_that_teams_are_in_repository(team_names)
     print("\nValidated that all required directories and filenames exist and are valid.\n")
 
     rider_stats_items: list[RiderStatsItem] = read_rider_stats_list_from_json(

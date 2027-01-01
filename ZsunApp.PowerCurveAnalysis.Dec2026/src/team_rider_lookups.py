@@ -3,7 +3,7 @@ from pathlib import Path
 from application_exceptions import AlertMessageError
 from repository_of_team_rosters import RepositoryOfTeamRosters
 from storage_config import DIRPATH_ZWIFTPOWER_90_DAY_BEST_FILES
-from zwiftid_named_file_reader import read_zwiftpower_90_day_best_watts_dto_files_to_item_dict_sync
+from zwiftid_named_file_reader import read_zwiftpower_90_day_best_watts_dto_files_to_item_dict
 from zwiftpower_90_day_best_watts_item import (
     SELECTED_ZWIFTPOWER_GRAPH_WINDOW_KEY,
     ZwiftPower90DayBestWattsItem,
@@ -21,7 +21,7 @@ def validate_that_riders_are_on_team_in_repository(zwift_ids: list[str], team_na
 
 def load_zwiftpower_90_day_best_watts_for_team(team_name: str) -> dict[str, ZwiftPower90DayBestWattsItem]:
     team_member_zwift_ids: list[str] = RepositoryOfTeamRosters.get_unique_zwift_ids_of_riders_on_a_team(team_name)
-    item_dict = read_zwiftpower_90_day_best_watts_dto_files_to_item_dict_sync(
+    item_dict = read_zwiftpower_90_day_best_watts_dto_files_to_item_dict(
         Path(DIRPATH_ZWIFTPOWER_90_DAY_BEST_FILES), team_member_zwift_ids
     )
     print(
@@ -36,7 +36,7 @@ def validate_that_riders_have_zwiftpower_90_day_best_watts(
     for rider_zwift_id in zwift_ids:
         if rider_zwift_id not in zwiftpower_90_day_best_watts_by_zwift_id:
             raise AlertMessageError(
-                f"Oh oh! No ZwiftPower {SELECTED_ZWIFTPOWER_GRAPH_WINDOW_KEY}-best power graph was loaded for rider {rider_zwift_id}."
+                f"Oh oh! No ZwiftPower {SELECTED_ZWIFTPOWER_GRAPH_WINDOW_KEY}-best power graph was found for rider {rider_zwift_id}."
             )
 
 

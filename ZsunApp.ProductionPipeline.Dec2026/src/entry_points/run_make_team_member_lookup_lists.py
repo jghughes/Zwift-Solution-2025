@@ -38,38 +38,38 @@ drs_team_member_filename_as_json = FILENAME_TEAM_MEMBER_DTO_JSON_LIST
 drs_team_member_filename_as_xlsx = FILENAME_TEAM_MEMBER_DTO_XLSX_LIST
 
 
-def build_distinct_team_member_items_by_team_name(
+def _build_distinct_team_member_items_by_team_name(
     team_member_items: list[TeamMemberItem],
 ) -> ChainableList[TeamMemberItem]:
     """Return a new list keeping only the first item for each team name, in original order."""
     return ChainableList(team_member_items).distinct(key=lambda team_member_item: team_member_item.team_name)
 
 
-def build_distinct_team_member_items_dict_by_zwift_id(
+def _build_distinct_team_member_items_dict_by_zwift_id(
     team_member_items_dict_by_zwift_id: Multimap[str, TeamMemberItem],
 ) -> Multimap[str, TeamMemberItem]:
     """Return a new dictionary in which each Zwift id's team member items have unique team names. The input is not modified."""
     distinct_team_member_items_dict_by_zwift_id: Multimap[str, TeamMemberItem] = Multimap[str, TeamMemberItem]()
     for zwift_id in team_member_items_dict_by_zwift_id:
-        distinct_team_member_items_dict_by_zwift_id[zwift_id] = build_distinct_team_member_items_by_team_name(
+        distinct_team_member_items_dict_by_zwift_id[zwift_id] = _build_distinct_team_member_items_by_team_name(
             team_member_items_dict_by_zwift_id[zwift_id]
         )
     return distinct_team_member_items_dict_by_zwift_id
 
 
-def build_distinct_team_member_items_dict_by_rider_name(
+def _build_distinct_team_member_items_dict_by_rider_name(
     team_member_items_dict_by_rider_name: Multimap[str, TeamMemberItem],
 ) -> Multimap[str, TeamMemberItem]:
     """Return a new dictionary in which each rider name's team member items have unique team names. The input is not modified."""
     distinct_team_member_items_dict_by_rider_name: Multimap[str, TeamMemberItem] = Multimap[str, TeamMemberItem]()
     for rider_name in team_member_items_dict_by_rider_name:
-        distinct_team_member_items_dict_by_rider_name[rider_name] = build_distinct_team_member_items_by_team_name(
+        distinct_team_member_items_dict_by_rider_name[rider_name] = _build_distinct_team_member_items_by_team_name(
             team_member_items_dict_by_rider_name[rider_name]
         )
     return distinct_team_member_items_dict_by_rider_name
 
 
-def build_rider_compute_items_dict_by_zwift_id(
+def _build_rider_compute_items_dict_by_zwift_id(
     rider_compute_items: list[RiderComputeItem],
 ) -> dict[str, RiderComputeItem]:
     """Return a lookup of rider compute items by Zwift id. If an id occurs twice, the later item wins."""
@@ -90,7 +90,7 @@ def match_team_member_items_to_rider_compute_items(
     for rider_compute_item in rider_compute_items:
         team_member_items_dict_by_rider_compute_item.try_add_key(rider_compute_item)
 
-    rider_compute_items_dict_by_zwift_id = build_rider_compute_items_dict_by_zwift_id(rider_compute_items)
+    rider_compute_items_dict_by_zwift_id = _build_rider_compute_items_dict_by_zwift_id(rider_compute_items)
     for zwift_id in team_member_items_dict_by_zwift_id:
         found_rider_compute_item = rider_compute_items_dict_by_zwift_id.get(zwift_id)
         if found_rider_compute_item is None:
@@ -106,7 +106,7 @@ def _join_team_names_alphabetically(team_member_items: list[TeamMemberItem]) -> 
     )
 
 
-def build_lookup_rows_per_rider_compute_item(
+def _build_lookup_rows_per_rider_compute_item(
     team_member_items_dict_by_rider_compute_item: Multimap[RiderComputeItem, TeamMemberItem],
 ) -> ChainableList[tuple[RiderComputeItem, str]]:
     """Return (rider compute item, 'team A | team B') rows for riders with team names, sorted by team names then name."""
@@ -124,7 +124,7 @@ def build_lookup_rows_per_rider_compute_item(
     )
 
 
-def build_lookup_rows_per_rider_name(
+def _build_lookup_rows_per_rider_name(
     team_member_items_dict_by_rider_name: Multimap[str, TeamMemberItem],
 ) -> ChainableList[tuple[str, str]]:
     """Return (rider name, 'team A | team B') rows for riders with team names, sorted by team names then name."""
@@ -142,17 +142,19 @@ def build_lookup_rows_per_rider_name(
     )
 
 
-def format_lookup_row_per_rider_name(rider_name: str, concatenated_team_names: str) -> str:
+def _format_lookup_row_per_rider_name(rider_name: str, concatenated_team_names: str) -> str:
     """Return one fixed-width line: rider name, then the concatenated team names."""
     return f"{'[zwift_id]'!s:<10} {rider_name!s:<25} {concatenated_team_names}"
 
 
-def format_lookup_row_per_rider_compute_item(rider_compute_item: RiderComputeItem, concatenated_team_names: str) -> str:
+def _format_lookup_row_per_rider_compute_item(
+    rider_compute_item: RiderComputeItem, concatenated_team_names: str
+) -> str:
     """Return one fixed-width line: Zwift id, name, then the concatenated team names."""
     return f"{rider_compute_item.zwift_id!s:<10} {rider_compute_item.name!s:<25} {concatenated_team_names}"
 
 
-def find_configuration_error(dirpaths: list[Path], filenames: list[str]) -> Exception | None:
+def _find_configuration_error(dirpaths: list[Path], filenames: list[str]) -> Exception | None:
     """Return the first problem found with the directories and filenames, or None if all are valid."""
     try:
         throw_if_any_dirpath_invalid_or_not_exists(dirpaths)
@@ -186,7 +188,7 @@ def save_as_excel_file(
 def main01() -> None:
     print("Tool starting")
 
-    configuration_error = find_configuration_error(
+    configuration_error = _find_configuration_error(
         [rider_compute_dirpath, generated_drs_events_results_dirpath],
         [rider_compute_filename],
     )
@@ -210,7 +212,7 @@ def main01() -> None:
     )
     print(f"\nriders\n   {drs_team_member_items_dict_by_zwift_id.count_of_keys}")
 
-    distinct_drs_team_member_items_dict_by_zwift_id = build_distinct_team_member_items_dict_by_zwift_id(
+    distinct_drs_team_member_items_dict_by_zwift_id = _build_distinct_team_member_items_dict_by_zwift_id(
         drs_team_member_items_dict_by_zwift_id
     )
     print(f"\nteam member items\n   {distinct_drs_team_member_items_dict_by_zwift_id.count_of_values}")
@@ -227,10 +229,10 @@ def main01() -> None:
     # step 4: build and print rider names|team names lookup list
     print("\nrider names | team names lookup list")
     print(f"{'ZwiftId':<10} {'Name':<25} Team names")
-    for rider_compute_item, concatenated_team_names in build_lookup_rows_per_rider_compute_item(
+    for rider_compute_item, concatenated_team_names in _build_lookup_rows_per_rider_compute_item(
         team_member_items_dict_by_rider_compute_item
     ):
-        print(format_lookup_row_per_rider_compute_item(rider_compute_item, concatenated_team_names))
+        print(_format_lookup_row_per_rider_compute_item(rider_compute_item, concatenated_team_names))
 
     # step 5: save team member items list to Excel file
     team_member_items_as_list = (
@@ -255,7 +257,7 @@ def main01() -> None:
 def main02() -> None:
     print("Tool starting")
 
-    configuration_error = find_configuration_error(
+    configuration_error = _find_configuration_error(
         [rider_compute_dirpath, generated_zrl_events_results_dirpath],
         [rider_compute_filename],
     )
@@ -279,7 +281,7 @@ def main02() -> None:
     )
     print(f"\nriders\n   {zrl_team_member_items_dict_by_rider_name.count_of_keys}")
 
-    distinct_zrl_team_member_items_dict_by_rider_name = build_distinct_team_member_items_dict_by_rider_name(
+    distinct_zrl_team_member_items_dict_by_rider_name = _build_distinct_team_member_items_dict_by_rider_name(
         zrl_team_member_items_dict_by_rider_name
     )
     print(f"\nteam member items\n   {distinct_zrl_team_member_items_dict_by_rider_name.count_of_values}")
@@ -287,10 +289,10 @@ def main02() -> None:
     # step 3: print rider names|team names lookup list
     print("\nrider names | team names lookup list")
     print(f"{'ZwiftId':<10} {'Name':<25} Team names")
-    for rider_name, concatenated_team_names in build_lookup_rows_per_rider_name(
+    for rider_name, concatenated_team_names in _build_lookup_rows_per_rider_name(
         distinct_zrl_team_member_items_dict_by_rider_name
     ):
-        print(format_lookup_row_per_rider_name(rider_name, concatenated_team_names))
+        print(_format_lookup_row_per_rider_name(rider_name, concatenated_team_names))
 
 
 # main runner

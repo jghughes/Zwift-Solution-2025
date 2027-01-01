@@ -54,9 +54,9 @@ class AzureBlobStorageServiceClient:
         connection_strings_filepath is the text file holding the Azure storage account connection strings,
         one per line. The caller owns its location so that this library stays application-neutral.
         """
-        self.__storage_gateway = AzureBlobStorageAccessor()
-        self.__connection_string_repository = RepositoryOfAzureStorageConnectionStrings(connection_strings_filepath)
-        self.__timeout_seconds = timeout_seconds
+        self._storage_gateway = AzureBlobStorageAccessor()
+        self._connection_string_repository = RepositoryOfAzureStorageConnectionStrings(connection_strings_filepath)
+        self._timeout_seconds = timeout_seconds
 
     async def _execute_async[T](
         self,
@@ -73,23 +73,23 @@ class AzureBlobStorageServiceClient:
         start = datetime.now(UTC)
         throw_if_any_parameter_is_invalid(storage_account_name, container_name, blob_name)
         storage_account_connection_string = (
-            self.__connection_string_repository.get_azure_storage_account_connection_string(storage_account_name)
+            self._connection_string_repository.get_azure_storage_account_connection_string(storage_account_name)
         )
         try:
-            return await asyncio.wait_for(operation(storage_account_connection_string), timeout=self.__timeout_seconds)
+            return await asyncio.wait_for(operation(storage_account_connection_string), timeout=self._timeout_seconds)
         except TimeoutError as ex:
-            await self.__throw_if_offline_async(ex)
+            await self._throw_if_offline_async(ex)
             raise AppTimeoutError(
                 message=f"{_METHOD_FAILED_MESSAGE} {_CALL_TIMED_OUT_MESSAGE} {_make_wait_time_message(start)}",
-                timeout_seconds=self.__timeout_seconds,
+                timeout_seconds=self._timeout_seconds,
                 inner_exception=ex,
             ) from ex
         except NetworkError as ex:
-            await self.__throw_if_offline_async(ex)
+            await self._throw_if_offline_async(ex)
             raise
 
     @staticmethod
-    async def __throw_if_offline_async(cause: Exception) -> None:
+    async def _throw_if_offline_async(cause: Exception) -> None:
         # The check does blocking socket I/O, so keep it off the event loop.
         warning = await asyncio.to_thread(warn_if_internet_not_connected)
         if warning:
@@ -117,7 +117,7 @@ class AzureBlobStorageServiceClient:
             storage_account_name,
             container_name,
             None,
-            lambda storage_account_connection_string: self.__storage_gateway.get_if_container_exists_async(
+            lambda storage_account_connection_string: self._storage_gateway.get_if_container_exists_async(
                 storage_account_connection_string, container_name
             ),
         )
@@ -161,7 +161,7 @@ class AzureBlobStorageServiceClient:
             storage_account_name,
             container_name,
             None,
-            lambda storage_account_connection_string: self.__storage_gateway.list_blobs_in_container_async(
+            lambda storage_account_connection_string: self._storage_gateway.list_blobs_in_container_async(
                 storage_account_connection_string,
                 container_name,
                 name_starts_with=name_starts_with,
@@ -186,7 +186,7 @@ class AzureBlobStorageServiceClient:
             storage_account_name,
             container_name,
             blob_name,
-            lambda storage_account_connection_string: self.__storage_gateway.get_if_blob_exists_async(
+            lambda storage_account_connection_string: self._storage_gateway.get_if_blob_exists_async(
                 storage_account_connection_string, container_name, blob_name
             ),
         )
@@ -219,7 +219,7 @@ class AzureBlobStorageServiceClient:
             storage_account_name,
             container_name,
             blob_name,
-            lambda storage_account_connection_string: self.__storage_gateway.get_absolute_uri_of_blob_async(
+            lambda storage_account_connection_string: self._storage_gateway.get_absolute_uri_of_blob_async(
                 storage_account_connection_string, container_name, blob_name
             ),
         )
@@ -249,7 +249,7 @@ class AzureBlobStorageServiceClient:
             storage_account_name,
             container_name,
             blob_name,
-            lambda storage_account_connection_string: self.__storage_gateway.delete_blob_if_exists_async(
+            lambda storage_account_connection_string: self._storage_gateway.delete_blob_if_exists_async(
                 storage_account_connection_string, container_name, blob_name
             ),
         )
@@ -270,7 +270,7 @@ class AzureBlobStorageServiceClient:
             storage_account_name,
             container_name,
             blob_name,
-            lambda storage_account_connection_string: self.__storage_gateway.upload_bytes_async(
+            lambda storage_account_connection_string: self._storage_gateway.upload_bytes_async(
                 storage_account_connection_string,
                 container_name,
                 blob_name,
@@ -324,7 +324,7 @@ class AzureBlobStorageServiceClient:
             storage_account_name,
             container_name,
             blob_name,
-            lambda storage_account_connection_string: self.__storage_gateway.upload_string_async(
+            lambda storage_account_connection_string: self._storage_gateway.upload_string_async(
                 storage_account_connection_string,
                 container_name,
                 blob_name,
@@ -360,7 +360,7 @@ class AzureBlobStorageServiceClient:
             storage_account_name,
             container_name,
             blob_name,
-            lambda storage_account_connection_string: self.__storage_gateway.download_async(
+            lambda storage_account_connection_string: self._storage_gateway.download_async(
                 storage_account_connection_string, container_name, blob_name
             ),
         )

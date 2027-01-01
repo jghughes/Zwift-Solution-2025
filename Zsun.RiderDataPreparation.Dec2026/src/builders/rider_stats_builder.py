@@ -24,7 +24,7 @@ from zwiftpower_90_day_best_watts_item import ZwiftPower90DayBestWattsItem
 from zwiftracingapp_item import ZwiftRacingAppItem
 
 
-def populate_rider_stats_item_with_route_item(
+def _populate_rider_stats_item_with_route_item(
     route_item: RouteItem, rider_stats_item: RiderStatsItem
 ) -> RiderStatsItem:
     # fmt: off
@@ -38,7 +38,7 @@ def populate_rider_stats_item_with_route_item(
     return rider_stats_item
 
 
-def populate_rider_stats_item_with_zwiftpower_90_day_best_watts_item(
+def _populate_rider_stats_item_with_zwiftpower_90_day_best_watts_item(
     rider_stats_item: RiderStatsItem,
     zwiftpower_90_day_best_watts_item: ZwiftPower90DayBestWattsItem,
     weight_kg: float,
@@ -199,14 +199,14 @@ def build_rider_stats_item(
         else f"{velo_rating_text} {answer.velo_cat_name_30_days} - {velo_cat_num_text}"
     )
 
-    answer = populate_rider_stats_item_with_zwiftpower_90_day_best_watts_item(
+    answer = _populate_rider_stats_item_with_zwiftpower_90_day_best_watts_item(
         answer, zwiftpower_90_day_best_watts_item, weight_kg
     )
     if route_item is None:
         return answer
 
     # print(f"Lead-in length={route_item.route_lead_in_km}km")
-    answer = populate_rider_stats_item_with_route_item(route_item, answer)
+    answer = _populate_rider_stats_item_with_route_item(route_item, answer)
     # the solver mutates the segments in place, so give each rider a private copy of the shared route
     route_item = solve_for_route_duration_as_aggregate_of_segment_durations_at_max_individual_power(
         rider_compute_item, copy.deepcopy(route_item), DEFAULT_INTENSITY_FACTOR_FOR_ROUTES_AND_SEGMENTS

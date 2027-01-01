@@ -34,8 +34,8 @@ The script performs the following steps:
 
 Important note about ordering and responsibilities:
 - Sorting of domain items and mapping to DTOs is performed by the caller
-  (`main`). `export_and_upload_dtos` expects an ordered list of DTO instances (pydantic models).
-- `export_and_upload_dtos` is responsible only for serializing the DTOs as a JSON list
+  (`main`). `_export_and_upload_dtos` expects an ordered list of DTO instances (pydantic models).
+- `_export_and_upload_dtos` is responsible only for serializing the DTOs as a JSON list
   (using the supplied Pydantic TypeAdapter), writing the JSON/XLSX/CSV files and uploading the
   JSON and CSV blobs (including dated archive copies) to Azure. It intentionally does
   not perform sorting or domain->DTO mapping; those responsibilities belong
@@ -214,7 +214,7 @@ async def main(route_name: str) -> None:
     )
     # fmt: off
     await asyncio.gather(
-        export_and_upload_dtos(
+        _export_and_upload_dtos(
             dto_list            = dto_list_rb,
             list_adapter        = TypeAdapter(list[RiderComputeDto]),
             output_dir          = DIRPATH_RIDER_COMPUTE_DTO,
@@ -225,7 +225,7 @@ async def main(route_name: str) -> None:
             csv_list_blobname   = AZURE_BLOBNAME_RIDER_COMPUTE_DTO_LIST_AS_CSV,
             logger              = logger,
         ),
-        export_and_upload_dtos(
+        _export_and_upload_dtos(
             dto_list            = dto_list_rs,
             list_adapter        = TypeAdapter(list[RiderStatsDto]),
             output_dir          = DIRPATH_RIDER_STATS_DTO,
@@ -236,7 +236,7 @@ async def main(route_name: str) -> None:
             csv_list_blobname   = AZURE_BLOBNAME_RIDER_STATS_DTO_LIST_AS_CSV,
             logger              = logger,
         ),
-        export_and_upload_dtos(
+        _export_and_upload_dtos(
             dto_list            = dto_list_ra,
             list_adapter        = TypeAdapter(list[RiderAliasesDto]),
             output_dir          = DIRPATH_RIDER_ALIASES_DTO,
@@ -253,7 +253,7 @@ async def main(route_name: str) -> None:
     print("\nwork complete. consult the log files for details.\nyou may close the app. thank you.")
 
 
-async def export_and_upload_dtos(
+async def _export_and_upload_dtos(
     dto_list: list[Any],
     list_adapter: TypeAdapter[Any],
     output_dir: str,

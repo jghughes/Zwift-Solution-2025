@@ -143,7 +143,7 @@ def _make_rider_table_html(plan_display_object: PacelinePlanDisplayObject) -> st
 # ===========================
 
 
-def format_single_paceline_plan_as_html_fragment(
+def _format_single_paceline_plan_as_html_fragment(
     plan_display_object: PacelinePlanDisplayObject,
     html_footnotes: str = "",
     css: str = "",
@@ -171,7 +171,7 @@ def format_paceline_plans_as_one_page_html_doc(
     are read from the asset files next to this module.
     """
     plan_fragments = [
-        format_single_paceline_plan_as_html_fragment(plan)
+        _format_single_paceline_plan_as_html_fragment(plan)
         for plan_type in DISPLAY_ORDER_OF_PACELINE_PLANS
         if (plan := plan_collection_display_object.dict_of_plans[plan_type]).rider_contributions_display_objects
     ]

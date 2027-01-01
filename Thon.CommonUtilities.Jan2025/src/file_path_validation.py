@@ -282,7 +282,7 @@ def throw_if_any_dirpath_invalid_or_not_exists(dirpaths: list[Path], must_exist:
     Validates a list of directory paths.
     Raises ValueError with all errors concatenated if any path is invalid or does not exist.
     """
-    errors = collect_dirpath_errors(dirpaths, must_exist=must_exist)
+    errors = _collect_dirpath_errors(dirpaths, must_exist=must_exist)
     if errors:
         raise AlertMessageError(message=errors)
 
@@ -292,7 +292,7 @@ def throw_if_any_filename_invalid(filenames: list[str]) -> None:
     Validates a list of filenames.
     Raises ValueError with all errors concatenated if any filename is invalid.
     """
-    errors = collect_filename_errors(filenames)
+    errors = _collect_filename_errors(filenames)
     if errors:
         raise AlertMessageError(message=errors)
 
@@ -302,7 +302,7 @@ def throw_if_any_filename_invalid(filenames: list[str]) -> None:
 # =========================
 
 
-def collect_dirpath_errors(dirpaths: list[Path], must_exist: bool = True) -> str:
+def _collect_dirpath_errors(dirpaths: list[Path], must_exist: bool = True) -> str:
     """
     Validates a list of directory paths using throw_if_dirpath_invalid_or_not_exists.
     Collects all errors and returns them as a single concatenated string.
@@ -317,7 +317,7 @@ def collect_dirpath_errors(dirpaths: list[Path], must_exist: bool = True) -> str
     return "\n".join(errors)
 
 
-def collect_filename_errors(filenames: list[str]) -> str:
+def _collect_filename_errors(filenames: list[str]) -> str:
     """
     Validates a list of filenames using validate_ntfs_filename_format and validate_unix_filename_format.
     Collects all errors and returns them as a single concatenated string.

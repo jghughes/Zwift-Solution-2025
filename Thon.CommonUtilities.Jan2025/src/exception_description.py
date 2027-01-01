@@ -30,7 +30,7 @@ def flatten_dict(d: dict[str, Any], parent_key: str = "", sep: str = ".") -> dic
     return items
 
 
-def traverse_deepest_exception(exc: Exception) -> tuple[str, str]:
+def _traverse_deepest_exception(exc: Exception) -> tuple[str, str]:
     """
     Traverses an exception chain to find the deepest (most nested) exception.
 
@@ -77,5 +77,5 @@ def traverse_deepest_exception(exc: Exception) -> tuple[str, str]:
 
 
 def describe_exception(exc: Exception) -> str:
-    message, location = traverse_deepest_exception(exc)
+    message, location = _traverse_deepest_exception(exc)
     return f"Message: {message} Location: {location}"

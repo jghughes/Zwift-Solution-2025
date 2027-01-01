@@ -150,7 +150,7 @@ def plot_histogram_of_rmse(all_riders: list[FittedEnduranceCurveItem]) -> Figure
     return fig
 
 
-def plot_histogram_of_one_hour_power(all_riders: list[FittedEnduranceCurveItem]) -> Figure:
+def _plot_histogram_of_one_hour_power(all_riders: list[FittedEnduranceCurveItem]) -> Figure:
     """Plot a histogram of the extrapolated P60 in watts for all riders."""
     p_max_watts = [rider.one_hour_power_watts for rider in all_riders]
     fig, ax = plt.subplots(figsize=(10, 6))
@@ -163,7 +163,7 @@ def plot_histogram_of_one_hour_power(all_riders: list[FittedEnduranceCurveItem])
     return fig
 
 
-def plot_scatter_of_one_hour_power_versus_rmse_percent(all_riders: list[FittedEnduranceCurveItem]) -> Figure:
+def _plot_scatter_of_one_hour_power_versus_rmse_percent(all_riders: list[FittedEnduranceCurveItem]) -> Figure:
     """
     Scatter plot of one hour power in watts against RMSE as a percentage of P40, one dot per rider.
 
@@ -208,8 +208,8 @@ def save_results_and_display_plots(all_riders: list[FittedEnduranceCurveItem]) -
     save_figures_as_pdf_and_show(
         [
             plot_histogram_of_rmse(all_riders),
-            plot_scatter_of_one_hour_power_versus_rmse_percent(all_riders),
-            plot_histogram_of_one_hour_power(all_riders),
+            _plot_scatter_of_one_hour_power_versus_rmse_percent(all_riders),
+            _plot_histogram_of_one_hour_power(all_riders),
         ],
         Path(DIRPATH_RUBBISH_SCRATCHPAD, filename_pdf),
     )

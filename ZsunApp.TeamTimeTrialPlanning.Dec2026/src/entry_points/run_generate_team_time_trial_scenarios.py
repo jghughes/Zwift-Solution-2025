@@ -85,7 +85,7 @@ def _save_html_document_to_hard_drive(
 
 
 # HEAP POWERFUL
-async def generate_team_time_trial_scenarios(team_name: str) -> None:
+async def _generate_team_time_trial_scenarios(team_name: str) -> None:
     print("Tool starting")
     try:
         throw_if_any_dirpath_invalid_or_not_exists(
@@ -336,7 +336,7 @@ if __name__ == "__main__":
 
         start_time = time.time()
         throw_if_no_internet_connection()
-        asyncio.run(generate_team_time_trial_scenarios(team_name))
+        asyncio.run(_generate_team_time_trial_scenarios(team_name))
         end_time = time.time()
 
         success_msg = f"Success: Main execution completed successfully in {end_time - start_time:.2f} seconds. All tests executed without error."

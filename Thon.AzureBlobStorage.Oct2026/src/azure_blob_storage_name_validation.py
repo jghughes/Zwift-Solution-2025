@@ -15,7 +15,7 @@ BLOB_NAME_MIN_LENGTH = 1
 BLOB_NAME_MAX_LENGTH = 1024
 
 
-def find_blob_name_error(blob_name: str) -> str | None:
+def _find_blob_name_error(blob_name: str) -> str | None:
     """
     Validates the blob_name name for Azure Blob Storage.
     Ensures it is a valid NTFS and Unix filename, includes an extension,
@@ -41,7 +41,7 @@ def find_blob_name_error(blob_name: str) -> str | None:
     return None
 
 
-def find_container_name_error(container_name: str) -> str | None:
+def _find_container_name_error(container_name: str) -> str | None:
     """
     Validates the Azure Blob Storage container_name name.
     Returns an error message string if invalid, or None if the name is valid.
@@ -53,7 +53,7 @@ def find_container_name_error(container_name: str) -> str | None:
     return None
 
 
-def find_account_name_error(account_name: str) -> str | None:
+def _find_account_name_error(account_name: str) -> str | None:
     """
     Validates the Azure Blob Storage storage_account_name.
     Returns an error message string if invalid, or None if the name is valid.
@@ -129,7 +129,7 @@ def throw_if_blob_name_is_invalid(blob_name: str) -> None:
     :param blob_name: The name of the blob_name to validate.
     :raises AlertMessageError: If the blob_name name is invalid.
     """
-    error_message = find_blob_name_error(blob_name)
+    error_message = _find_blob_name_error(blob_name)
     if error_message:
         raise AlertMessageError(message=error_message)
 
@@ -140,7 +140,7 @@ def throw_if_container_name_is_invalid(container_name: str) -> None:
     :param container_name: The name of the container_name to validate.
     :raises AlertMessageError: If the container_name name is invalid.
     """
-    error_message = find_container_name_error(container_name)
+    error_message = _find_container_name_error(container_name)
     if error_message:
         raise AlertMessageError(message=error_message)
 
@@ -151,7 +151,7 @@ def throw_if_account_name_is_invalid(account_name: str) -> None:
     :param account_name: The name of the storage_account_name to validate.
     :raises AlertMessageError: If the storage_account_name name is invalid.
     """
-    error_message = find_account_name_error(account_name)
+    error_message = _find_account_name_error(account_name)
     if error_message:
         raise AlertMessageError(message=error_message)
 

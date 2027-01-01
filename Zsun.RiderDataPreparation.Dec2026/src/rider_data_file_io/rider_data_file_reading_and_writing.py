@@ -117,7 +117,7 @@ def write_team_member_list_to_json(dirpath: Path, filename: str, data: list[Team
     write_text_with_json_file_extension(dirpath, filename, text)
 
 
-def read_rider_list_from_single_event(dirpath: Path, filename: str) -> list[TeamMemberItem]:
+def _read_rider_list_from_single_event(dirpath: Path, filename: str) -> list[TeamMemberItem]:
     """
     Reads a JSON file and deserializes its contents into a list of TeamMemberItem domain objects.
 
@@ -161,7 +161,7 @@ def read_universe_of_riders_from_multiple_events_by_zwift_id(dirpath: Path) -> M
 
     for file_path in file_paths:
         file_name = file_path.name
-        rider_items = read_rider_list_from_single_event(dirpath, file_name)
+        rider_items = _read_rider_list_from_single_event(dirpath, file_name)
         for item in rider_items:
             answer_as_list_dict.add_value_to_list(item.zwift_id, item)
 
@@ -191,7 +191,7 @@ def read_universe_of_riders_from_multiple_events_by_rider_name(dirpath: Path) ->
 
     for file_path in file_paths:
         file_name = file_path.name
-        rider_items = read_rider_list_from_single_event(dirpath, file_name)
+        rider_items = _read_rider_list_from_single_event(dirpath, file_name)
         for item in rider_items:
             answer_as_list_dict.add_value_to_list(item.rider_name, item)
 

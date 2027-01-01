@@ -132,7 +132,7 @@ def plot_histogram_of_rmse(all_riders: list[FittedCpWPrimeCurveItem]) -> Figure:
     return fig
 
 
-def plot_histogram_of_cp(all_riders: list[FittedCpWPrimeCurveItem]) -> Figure:
+def _plot_histogram_of_cp(all_riders: list[FittedCpWPrimeCurveItem]) -> Figure:
     """Plot a histogram of the critical power in watts for all riders."""
     cp_watts = [rider.critical_power_watts for rider in all_riders]
     fig, ax = plt.subplots(figsize=(10, 6))
@@ -145,7 +145,7 @@ def plot_histogram_of_cp(all_riders: list[FittedCpWPrimeCurveItem]) -> Figure:
     return fig
 
 
-def plot_histogram_of_w_prime(all_riders: list[FittedCpWPrimeCurveItem]) -> Figure:
+def _plot_histogram_of_w_prime(all_riders: list[FittedCpWPrimeCurveItem]) -> Figure:
     """Plot a histogram of the work capacity in joules for all riders."""
     w_prime_joules = [rider.w_prime_joules for rider in all_riders]
     fig, ax = plt.subplots(figsize=(10, 6))
@@ -158,7 +158,7 @@ def plot_histogram_of_w_prime(all_riders: list[FittedCpWPrimeCurveItem]) -> Figu
     return fig
 
 
-def plot_scatter_of_cp_versus_rmse_percent(all_riders: list[FittedCpWPrimeCurveItem]) -> Figure:
+def _plot_scatter_of_cp_versus_rmse_percent(all_riders: list[FittedCpWPrimeCurveItem]) -> Figure:
     """
     Scatter plot of CP in watts against RMSE as a percentage of P(5 min), one dot per rider.
 
@@ -179,7 +179,7 @@ def plot_scatter_of_cp_versus_rmse_percent(all_riders: list[FittedCpWPrimeCurveI
     return fig
 
 
-def plot_scatter_of_cp_versus_w_prime(all_riders: list[FittedCpWPrimeCurveItem]) -> Figure:
+def _plot_scatter_of_cp_versus_w_prime(all_riders: list[FittedCpWPrimeCurveItem]) -> Figure:
     """
     Scatter plot of CP in watts against W' in joules, one dot per rider.
     """
@@ -223,17 +223,17 @@ def save_results_and_display_plots(all_riders: list[FittedCpWPrimeCurveItem]) ->
     save_figures_as_pdf_and_show(
         [
             plot_histogram_of_rmse(all_riders),
-            plot_scatter_of_cp_versus_rmse_percent(all_riders),
-            plot_scatter_of_cp_versus_w_prime(all_riders),
-            plot_histogram_of_cp(all_riders),
-            plot_histogram_of_w_prime(all_riders),
+            _plot_scatter_of_cp_versus_rmse_percent(all_riders),
+            _plot_scatter_of_cp_versus_w_prime(all_riders),
+            _plot_histogram_of_cp(all_riders),
+            _plot_histogram_of_w_prime(all_riders),
         ],
         Path(DIRPATH_RUBBISH_SCRATCHPAD, filename_pdf),
     )
     print(f"\nSaved .pdf file: {filename_pdf}\n\n")
 
 
-def run_cp_w_prime_zone_curve_fit_analysis_for_all_riders(
+def _run_cp_w_prime_zone_curve_fit_analysis_for_all_riders(
     riders_by_zwift_id: dict[str, ZwiftPower90DayBestWattsItem], names_by_zwift_id: dict[str, str]
 ) -> list[FittedCpWPrimeCurveItem]:
     """
@@ -274,7 +274,9 @@ def main() -> None:
     watts_graphs_by_zwift_id, names_by_zwift_id = load_zwiftpower_90_day_best_watts_and_names_of_active_racers()
     print(f"\nWorking. Doing curve optimization for {len(watts_graphs_by_zwift_id)} riders. This will take a while...")
 
-    successful_fits = run_cp_w_prime_zone_curve_fit_analysis_for_all_riders(watts_graphs_by_zwift_id, names_by_zwift_id)
+    successful_fits = _run_cp_w_prime_zone_curve_fit_analysis_for_all_riders(
+        watts_graphs_by_zwift_id, names_by_zwift_id
+    )
     if not successful_fits:
         return
     print_all_curve_fits_in_name_order(successful_fits)

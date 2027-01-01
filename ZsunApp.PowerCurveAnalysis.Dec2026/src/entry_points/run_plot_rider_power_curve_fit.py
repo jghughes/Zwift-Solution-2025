@@ -61,7 +61,7 @@ def validate_dirpaths_and_filenames() -> None:
     throw_if_any_filename_invalid([FILENAME_RIDER_COMPUTE_DTO_JSON_LIST])
 
 
-def plot_chart_for_single_rider(
+def _plot_chart_for_single_rider(
     bundle: BundleOfDatasetsToPlot,
     sampling: CurveSamplingEnum,
     x_range: CurveXRangeEnum,
@@ -122,7 +122,7 @@ def plot_chart_for_single_rider(
     plt.show()
 
 
-def plot_comparative_charts_for_list_of_riders(
+def _plot_comparative_charts_for_list_of_riders(
     dict_of_bundles_to_plot: dict[str, BundleOfDatasetsToPlot],
 ) -> None:
     dict_of_line_datasets_to_plot = {
@@ -303,17 +303,17 @@ def main(team_name: str, zwift_ids_of_riders_to_model: list[str], zwift_id_of_ri
     # plot a single rider
     bundle_to_plot = dict_of_data_bundles_to_plot_by_zwift_id[zwift_id_of_rider_to_plot_individually]
 
-    plot_chart_for_single_rider(
+    _plot_chart_for_single_rider(
         bundle_to_plot,
         CurveSamplingEnum.EVENLY_SPACED,
         CurveXRangeEnum.EACH_CURVE_WITHIN_ITS_OWN_ZONE,
     )
-    plot_chart_for_single_rider(
+    _plot_chart_for_single_rider(
         bundle_to_plot,
         CurveSamplingEnum.EVENLY_SPACED,
         CurveXRangeEnum.ONE_SHARED_RANGE_FOR_ALL_CURVES,
     )
-    plot_chart_for_single_rider(
+    _plot_chart_for_single_rider(
         bundle_to_plot,
         CurveSamplingEnum.EVENLY_SPACED,
         CurveXRangeEnum.EACH_CURVE_WITHIN_ITS_OWN_ZONE,
@@ -321,7 +321,7 @@ def main(team_name: str, zwift_ids_of_riders_to_model: list[str], zwift_id_of_ri
     )
 
     # plot multiple riders on shared charts for side-by-side visual comparison
-    plot_comparative_charts_for_list_of_riders(
+    _plot_comparative_charts_for_list_of_riders(
         {
             rider_names_by_zwift_id[zwift_id]: dict_of_data_bundles_to_plot_by_zwift_id[zwift_id]
             for zwift_id in zwift_ids_of_riders_to_model

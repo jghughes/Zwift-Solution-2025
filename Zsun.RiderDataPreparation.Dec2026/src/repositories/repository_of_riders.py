@@ -19,9 +19,9 @@ from route_segment_item import RouteSegmentItem
 from team_member_item import TeamMemberItem
 from zwift_rider_profile_item import ZwiftRiderProfileItem
 from zwiftid_named_file_reader import (
-    read_zwiftdto_files_to_item_dict_sync,
-    read_zwiftpower_90_day_best_watts_dto_files_to_item_dict_sync,
-    read_zwiftracingappdto_files_to_item_dict_sync,
+    read_zwiftdto_files_to_item_dict,
+    read_zwiftpower_90_day_best_watts_dto_files_to_item_dict,
+    read_zwiftracingappdto_files_to_item_dict,
 )
 from zwiftpower_90_day_best_watts_item import ZwiftPower90DayBestWattsItem
 from zwiftracingapp_item import ZwiftRacingAppItem
@@ -102,15 +102,15 @@ class RepositoryOfRiders:
         print("\n1. Reading Zwift, ZwiftPower 90-day, ZwiftRacingApp and team member files in parallel.")
 
         def _read_zwift() -> dict[str, ZwiftRiderProfileItem]:
-            return read_zwiftdto_files_to_item_dict_sync(Path(zwift_dir_path), file_names)
+            return read_zwiftdto_files_to_item_dict(Path(zwift_dir_path), file_names)
 
         def _read_zwiftpower() -> dict[str, ZwiftPower90DayBestWattsItem]:
-            return read_zwiftpower_90_day_best_watts_dto_files_to_item_dict_sync(
+            return read_zwiftpower_90_day_best_watts_dto_files_to_item_dict(
                 Path(zwiftpower_90_day_graph_watts_dir_path), file_names
             )
 
         def _read_zwiftracingapp() -> dict[str, ZwiftRacingAppItem]:
-            return read_zwiftracingappdto_files_to_item_dict_sync(Path(zwiftracingapp_dir_path), file_names)
+            return read_zwiftracingappdto_files_to_item_dict(Path(zwiftracingapp_dir_path), file_names)
 
         def _read_team_members() -> dict[str, TeamMemberItem]:
             return self._make_team_member_items_by_zwift_id(Path(team_member_list_dir_path), team_member_filename)

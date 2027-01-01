@@ -30,7 +30,7 @@ SEARCH_PATH_RE = re.compile(r"(<SearchPath>)(.*?)(</SearchPath>)", re.DOTALL)
 EXCLUDED_DIRS = {"node_modules", "__pycache__"}
 
 
-def discover_roots() -> list[str]:
+def _discover_roots() -> list[str]:
     roots: list[str] = []
     for current, dirs, files in os.walk(REPO_ROOT):
         dirs[:] = [d for d in dirs if not d.startswith(".") and d not in EXCLUDED_DIRS]
@@ -40,7 +40,7 @@ def discover_roots() -> list[str]:
     return sorted(roots)
 
 
-def read_toml_lists() -> dict[str, list[str]]:
+def _read_toml_lists() -> dict[str, list[str]]:
     data = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
     tool = data["tool"]
     found = {
@@ -54,7 +54,7 @@ def read_toml_lists() -> dict[str, list[str]]:
     return found
 
 
-def read_pyproj_lists() -> dict[str, list[str]]:
+def _read_pyproj_lists() -> dict[str, list[str]]:
     found: dict[str, list[str]] = {}
     for pyproj in sorted(REPO_ROOT.glob("*/*.pyproj")):
         match = SEARCH_PATH_RE.search(pyproj.read_text(encoding="utf-8-sig"))
@@ -66,17 +66,17 @@ def read_pyproj_lists() -> dict[str, list[str]]:
     return found
 
 
-def pyproj_search_path(pyproj: Path, roots: list[str]) -> str:
+def _pyproj_search_path(pyproj: Path, roots: list[str]) -> str:
     own = [r for r in roots if (REPO_ROOT / r).is_relative_to(pyproj.parent)]
     others = [r for r in roots if r not in own]
     return ";".join(os.path.relpath(REPO_ROOT / r, pyproj.parent) for r in own + others)
 
 
-def replace_search_path(content: str, search_path: str) -> str:
+def _replace_search_path(content: str, search_path: str) -> str:
     return SEARCH_PATH_RE.sub(lambda m: m.group(1) + search_path + m.group(3), content)
 
 
-def rewrite_toml_array(text: str, key: str, roots: list[str], prefix: str) -> str:
+def _rewrite_toml_array(text: str, key: str, roots: list[str], prefix: str) -> str:
     newline = "\r\n" if "\r\n" in text else "\n"
     items = "".join(f'    "{prefix}{r}",{newline}' for r in roots)
     pattern = re.compile(rf"(^{re.escape(key)} = \[\r?\n)(.*?)(^\])", re.MULTILINE | re.DOTALL)
@@ -88,26 +88,26 @@ def rewrite_toml_array(text: str, key: str, roots: list[str], prefix: str) -> st
 
 def fix(roots: list[str], toml_lists: dict[str, list[str]]) -> None:
     text = PYPROJECT.read_bytes().decode("utf-8")
-    text = rewrite_toml_array(text, "src", roots, "")
-    text = rewrite_toml_array(text, "mypy_path", roots, MYPY_PREFIX)
-    text = rewrite_toml_array(text, "extraPaths", roots, "")
+    text = _rewrite_toml_array(text, "src", roots, "")
+    text = _rewrite_toml_array(text, "mypy_path", roots, MYPY_PREFIX)
+    text = _rewrite_toml_array(text, "extraPaths", roots, "")
     if "[tool.pytest.ini_options] pythonpath" in toml_lists:
-        text = rewrite_toml_array(text, "pythonpath", roots, "")
+        text = _rewrite_toml_array(text, "pythonpath", roots, "")
     PYPROJECT.write_bytes(text.encode("utf-8"))
 
     for pyproj in sorted(REPO_ROOT.glob("*/*.pyproj")):
         raw = pyproj.read_bytes()
         content = raw.decode("utf-8-sig")
-        updated = replace_search_path(content, pyproj_search_path(pyproj, roots))
+        updated = _replace_search_path(content, _pyproj_search_path(pyproj, roots))
         if updated != content:
             bom = b"\xef\xbb\xbf" if raw.startswith(b"\xef\xbb\xbf") else b""
             pyproj.write_bytes(bom + updated.encode("utf-8"))
 
 
-def find_drift(roots: list[str]) -> list[str]:
+def _find_drift(roots: list[str]) -> list[str]:
     problems: list[str] = []
     expected = set(roots)
-    for name, paths in {**read_toml_lists(), **read_pyproj_lists()}.items():
+    for name, paths in {**_read_toml_lists(), **_read_pyproj_lists()}.items():
         actual = set(paths)
         if missing := sorted(expected - actual):
             problems.append(f"{name}: missing {missing}")
@@ -118,7 +118,7 @@ def find_drift(roots: list[str]) -> list[str]:
     return problems
 
 
-def find_stdlib_shadowing(roots: list[str]) -> list[str]:
+def _find_stdlib_shadowing(roots: list[str]) -> list[str]:
     return [
         f"{root}/{module.name} shadows the standard library module '{module.stem}'"
         for root in roots
@@ -128,14 +128,14 @@ def find_stdlib_shadowing(roots: list[str]) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    roots = discover_roots()
-    shadowing = find_stdlib_shadowing(roots)
+    roots = _discover_roots()
+    shadowing = _find_stdlib_shadowing(roots)
     if shadowing:
         print("Module names must not match standard library modules; rename them:")
         for problem in shadowing:
             print(f"  - {problem}")
         return 1
-    problems = find_drift(roots)
+    problems = _find_drift(roots)
     if not problems:
         print(f"Import roots in sync ({len(roots)} roots).")
         return 0
@@ -145,8 +145,8 @@ def main(argv: list[str]) -> int:
             print(f"  - {problem}")
         print("Run: python Thon.SolutionTools.Nov2026/src/check_import_roots.py --fix")
         return 1
-    fix(roots, read_toml_lists())
-    remaining = find_drift(roots)
+    fix(roots, _read_toml_lists())
+    remaining = _find_drift(roots)
     if remaining:
         print("Could not fix:\n  - " + "\n  - ".join(remaining))
         return 1

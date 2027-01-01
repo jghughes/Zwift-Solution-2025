@@ -23,12 +23,12 @@ from zwiftid_named_file_fetcher import download_and_save_many_files_to_hard_driv
 
 
 # HEAP POWERFUL TOOL
-async def go_fetch_thousands_of_files_from_dk_v2() -> None:
+async def _go_fetch_thousands_of_files_from_dk_v2() -> None:
     print(
         "\nfetch single file from daveK of active members on discord (he uses this list to scrape files from Zwift, ZwiftPower, and ZwiftRacingApp websites\n"
     )
     urls_for_dummy_array_of_one_file = [URL_OF_CLUB_MEMBERSHIP_LIST]
-    _ = await fetch_and_save_files(urls_for_dummy_array_of_one_file, DIRPATH_CLUB_MEMBERSHIP_LIST, concurrency=1)
+    _ = await _fetch_and_save_files(urls_for_dummy_array_of_one_file, DIRPATH_CLUB_MEMBERSHIP_LIST, concurrency=1)
     json_array_of_zwift_id = read_text(Path(DIRPATH_CLUB_MEMBERSHIP_LIST), FILENAME_OF_CLUB_MEMBERSHIP_LIST)
     array_of_cobbled_together_zwift_id: list[str] = json.loads(json_array_of_zwift_id)
     print(
@@ -49,20 +49,20 @@ async def go_fetch_thousands_of_files_from_dk_v2() -> None:
     async with httpx.AsyncClient(limits=limits) as shared_client:
         print("\nsearch for Zwift, ZwiftPower90DayBestWatts, and ZwiftRacingApp files concurrently")
         await asyncio.gather(
-            fetch_and_save_files(urls_for_zwift_files, DIRPATH_ZWIFT_FILES, concurrency=20, http_client=shared_client),
-            fetch_and_save_files(
+            _fetch_and_save_files(urls_for_zwift_files, DIRPATH_ZWIFT_FILES, concurrency=20, http_client=shared_client),
+            _fetch_and_save_files(
                 urls_for_zwiftpower_90_day_best_files,
                 DIRPATH_ZWIFTPOWER_90_DAY_BEST_FILES,
                 concurrency=20,
                 http_client=shared_client,
             ),
-            fetch_and_save_files(
+            _fetch_and_save_files(
                 urls_for_racing_app_files, DIRPATH_ZWIFTRACINGAPP_FILES, concurrency=20, http_client=shared_client
             ),
         )
 
 
-async def fetch_and_save_files(
+async def _fetch_and_save_files(
     list_of_fetch_urls: list[str],
     save_dirpath: str,
     concurrency: int = 20,
@@ -113,7 +113,7 @@ if __name__ == "__main__":
         throw_if_no_internet_connection()
 
         start_time = time.time()
-        asyncio.run(go_fetch_thousands_of_files_from_dk_v2())
+        asyncio.run(_go_fetch_thousands_of_files_from_dk_v2())
         end_time = time.time()
 
         success_msg = f"Success: Main execution completed successfully in {end_time - start_time:.2f} seconds. All fetches executed without error."

@@ -29,7 +29,7 @@ from zwift_id_base import lookup_items_by_zwift_id
 
 
 # HEAP POWERFUL
-async def generate_team_targets() -> None:
+async def _generate_team_targets() -> None:
     print("Tool starting")
 
     try:
@@ -117,7 +117,7 @@ if __name__ == "__main__":
         _team_name = "inhibited"
 
         start_time = time.time()
-        asyncio.run(generate_team_targets())
+        asyncio.run(_generate_team_targets())
         end_time = time.time()
 
         success_msg = f"Success: main execution completed successfully in {end_time - start_time:.2f} seconds."

@@ -23,7 +23,7 @@ SAVE_FILENAME_STEM = "monotonicity_of_composite_curve_fit_analysis"
 TRANSITION_TABLE_HEADERS = ["Rider", "Delta Sprint -> CP-W' (w)", "Delta CP-W' -> Endurance (w)"]
 
 
-def load_rider_compute_items_and_names_of_active_racers() -> tuple[dict[str, RiderComputeItem], dict[str, str]]:
+def _load_rider_compute_items_and_names_of_active_racers() -> tuple[dict[str, RiderComputeItem], dict[str, str]]:
     start_time = time.time()
     rider_repository: RepositoryOfRiders = RepositoryOfRiders()
     rider_repository.populate_repository(
@@ -50,7 +50,7 @@ def load_rider_compute_items_and_names_of_active_racers() -> tuple[dict[str, Rid
     return rider_repository.get_rider_compute_items_by_zwift_id(zwift_ids_of_active_racers), names_by_zwift_id
 
 
-def find_transition_from_sprint_to_cp_w_prime_watts(all_riders: list[RiderComputeItem]) -> list[RiderComputeItem]:
+def _find_transition_from_sprint_to_cp_w_prime_watts(all_riders: list[RiderComputeItem]) -> list[RiderComputeItem]:
     """Largest problems first. A positive answer is non-monotonic and therefore problem."""
     non_monotonic_rinders = [r for r in all_riders if r.get_delta_watts_at_sprint_to_cp_w_prime_boundary() > 0]
     return sorted(
@@ -60,7 +60,7 @@ def find_transition_from_sprint_to_cp_w_prime_watts(all_riders: list[RiderComput
     )
 
 
-def find_transition_from_cp_w_prime_to_endurance_watts(all_riders: list[RiderComputeItem]) -> list[RiderComputeItem]:
+def _find_transition_from_cp_w_prime_to_endurance_watts(all_riders: list[RiderComputeItem]) -> list[RiderComputeItem]:
     """Largest problems first. A positive answer is non-monotonic and therefore problem."""
     non_monotonic_rinders = [r for r in all_riders if r.get_delta_watts_at_cp_w_prime_to_endurance_boundary() > 0]
     return sorted(
@@ -70,7 +70,7 @@ def find_transition_from_cp_w_prime_to_endurance_watts(all_riders: list[RiderCom
     )
 
 
-def format_transitions_table(riders: list[RiderComputeItem]) -> str:
+def _format_transitions_table(riders: list[RiderComputeItem]) -> str:
     """Tabulate the riders in the order given."""
     table: list[list[object]] = [
         [
@@ -83,24 +83,24 @@ def format_transitions_table(riders: list[RiderComputeItem]) -> str:
     return tabulate(table, headers=TRANSITION_TABLE_HEADERS, tablefmt="plain", disable_numparse=True)
 
 
-def print_all_transitions_from_sprint_to_cp_w_prime(riders: list[RiderComputeItem]) -> None:
+def _print_all_transitions_from_sprint_to_cp_w_prime(riders: list[RiderComputeItem]) -> None:
     """Print the riders in the order given."""
     print("\n\nRiders with non-monotonic transitions from Sprint to CP W' (Watts) (>0 is bad):")
     if len(riders) == 0:
         print("Success! No riders found with non-monotonic transitions from Sprint to CP W' (Watts).")
     else:
         print(f"Found {len(riders)} riders with non-monotonic transitions from Sprint to CP W' (Watts).")
-        print(format_transitions_table(riders))
+        print(_format_transitions_table(riders))
 
 
-def print_all_transitions_from_cp_w_prime_to_endurance(riders: list[RiderComputeItem]) -> None:
+def _print_all_transitions_from_cp_w_prime_to_endurance(riders: list[RiderComputeItem]) -> None:
     """Print the riders in the order given."""
     print("\n\nRiders with non-monotonic transitions from CP W' to Endurance (Watts) (>0 is bad):")
     if len(riders) == 0:
         print("Success! No riders found with non-monotonic transitions from CP W' to Endurance (Watts).")
     else:
         print(f"Found {len(riders)} riders with non-monotonic transitions from CP W' to Endurance (Watts).")
-        print(format_transitions_table(riders))
+        print(_format_transitions_table(riders))
 
 
 def main() -> None:
@@ -108,17 +108,17 @@ def main() -> None:
     Main function to run the monotonicty anlysis for the composite curve fit.
     """
     validate_dirpaths_and_filenames()
-    dict_of_compute_items_by_zwift_id, _names_by_zwift_id = load_rider_compute_items_and_names_of_active_racers()
+    dict_of_compute_items_by_zwift_id, _names_by_zwift_id = _load_rider_compute_items_and_names_of_active_racers()
     list_of_compute_items = list(dict_of_compute_items_by_zwift_id.values())
 
     print(
         f"\nWorking. Evaluating monotonicty for {len(dict_of_compute_items_by_zwift_id)} riders. This will take a while..."
     )
-    print_all_transitions_from_sprint_to_cp_w_prime(
-        find_transition_from_sprint_to_cp_w_prime_watts(list_of_compute_items)
+    _print_all_transitions_from_sprint_to_cp_w_prime(
+        _find_transition_from_sprint_to_cp_w_prime_watts(list_of_compute_items)
     )
-    print_all_transitions_from_cp_w_prime_to_endurance(
-        find_transition_from_cp_w_prime_to_endurance_watts(list_of_compute_items)
+    _print_all_transitions_from_cp_w_prime_to_endurance(
+        _find_transition_from_cp_w_prime_to_endurance_watts(list_of_compute_items)
     )
 
 
